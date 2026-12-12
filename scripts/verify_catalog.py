@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/verify_catalog.py (T968.1, T1414): Python SSOT catalog schema & semantic verifier.
+"""scripts/verify_catalog.py (T968.1, T1414, T1492): Python SSOT catalog schema & semantic verifier.
 
 Validates `catalog/models.json` against `catalog/schema.json` and enforces all semantic
 invariants (unique model IDs, `defaultModel`, `formerIds`, license coverage for all referenced
@@ -21,6 +21,7 @@ SCHEMA_PATH = ROOT / "catalog" / "schema.json"
 
 VALID_DTYPES = frozenset({"int8", "int6", "int4", "ternary", "float16", "float32", "mxfp4"})
 PINNED_REV_RE = re.compile(r"^[0-9a-f]{40}$")
+PLACEHOLDER_VALUES = frozenset({"tbd", "todo", "unknown", "none"})
 
 
 def _is_record(value: Any) -> bool:
@@ -176,18 +177,145 @@ def _check_positive_size(errors: list[str], model_id: str, field: str, value: An
         errors.append(f"{model_id}.{field}: expected positive finite number, got {value!r}")
 
 
+def _is_missing_or_placeholder(value: Any) -> bool:
+    if not isinstance(value, str):
+        return True
+    cleaned = value.strip()
+    return not cleaned or cleaned.lower() in PLACEHOLDER_VALUES
+
+
 def _check_license_repo(
     errors: list[str],
-    licenses: dict[str, str],
+    licenses: dict[str, Any],
     model_id: str,
     field: str,
     repo: Any,
-) -> None:
+) -> bool:
     if not isinstance(repo, str) or not repo:
-        return
-    lic = licenses.get(repo)
-    if not isinstance(lic, str) or not lic.strip():
+        return False
+    if repo not in licenses:
         errors.append(f'{model_id}.{field}: repo "{repo}" missing from catalog.licenses')
+        return False
+    lic = licenses.get(repo)
+    if _is_missing_or_placeholder(lic):
+        errors.append(
+            f'{model_id}.{field}: repo "{repo}" has empty or placeholder license in catalog.licenses ({lic!r})'
+        )
+        return False
+    return True
+
+
+def validate_model_license_and_attribution(
+    entry: dict[str, Any],
+    licenses: dict[str, Any] | None = None,
+    notices: dict[str, Any] | None = None,
+) -> list[str]:
+    """Validate that a model entry has a non-empty, non-placeholder license type and attribution/notice."""
+    errors: list[str] = []
+    mid = str(entry.get("id", "<unknown>"))
+    lic_map = licenses if isinstance(licenses, dict) else {}
+    notice_map = notices if isinstance(notices, dict) else {}
+
+    has_valid_license = False
+    has_license_error = False
+
+    if "license" in entry:
+        if _is_missing_or_placeholder(entry.get("license")):
+            errors.append(f"{mid}.license: missing, empty, or placeholder license type ({entry.get('license')!r})")
+            has_license_error = True
+        else:
+            has_valid_license = True
+
+    referenced_repos: list[tuple[str, Any]] = []
+    attribution_repos: list[tuple[str, Any]] = []
+    for repo_key in ("source", "original"):
+        if repo_key in entry and entry[repo_key] is not None:
+            referenced_repos.append((repo_key, entry[repo_key]))
+            attribution_repos.append((repo_key, entry[repo_key]))
+
+    hf = entry.get("hf")
+    if _is_record(hf):
+        if "repo" in hf and hf["repo"] is not None:
+            referenced_repos.append(("hf.repo", hf["repo"]))
+            attribution_repos.append(("hf.repo", hf["repo"]))
+        for sub_key in ("vocabulary", "mmproj"):
+            sub = hf.get(sub_key)
+            if _is_record(sub) and "repo" in sub and sub["repo"] is not None:
+                referenced_repos.append((f"hf.{sub_key}.repo", sub["repo"]))
+
+    for field, repo in referenced_repos:
+        if _is_missing_or_placeholder(repo):
+            errors.append(f"{mid}.{field}: empty or placeholder repo reference ({repo!r})")
+            has_license_error = True
+            continue
+        before = len(errors)
+        if _check_license_repo(errors, lic_map, mid, field, repo):
+            has_valid_license = True
+        elif len(errors) > before:
+            has_license_error = True
+
+    if not has_valid_license and not has_license_error:
+        errors.append(f"{mid}.license: missing license type (no inline license and no licensed repo)")
+
+    has_valid_attribution = False
+    has_attribution_error = False
+
+    for attr_key in ("attribution", "notice"):
+        if attr_key in entry:
+            val = entry.get(attr_key)
+            if _is_missing_or_placeholder(val):
+                errors.append(f"{mid}.{attr_key}: missing, empty, or placeholder attribution text ({val!r})")
+                has_attribution_error = True
+            else:
+                has_valid_attribution = True
+
+    for field, repo in referenced_repos:
+        if isinstance(repo, str) and repo in notice_map:
+            notice_val = notice_map.get(repo)
+            if _is_missing_or_placeholder(notice_val):
+                errors.append(
+                    f'{mid}.{field}: repo "{repo}" has empty or placeholder notice in catalog.notices ({notice_val!r})'
+                )
+                has_attribution_error = True
+            else:
+                has_valid_attribution = True
+
+    if not has_valid_attribution:
+        for _field, repo in attribution_repos:
+            if not _is_missing_or_placeholder(repo):
+                has_valid_attribution = True
+                break
+
+    if not has_valid_attribution and not has_attribution_error:
+        errors.append(
+            f"{mid}.attribution: missing attribution or notice text "
+            "(provide attribution/notice or a valid source/original/hf.repo)"
+        )
+
+    return errors
+
+
+def validate_catalog_licenses_and_attributions(catalog: dict[str, Any]) -> list[str]:
+    """Validate license and attribution coverage across all catalog entries, licenses, and notices."""
+    errors: list[str] = []
+    licenses = catalog.get("licenses", {})
+    notices = catalog.get("notices", {})
+
+    if isinstance(licenses, dict):
+        for repo, lic in sorted(licenses.items()):
+            if _is_missing_or_placeholder(lic):
+                errors.append(f'catalog.licenses["{repo}"]: empty or placeholder license type ({lic!r})')
+
+    if isinstance(notices, dict):
+        for repo, notice in sorted(notices.items()):
+            if _is_missing_or_placeholder(notice):
+                errors.append(f'catalog.notices["{repo}"]: empty or placeholder attribution/notice text ({notice!r})')
+
+    for entry in catalog.get("models", []):
+        if _is_record(entry):
+            errors.extend(validate_model_license_and_attribution(entry, licenses=licenses, notices=notices))
+
+    return errors
 
 
 def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
@@ -230,19 +358,11 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
         if isinstance(ctx_len, bool) or not isinstance(ctx_len, int) or ctx_len < 128:
             errors.append(f"{mid}.context_length: required integer >= 128, got {ctx_len!r}")
 
-        _check_license_repo(errors, licenses, mid, "source", entry.get("source"))
-        _check_license_repo(errors, licenses, mid, "original", entry.get("original"))
         hf = entry.get("hf")
         if _is_record(hf):
-            _check_license_repo(errors, licenses, mid, "hf.repo", hf.get("repo"))
-            vocab = hf.get("vocabulary")
-            if _is_record(vocab):
-                _check_license_repo(errors, licenses, mid, "hf.vocabulary.repo", vocab.get("repo"))
             mmproj = hf.get("mmproj")
-            if _is_record(mmproj):
-                _check_license_repo(errors, licenses, mid, "hf.mmproj.repo", mmproj.get("repo"))
-                if "bytes" in mmproj:
-                    _check_positive_size(errors, mid, "hf.mmproj.bytes", mmproj.get("bytes"))
+            if _is_record(mmproj) and "bytes" in mmproj:
+                _check_positive_size(errors, mid, "hf.mmproj.bytes", mmproj.get("bytes"))
 
         if "shares" in entry and isinstance(entry["shares"], list):
             seen: set[str] = set()
@@ -346,6 +466,8 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
                 gsh = by_id[gid].get("shares")
                 if not isinstance(gsh, list) or not group_set.issubset(set(gsh)):
                     errors.append(f'{gid}: duplicate weights for "{repo}" without symmetric shares ({group_ids})')
+
+    errors.extend(validate_catalog_licenses_and_attributions(catalog))
 
     errors.extend(
         f'catalog.licenses["{orphan}"]: orphaned license entry not referenced by any model'
