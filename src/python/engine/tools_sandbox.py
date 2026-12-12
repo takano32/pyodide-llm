@@ -6,6 +6,7 @@ import builtins
 import importlib
 import io
 import signal
+import string
 import sys
 import threading
 import time
@@ -164,14 +165,29 @@ def validate_python_ast(
                 violations.append("Dynamic class creation via 3-arg type() is forbidden")
             elif isinstance(node.func, ast.Attribute) and node.func.attr == "format_map":
                 violations.append("format_map() is forbidden in sandbox")
-            elif (
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr == "format"
-                and isinstance(node.func.value, ast.Constant)
-                and isinstance(node.func.value.value, str)
-                and "__" in node.func.value.value
-            ):
-                violations.append("Forbidden dunder traversal inside str.format() template")
+            elif isinstance(node.func, ast.Attribute) and node.func.attr == "format":
+                if not (
+                    isinstance(node.func.value, ast.Constant)
+                    and isinstance(node.func.value.value, str)
+                ):
+                    violations.append(
+                        "Dynamic str.format() receiver is forbidden in sandbox (use f-strings or literal format)"
+                    )
+                else:
+                    tpl = node.func.value.value
+                    has_traversal = "__" in tpl
+                    if not has_traversal and "{" in tpl:
+                        try:
+                            for _, field_name, _, _ in string.Formatter().parse(tpl):
+                                if field_name and ("." in field_name or "[" in field_name):
+                                    has_traversal = True
+                                    break
+                        except ValueError:
+                            has_traversal = True
+                    if has_traversal:
+                        violations.append(
+                            "Forbidden attribute/dunder traversal inside str.format() template"
+                        )
         elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Pow, ast.LShift)):
             if (
                 isinstance(node.right, ast.Constant)
