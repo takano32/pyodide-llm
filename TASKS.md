@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1376 [低][トークナイザ][ドキュメント] `docs/notes/learned/tokenizers.md` に最新モデル族（Gemma 4 / Llama 4 / Qwen 3.5 / PLaMo 3）のトークナイザ注意点を追記 — 未着手
-  - [ ] T1376.1 [低][調査] `docs/notes/learned/tokenizers.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
-    - [ ] T1376.1.1 [低][分析] `docs/notes/learned/tokenizers.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
-    - [ ] T1376.1.2 [低][分類] `docs/notes/learned/tokenizers.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 未着手
-  - [ ] T1376.2 [低][更新] `docs/notes/learned/tokenizers.md` のドキュメント最新化または残課題のコード修正 — 未着手
-    - [ ] T1376.2.1 [低][実装] `docs/notes/learned/tokenizers.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 未着手
-    - [ ] T1376.2.2 [低][整合] `docs/notes/learned/tokenizers.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 未着手
-  - [ ] T1376.3 [低][検証] `docs/notes/learned/tokenizers.md` のリンク・台帳・テスト自動ゲート通過確認 — 未着手
-    - [ ] T1376.3.1 [低][テスト] `docs/notes/learned/tokenizers.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 未着手
-    - [ ] T1376.3.2 [低][完了] `docs/notes/learned/tokenizers.md` の完了記録と回帰防止状態確認 — 未着手
 - [ ] T1377 [低][テンプレート][UI] デバッグ・診断モードでの「実際にモデルへ渡された展開済みプロンプト文字列」プレビュー表示機能追加 — 未着手
   - [ ] T1377.1 [低][UI] 「### T1377 [低][テンプレート][UI] デバッグ・診断モードでの「実…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1377.1.1 [低][モバイル] 「### T1377 [低][テンプレート][UI] デバッグ・診断モードでの「実…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -6928,21 +6918,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1376 [低][トークナイザ][ドキュメント] `docs/notes/learned/tokenizers.md` に最新モデル族（Gemma 4 / Llama 4 / Qwen 3.5 / PLaMo 3）のトークナイザ注意点を追記 — 状態: **未着手**
-- 背景: トークナイザ知見ノートを最新状態に維持する。
-
-#### T1376.1 [低][調査] `docs/notes/learned/tokenizers.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 状態: **未着手**
-##### T1376.1.1 [低][分析] `docs/notes/learned/tokenizers.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 状態: **未着手**
-##### T1376.1.2 [低][分類] `docs/notes/learned/tokenizers.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 状態: **未着手**
-
-#### T1376.2 [低][更新] `docs/notes/learned/tokenizers.md` のドキュメント最新化または残課題のコード修正 — 状態: **未着手**
-##### T1376.2.1 [低][実装] `docs/notes/learned/tokenizers.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 状態: **未着手**
-##### T1376.2.2 [低][整合] `docs/notes/learned/tokenizers.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 状態: **未着手**
-
-#### T1376.3 [低][検証] `docs/notes/learned/tokenizers.md` のリンク・台帳・テスト自動ゲート通過確認 — 状態: **未着手**
-##### T1376.3.1 [低][テスト] `docs/notes/learned/tokenizers.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 状態: **未着手**
-##### T1376.3.2 [低][完了] `docs/notes/learned/tokenizers.md` の完了記録と回帰防止状態確認 — 状態: **未着手**
 
 ### T1377 [低][テンプレート][UI] デバッグ・診断モードでの「実際にモデルへ渡された展開済みプロンプト文字列」プレビュー表示機能追加 — 状態: **未着手**
 - 背景: テンプレート不具合や RAG 注入結果の調査を容易にする。

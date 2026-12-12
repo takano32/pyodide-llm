@@ -7945,6 +7945,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1375.3](T1375.md) [低][検証] 「### T1375 [低][翻訳][テスト] 翻訳モデルと通常 LLM モデルを…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1375.3.1](T1375.md) [低][テスト] 「### T1375 [低][翻訳][テスト] 翻訳モデルと通常 LLM モデルを…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1375.3.2](T1375.md) [低][CI] 「### T1375 [低][翻訳][テスト] 翻訳モデルと通常 LLM モデルを…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1376](T1376.md) [低][トークナイザ][ドキュメント] `docs/notes/learned/tokenizers.md` に最新モデル族（Gemma 4 / Llama 4 / Qwen 3.5 / PLaMo 3）のトークナイザ注意点を追記
+  - [x] [T1376.1](T1376.md) [低][調査] `docs/notes/learned/tokenizers.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1376.1.1](T1376.md) [低][分析] `docs/notes/learned/tokenizers.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1376.1.2](T1376.md) [低][分類] `docs/notes/learned/tokenizers.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1376.2](T1376.md) [低][更新] `docs/notes/learned/tokenizers.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1376.2.1](T1376.md) [低][実装] `docs/notes/learned/tokenizers.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1376.2.2](T1376.md) [低][整合] `docs/notes/learned/tokenizers.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1376.3](T1376.md) [低][検証] `docs/notes/learned/tokenizers.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1376.3.1](T1376.md) [低][テスト] `docs/notes/learned/tokenizers.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1376.3.2](T1376.md) [低][完了] `docs/notes/learned/tokenizers.md` の完了記録と回帰防止状態確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

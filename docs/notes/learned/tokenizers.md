@@ -25,3 +25,18 @@
   - 未知文字は 1 文字 `1e7` で UTF-8 バイト語片へ。`<|plamo:...|>` と `breaks`（4 回以上の同字・2 以上の空白）前後で分割し、U+EE00 は消す。
   - 本物参照ツールは `numba` 必須（素の Python 実行は NumPy 真偽値和で誤動作）。
 - **Mistral Tekken（`tekken`）**: `TekkenClasses` で大文字/小文字/記号/`/` を区別する 1 段前分割、`ignore_merges=True`、normalizer なし。
+
+## 最新モデル族別の注意点（Gemma 4 / Llama 4 / Qwen 3.5 / PLaMo 3）
+
+- **Gemma 4（SentencePiece BPE + 262K 語彙・マルチモーダル特殊トークン）**:
+  - ターン終端が `<end_of_turn>` ではなく `<turn|>`（`<|turn>user` / `<|turn>model`）であり、システムロール非対応テンプレートでは `render_messages_safe()` による先頭ユーザーターン合成フォールバックが必要。
+  - テキスト専用バリアントでも `tokenizer.json` 側に `<image_soft_token>` や `<|image|>` が語彙サイズ超過 ID で定義される場合があり、`with_a_row()` によるモデル行境界フィルタを維持する。
+- **Llama 4（Tiktoken 系 byte-level BPE・202K 語彙）**:
+  - 制御トークンは `<|header_start|>` / `<|header_end|>` / `<|eot|>` とマルチモーダル `<|image|>` / `<|audio|>` / `<|video|>`。`specials` 指定なしでは文字単位に分解されるため、チャットテンプレート由来の特殊トークン集合を必ず `encode(..., specials=...)` へ渡す。
+  - byte-level BPE のため SentencePiece ダミー空白（`▁`）は付与しない（`prefixed="never"`）。
+- **Qwen 3.5（byte-level BPE・151K〜248K 語彙・`<think>` 思考トークン）**:
+  - ChatML 形式（`<|im_start|>` / `<|im_end|>`）＋思考ブロック `<think>...</think>` およびマルチモーダル `<|vision_start|><|image_pad|><|vision_end|>` を持つ。
+  - ストリーミング出力でマルチバイト UTF-8 がバイト語片に分割されても `U+FFFD` が混入しないよう、`Tokenizer.decode_stream()`（`codecs.getincrementaldecoder("utf-8")`）経由で復号する。
+- **PLaMo 3（`kind="plamo"` + PFML 翻訳制御タグ）**:
+  - 通常入力中の `<|plamo:...|>` 文字列が制御トークンとして誤解釈されないよう、ユーザー本文は `encode(..., literal=True)` でリテラル符号化し、PFML 翻訳タグ（`engine/pfml.py`）のみを構造側から差し込む。
+  - 孤立 UTF-16 サロゲート（`U+D800`–`U+DFFF`）は `Tokenizer.encode()` 入口で `U+FFFD` にサニタイズされ、全トークナイザ種別（`bpe` / `bytebpe` / `unigram` / `plamo`）で `UnicodeEncodeError` を起こさない（`tests/unit/test_tokenizer_unicode_fuzz.py`）。
