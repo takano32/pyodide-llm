@@ -19,35 +19,37 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）�
 
 8. **スキーマ正本同期（`schema/families.json`）**: 新しい家族を追加したら `schema/families.json` にもエントリを追加し `python3 scripts/gen_schema.py && python3 scripts/gen_schema.py --check && python3 scripts/python_facts.py` で Python/TS 定数を再生成する。Llama 4（`llama4_text`）のように iRoPE・Chunked Attention・Shared+Routed MoE を持つ場合はメタ項目（`irope`, `chunked_attention`, `moe_shared_expert`）も記録する。
 
-### 対応家族一覧（全 28 家族・`schema/families.json` 正本）
+<!-- BEGIN:FAMILY_CONSTRAINTS -->
+### 対応家族一覧と既知制約（全 28 家族・`schema/families.json` 自動生成）
 
-| 家族名 | `model_type` | `arch` | GGUF | 主な特徴 |
-| :--- | :--- | :--- | :--- | :--- |
-| Llama | `llama` | `llama` | `llama` | — |
-| Mistral | `mistral` | `llama` | — | — |
-| Granite | `granite` | `llama` | `granite` | — |
-| SmolLM3 | `smollm3` | `llama` | `smollm3` | — |
-| Qwen | `qwen` | `llama` | `qwen` | — |
-| Qwen2 | `qwen2` | `llama` | `qwen2` | — |
-| Qwen3 | `qwen3` | `llama` | `qwen3` | — |
-| Qwen3 MoE | `qwen3_moe` | `llama` | `qwen3moe` | — |
-| Ergo | `ergo` | `llama` | `ergo` | — |
-| Mixtral | `mixtral` | `llama` | — | — |
-| Qwen3.5 | `qwen3_5_text`, `qwen3_5` | `qwen35` | `qwen35` | stateful:linear |
-| Qwen3.5 MoE | `qwen3_5_moe_text`, `qwen3_5_moe` | `qwen35` | `qwen35moe` | stateful:linear |
-| Qwen4 | `qwen4exp_text`, `qwen4exp` | `qwen35` | `qwen4exp` | stateful:linear |
-| LFM2 | `lfm2` | `lfm2` | `lfm2` | stateful:convolution |
-| LFM3 | `lfm3` | `lfm3` | — | stateful:convolution, local_attention |
-| Gemma 2 | `gemma2` | `gemma2` | `gemma2` | local_attention |
-| Gemma 3 | `gemma3_text`, `gemma3` | `gemma3` | `gemma3` | local_attention |
-| Gemma 4 | `gemma4_text`, `gemma4`, `gemma4_unified_text`, `gemma4_unified` | `gemma4` | `gemma4` | local_attention |
-| Spark-X2.5 | `spark2_5` | `spark` | `spark2_5` | local_attention |
-| PLaMo 3 | `plamo3` | `plamo3` | `plamo3` | local_attention |
-| BitNet | `bitnet` | `bitnet` | — | — |
-| Phi-3 | `phi3` | `phi3` | — | — |
-| StableLM | `stablelm` | `stablelm` | `stablelm` | — |
-| GPT-2 | `gpt2` | `gpt2` | `gpt2` | — |
-| GPT-NeoX | `gpt_neox` | `neox` | `gptneox` | — |
-| DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | MLA |
-| Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE, Chunked Attention, Shared+Routed MoE |
-| RWKV-7 | `rwkv7` | `llama` | `rwkv7` | O(1) RNN, KV-cache-free |
+| 家族名 | `model_type` | `arch` | GGUF | 最大コンテキスト制約 | 対応バックエンド | 推奨量子化 | 主な特徴 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Llama | `llama` | `llama` | `llama` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Mistral | `mistral` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Granite | `granite` | `llama` | `granite` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| SmolLM3 | `smollm3` | `llama` | `smollm3` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen | `qwen` | `llama` | `qwen` | RoPE 可変（メモリ上限内） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen2 | `qwen2` | `llama` | `qwen2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen3 | `qwen3` | `llama` | `qwen3` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen3 MoE | `qwen3_moe` | `llama` | `qwen3moe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Ergo | `ergo` | `llama` | `ergo` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Mixtral | `mixtral` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Qwen3.5 | `qwen3_5_text`, `qwen3_5` | `qwen35` | `qwen35` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
+| Qwen3.5 MoE | `qwen3_5_moe_text`, `qwen3_5_moe` | `qwen35` | `qwen35moe` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
+| Qwen4 | `qwen4exp_text`, `qwen4exp` | `qwen35` | `qwen4exp` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
+| LFM2 | `lfm2` | `lfm2` | `lfm2` | ハイブリッド（convolution 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:convolution |
+| LFM3 | `lfm3` | `lfm3` | — | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | stateful:convolution, local_attention |
+| Gemma 2 | `gemma2` | `gemma2` | `gemma2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Gemma 3 | `gemma3_text`, `gemma3` | `gemma3` | `gemma3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Gemma 4 | `gemma4_text`, `gemma4`, `gemma4_unified_text`, `gemma4_unified` | `gemma4` | `gemma4` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Spark-X2.5 | `spark2_5` | `spark` | `spark2_5` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| PLaMo 3 | `plamo3` | `plamo3` | `plamo3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| BitNet | `bitnet` | `bitnet` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU (ternary) | i2_s (1.58-bit) | — |
+| Phi-3 | `phi3` | `phi3` | — | RoPE スケーリング可変（longrope） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| StableLM | `stablelm` | `stablelm` | `stablelm` | RoPE 可変（メモリ上限内） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| GPT-2 | `gpt2` | `gpt2` | `gpt2` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| GPT-NeoX | `gpt_neox` | `neox` | `gptneox` | RoPE 可変（メモリ上限内） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | MLA |
+| Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE / Chunked Attention 可変 | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | iRoPE, Chunked Attention, Shared+Routed MoE |
+| RWKV-7 | `rwkv7` | `llama` | `rwkv7` | O(1) 定数状態（KV 不要・無制限） | Python / WASM (O(1) RNN) | Q4_K_M / Q8_0 (GGUF), int8 | O(1) RNN, KV-cache-free |
+<!-- END:FAMILY_CONSTRAINTS -->
