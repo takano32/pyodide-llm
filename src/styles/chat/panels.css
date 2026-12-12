@@ -294,17 +294,38 @@
 .shortcuts-card {
   background: var(--bg, #181a1f);
   color: inherit;
-  border: 1px solid var(--border, #444);
+  border: 1px solid var(--line, #444);
   border-radius: 8px;
   padding: 1rem 1.25rem;
-  min-width: 280px;
+  min-width: min(280px, 92vw);
   max-width: 92vw;
+  max-height: 85dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 .shortcuts-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+#shortcuts-close,
+.shortcuts-open-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line, #444);
+  border-radius: 6px;
+  background: var(--panel, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#shortcuts-close:focus-visible,
+.shortcuts-open-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .shortcuts-list {
   display: grid;
