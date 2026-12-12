@@ -1,12 +1,26 @@
-// shaders/moe.ts (T836.4.1): Sparse MoE WGSL shaders (router + Top-K selection, active expert gate/up,
+// shaders/moe.ts (T836.4.1, T1841): Sparse MoE WGSL shaders (router + Top-K selection, active expert gate/up,
 // and active expert down + weighted accumulate) plus uniform builders and CPU reference helper.
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export const MOE_ROUTER_TOPK = WGSL_MODULES.moe;
 export const ERGO_MOE_ROUTER_TOPK = WGSL_MODULES.ergo_moe;
 
+export type MoeActivation = "silu" | "gelu" | "relu2";
+
+const MAX_U32 = 0xffff_ffff;
+const VALID_ACTIVATIONS: readonly string[] = ["silu", "gelu", "gelu_erf", "relu2"] as const;
+
+function assertU32(value: number, label: string, min = 0): void {
+  if (!Number.isSafeInteger(value) || value < min || value > MAX_U32) {
+    throw new Error(`Invalid MoE uniform ${label}: expected integer in [${min}, ${MAX_U32}], got ${String(value)}.`);
+  }
+}
+
 /** WGSL shader: active expert SwiGLU/GeGLU gate & up projections for selected Top-K experts. */
-export function moeExpertGateUpShader({ activation }: { activation: "silu" | "gelu" | "relu2" }): string {
+export function moeExpertGateUpShader({ activation }: { activation: MoeActivation }): string {
+  if (typeof activation !== "string" || !VALID_ACTIVATIONS.includes(activation)) {
+    throw new Error(`Unsupported MoE activation: ${String(activation)}.`);
+  }
   const actExpr =
     activation === "relu2"
       ? "let r = max(g, 0.0); let act = r * r;"
@@ -103,31 +117,122 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 }
 `;
 
-export function moeRouterParams(dim: number, experts: number, topK: number, normTopK: boolean, layerOffset: number, xStride: number, tokens: number) {
+export function moeRouterParams(
+  dim: number,
+  experts: number,
+  topK: number,
+  normTopK: boolean,
+  layerOffset: number,
+  xStride: number,
+  tokens: number,
+): Uint32Array<ArrayBuffer> {
+  assertU32(dim, "dim", 1);
+  assertU32(experts, "experts", 1);
+  assertU32(topK, "topK", 1);
+  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertU32(layerOffset, "layerOffset", 0);
+  assertU32(xStride, "xStride", dim);
+  assertU32(tokens, "tokens", 1);
   return new Uint32Array([dim, experts, topK, normTopK ? 1 : 0, layerOffset, xStride, tokens, 0]);
 }
 
-export function ergoMoeRouterParams(dim: number, experts: number, topK: number, normTopK: boolean, layerOffset: number, xStride: number, tokens: number, hasBias: boolean, scalingFactor: number) {
+export function ergoMoeRouterParams(
+  dim: number,
+  experts: number,
+  topK: number,
+  normTopK: boolean,
+  layerOffset: number,
+  xStride: number,
+  tokens: number,
+  hasBias: boolean,
+  scalingFactor: number,
+): Uint8Array<ArrayBuffer> {
+  assertU32(dim, "dim", 1);
+  assertU32(experts, "experts", 1);
+  assertU32(topK, "topK", 1);
+  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertU32(layerOffset, "layerOffset", 0);
+  assertU32(xStride, "xStride", dim);
+  assertU32(tokens, "tokens", 1);
+  if (!Number.isFinite(scalingFactor)) {
+    throw new Error(`Invalid MoE uniform scalingFactor: expected finite number, got ${String(scalingFactor)}.`);
+  }
   const out = new ArrayBuffer(48);
   const u32 = new Uint32Array(out);
   const f32 = new Float32Array(out);
-  u32[0] = dim; u32[1] = experts; u32[2] = topK; u32[3] = normTopK ? 1 : 0;
-  u32[4] = layerOffset; u32[5] = xStride; u32[6] = tokens; u32[7] = hasBias ? 1 : 0;
+  u32[0] = dim;
+  u32[1] = experts;
+  u32[2] = topK;
+  u32[3] = normTopK ? 1 : 0;
+  u32[4] = layerOffset;
+  u32[5] = xStride;
+  u32[6] = tokens;
+  u32[7] = hasBias ? 1 : 0;
   f32[8] = scalingFactor;
   return new Uint8Array(out);
 }
 
-export function moeExpertParams(dim: number, expertDim: number, experts: number, topK: number, layerStride: number, xStride: number, tokens: number, layer: number) {
+export function moeExpertParams(
+  dim: number,
+  expertDim: number,
+  experts: number,
+  topK: number,
+  layerStride: number,
+  xStride: number,
+  tokens: number,
+  layer: number,
+): Uint32Array<ArrayBuffer> {
+  assertU32(dim, "dim", 1);
+  assertU32(expertDim, "expertDim", 1);
+  assertU32(experts, "experts", 1);
+  assertU32(topK, "topK", 1);
+  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertU32(layerStride, "layerStride", 0);
+  assertU32(xStride, "xStride", dim);
+  assertU32(tokens, "tokens", 1);
+  assertU32(layer, "layer", 0);
   return new Uint32Array([dim, expertDim, experts, topK, layerStride, xStride, tokens, layer]);
 }
 
-export function moeDownParams(dim: number, expertDim: number, experts: number, topK: number, outStride: number, addResidual: boolean, tokens: number, layer: number) {
+export function moeDownParams(
+  dim: number,
+  expertDim: number,
+  experts: number,
+  topK: number,
+  outStride: number,
+  addResidual: boolean,
+  tokens: number,
+  layer: number,
+): Uint32Array<ArrayBuffer> {
+  assertU32(dim, "dim", 1);
+  assertU32(expertDim, "expertDim", 1);
+  assertU32(experts, "experts", 1);
+  assertU32(topK, "topK", 1);
+  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertU32(outStride, "outStride", dim);
+  assertU32(tokens, "tokens", 1);
+  assertU32(layer, "layer", 0);
   return new Uint32Array([dim, expertDim, experts, topK, outStride, addResidual ? 1 : 0, tokens, layer]);
 }
 
 /** CPU reference matching MOE_ROUTER_TOPK softmax + deterministic Top-K + optional norm_topk. */
-export function moeRouteLikeCpu(logits: Float32Array, topK: number, normTopK: boolean): { indices: Uint32Array; weights: Float32Array } {
+export function moeRouteLikeCpu(
+  logits: Float32Array,
+  topK: number,
+  normTopK: boolean,
+): { indices: Uint32Array<ArrayBuffer>; weights: Float32Array<ArrayBuffer> } {
   const n = logits.length;
+  if (n === 0) {
+    throw new Error("moeRouteLikeCpu requires at least one expert logit.");
+  }
+  if (!Number.isSafeInteger(topK) || topK < 1 || topK > n) {
+    throw new Error(`Invalid moeRouteLikeCpu topK (${String(topK)}): expected integer in [1, ${n}].`);
+  }
+  for (let e = 0; e < n; e++) {
+    if (!Number.isFinite(logits[e])) {
+      throw new Error(`Invalid moeRouteLikeCpu logit at index ${e}: expected finite number, got ${String(logits[e])}.`);
+    }
+  }
   const probs = new Float32Array(n);
   let maxV = logits[0];
   for (let e = 1; e < n; e++) if (logits[e] > maxV) maxV = logits[e];
