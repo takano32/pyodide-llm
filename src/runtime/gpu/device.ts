@@ -186,6 +186,79 @@ function within<T>(promise: Promise<T>, what: string): Promise<T> {
 // none (say(why): unusable() by default) or the worker is stopping
 // (T642.4: the clock of the record, a check's where one hands it: performance.now otherwise)
 const clock = () => performance.now();
+// T1071: Pure initialization / capability-eligibility / error-formatting helpers separated from WebGPU API calls.
+type AdapterLimitsInput = Pick<
+  GPUSupportedLimits,
+  | "maxStorageBufferBindingSize"
+  | "maxBufferSize"
+  | "maxComputeWorkgroupStorageSize"
+  | "maxComputeInvocationsPerWorkgroup"
+  | "maxComputeWorkgroupSizeX"
+>;
+type AdapterEligibility = { ok: true; fallback: boolean; own: Own } | { ok: false; reason: string };
+
+function evaluateAdapterEligibility(
+  info: Info,
+  fallbackAdapterFlag: boolean | undefined,
+  plan: Pick<Started | Opening, "force" | "matrices"> & { tokens?: TokensPlan | null | true; tables?: Tables },
+  features: Pick<Features, "packed">,
+): AdapterEligibility {
+  // T148: a fallback adapter is the CPU doing the GPU's work (SwiftShader, lavapipe): never faster than the CPU's
+  // own kernels, and its compilation of the shaders alone took 2 to 4 minutes (T147). Refused before anything is
+  // made on it, but where a test asks for it (it is the only WebGPU of CI and of the development machine)
+  const fallback = Boolean(info.isFallbackAdapter ?? fallbackAdapterFlag);
+  if (fallback && !plan.force.fallback) return { ok: false, reason: REASONS.fallback };
+  // T232: ternary weights are multiplied as packed int8 alone (shaders/prompt.ts's TERNARY_PACKED; T547.2.3: and Q4_K's
+  // blocks, packings.ts's dot): said before anything goes up
+  const own = ownOf(plan);
+  const dotted = Object.values(plan.matrices).flatMap(packingsOf).find((packing) => PACKINGS[packing].dot);
+  if (dotted && !features.packed) {
+    return { ok: false, reason: REASONS.packed(dotted) };
+  }
+  return { ok: true, fallback, own };
+}
+
+function selectDeviceRequest(
+  adapterFeatures: { has(name: string): boolean },
+  limits: AdapterLimitsInput,
+): { requiredFeatures: GPUFeatureName[]; requiredLimits: AdapterLimitsInput; limit: number } {
+  const {
+    maxStorageBufferBindingSize,
+    maxBufferSize,
+    maxComputeWorkgroupStorageSize,
+    maxComputeInvocationsPerWorkgroup,
+    maxComputeWorkgroupSizeX,
+  } = limits;
+  const requiredFeatures = (["shader-f16", "subgroups"] satisfies GPUFeatureName[]).filter((name) =>
+    adapterFeatures.has(name),
+  );
+  const requiredLimits: AdapterLimitsInput = {
+    maxStorageBufferBindingSize,
+    maxBufferSize,
+    maxComputeWorkgroupStorageSize,
+    maxComputeInvocationsPerWorkgroup,
+    maxComputeWorkgroupSizeX,
+  };
+  // the largest buffer the device binds (T155: a matrix larger than it goes in pieces, piecesOf)
+  const limit = Math.min(maxStorageBufferBindingSize, maxBufferSize);
+  return { requiredFeatures, requiredLimits, limit };
+}
+
+function formatDeviceLostReason(reason: string, message?: string): string {
+  return `the GPU was lost (${reason}${message ? `: ${message}` : ""})`;
+}
+
+function resolveRemembered(remembered: Remembered | null | undefined, key: string): Remembered | null {
+  return remembered?.key === key ? remembered : null;
+}
+
+function formatAdapterDescription(info: Info, fallbackAdapterFlag?: boolean): string {
+  const name = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ") || "a GPU";
+  return (info.isFallbackAdapter ?? fallbackAdapterFlag)
+    ? `${name} (a fallback adapter: the CPU in the GPU's place)`
+    : name;
+}
+
 async function openDevice(plan: Started | Opening, say: (reason: string) => void = unusable, now: () => number = clock): Promise<Model | void> {
     if (!self.navigator?.gpu) return say(REASONS.noWebGpu);
     // the browser's own adapter (T148, the review: "high-performance" would keep a laptop's second GPU awake for the
@@ -193,31 +266,16 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
     const adapter: Adapter | null = await navigator.gpu.requestAdapter();
     if (stopping) return end();
     if (!adapter) return say(REASONS.noAdapter);
-    // T148: a fallback adapter is the CPU doing the GPU's work (SwiftShader, lavapipe): never faster than the CPU's
-    // own kernels, and its compilation of the shaders alone took 2 to 4 minutes (T147). Refused before anything is
-    // made on it, but where a test asks for it (it is the only WebGPU of CI and of the development machine)
     const info: Info = adapter.info ?? {};
-    const fallback = Boolean(info.isFallbackAdapter ?? adapter.isFallbackAdapter);
-    if (fallback && !plan.force.fallback) return say(REASONS.fallback);
-    // T232: ternary weights are multiplied as packed int8 alone (shaders/prompt.ts's TERNARY_PACKED; T547.2.3: and Q4_K's
-    // blocks, packings.ts's dot): said before anything goes up
-    const own = ownOf(plan);
-    const dotted = Object.values(plan.matrices).flatMap(packingsOf).find((packing) => PACKINGS[packing].dot);
-    if (dotted && !deviceFeatures(adapter).packed) {
-      return say(REASONS.packed(dotted));
-    }
-    // the largest buffer the device binds (T155: a matrix larger than it goes in pieces, piecesOf)
-    const limit = Math.min(adapter.limits.maxStorageBufferBindingSize, adapter.limits.maxBufferSize);
+    const eligibility = evaluateAdapterEligibility(info, adapter.isFallbackAdapter, plan, deviceFeatures(adapter));
+    if (!eligibility.ok) return say(eligibility.reason);
+    const { fallback, own } = eligibility;
     // shader-f16 and subgroups where the adapter has them (a device refuses a feature it lacks), and the adapter's
     // workgroup memory and threads (the tiles and the attention size themselves by them)
-    const { maxStorageBufferBindingSize, maxBufferSize, maxComputeWorkgroupStorageSize, maxComputeInvocationsPerWorkgroup,
-      maxComputeWorkgroupSizeX } = adapter.limits;
-    const device = await adapter.requestDevice({
-      requiredFeatures: (["shader-f16", "subgroups"] satisfies GPUFeatureName[]).filter((name) => adapter.features.has(name)),
-      requiredLimits: { maxStorageBufferBindingSize, maxBufferSize, maxComputeWorkgroupStorageSize, maxComputeInvocationsPerWorkgroup,
-        maxComputeWorkgroupSizeX } });
+    const { requiredFeatures, requiredLimits, limit } = selectDeviceRequest(adapter.features, adapter.limits);
+    const device = await adapter.requestDevice({ requiredFeatures, requiredLimits });
     device.lost.then((info) => {
-      lost = `the GPU was lost (${info.reason}${info.message ? `: ${info.message}` : ""})`;
+      lost = formatDeviceLostReason(info.reason, info.message);
       if (!stopping && info.reason !== "destroyed") postMessage({ type: "lost", reason: lost } satisfies FromGpu);
     });
     attachUncapturedErrorLogger(device);
@@ -225,7 +283,7 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
     // (and the shaders of this deployment: a site whose shaders changed chooses anew, the review of T148)
     // (T232: a ternary model's key holds its own shaders too; T547.2.3: and a model of Q4_K blocks its own)
     const key = deviceKey(adapter, device, own);
-    const remembered = plan.remembered?.key === key ? plan.remembered : null;
+    const remembered = resolveRemembered(plan.remembered, key);
     const features = deviceFeatures(device);
     const made = (model = createModelRecord(null, { device, plan, memory: null, owned: [], held: null, limit, info, fallback, remembered, adapter, key, own, features, now } satisfies Made));
     if (stopping) return end();
@@ -236,9 +294,7 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
 }
 
 function describe(adapter: Adapter) {
-  const info: Info = adapter.info ?? {};
-  const name = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ") || "a GPU";
-  return (info.isFallbackAdapter ?? adapter.isFallbackAdapter) ? `${name} (a fallback adapter: the CPU in the GPU's place)` : name;
+  return formatAdapterDescription(adapter.info ?? {}, adapter.isFallbackAdapter);
 }
 
 function unusable(reason: string) {
@@ -390,5 +446,6 @@ function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, gro
 }
 
 export { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, CHUNK, rowBytes, angleHeadsOf, widestHead, model, stopping, lost, stopAsked, handed, held, within, isLate, clock, openDevice,
+  evaluateAdapterEligibility, selectDeviceRequest, formatDeviceLostReason, resolveRemembered, formatAdapterDescription,
   describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, stagingPoolStatsOf, compilePipelinesParallel, bind, dispatch };
 export type { Model, Open, Bound, Whole, Pass, Opening };
