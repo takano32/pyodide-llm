@@ -92,3 +92,61 @@ export function glossaryWarning(pairs: readonly [string, string][]) {
   if (pairs.length < GLOSSARY_WARN_TERMS && chars < GLOSSARY_WARN_CHARS) return "";
   return `A long glossary (${pairs.length} ${pairs.length === 1 ? "term" : "terms"}) leaves less room for each chunk and slows every chunk down.`;
 }
+
+export type TranslationDirection = "en-to-ja" | "ja-to-en";
+
+export interface OneClickTranslationHandoff {
+  direction: TranslationDirection;
+  targetCode: string;
+  preferredModelId: string;
+  prompt: string;
+  truncated: boolean;
+  originalChars: number;
+}
+
+const MAX_ONE_CLICK_TRANSLATE_CHARS = 12_000;
+const JA_SCRIPT_RE = /[぀-ゟ゠-ヿ㐀-䶿一-鿿]/g;
+const LATIN_SCRIPT_RE = /[A-Za-z]/g;
+
+/** T1372: Infer whether an external document or assistant reply should be translated EN->JA or JA->EN. */
+export function detectTranslationDirection(text: string): TranslationDirection {
+  const jaCount = (text.match(JA_SCRIPT_RE) ?? []).length;
+  const latinCount = (text.match(LATIN_SCRIPT_RE) ?? []).length;
+  if (jaCount === 0 && latinCount === 0) return "en-to-ja";
+  return jaCount >= latinCount * 0.25 ? "ja-to-en" : "en-to-ja";
+}
+
+/** T1372: Build a bounded, one-click JA<->EN translation handoff payload from a chat reply or document excerpt. */
+export function buildOneClickTranslationHandoff(
+  text: string,
+  options?: { maxChars?: number; direction?: TranslationDirection },
+): OneClickTranslationHandoff {
+  const normalized = text.replace(/\r\n?/g, "\n").trim();
+  const limit = Math.max(128, Math.floor(options?.maxChars ?? MAX_ONE_CLICK_TRANSLATE_CHARS));
+  const direction = options?.direction ?? detectTranslationDirection(normalized);
+  const truncated = normalized.length > limit;
+  const prompt = truncated ? normalized.slice(0, limit).trimEnd() : normalized;
+  return {
+    direction,
+    targetCode: direction === "en-to-ja" ? formed : "English",
+    preferredModelId: direction === "en-to-ja" ? "firefox-en-ja" : "firefox-ja-en",
+    prompt,
+    truncated,
+    originalChars: normalized.length,
+  };
+}
+
+/** T1372: Accessible ja/en button text and aria-label for one-click chat translation controls. */
+export function formatOneClickTranslateLabel(
+  direction: TranslationDirection,
+  locale: "ja" | "en",
+): { label: string; ariaLabel: string } {
+  if (direction === "en-to-ja") {
+    return locale === "ja"
+      ? { label: "日本語に翻訳", ariaLabel: "この英語テキストをオフラインで日本語に翻訳" }
+      : { label: "Translate to Japanese", ariaLabel: "Translate this English text to Japanese offline" };
+  }
+  return locale === "ja"
+    ? { label: "英語に翻訳", ariaLabel: "この日本語テキストをオフラインで英語に翻訳" }
+    : { label: "Translate to English", ariaLabel: "Translate this Japanese text to English offline" };
+}

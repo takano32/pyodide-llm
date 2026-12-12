@@ -98,3 +98,30 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 
 /* T1000: Keep chat controls non-selectable so long-press text selection stays unobstructed */
 .markdown .code-copy-btn, .scroll-to-bottom-btn, #cancel-load { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* T1372: One-click JA<->EN translation handoff button (mobile tap target & focus visibility) */
+.quick-translate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quick-translate-btn:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .quick-translate-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45rem 0.75rem;
+  }
+}
