@@ -1,14 +1,14 @@
 // T759: exported configuration types and constants split from forward/engine.ts.
-import type { Kernels } from "../jobs.ts";
-import type { Direct } from "./alone.ts";
-import type { GpuWorker } from "./gpuside.ts";
-import type { Spawn } from "./threads.ts";
 import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
 import type { Plan } from "../contracts/plan.ts";
-import type { Rows } from "./perlayer.ts";
+import type { Kernels } from "../jobs.ts";
+import type { Direct } from "./alone.ts";
+import type { ExpertLruCache } from "./expert-cache.ts";
+import type { GpuWorker } from "./gpuside.ts";
 import type { Kinds, Room } from "./kinds.ts";
 import type { NgramPleReader } from "./ngram-ple.ts";
-import type { ExpertLruCache } from "./expert-cache.ts";
+import type { Rows } from "./perlayer.ts";
+import type { Spawn } from "./threads.ts";
 
 export type SparseAttnHook = {
   qIndex: (layer: number, xb: Float32Array) => Float32Array;
@@ -40,12 +40,18 @@ export type ForwardExtensions = {
 };
 
 export const STACKED_VECTORS = ["q_norm", "k_norm", "q_norm_wide", "k_norm_wide"] as const;
+export type StackedVectorName = (typeof STACKED_VECTORS)[number];
 
 // ---- (T368.4, the types)
 // The kernels of one build as modules (forward.ts's compileKernels()): relaxed: null where the browser has no relaxed
 // SIMD; wide: the build for a 64-bit memory; blocks (T363.5): the same build of the kernels of llama.cpp's blocks
 // (blockkernel_*.wasm), which an engine has only for a model with such rows (forward.ts's blockKernels())
-export type Compiled = { plain: WebAssembly.Module; relaxed: WebAssembly.Module | null; wide?: boolean; blocks?: Blocks | null };
+export type Compiled = {
+  plain: WebAssembly.Module;
+  relaxed: WebAssembly.Module | null;
+  wide?: boolean;
+  blocks?: Blocks | null;
+};
 export type Blocks = { plain: WebAssembly.Module; relaxed: WebAssembly.Module | null };
 // what createForward() is made with for the tests alone, to hold every form of a kernel to the others: signed, whether
 // the tile of the signed dot product is taken (left out: where the engine's relaxed SIMD multiplies so, signed_dots);
@@ -54,16 +60,163 @@ export type Blocks = { plain: WebAssembly.Module; relaxed: WebAssembly.Module | 
 export type Trying = { signed?: boolean; pairs?: boolean };
 // What an engine is made of (the comments above createForward() say each)
 export type Made = {
-  memory: WebAssembly.Memory; base: number; size: number; kernels: Compiled; plan: Plan;
-  spawn?: Spawn | null; gpu?: () => GpuWorker; gpuRoom?: number; deviceMemory?: number; maxBufferSize?: number; gpuRemembered?: Remembered; gpuForce?: Force;
-  halfKeys?: boolean; direct?: Direct; rows?: Rows; oneThread?: boolean;
-  wrap?: (exports: Kernels) => Kernels; stalledMs?: number; clock?: () => number; kinds?: Kinds; trying?: Trying;
+  memory: WebAssembly.Memory;
+  base: number;
+  size: number;
+  kernels: Compiled;
+  plan: Plan;
+  spawn?: Spawn | null;
+  gpu?: () => GpuWorker;
+  gpuRoom?: number;
+  deviceMemory?: number;
+  maxBufferSize?: number;
+  gpuRemembered?: Remembered;
+  gpuForce?: Force;
+  halfKeys?: boolean;
+  direct?: Direct;
+  rows?: Rows;
+  oneThread?: boolean;
+  wrap?: (exports: Kernels) => Kernels;
+  stalledMs?: number;
+  clock?: () => number;
+  kinds?: Kinds;
+  trying?: Trying;
   extensions?: ForwardExtensions;
 };
 
 // T120: no phase comes near this without progress (the longest token measured, Qwen2.5 7B's on CI, took 286 ms in
 // all): a count that has not moved for so long means a software thread the browser stopped in the middle of its chunk
 export const STALLED_MS = 10000;
+
+export function isStackedVectorName(name: string): name is StackedVectorName {
+  return STACKED_VECTORS.some((candidate) => candidate === name);
+}
+
+function assertFiniteFloat32Array(arr: Float32Array, label: string, requireNonEmpty: boolean): void {
+  if (!(arr instanceof Float32Array)) {
+    throw new Error(`${label} must be a Float32Array`);
+  }
+  if (requireNonEmpty && arr.length === 0) {
+    throw new Error(`${label} must be non-empty`);
+  }
+  for (let i = 0; i < arr.length; i++) {
+    if (!Number.isFinite(arr[i])) {
+      throw new Error(`${label}[${i}] must be finite, got ${arr[i]}`);
+    }
+  }
+}
+
+function assertOptionalLayerCount(layers: number | undefined): void {
+  if (layers !== undefined && (!Number.isSafeInteger(layers) || layers < 0)) {
+    throw new Error(`layers must be a non-negative safe integer, got ${layers}`);
+  }
+}
+
+export function validateGatedResidualWeights(weights: GatedResidualWeights, layers?: number): void {
+  assertOptionalLayerCount(layers);
+  const fields: readonly [string, Float32Array[]][] = [
+    ["wDown", weights.wDown],
+    ["wRead", weights.wRead],
+    ["wWrite", weights.wWrite],
+    ["wMix", weights.wMix],
+  ];
+  const expectedLength = layers ?? weights.wDown.length;
+  for (const [name, list] of fields) {
+    if (!Array.isArray(list)) {
+      throw new Error(`gatedResidual.${name} must be an array`);
+    }
+    if (list.length !== expectedLength) {
+      throw new Error(`gatedResidual.${name} length (${list.length}) does not match expected ${expectedLength}`);
+    }
+    for (let i = 0; i < list.length; i++) {
+      assertFiniteFloat32Array(list[i], `gatedResidual.${name}[${i}]`, true);
+    }
+  }
+}
+
+export function validateErgoWeights(weights: ErgoWeights, layers?: number): void {
+  assertOptionalLayerCount(layers);
+  const optionalFields: readonly [string, (Float32Array | null)[] | undefined][] = [
+    ["routerBias", weights.routerBias],
+    ["expertNorms", weights.expertNorms],
+    ["residualNorms", weights.residualNorms],
+    ["residualGates", weights.residualGates],
+  ];
+  for (const [name, list] of optionalFields) {
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) {
+      throw new Error(`ergo.${name} must be an array`);
+    }
+    if (layers !== undefined && list.length !== layers) {
+      throw new Error(`ergo.${name} length (${list.length}) does not match expected ${layers}`);
+    }
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (entry !== null) {
+        assertFiniteFloat32Array(entry, `ergo.${name}[${i}]`, true);
+      }
+    }
+  }
+}
+
+export function validateForwardExtensions(extensions: ForwardExtensions | undefined, layers?: number): void {
+  assertOptionalLayerCount(layers);
+  if (!extensions) return;
+  if (extensions.gatedResidual) {
+    validateGatedResidualWeights(extensions.gatedResidual, layers);
+  }
+  if (extensions.ergo) {
+    validateErgoWeights(extensions.ergo, layers);
+  }
+  if (extensions.sparseAttn) {
+    if (typeof extensions.sparseAttn.qIndex !== "function" || typeof extensions.sparseAttn.kIndex !== "function") {
+      throw new Error("extensions.sparseAttn must provide qIndex and kIndex functions");
+    }
+  }
+  if (extensions.expertCacheFactory !== undefined && extensions.expertCacheFactory !== null) {
+    if (typeof extensions.expertCacheFactory !== "function") {
+      throw new Error("extensions.expertCacheFactory must be a function");
+    }
+  }
+}
+
+export function resolveStalledMs(stalledMs?: number): number {
+  if (stalledMs === undefined) return STALLED_MS;
+  if (!Number.isFinite(stalledMs) || stalledMs <= 0) {
+    throw new Error(`stalledMs must be a finite positive number, got ${stalledMs}`);
+  }
+  return stalledMs;
+}
+
+export type MadeBounds = Pick<
+  Made,
+  "memory" | "base" | "size" | "gpuRoom" | "deviceMemory" | "maxBufferSize" | "stalledMs" | "extensions"
+>;
+
+export function validateMadeBounds(config: MadeBounds, layers?: number): void {
+  if (!Number.isSafeInteger(config.base) || config.base < 0) {
+    throw new Error(`base must be a non-negative safe integer, got ${config.base}`);
+  }
+  if (!Number.isSafeInteger(config.size) || config.size < 0) {
+    throw new Error(`size must be a non-negative safe integer, got ${config.size}`);
+  }
+  if (config.base + config.size > config.memory.buffer.byteLength) {
+    throw new Error(
+      `memory span [${config.base}, ${config.base + config.size}) exceeds buffer length ${config.memory.buffer.byteLength}`,
+    );
+  }
+  if (config.gpuRoom !== undefined && (!Number.isFinite(config.gpuRoom) || config.gpuRoom < 0)) {
+    throw new Error(`gpuRoom must be a finite non-negative number, got ${config.gpuRoom}`);
+  }
+  if (config.deviceMemory !== undefined && (!Number.isFinite(config.deviceMemory) || config.deviceMemory <= 0)) {
+    throw new Error(`deviceMemory must be a finite positive number, got ${config.deviceMemory}`);
+  }
+  if (config.maxBufferSize !== undefined && (!Number.isFinite(config.maxBufferSize) || config.maxBufferSize <= 0)) {
+    throw new Error(`maxBufferSize must be a finite positive number, got ${config.maxBufferSize}`);
+  }
+  resolveStalledMs(config.stalledMs);
+  validateForwardExtensions(config.extensions, layers);
+}
 
 /** spawn (stage 2, a shared memory only): starts one helper thread with { memory, plain, relaxed } and resolves once
  * it is ready; the result has terminate(). Without it, or on a memory that is not shared, everything runs here. */
