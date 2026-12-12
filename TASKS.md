@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2786 [高][互換][ブラウザ] クロスブラウザ互換テスト: File System Access API (`showOpenFilePicker` / `showDirectoryPicker`) フォールバック — 未着手
-  - [ ] T2786.1 [高][準備] `showOpenFilePicker` の検証手順・テストケース・計測条件確定 — 未着手
-    - [ ] T2786.1.1 [高][設計] `showOpenFilePicker` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
-    - [ ] T2786.1.2 [高][環境] `showOpenFilePicker` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 未着手
-  - [ ] T2786.2 [高][検証] `showOpenFilePicker` の実測実行・ログ/JSON 採取・不具合切り分け — 未着手
-    - [ ] T2786.2.1 [高][実機] `showOpenFilePicker` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 未着手
-    - [ ] T2786.2.2 [高][修正] `showOpenFilePicker` で検出された端末固有不具合の原因特定と最小修正適用 — 未着手
-  - [ ] T2786.3 [中][記録] `showOpenFilePicker` の結果アーカイブと自動回帰ゲート反映 — 未着手
-    - [ ] T2786.3.1 [中][記録] `showOpenFilePicker` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
-    - [ ] T2786.3.2 [中][テスト] `showOpenFilePicker` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
 - [ ] T2787 [高][互換][ブラウザ] クロスブラウザ互換テスト: `Intl.Segmenter` 日本語文・単語境界分割の互換フォールバック — 未着手
   - [ ] T2787.1 [高][準備] `Intl.Segmenter` の検証手順・テストケース・計測条件確定 — 未着手
     - [ ] T2787.1.1 [高][設計] `Intl.Segmenter` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
@@ -17260,21 +17250,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2786 [高][互換][ブラウザ] クロスブラウザ互換テスト: File System Access API (`showOpenFilePicker` / `showDirectoryPicker`) フォールバック — 状態: **未着手**
-- 背景: Chromium / Firefox / WebKit 3 エンジン間で「File System Access API (`showOpenFilePicker` / `showDirectoryPicker`) フォールバック」の挙動差がないことを自動検証する。
-
-#### T2786.1 [高][準備] `showOpenFilePicker` の検証手順・テストケース・計測条件確定 — 状態: **未着手**
-##### T2786.1.1 [高][設計] `showOpenFilePicker` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 状態: **未着手**
-##### T2786.1.2 [高][環境] `showOpenFilePicker` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 状態: **未着手**
-
-#### T2786.2 [高][検証] `showOpenFilePicker` の実測実行・ログ/JSON 採取・不具合切り分け — 状態: **未着手**
-##### T2786.2.1 [高][実機] `showOpenFilePicker` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 状態: **未着手**
-##### T2786.2.2 [高][修正] `showOpenFilePicker` で検出された端末固有不具合の原因特定と最小修正適用 — 状態: **未着手**
-
-#### T2786.3 [中][記録] `showOpenFilePicker` の結果アーカイブと自動回帰ゲート反映 — 状態: **未着手**
-##### T2786.3.1 [中][記録] `showOpenFilePicker` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
-##### T2786.3.2 [中][テスト] `showOpenFilePicker` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
 ### T2787 [高][互換][ブラウザ] クロスブラウザ互換テスト: `Intl.Segmenter` 日本語文・単語境界分割の互換フォールバック — 状態: **未着手**
 - 背景: Chromium / Firefox / WebKit 3 エンジン間で「`Intl.Segmenter` 日本語文・単語境界分割の互換フォールバック」の挙動差がないことを自動検証する。
