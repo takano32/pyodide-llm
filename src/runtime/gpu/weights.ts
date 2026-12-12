@@ -269,7 +269,13 @@ async function uploadRest(m: Model) {
 // larger one (ggml-webgpu.cpp, ggml_backend_webgpu_buffer_type_get_max_size, commit 2145525a, MIT; no line copied),
 // where this cuts it by rows, as T94's design had it for a classifier past a buffer
 function piecesOf(m: Open, rows: number, n: number, most = m.plan.force.pieceBytes): [number, number][] {
+  if (!Number.isInteger(rows) || rows < 1) throw new Error(`piecesOf: invalid rows (${rows})`);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`piecesOf: invalid row bytes (${n})`);
   const bytes = Math.min(m.limit, most ?? Infinity), align = m.device.limits.minStorageBufferOffsetAlignment / 4;
+  if (!Number.isFinite(align) || align < 1 || !Number.isInteger(align)) {
+    throw new Error(`piecesOf: invalid minStorageBufferOffsetAlignment (${m.device.limits.minStorageBufferOffsetAlignment})`);
+  }
+  if (!Number.isFinite(bytes) || bytes < 1) throw new Error(`piecesOf: invalid buffer byte limit (${bytes})`);
   if (rows * n <= bytes) return [[0, rows]];
   const step = Math.floor(bytes / n / align) * align;
   if (!step) throw new Error(`${align} rows of ${n} weights are more than a buffer of this GPU (${bytes} bytes)`);
@@ -322,6 +328,7 @@ function tokensLayout(m: Open): Together | null {
     m.weights.unjoined = reason;
     return null;
   };
+  if (!Number.isInteger(align) || align < 4) return why("invalid minStorageBufferOffsetAlignment");
   // (T226: GPT-2's and GPT-NeoX's FFN has no gate: w1 is a matrix of its own, as wo and w2 are)
   const gated = Boolean(m.weights.matrices.w3);
   // (T642.15: the matrices a token's layer reads whole, each one piece: every matrix of the plan but q, k and v, and gate
@@ -455,7 +462,11 @@ async function widener(m: Model, tables: Table[] = []): Promise<Widen> {
     pass.end();
     device.queue.submit([encoder.finish()]);
   };
-  const done = () => owned.splice(0).forEach((b) => b.destroy());
+  const done = () => {
+    for (const b of owned.splice(0)) {
+      try { b.destroy(); } catch (err) { console.warn(`weights widener destroy failed: ${String(err)}`); }
+    }
+  };
   try {
     const wrong = await within(checkWiden(m, packed, run), "checking the widening of int6");
     if (wrong) throw new Error(`the widening of int6 is wrong on this GPU: ${wrong}`);
@@ -488,9 +499,11 @@ async function checkWiden(m: Model, packed: GPUBuffer, run: (values: Bound, grou
     const past = got.subarray(want.length).findIndex((v) => v !== 0x5a);
     return past >= 0 ? `byte ${past} past the last group was written` : null;
   } finally {
-    owned.forEach((b) => b.destroy());
+    for (const b of owned.splice(0)) {
+      try { b.destroy(); } catch (err) { console.warn(`weights checkWiden destroy failed: ${String(err)}`); }
+    }
   }
 }
 
-export { upload, uploadLayers, uploadRest, tablesOf, tablesOn, routed, unwritten };
+export { upload, uploadLayers, uploadRest, piecesOf, tokensLayout, tablesOf, tablesOn, routed, unwritten };
 export type { Weights, MatrixOn, TablePiece };
