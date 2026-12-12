@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1024 [中][性能][バンドル] `dist/_astro/core.*.js`（112 kB）の内訳を Rollup/Vite visualizer で解析し、初期チャンクとワーカーチャンクの共通依存を最適化 — 未着手
-  - [ ] T1024.1 [中][分析] `dist/_astro/core.*.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1024.1.1 [中][性能] `dist/_astro/core.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1024.1.2 [中][設計] `dist/_astro/core.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1024.2 [中][実装] `dist/_astro/core.*.js` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1024.2.1 [中][実装] `dist/_astro/core.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1024.2.2 [中][ビルド] `dist/_astro/core.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1024.3 [低][検証] `dist/_astro/core.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1024.3.1 [低][テスト] `dist/_astro/core.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1024.3.2 [低][CI] `dist/_astro/core.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1025 [中][性能][バンドル] `dist/_astro/gpu.*.js`（408 kB）と `shaders.*.js`（286 kB）のモデル族別・機能別遅延分割（Vision/MoE/MLA/RWKV シェーダ分離） — 未着手
   - [ ] T1025.1 [中][分析] `dist/_astro/gpu.*.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1025.1.1 [中][性能] `dist/_astro/gpu.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -16640,21 +16630,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1024 [中][性能][バンドル] `dist/_astro/core.*.js`（112 kB）の内訳を Rollup/Vite visualizer で解析し、初期チャンクとワーカーチャンクの共通依存を最適化 — 状態: **未着手**
-- 背景: 不要な共通化による過剰読み込みを解消し、ページ側と Worker 側の境界を明瞭にする。
-
-#### T1024.1 [中][分析] `dist/_astro/core.*.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1024.1.1 [中][性能] `dist/_astro/core.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1024.1.2 [中][設計] `dist/_astro/core.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1024.2 [中][実装] `dist/_astro/core.*.js` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1024.2.1 [中][実装] `dist/_astro/core.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1024.2.2 [中][ビルド] `dist/_astro/core.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1024.3 [低][検証] `dist/_astro/core.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1024.3.1 [低][テスト] `dist/_astro/core.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1024.3.2 [低][CI] `dist/_astro/core.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1025 [中][性能][バンドル] `dist/_astro/gpu.*.js`（408 kB）と `shaders.*.js`（286 kB）のモデル族別・機能別遅延分割（Vision/MoE/MLA/RWKV シェーダ分離） — 状態: **未着手**
 - 背景: 通常 Llama/Qwen モデル実行時に Vision ViT や MLA・RWKV 用シェーダコードを読み込まないようにする。
