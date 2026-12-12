@@ -10,7 +10,7 @@ import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from ".
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
 import { detectArchitectureExtensions, expertCacheNow, planMoeOffload, pleReaderNow } from "./extensions.ts";
-import type { GpuOnly, Placed, TableApart } from "./alone.ts";
+import type { GpuOnly, TableApart } from "./alone.ts";
 import type { keeper, Reader } from "../kept.ts";
 import type { Form } from "../contracts/form.ts";
 import type { Listed } from "../contracts/messages.ts";
@@ -215,7 +215,13 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     const onGpu = gpuOnlyWeightsFor(held, header, options, after, deviceMemory);
     // T329.2.2: the table's rows read from where the checkpoint is kept (T334.3: on the GPU alone too)
     const table = hole ? tableInFile(hole, keep, Boolean(keeps)) : undefined;
-    if (onGpu.mode === "gpu") return gpuOnlyBuffer(size, header, options, onGpu as Required<Placed>, keep, table);
+    if (onGpu.mode === "gpu") {
+      const { tensors, stored, gpuOnly, gpuRoom } = onGpu;
+      if (!tensors || stored === undefined || gpuOnly === undefined) {
+        throw new Error("GPU-only placement missing required tensors, stored, or gpuOnly fields.");
+      }
+      return gpuOnlyBuffer(size, header, options, { ...onGpu, gpuRoom: gpuRoom ?? 0, tensors, stored, gpuOnly }, keep, table);
+    }
     const gpuRoom = onGpu.gpuRoom;
     const wide = forceWide || forward.needsWide(held, after);
     if (wide && !wideKernels?.plain) {
