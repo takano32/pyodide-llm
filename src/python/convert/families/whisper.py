@@ -28,10 +28,21 @@ def extract_asr_config(config: Mapping[str, Any]) -> dict[str, Any]:
     max_source_positions = int(config.get("max_source_positions", 1500))
     max_target_positions = int(config.get("max_target_positions", 448))
 
-    if d_model <= 0 or encoder_layers <= 0 or decoder_layers <= 0 or vocab_size <= 0:
-        raise ValueError("ASR config requires positive d_model, encoder_layers, decoder_layers, and vocab_size.")
+    if d_model <= 0 or encoder_layers <= 0 or decoder_layers <= 0 or vocab_size <= 0 or num_mel_bins <= 0:
+        raise ValueError(
+            "ASR config requires positive d_model, encoder_layers, decoder_layers, vocab_size, and num_mel_bins."
+        )
     if d_model % encoder_heads != 0 or d_model % decoder_heads != 0:
         raise ValueError("ASR d_model must be divisible by encoder_attention_heads and decoder_attention_heads.")
+
+    default_bos = 50257 if vocab_size == 51864 else 50258
+    default_eos = 50256 if vocab_size == 51864 else 50257
+    if vocab_size == 51864:
+        default_ts = 50363
+    elif vocab_size >= 51866:
+        default_ts = 50365
+    else:
+        default_ts = 50364
 
     return {
         "arch": model_type,
@@ -46,11 +57,26 @@ def extract_asr_config(config: Mapping[str, Any]) -> dict[str, Any]:
         "num_mel_bins": num_mel_bins,
         "max_source_positions": max_source_positions,
         "max_target_positions": max_target_positions,
-        "bos_token_id": int(config.get("decoder_start_token_id", config.get("bos_token_id", 50258))),
-        "eos_token_id": int(config.get("eos_token_id", 50257)),
-        "pad_token_id": int(config.get("pad_token_id", 50257)),
-        "timestamp_begin_id": int(config.get("timestamp_begin_id", 50364)),
+        "bos_token_id": int(config.get("decoder_start_token_id", config.get("bos_token_id", default_bos))),
+        "eos_token_id": int(config.get("eos_token_id", default_eos)),
+        "pad_token_id": int(config.get("pad_token_id", default_eos)),
+        "timestamp_begin_id": int(config.get("timestamp_begin_id", default_ts)),
     }
+
+
+def classify_whisper_variant(cfg: Mapping[str, Any]) -> str:
+    """Classify a normalized Whisper config as english_only, multilingual_v2, multilingual_v3, or turbo (T1254)."""
+    vocab_size = int(cfg.get("vocab_size", 51865))
+    num_mel_bins = int(cfg.get("num_mel_bins", 80))
+    enc_layers = int(cfg.get("encoder_layers", 4))
+    dec_layers = int(cfg.get("decoder_layers", enc_layers))
+    if vocab_size == 51864:
+        return "english_only"
+    if num_mel_bins >= 128 and enc_layers > dec_layers:
+        return "turbo"
+    if num_mel_bins >= 128 or vocab_size >= 51866:
+        return "multilingual_v3"
+    return "multilingual_v2"
 
 
 def whisper_log_mel_spectrogram(
@@ -119,12 +145,18 @@ def convert_asr_weights(
 
     # Audio frontend stem (Whisper conv1+conv2 or Moonshine linear/conv stem)
     if arch == "whisper":
+        expected_mels = int(cfg.get("num_mel_bins", 80))
         for conv_name in ("conv1", "conv2"):
-            out[f"encoder.{conv_name}.weight"] = _require_tensor(
+            weight = _require_tensor(
                 tensors,
                 (f"model.encoder.{conv_name}.weight", f"encoder.{conv_name}.weight"),
                 f"encoder.{conv_name}.weight",
             )
+            if conv_name == "conv1" and weight.ndim == 3 and weight.shape[1] != expected_mels:
+                raise ValueError(
+                    f"Whisper conv1 input channels ({weight.shape[1]}) do not match config num_mel_bins ({expected_mels})"
+                )
+            out[f"encoder.{conv_name}.weight"] = weight
             bias = _find_tensor(tensors, (f"model.encoder.{conv_name}.bias", f"encoder.{conv_name}.bias"))
             if bias is not None:
                 out[f"encoder.{conv_name}.bias"] = bias

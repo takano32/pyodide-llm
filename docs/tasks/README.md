@@ -6725,6 +6725,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1253.3](T1253.md) [低][検証] `capture="environment"` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1253.3.1](T1253.md) [低][テスト] `capture="environment"` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1253.3.2](T1253.md) [低][CI] `capture="environment"` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1254](T1254.md) [低][マルチモーダル][ASR] Whisper ファミリー変換（`src/python/convert/families/whisper.py`）の multilingual / `.en` / turbo モデル変換回帰テスト拡充
+  - [x] [T1254.1](T1254.md) [低][マルチモーダル] `src/python/convert/families/whisper.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1254.1.1](T1254.md) [低][分析] `src/python/convert/families/whisper.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1254.1.2](T1254.md) [低][設計] `src/python/convert/families/whisper.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1254.2](T1254.md) [低][マルチモーダル] `src/python/convert/families/whisper.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1254.2.1](T1254.md) [低][実装] `src/python/convert/families/whisper.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1254.2.2](T1254.md) [低][整合] `src/python/convert/families/whisper.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1254.3](T1254.md) [低][検証] `src/python/convert/families/whisper.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1254.3.1](T1254.md) [低][テスト] `src/python/convert/families/whisper.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1254.3.2](T1254.md) [低][CI] `src/python/convert/families/whisper.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1261](T1261.md) [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化
   - [x] [T1261.1](T1261.md) [最優先][セキュリティ] `tools.py` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T1261.1.1](T1261.md) [最優先][分析] `tools.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
