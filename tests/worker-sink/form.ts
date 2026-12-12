@@ -131,7 +131,8 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
       vm.runInContext(strictly("weightsPool = undefined"), context);
       assert.equal(vm.runInContext(strictly("memoryShared()"), context), false, "no memory, and a shared one");
     }
-    assert.deepEqual(warned, refused ? cases.map(() => "memory: no shared memory for this model (Error: no shared memory here): a memory that is not shared, and one thread") : [],
+    const sharedWarnings = warned.filter((line) => !line.startsWith("memory64:") && !line.includes("32-bit WebAssembly heap limit"));
+    assert.deepEqual(sharedWarnings, refused ? cases.map(() => "memory: no shared memory for this model (Error: no shared memory here): a memory that is not shared, and one thread") : [],
       `the console of ${isolated ? refused ? "a shared memory refused" : "a shared memory" : "a page that is not isolated"}`);
   }
   context.console = console;

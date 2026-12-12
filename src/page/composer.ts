@@ -107,7 +107,7 @@ $("composer").onsubmit = async (event) => {
     ...(media.video && { video: media.video }),
     ...(audio && { audio }),
   });
-  const coarsePointer = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)").matches : false;
+  const coarsePointer = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)").matches : false;
   const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
   const kbAction = postSubmitKeyboardAction({ coarsePointer, viewportHeight, submittedViaKeyboard });
   submittedViaKeyboard = false;

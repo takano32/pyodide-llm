@@ -47,7 +47,7 @@ const GLOBALS = new Set(("AbortSignal Array Boolean Error Event Blob CharacterDa
   // (/benchmark/'s)
   "SharedArrayBuffer addEventListener clearInterval clearTimeout getSelection performance removeEventListener setInterval " +
   // (T480.1: the page-memory section's, src/benchmark/page-memory.ts)
-  "Date NodeFilter Symbol Text decodeURIComponent AbortController BroadcastChannel ClipboardEvent CustomEvent DataView DragEvent Float32Array HTMLAnchorElement HTMLDialogElement MediaRecorder MutationObserver PerformanceNavigationTiming Reflect TextDecoder TextEncoder Uint8Array WebAssembly atob btoa crossOriginIsolated customElements indexedDB").split(" "));
+  "Date NodeFilter Symbol Text decodeURIComponent AbortController BroadcastChannel CSSStyleSheet ClipboardEvent CustomEvent DataView DragEvent Float32Array HTMLAnchorElement HTMLDialogElement MediaRecorder MutationObserver PerformanceNavigationTiming Reflect TextDecoder TextEncoder Uint8Array WebAssembly atob btoa crossOriginIsolated customElements indexedDB").split(" "));
 
 type PageFileInfo = {
   text: string;

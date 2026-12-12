@@ -172,8 +172,8 @@ export function buildSupportReport(input: SupportReportInput): SupportReport {
 }
 
 export const errorRing = new DiagnosticRingBuffer(MAX_RING_EVENTS, MAX_RING_BYTES);
-const ERROR_RING_READER_KEY = Symbol.for("pyodide-llm.errorRingEntries");
-Object.defineProperty(globalThis, ERROR_RING_READER_KEY, { value: () => errorRing.entries(), configurable: true });
+const SUPPORT_ERROR_RING_READER_KEY = Symbol.for("pyodide-llm.errorRingEntries");
+Object.defineProperty(globalThis, SUPPORT_ERROR_RING_READER_KEY, { value: () => errorRing.entries(), configurable: true });
 export const timelineRing = new DiagnosticRingBuffer(MAX_RING_EVENTS, MAX_RING_BYTES);
 
 export function recordSupportError(source: string, detail: string, level: RingLevel = "error", code?: string): RingEvent {

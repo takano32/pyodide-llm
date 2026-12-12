@@ -21,7 +21,7 @@ export const cancelLoad = $("cancel-load");
 // the text field is as tall as its text
 export function fit() {
   prompt.style.height = "auto";
-  const maxHeightPx = typeof getComputedStyle === "function" ? Number.parseFloat(getComputedStyle(prompt).maxHeight) : Number.NaN;
+  const maxHeightPx = typeof window !== "undefined" && typeof window.getComputedStyle === "function" ? Number.parseFloat(window.getComputedStyle(prompt).maxHeight) : Number.NaN;
   const { heightPx, scrollable } = computePromptHeight(prompt.scrollHeight, maxHeightPx);
   prompt.style.height = `${heightPx}px`;
   prompt.style.overflowY = scrollable ? "auto" : "hidden";
