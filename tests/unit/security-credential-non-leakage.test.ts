@@ -76,4 +76,24 @@ describe("T2806: HF token / OpenAI API key / MCP credential non-leakage audit", 
       expect(forbiddenStorageWrite.test(src), `suspicious secret storage write in ${file}`).toBe(false);
     }
   });
+
+  it("redacts HF tokens in URL fragments and basic-auth URLs and never leaks into history/URL params (T1151)", () => {
+    const frag = redactSensitiveText("https://example.com/#hf_token=fragSecretToken999");
+    expect(frag).not.toContain("fragSecretToken999");
+
+    const basic = redactSensitiveText("https://user:hf_BasicAuthSecret12345@huggingface.co/org/gated");
+    expect(basic).not.toContain("hf_BasicAuthSecret12345");
+
+    const camel = sanitizeObject({ hfToken: "hf_CamelSecret12345", auth_token: "authSecret123", ok: true }) as Record<string, unknown>;
+    expect(camel.hfToken).toBeUndefined();
+    expect(camel.auth_token).toBeUndefined();
+    expect(camel.ok).toBe(true);
+
+    const files = [...collectTsFiles("src/page"), ...collectTsFiles("src/runtime")];
+    const forbiddenUrlWrite = /(?:history\.(?:pushState|replaceState)|searchParams\.(?:set|append))\s*\([^)]*(?:hf_?token|authorization)/i;
+    for (const file of files) {
+      const src = readFileSync(file, "utf-8");
+      expect(forbiddenUrlWrite.test(src), `suspicious token URL persistence in ${file}`).toBe(false);
+    }
+  });
 });

@@ -25,7 +25,18 @@ FORBIDDEN_CONTENT_KEYS = frozenset(
         "assistant_reply",
         "system_prompt",
         "hf_token",
+        "hftoken",
         "api_key",
+        "apikey",
+        "openai_api_key",
+        "mcp_token",
+        "mcp_secret",
+        "access_token",
+        "refresh_token",
+        "auth_token",
+        "token",
+        "credential",
+        "credentials",
         "authorization",
         "cookie",
         "password",
@@ -38,7 +49,11 @@ _API_TOKEN_RE = re.compile(r"\b(?:Bearer\s+[A-Za-z0-9._\-]{8,}|sk-[A-Za-z0-9]{10
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
 _UNIX_PATH_RE = re.compile(r"(?:file://)?/(?:Users|home|var/folders|tmp|mnt|private)/[^\s\"'`,;)]+")
 _WIN_PATH_RE = re.compile(r"\b[A-Za-z]:\\(?:Users|Documents|Desktop|Downloads)\\[^\s\"'`,;)]+")
-_SENSITIVE_QUERY_RE = re.compile(r"([?&](?:token|key|secret|prompt|auth|hf_token)=)[^&\s]+", re.IGNORECASE)
+_SENSITIVE_QUERY_RE = re.compile(
+    r"([?&#](?:token|key|secret|prompt|auth|hf_token|hftoken|api_key|apikey|access_token|mcp_token|password)=)[^&#\s]+",
+    re.IGNORECASE,
+)
+_URL_BASIC_AUTH_RE = re.compile(r"(https?://)([^/@\s:]+:[^/@\s]+)@", re.IGNORECASE)
 
 
 def redact_sensitive_text(text: str, *, max_chars: int = MAX_EVENT_MESSAGE_CHARS) -> str:
@@ -50,6 +65,7 @@ def redact_sensitive_text(text: str, *, max_chars: int = MAX_EVENT_MESSAGE_CHARS
     out = _UNIX_PATH_RE.sub("[REDACTED_PATH]", out)
     out = _WIN_PATH_RE.sub("[REDACTED_PATH]", out)
     out = _SENSITIVE_QUERY_RE.sub(r"\1[REDACTED]", out)
+    out = _URL_BASIC_AUTH_RE.sub(r"\1[REDACTED_AUTH]@", out)
     if len(out) > max_chars:
         out = out[: max_chars - 3] + "..."
     return out
