@@ -56,6 +56,8 @@ from engine.pretokenize import (  # noqa: F401
 )
 from engine.proxy import plain
 
+_SINGLE_BYTE: tuple[bytes, ...] = tuple(bytes((b,)) for b in range(256))
+
 
 class Tokenizer:
     """llama2.c's tokenizer.bin: sentencepiece pieces with their scores.
@@ -139,6 +141,7 @@ class Tokenizer:
         # raw byte tokens look like b"<0x0A>"; they spell out whatever the vocabulary lacks
         self.byte_tokens = [self.index.get(b"<0x%02X>" % byte, byte + 3) for byte in range(256)]
         self.text_index, self.pieces, self.reach = {}, {}, {}
+        self._decoded_bytes: dict[int, bytes] = {}
         if made:
             made(self)
         self.unknown_score = min(score for score in self.scores if score > self.UNMATCHABLE) - 10.0
@@ -176,6 +179,19 @@ class Tokenizer:
                 tokens += encoding(self, part)
             first = False
         return tokens
+
+    def encode_batch(self, texts, specials=(), after=None, literal=False):
+        """T1228: encode a batch of texts while compiling specials once and minimizing intermediate copies."""
+        if literal and (self.literally is None or specials):
+            raise ValueError(
+                f"A {self.kind} tokenizer reads no text literally"
+                if self.literally is None
+                else "A text read literally has no specials."
+            )
+        spec_tuple = tuple(specials) if specials else ()
+        if spec_tuple:
+            self.cut(spec_tuple)
+        return [self.encode(text, specials=spec_tuple, after=after, literal=literal) for text in texts]
 
     def stripped(self, parts, after):
         """T258: the parts of a text cut at its specials (text, special, text, …), with the whitespace taken off the
@@ -337,7 +353,7 @@ class Tokenizer:
         # no longer than the reach of text[i:i + 2] (one character where no longer piece begins with those two) (T200)
         n, pieces, scores, reach = len(text), self.pieces, self.scores, self.reach
         best = [0.0] + [-math.inf] * n
-        back: list[tuple[int, list[int]] | None] = [None] * (n + 1)
+        back: list[tuple[int, int | tuple[int, ...]] | None] = [None] * (n + 1)
         for i in range(n):
             here = best[i]
             if here == -math.inf:
@@ -345,24 +361,34 @@ class Tokenizer:
             for j in range(i + 1, min(n, i + reach.get(text[i:i + 2], 1)) + 1):
                 id = pieces.get(text[i:j])
                 if id is not None and here + scores[id] > best[j]:
-                    best[j], back[j] = here + scores[id], (i, [id])
+                    best[j], back[j] = here + scores[id], (i, id)
             # a character the vocabulary lacks becomes its UTF-8 bytes, at a penalty
             prev = back[i + 1]
             if prev is None or prev[0] != i:
                 score = best[i] + self.unknown_score
                 if score > best[i + 1]:
-                    spelled = [self.unknown] if self.unknown is not None else [self.byte_tokens[byte] for byte in text[i].encode("utf-8")]
+                    spelled: int | tuple[int, ...] = (
+                        self.unknown
+                        if self.unknown is not None
+                        else tuple(self.byte_tokens[byte] for byte in text[i].encode("utf-8"))
+                    )
                     best[i + 1], back[i + 1] = score, (i, spelled)
-        tokens, j = [], len(text)
+        # T1228: build reversed in O(N) then reverse once instead of O(N^2) tokens[:0] copies
+        rev_tokens: list[int] = []
+        j = len(text)
+        unk = self.unknown
         while j > 0:
             step = back[j]
             assert step is not None
             i, ids = step
-            if self.unknown is not None and ids == [self.unknown] and tokens[:1] == ids:
-                ids = []  # sentencepiece makes a run of unknown characters one unknown piece
-            tokens[:0] = ids
+            if isinstance(ids, int):
+                if unk is None or ids != unk or not rev_tokens or rev_tokens[-1] != unk:
+                    rev_tokens.append(ids)
+            else:
+                rev_tokens.extend(reversed(ids))
             j = i
-        return tokens
+        rev_tokens.reverse()
+        return rev_tokens
 
     def plamo_pieces(self):
         """T649.1: the unigram search's pieces (unigram_pieces()), and each token's score as PLaMo's search adds it up:
@@ -442,12 +468,31 @@ class Tokenizer:
         if tail:
             yield tail
 
+    def decode_batch(self, tokens, bos=1):
+        """T1228: bulk-decode a token sequence into a UTF-8 string in a single byte join pass."""
+        pieces: list[bytes] = []
+        prev = bos
+        unk = self.unknown
+        decoding = self.decoding
+        for token in tokens:
+            if token != unk:
+                piece = decoding(self, prev, token, bos)
+                if piece:
+                    pieces.append(piece)
+            prev = token
+        return b"".join(pieces).decode("utf-8", errors="replace")
+
     def decode_bytes(self, prev_token, token, bos):
         # back through the byte <-> character table; a piece that is not written in it (an added token such as
         # <|im_end|>) is its own text
+        cached = self._decoded_bytes.get(token)
+        if cached is not None:
+            return cached
         piece = self.vocab[token]
         text = piece.decode("utf-8", "replace")
-        return bytes(CHAR_BYTES[char] for char in text) if all(char in CHAR_BYTES for char in text) else piece
+        decoded = bytes(CHAR_BYTES[char] for char in text) if all(char in CHAR_BYTES for char in text) else piece
+        self._decoded_bytes[token] = decoded
+        return decoded
 
     def decode_pieces(self, prev_token, token, bos):
         piece = self.vocab[token]
@@ -456,7 +501,7 @@ class Tokenizer:
             piece = piece[1:]
         # Some tokens designate raw bytes, and look like b"<0x0A>"
         if len(piece) == 6 and piece.startswith(b"<0x") and piece.endswith(b">"):
-            piece = bytes([int(piece[3:5], 16)])
+            piece = _SINGLE_BYTE[int(piece[3:5], 16)]
         return piece
 
 
