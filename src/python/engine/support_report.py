@@ -1,8 +1,10 @@
 """T965.1: Privacy-preserving 1-click diagnostic report schema, anonymization filter,
 and bounded FIFO ring buffer for device / WebGPU / OPFS / error telemetry."""
+
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections import deque
 from datetime import UTC, datetime
@@ -11,9 +13,11 @@ from typing import Any
 __all__ = [
     "DiagnosticRingBuffer",
     "FORBIDDEN_CONTENT_KEYS",
+    "MAX_DICT_KEYS",
     "MAX_EVENT_MESSAGE_CHARS",
     "MAX_RING_BYTES",
     "MAX_RING_EVENTS",
+    "MAX_SANITIZE_DEPTH",
     "RECENT_TIMELINE_LIMIT",
     "SCHEMA_VERSION",
     "build_support_report",
@@ -25,13 +29,17 @@ __all__ = [
     "summarize_gpu_adapter",
 ]
 
-SCHEMA_VERSION = 1
-MAX_RING_EVENTS = 50
-RECENT_TIMELINE_LIMIT = 10
-MAX_EVENT_MESSAGE_CHARS = 512
-MAX_RING_BYTES = 64 * 1024
+SCHEMA_VERSION: int = 1
+MAX_RING_EVENTS: int = 50
+RECENT_TIMELINE_LIMIT: int = 10
+MAX_EVENT_MESSAGE_CHARS: int = 512
+MAX_RING_BYTES: int = 64 * 1024
+MAX_SANITIZE_DEPTH: int = 8
+MAX_DICT_KEYS: int = 128
 
-FORBIDDEN_CONTENT_KEYS = frozenset(
+_VALID_LEVELS: frozenset[str] = frozenset({"info", "warn", "error", "fatal"})
+
+FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset(
     {
         "prompt",
         "prompts",
@@ -62,51 +70,116 @@ FORBIDDEN_CONTENT_KEYS = frozenset(
     }
 )
 
-_HF_TOKEN_RE = re.compile(r"\bhf_[A-Za-z0-9]{10,}\b")
-_API_TOKEN_RE = re.compile(r"\b(?:Bearer\s+[A-Za-z0-9._\-]{8,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,})\b")
-_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
-_UNIX_PATH_RE = re.compile(r"(?:file://)?/(?:Users|home|var/folders|tmp|mnt|private)/[^\s\"'`,;)]+")
-_WIN_PATH_RE = re.compile(r"\b[A-Za-z]:\\(?:Users|Documents|Desktop|Downloads)\\[^\s\"'`,;)]+")
-_SENSITIVE_QUERY_RE = re.compile(
+_HF_TOKEN_RE: re.Pattern[str] = re.compile(r"\bhf_[A-Za-z0-9]{10,}\b")
+_API_TOKEN_RE: re.Pattern[str] = re.compile(
+    r"\b(?:Bearer\s+[A-Za-z0-9._\-]{8,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,})\b"
+)
+_EMAIL_RE: re.Pattern[str] = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
+_UNIX_PATH_RE: re.Pattern[str] = re.compile(
+    r"(?:file://)?/(?:Users|home|var/folders|tmp|mnt|private)/[^\s\"'`,;)]+"
+)
+_WIN_PATH_RE: re.Pattern[str] = re.compile(
+    r"\b[A-Za-z]:\\(?:Users|Documents|Desktop|Downloads)\\[^\s\"'`,;)]+"
+)
+_SENSITIVE_QUERY_RE: re.Pattern[str] = re.compile(
     r"([?&#](?:token|key|secret|prompt|auth|hf_token|hftoken|api_key|apikey|access_token|mcp_token|password)=)[^&#\s]+",
     re.IGNORECASE,
 )
-_URL_BASIC_AUTH_RE = re.compile(r"(https?://)([^/@\s:]+:[^/@\s]+)@", re.IGNORECASE)
+_URL_BASIC_AUTH_RE: re.Pattern[str] = re.compile(r"(https?://)([^/@\s:]+:[^/@\s]+)@", re.IGNORECASE)
+
+
+def _validate_positive_int(value: object, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be a positive integer, got {type(value).__name__}")
+    if value <= 0:
+        raise ValueError(f"{name} must be positive, got {value}")
+    return value
+
+
+def _validate_non_negative_int(value: object, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be a non-negative integer, got {type(value).__name__}")
+    if value < 0:
+        raise ValueError(f"{name} must be non-negative, got {value}")
+    return value
+
+
+def _validate_optional_dict(value: object, name: str) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise TypeError(f"{name} must be a dict or None, got {type(value).__name__}")
+    return value
+
+
+def _validate_optional_sequence(value: object, name: str) -> list[Any]:
+    if value is None:
+        return []
+    if not isinstance(value, (list, tuple)):
+        raise TypeError(f"{name} must be a list, tuple, or None, got {type(value).__name__}")
+    return list(value)
+
+
+def _non_negative_number_or_none(value: object) -> int | float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    if isinstance(value, float):
+        return value if math.isfinite(value) and value >= 0.0 else None
+    return None
+
+
+def _non_negative_int_or_none(value: object) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value >= 0 else None
+    return None
 
 
 def redact_sensitive_text(text: str, *, max_chars: int = MAX_EVENT_MESSAGE_CHARS) -> str:
     """T965.1.2: Strip HF tokens, API keys, emails, local paths, and sensitive query params."""
-    out = str(text or "")
+    limit = _validate_positive_int(max_chars, "max_chars")
+    out = str(text or "").replace("\x00", "")
+    pre_cap = max(limit * 16, 65536)
+    if len(out) > pre_cap:
+        out = out[:pre_cap]
+    out = _URL_BASIC_AUTH_RE.sub(r"\1[REDACTED_AUTH]@", out)
     out = _HF_TOKEN_RE.sub("[REDACTED_HF_TOKEN]", out)
     out = _API_TOKEN_RE.sub("[REDACTED_TOKEN]", out)
     out = _EMAIL_RE.sub("[REDACTED_EMAIL]", out)
     out = _UNIX_PATH_RE.sub("[REDACTED_PATH]", out)
     out = _WIN_PATH_RE.sub("[REDACTED_PATH]", out)
     out = _SENSITIVE_QUERY_RE.sub(r"\1[REDACTED]", out)
-    out = _URL_BASIC_AUTH_RE.sub(r"\1[REDACTED_AUTH]@", out)
-    if len(out) > max_chars:
-        out = out[: max_chars - 3] + "..."
+    if len(out) > limit:
+        out = out[:limit] if limit <= 3 else out[: limit - 3] + "..."
     return out
 
 
 def sanitize_value(value: Any, *, depth: int = 0) -> Any:
     """Recursively strip forbidden conversation/secret keys and redact strings."""
-    if depth > 8:
+    cur_depth = _validate_non_negative_int(depth, "depth")
+    if cur_depth > MAX_SANITIZE_DEPTH:
         return "[TRUNCATED]"
-    if value is None or isinstance(value, (bool, int, float)):
+    if value is None or isinstance(value, (bool, int)):
         return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
     if isinstance(value, str):
         return redact_sensitive_text(value)
     if isinstance(value, dict):
         cleaned: dict[str, Any] = {}
         for k, v in value.items():
-            key = str(k)
+            if len(cleaned) >= MAX_DICT_KEYS:
+                break
+            key = str(k).replace("\x00", "")
             if key.lower() in FORBIDDEN_CONTENT_KEYS:
                 continue
-            cleaned[key] = sanitize_value(v, depth=depth + 1)
+            cleaned[key] = sanitize_value(v, depth=cur_depth + 1)
         return cleaned
     if isinstance(value, (list, tuple)):
-        return [sanitize_value(item, depth=depth + 1) for item in value[:MAX_RING_EVENTS]]
+        return [sanitize_value(item, depth=cur_depth + 1) for item in value[:MAX_RING_EVENTS]]
     return redact_sensitive_text(str(value))
 
 
@@ -114,29 +187,50 @@ class DiagnosticRingBuffer:
     """T965.1.3: Bounded FIFO ring buffer enforcing both max event count (50) and byte budget (64 KiB)."""
 
     def __init__(self, *, max_events: int = MAX_RING_EVENTS, max_bytes: int = MAX_RING_BYTES) -> None:
-        if max_events <= 0 or max_bytes <= 0:
-            raise ValueError("max_events and max_bytes must be positive.")
-        self.max_events = max_events
-        self.max_bytes = max_bytes
+        self.max_events: int = _validate_positive_int(max_events, "max_events")
+        self.max_bytes: int = _validate_positive_int(max_bytes, "max_bytes")
         self._items: deque[tuple[dict[str, Any], int]] = deque()
-        self._total_bytes = 0
+        self._total_bytes: int = 0
 
-    def push(self, source: str, detail: str, *, level: str = "error", code: str | None = None, ts: str | None = None) -> dict[str, Any]:
+    def push(
+        self,
+        source: str,
+        detail: str,
+        *,
+        level: str = "error",
+        code: str | None = None,
+        ts: str | None = None,
+    ) -> dict[str, Any]:
+        ts_clean = (
+            redact_sensitive_text(str(ts), max_chars=64)
+            if ts
+            else datetime.now(UTC).isoformat(timespec="milliseconds")
+        )
+        normalized_level = level.lower() if isinstance(level, str) else "error"
         entry: dict[str, Any] = {
-            "ts": ts or datetime.now(UTC).isoformat(timespec="milliseconds"),
+            "ts": ts_clean,
             "source": redact_sensitive_text(source, max_chars=64),
-            "level": level if level in ("info", "warn", "error", "fatal") else "error",
+            "level": normalized_level if normalized_level in _VALID_LEVELS else "error",
             "detail": redact_sensitive_text(detail),
         }
         if code:
-            entry["code"] = redact_sensitive_text(code, max_chars=64)
-        size = len(json.dumps(entry, ensure_ascii=False).encode("utf-8"))
+            entry["code"] = redact_sensitive_text(str(code), max_chars=64)
+
+        size = len(json.dumps(entry, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+        if size > self.max_bytes and entry["detail"]:
+            overflow = size - self.max_bytes
+            budget = max(0, len(entry["detail"]) - overflow - 3)
+            entry["detail"] = redact_sensitive_text(entry["detail"], max_chars=budget) if budget > 0 else ""
+            size = len(json.dumps(entry, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+
         while self._items and (len(self._items) >= self.max_events or self._total_bytes + size > self.max_bytes):
             _, old_size = self._items.popleft()
             self._total_bytes -= old_size
-        self._items.append((entry, size))
-        self._total_bytes += size
-        return entry
+
+        if size <= self.max_bytes:
+            self._items.append((entry, size))
+            self._total_bytes += size
+        return dict(entry)
 
     def entries(self) -> list[dict[str, Any]]:
         return [dict(item) for item, _ in self._items]
@@ -147,7 +241,6 @@ class DiagnosticRingBuffer:
 
     def __len__(self) -> int:
         return len(self._items)
-
 
 
 def parse_browser_ua(user_agent: str) -> dict[str, str]:
@@ -218,9 +311,12 @@ def recent_events_timeline(
     limit: int = RECENT_TIMELINE_LIMIT,
 ) -> list[dict[str, Any]]:
     """T1453: Return the most recent N (default 10) sanitized internal events in chronological order."""
-    if limit <= 0 or not timeline:
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        raise TypeError(f"limit must be an integer, got {type(limit).__name__}")
+    items = _validate_optional_sequence(timeline, "timeline")
+    if limit <= 0 or not items:
         return []
-    raw_slice = list(timeline)[-limit:]
+    raw_slice = items[-limit:]
     out: list[dict[str, Any]] = []
     for item in raw_slice:
         clean = sanitize_value(item)
@@ -228,10 +324,10 @@ def recent_events_timeline(
             out.append({"ts": "", "source": "internal", "level": "info", "detail": redact_sensitive_text(str(clean))})
             continue
         level = str(clean.get("level") or "info").lower()
-        if level not in ("info", "warn", "error", "fatal"):
+        if level not in _VALID_LEVELS:
             level = "info"
         entry: dict[str, Any] = {
-            "ts": str(clean.get("ts") or ""),
+            "ts": redact_sensitive_text(str(clean.get("ts") or ""), max_chars=64),
             "source": redact_sensitive_text(str(clean.get("source") or "internal"), max_chars=64),
             "level": level,
             "detail": redact_sensitive_text(str(clean.get("detail") or clean.get("event") or "")),
@@ -244,33 +340,51 @@ def recent_events_timeline(
 
 def format_support_report_markdown(report: dict[str, Any]) -> str:
     """T1453: Render a concise Markdown bug-report block with browser UA, GPU adapter, and last 10 events."""
-    env = report.get("environment") if isinstance(report.get("environment"), dict) else {}
-    gpu = report.get("webgpu") if isinstance(report.get("webgpu"), dict) else {}
-    adapter_summary = gpu.get("adapter_summary") if isinstance(gpu.get("adapter_summary"), dict) else summarize_gpu_adapter(gpu)
-    browser = env.get("browser") or parse_browser_ua(str(env.get("user_agent") or "")).get("browser", "unknown")
-    os_name = env.get("os") or parse_browser_ua(str(env.get("user_agent") or "")).get("os", "unknown")
-    raw_ua = env.get("user_agent") or "unknown"
+    if not isinstance(report, dict):
+        raise TypeError(f"report must be a dict, got {type(report).__name__}")
+    raw_env = report.get("environment")
+    env: dict[str, Any] = raw_env if isinstance(raw_env, dict) else {}
+    raw_gpu = report.get("webgpu")
+    gpu: dict[str, Any] = raw_gpu if isinstance(raw_gpu, dict) else {}
+    raw_adapter = gpu.get("adapter_summary")
+    adapter_summary: dict[str, Any] = (
+        raw_adapter if isinstance(raw_adapter, dict) else summarize_gpu_adapter(gpu)
+    )
+    parsed_ua = parse_browser_ua(str(env.get("user_agent") or ""))
+    browser = redact_sensitive_text(str(env.get("browser") or parsed_ua.get("browser", "unknown")), max_chars=128)
+    os_name = redact_sensitive_text(str(env.get("os") or parsed_ua.get("os", "unknown")), max_chars=64)
+    raw_ua = redact_sensitive_text(str(env.get("user_agent") or "unknown"), max_chars=256)
+    gpu_label = redact_sensitive_text(str(adapter_summary.get("label") or "unknown"), max_chars=128)
 
-    events = report.get("recent_timeline")
-    if not isinstance(events, list):
-        events = recent_events_timeline(report.get("timeline") if isinstance(report.get("timeline"), list) else [])
+    raw_events = report.get("recent_timeline")
+    if not isinstance(raw_events, list):
+        raw_events = recent_events_timeline(
+            report.get("timeline") if isinstance(report.get("timeline"), list) else []
+        )
+    events = raw_events[:RECENT_TIMELINE_LIMIT]
 
     lines = [
         "### Diagnostic Summary",
         f"- **Browser / OS**: {browser} ({os_name})",
         f"- **User-Agent**: `{raw_ua}`",
-        f"- **GPU Adapter**: {adapter_summary.get('label', 'unknown')}",
+        f"- **GPU Adapter**: {gpu_label}",
         f"- **Recent Internal Events ({len(events)} / max {RECENT_TIMELINE_LIMIT})**:",
     ]
     if not events:
         lines.append("  - (none)")
     else:
         for ev in events:
-            ts = ev.get("ts") or "-"
+            if not isinstance(ev, dict):
+                detail_str = redact_sensitive_text(str(ev))
+                lines.append(f"  - `-` [INFO] `internal`: {detail_str}")
+                continue
+            ts = redact_sensitive_text(str(ev.get("ts") or "-"), max_chars=64)
             lvl = str(ev.get("level") or "info").upper()
-            src = ev.get("source") or "internal"
-            code = f" [{ev['code']}]" if ev.get("code") else ""
-            detail = ev.get("detail") or ""
+            if lvl.lower() not in _VALID_LEVELS:
+                lvl = "INFO"
+            src = redact_sensitive_text(str(ev.get("source") or "internal"), max_chars=64)
+            code = f" [{redact_sensitive_text(str(ev['code']), max_chars=64)}]" if ev.get("code") else ""
+            detail = redact_sensitive_text(str(ev.get("detail") or ""))
             lines.append(f"  - `{ts}` [{lvl}] `{src}`{code}: {detail}")
     return "\n".join(lines)
 
@@ -287,20 +401,38 @@ def build_support_report(
     generated_at: str | None = None,
 ) -> dict[str, Any]:
     """T965.1.1: Build a schema-valid, fully anonymized support diagnostic report."""
-    env = sanitize_value(environment or {})
-    wasm_clean = sanitize_value(wasm or {})
-    gpu_clean = sanitize_value(webgpu or {})
-    opfs_clean = sanitize_value(opfs or {})
-    model_clean = sanitize_value(model or {})
-    timeline_clean = sanitize_value((timeline or [])[-MAX_RING_EVENTS:])
+    env_in = _validate_optional_dict(environment, "environment")
+    wasm_in = _validate_optional_dict(wasm, "wasm")
+    gpu_in = _validate_optional_dict(webgpu, "webgpu")
+    opfs_in = _validate_optional_dict(opfs, "opfs")
+    model_in = _validate_optional_dict(model, "model")
+    timeline_in = _validate_optional_sequence(timeline, "timeline")
+    errors_in = _validate_optional_sequence(recent_errors, "recent_errors")
+    if generated_at is not None and not isinstance(generated_at, str):
+        raise TypeError(f"generated_at must be a string or None, got {type(generated_at).__name__}")
+
+    env = sanitize_value(env_in)
+    wasm_clean = sanitize_value(wasm_in)
+    gpu_clean = sanitize_value(gpu_in)
+    opfs_clean = sanitize_value(opfs_in)
+    model_clean = sanitize_value(model_in)
+    timeline_clean = sanitize_value(timeline_in[-MAX_RING_EVENTS:])
     recent_timeline = recent_events_timeline(timeline_clean, limit=RECENT_TIMELINE_LIMIT)
-    errors_clean = sanitize_value((recent_errors or [])[-MAX_RING_EVENTS:])
+    errors_clean = sanitize_value(errors_in[-MAX_RING_EVENTS:])
     ua_info = parse_browser_ua(str(env.get("user_agent", "")))
     adapter_summary = summarize_gpu_adapter(gpu_clean)
 
+    adapter_info = gpu_clean.get("adapter_info")
+    gpu_limits = gpu_clean.get("limits")
+    gen_ts = (
+        redact_sensitive_text(generated_at, max_chars=64)
+        if generated_at
+        else datetime.now(UTC).isoformat(timespec="seconds")
+    )
+
     return {
         "schema_version": SCHEMA_VERSION,
-        "generated_at": generated_at or datetime.now(UTC).isoformat(timespec="seconds"),
+        "generated_at": gen_ts,
         "privacy": {
             "conversation_excluded": True,
             "tokens_redacted": True,
@@ -310,10 +442,10 @@ def build_support_report(
             "user_agent": ua_info["raw"],
             "browser": ua_info["browser"],
             "os": ua_info["os"],
-            "platform": env.get("platform", ""),
+            "platform": str(env.get("platform") or ""),
             "cross_origin_isolated": bool(env.get("cross_origin_isolated", False)),
-            "hardware_concurrency": env.get("hardware_concurrency"),
-            "device_memory_gb": env.get("device_memory_gb"),
+            "hardware_concurrency": _non_negative_int_or_none(env.get("hardware_concurrency")),
+            "device_memory_gb": _non_negative_number_or_none(env.get("device_memory_gb")),
         },
         "wasm": {
             "simd": bool(wasm_clean.get("simd", False)),
@@ -322,19 +454,19 @@ def build_support_report(
         },
         "webgpu": {
             "available": bool(gpu_clean.get("available", False)),
-            "adapter_info": gpu_clean.get("adapter_info", {}),
+            "adapter_info": adapter_info if isinstance(adapter_info, dict) else {},
             "adapter_summary": adapter_summary,
-            "limits": gpu_clean.get("limits", {}),
+            "limits": gpu_limits if isinstance(gpu_limits, dict) else {},
         },
         "opfs": {
             "supported": bool(opfs_clean.get("supported", False)),
-            "usage_bytes": opfs_clean.get("usage_bytes"),
-            "quota_bytes": opfs_clean.get("quota_bytes"),
-            "kept_model_count": opfs_clean.get("kept_model_count"),
+            "usage_bytes": _non_negative_int_or_none(opfs_clean.get("usage_bytes")),
+            "quota_bytes": _non_negative_int_or_none(opfs_clean.get("quota_bytes")),
+            "kept_model_count": _non_negative_int_or_none(opfs_clean.get("kept_model_count")),
         },
         "model": {
-            "active_model_id": model_clean.get("active_model_id", ""),
-            "backend": model_clean.get("backend", ""),
+            "active_model_id": str(model_clean.get("active_model_id") or ""),
+            "backend": str(model_clean.get("backend") or ""),
         },
         "timeline": timeline_clean,
         "recent_timeline": recent_timeline,
