@@ -69,6 +69,7 @@ jobs:
           npm run build
           npx playwright-core install --with-deps chromium
 
+      # T1401: captures phone/desktop + mobile visual regression snapshots (375x667, 375x300 keyboard, Android 412x915)
       - name: Take the screenshots
         run: node tests/lib/screenshots.ts screenshots
 

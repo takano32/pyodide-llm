@@ -52,6 +52,26 @@ for (const [width, viewport] of Object.entries(widths)) {
   await page.goto(`${site}?model=stories260K`);
   await ready();
   await shot(page, "home", width);
+  // T1401: Mobile visual regression snapshots at 375x667, 375x300 (keyboard open), and Android 412x915
+  if (width === "phone") {
+    const mobileRegressionViewports = [
+      { label: "mobile-375x667", width: 375, height: 667 },
+      { label: "mobile-375x300-kbd", width: 375, height: 300 },
+      { label: "android-412x915", width: 412, height: 915 },
+    ];
+    for (const mv of mobileRegressionViewports) {
+      await page.setViewportSize({ width: mv.width, height: mv.height });
+      await page.waitForTimeout(200);
+      await shot(page, "home", mv.label);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      console.log(`${mv.label}: scrollWidth=${scrollWidth}px in ${mv.width}x${mv.height}`);
+      if (scrollWidth > mv.width) {
+        console.log(`${mv.label}: WRONG: horizontal overflow (${scrollWidth} > ${mv.width})`);
+        process.exitCode = 1;
+      }
+    }
+    await page.setViewportSize(viewport);
+  }
   // T128: the order of the list. A browser draws an open <select> outside the page, where a screenshot does not
   // reach, so the select is shown as a list box of every entry (the order is the same; its look is not the phone's)
   await page.evaluate(() => {
