@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1253 [低][マルチモーダル][Vision] カメラ直接起動（`capture="environment"`）オプションのモバイル添付シート統合検討 — 未着手
-  - [ ] T1253.1 [低][マルチモーダル] `capture="environment"` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1253.1.1 [低][分析] `capture="environment"` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1253.1.2 [低][設計] `capture="environment"` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1253.2 [低][マルチモーダル] `capture="environment"` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1253.2.1 [低][実装] `capture="environment"` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1253.2.2 [低][整合] `capture="environment"` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1253.3 [低][検証] `capture="environment"` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1253.3.1 [低][テスト] `capture="environment"` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1253.3.2 [低][CI] `capture="environment"` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1254 [低][マルチモーダル][ASR] Whisper ファミリー変換（`src/python/convert/families/whisper.py`）の multilingual / `.en` / turbo モデル変換回帰テスト拡充 — 未着手
   - [ ] T1254.1 [低][マルチモーダル] `src/python/convert/families/whisper.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1254.1.1 [低][分析] `src/python/convert/families/whisper.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -7418,21 +7408,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1253 [低][マルチモーダル][Vision] カメラ直接起動（`capture="environment"`）オプションのモバイル添付シート統合検討 — 状態: **未着手**
-- 背景: スマホで目の前の資料を撮影してそのまま質問する動線を短縮する。
-
-#### T1253.1 [低][マルチモーダル] `capture="environment"` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1253.1.1 [低][分析] `capture="environment"` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1253.1.2 [低][設計] `capture="environment"` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1253.2 [低][マルチモーダル] `capture="environment"` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1253.2.1 [低][実装] `capture="environment"` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1253.2.2 [低][整合] `capture="environment"` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1253.3 [低][検証] `capture="environment"` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1253.3.1 [低][テスト] `capture="environment"` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1253.3.2 [低][CI] `capture="environment"` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1254 [低][マルチモーダル][ASR] Whisper ファミリー変換（`src/python/convert/families/whisper.py`）の multilingual / `.en` / turbo モデル変換回帰テスト拡充 — 状態: **未着手**
 - 背景: Whisper バリアント別のトークン・メルフィルタ数（80 vs 128）の違いを網羅検証する。

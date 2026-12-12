@@ -248,6 +248,8 @@ export function removeAttachmentAt(index: number): void {
   if (removed) revokePreviewUrl(removed);
   if (pendingFiles.length === 0) {
     input.value = "";
+  const camEl = getOptionalEl("image-camera-file");
+  if (camEl instanceof HTMLInputElement) camEl.value = "";
   }
   renderAttachment();
   restoreAttachmentFocus(hadFocus);
@@ -293,6 +295,15 @@ input.onchange = () => {
     addAttachmentFiles(list);
   }
 };
+const cameraInput = getOptionalEl("image-camera-file");
+if (cameraInput instanceof HTMLInputElement) {
+  cameraInput.onchange = () => {
+    const list = cameraInput.files ? Array.from(cameraInput.files) : [];
+    if (list.length > 0) {
+      addAttachmentFiles(list);
+    }
+  };
+}
 clear.onclick = clearImage;
 
 // T922.1.1: Clipboard paste (Ctrl+V / Cmd+V) image attachment when multimodal bar is visible

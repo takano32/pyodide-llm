@@ -25,6 +25,8 @@ export const ja: Record<MessageKey, string> = {
   "attach.stopRecording": "録音を停止",
   "attach.vision": "画像・動画を添付",
   "attach.visionHint": "マルチモーダル入力",
+  "attach.camera": "カメラで撮影",
+  "attach.cameraHint": "背面カメラで直接撮影",
   "bench.title": "Pyodide LLM · ベンチマーク",
   "bench.runQuick": "クイック計測（モバイル安全）",
   "bench.runAll": "全項目を計測",

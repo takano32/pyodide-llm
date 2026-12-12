@@ -23,6 +23,8 @@ export const en = {
   "attach.stopRecording": "Stop recording",
   "attach.vision": "Attach image / video",
   "attach.visionHint": "Multimodal input",
+  "attach.camera": "Take photo",
+  "attach.cameraHint": "Rear camera (environment)",
   "bench.title": "Pyodide LLM · Benchmark",
   "bench.runQuick": "Run quick (mobile-safe)",
   "bench.runAll": "Run all",

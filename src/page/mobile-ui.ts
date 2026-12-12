@@ -206,7 +206,7 @@ export function mountAttachSheetUI(): void {
     }, 0);
   };
 
-  for (const inputId of ["rag-file", "image-file", "audio-file"]) {
+  for (const inputId of ["rag-file", "image-file", "image-camera-file", "audio-file"]) {
     const inputEl = document.getElementById(inputId);
     if (inputEl instanceof HTMLInputElement) {
       inputEl.addEventListener("cancel", () => {
@@ -271,7 +271,14 @@ export function mountAttachSheetUI(): void {
     });
   });
 
-  body.append(docsBtn, ragModeWrap, audioBtn, recBtn, imageBtn);
+  const cameraBtn = makeAction("attach-action-camera", "attach.camera", "attach.cameraHint", () => {
+    launchFilePicker(() => {
+      const camFile = document.getElementById("image-camera-file");
+      if (camFile instanceof HTMLInputElement) camFile.click();
+    });
+  });
+
+  body.append(docsBtn, ragModeWrap, audioBtn, recBtn, imageBtn, cameraBtn);
 
   let syncing = false;
   const syncSheetContents = (): void => {
@@ -282,6 +289,9 @@ export function mountAttachSheetUI(): void {
       const nextVisionHidden = !visionBar || visionBar.hidden;
       if (imageBtn.hidden !== nextVisionHidden) {
         imageBtn.hidden = nextVisionHidden;
+      }
+      if (cameraBtn.hidden !== nextVisionHidden) {
+        cameraBtn.hidden = nextVisionHidden;
       }
       const rec = document.getElementById("audio-rec-btn");
       const recording = rec?.getAttribute("aria-pressed") === "true";

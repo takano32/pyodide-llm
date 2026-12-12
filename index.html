@@ -278,6 +278,7 @@
       </div>
       <div id="vision" hidden>
         <label id="image-attach" class="image-btn" for="image-file"><span data-i18n="chat.attachMedia">Attach image / video (paste or drop supported)</span><input id="image-file" class="transfer-file-input" type="file" accept="image/*,video/mp4,video/webm" multiple /></label>
+        <input id="image-camera-file" class="transfer-file-input" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
         <span id="image-name" aria-live="polite"></span>
         <span id="image-budget" class="image-budget" hidden aria-live="polite"></span>
         <button id="image-clear" type="button" hidden aria-label="Remove all attachments" data-i18n-aria="image.clearAllAria" title="Remove all attachments">×</button>
