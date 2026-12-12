@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2175 [高][品質][型安全] `src/page/settings.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換 — 未着手
-  - [ ] T2175.1 [高][監査] `src/page/settings.ts` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T2175.1.1 [高][分析] `src/page/settings.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T2175.1.2 [高][設計] `src/page/settings.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T2175.2 [高][実装] `src/page/settings.ts` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T2175.2.1 [高][実装] `src/page/settings.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T2175.2.2 [高][ゲート] `src/page/settings.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T2175.3 [中][検証] `src/page/settings.ts` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T2175.3.1 [中][テスト] `src/page/settings.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T2175.3.2 [中][ビルド] `src/page/settings.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T2176 [高][品質][型安全] `src/page/mobile-ui.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換 — 未着手
   - [ ] T2176.1 [高][監査] `src/page/mobile-ui.ts` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T2176.1.1 [高][分析] `src/page/mobile-ui.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -17980,21 +17970,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2175 [高][品質][型安全] `src/page/settings.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換 — 状態: **未着手**
-- 背景: `src/page/settings.ts` の安全でない型アサーションを削減し、`npm run types` の `CAST_MOST` 上限を段階的に引き下げる。
-
-#### T2175.1 [高][監査] `src/page/settings.ts` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T2175.1.1 [高][分析] `src/page/settings.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T2175.1.2 [高][設計] `src/page/settings.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T2175.2 [高][実装] `src/page/settings.ts` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T2175.2.1 [高][実装] `src/page/settings.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T2175.2.2 [高][ゲート] `src/page/settings.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T2175.3 [中][検証] `src/page/settings.ts` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T2175.3.1 [中][テスト] `src/page/settings.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T2175.3.2 [中][ビルド] `src/page/settings.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T2176 [高][品質][型安全] `src/page/mobile-ui.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換 — 状態: **未着手**
 - 背景: `src/page/mobile-ui.ts` の安全でない型アサーションを削減し、`npm run types` の `CAST_MOST` 上限を段階的に引き下げる。
