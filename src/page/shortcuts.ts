@@ -38,8 +38,10 @@ function getFocusable(container: HTMLElement): HTMLElement[] {
   return out;
 }
 
-export function mountKeyboardShortcuts(): void {
-  if (typeof document === "undefined") return;
+export function mountKeyboardShortcuts(): () => void {
+  if (typeof document === "undefined") return () => {};
+  const ac = new AbortController();
+  const { signal } = ac;
 
   let modal = document.getElementById("shortcuts-modal");
   if (!(modal instanceof HTMLElement)) {
@@ -71,7 +73,7 @@ export function mountKeyboardShortcuts(): void {
     closeBtn.id = "shortcuts-close";
     closeBtn.type = "button";
     closeBtn.textContent = t("shortcuts.close");
-    closeBtn.addEventListener("click", closeModal);
+    closeBtn.addEventListener("click", closeModal, { signal });
     header.appendChild(title);
     header.appendChild(closeBtn);
     card.appendChild(header);
@@ -112,9 +114,13 @@ export function mountKeyboardShortcuts(): void {
     }
   };
 
-  modal.addEventListener("click", (ev) => {
-    if (ev.target === modal) closeModal();
-  });
+  modal.addEventListener(
+    "click",
+    (ev) => {
+      if (ev.target === modal) closeModal();
+    },
+    { signal },
+  );
 
   onLocaleChange(() => {
     if (modal instanceof HTMLElement && !modal.hidden) {
@@ -122,7 +128,9 @@ export function mountKeyboardShortcuts(): void {
     }
   });
 
-  document.addEventListener("keydown", (ev) => {
+  document.addEventListener(
+    "keydown",
+    (ev) => {
     // Modal focus trap & Escape close
     if (modal instanceof HTMLElement && !modal.hidden) {
       if (ev.key === "Escape") {
@@ -192,5 +200,8 @@ export function mountKeyboardShortcuts(): void {
         modelSelect.focus();
       }
     }
-  });
+    },
+    { signal },
+  );
+  return () => ac.abort();
 }

@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1429 [低][品質][保守] イベントリスナー登録（`addEventListener`）に対する `AbortController` / `cleanup` 管理とリーク監査 — 未着手
-  - [ ] T1429.1 [低][監査] `addEventListener` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1429.1.1 [低][分析] `addEventListener` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1429.1.2 [低][設計] `addEventListener` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1429.2 [低][実装] `addEventListener` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1429.2.1 [低][実装] `addEventListener` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1429.2.2 [低][ゲート] `addEventListener` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1429.3 [低][検証] `addEventListener` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1429.3.1 [低][テスト] `addEventListener` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1429.3.2 [低][ビルド] `addEventListener` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1430 [低][品質][保守] `window.setTimeout` / `setInterval` のタイマー管理棚卸しとキャンセル漏れチェック — 未着手
   - [ ] T1430.1 [低][監査] `window.setTimeout` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1430.1.1 [低][分析] `window.setTimeout` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -6748,21 +6738,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1429 [低][品質][保守] イベントリスナー登録（`addEventListener`）に対する `AbortController` / `cleanup` 管理とリーク監査 — 状態: **未着手**
-- 背景: モーダル開閉や再マウント時のリスナー重複登録を防ぐ。
-
-#### T1429.1 [低][監査] `addEventListener` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1429.1.1 [低][分析] `addEventListener` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1429.1.2 [低][設計] `addEventListener` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1429.2 [低][実装] `addEventListener` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1429.2.1 [低][実装] `addEventListener` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1429.2.2 [低][ゲート] `addEventListener` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1429.3 [低][検証] `addEventListener` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1429.3.1 [低][テスト] `addEventListener` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1429.3.2 [低][ビルド] `addEventListener` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1430 [低][品質][保守] `window.setTimeout` / `setInterval` のタイマー管理棚卸しとキャンセル漏れチェック — 状態: **未着手**
 - 背景: 画面遷移・中断後の遅延コールバック誤発火を防ぐ。
