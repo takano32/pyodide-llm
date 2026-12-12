@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1028 [中][性能][起動] モデル一覧メタデータ `catalog/generated/index.json` のキャッシュヘッダ・ETag 活用と初回レンダリング非ブロッキング化 — 未着手
-  - [ ] T1028.1 [中][分析] `catalog/generated/index.json` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1028.1.1 [中][性能] `catalog/generated/index.json` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1028.1.2 [中][設計] `catalog/generated/index.json` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1028.2 [中][実装] `catalog/generated/index.json` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1028.2.1 [中][実装] `catalog/generated/index.json` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1028.2.2 [中][ビルド] `catalog/generated/index.json` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1028.3 [低][検証] `catalog/generated/index.json` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1028.3.1 [低][テスト] `catalog/generated/index.json` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1028.3.2 [低][CI] `catalog/generated/index.json` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1029 [中][性能][起動] Web Worker 起動と Pyodide 初期化の並列プリウォーム（アイドル時先読みオプション）のメモリ影響検証 — 未着手
   - [ ] T1029.1 [中][分析] 「### T1029 [中][性能][起動] Web Worker 起動と Pyo…」 のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1029.1.1 [中][性能] 「### T1029 [中][性能][起動] Web Worker 起動と Pyo…」 の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -16600,21 +16590,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1028 [中][性能][起動] モデル一覧メタデータ `catalog/generated/index.json` のキャッシュヘッダ・ETag 活用と初回レンダリング非ブロッキング化 — 状態: **未着手**
-- 背景: カタログ JSON の取得・パースが初回ペイントをブロックしないことを保証する。
-
-#### T1028.1 [中][分析] `catalog/generated/index.json` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1028.1.1 [中][性能] `catalog/generated/index.json` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1028.1.2 [中][設計] `catalog/generated/index.json` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1028.2 [中][実装] `catalog/generated/index.json` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1028.2.1 [中][実装] `catalog/generated/index.json` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1028.2.2 [中][ビルド] `catalog/generated/index.json` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1028.3 [低][検証] `catalog/generated/index.json` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1028.3.1 [低][テスト] `catalog/generated/index.json` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1028.3.2 [低][CI] `catalog/generated/index.json` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1029 [中][性能][起動] Web Worker 起動と Pyodide 初期化の並列プリウォーム（アイドル時先読みオプション）のメモリ影響検証 — 状態: **未着手**
 - 背景: 低 RAM 端末（`deviceMemory <= 4`）では先読みを抑制し、高 RAM 端末のみ起動短縮を図る。
