@@ -12765,6 +12765,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1860.3](T1860.md) [低][検証] `src/runtime/shaders/wgsl/gated_residual.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1860.3.1](T1860.md) [低][テスト] `src/runtime/shaders/wgsl/gated_residual.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1860.3.2](T1860.md) [低][CI] `src/runtime/shaders/wgsl/gated_residual.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1861](T1861.md) [低][WGSL][検証] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1861.1](T1861.md) [低][WebGPU] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1861.1.1](T1861.md) [低][WGSL] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1861.1.2](T1861.md) [低][WebGPU] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1861.2](T1861.md) [低][WGSL] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1861.2.1](T1861.md) [低][WGSL] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1861.2.2](T1861.md) [低][WebGPU] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1861.3](T1861.md) [低][検証] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1861.3.1](T1861.md) [低][テスト] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1861.3.2](T1861.md) [低][CI] `src/runtime/shaders/wgsl/kv_q8_0_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1876](T1876.md) [高][WebGPU][WGSL] 全 `.wgsl` モジュールに対する uniform 構造体 16 バイトアライメント（std140 準拠）自動静的検査追加
   - [x] [T1876.1](T1876.md) [高][WebGPU] `.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1876.1.1](T1876.md) [高][WGSL] `.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
