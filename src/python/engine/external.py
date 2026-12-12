@@ -25,6 +25,7 @@
 # SOFTWARE.
 import numpy as np
 
+from engine.proxy import wrap_bridge_error
 from engine.sampler import REPETITION_WINDOW
 
 # what an ExternalForward may have for a Llama to run by, in place of the NumPy forward pass and of what a Llama
@@ -34,6 +35,15 @@ STEPS = ("forward", "forward_many", "hidden_states", "forward_embeddings", "prom
 # generation with any other (Sampling.beyond()) is the CPU's, step by step. T546: a top-k, min-p and the presence
 # penalty too
 ON_GPU = ("temperature", "topp", "repetition_penalty", "top_k", "min_p", "presence_penalty")
+
+
+
+def _call_external(stage: str, fn, *args):
+    """Invoke a JS external-engine method and wrap failures as structured BridgeError (T1223)."""
+    try:
+        return fn(*args)
+    except Exception as exc:
+        raise wrap_bridge_error(exc, stage=stage) from exc
 
 
 class ExternalForward:
@@ -49,16 +59,16 @@ class ExternalForward:
         """plan: forward_plan()'s, which is handed on and not kept (the bytes of its tables would stay in Python for as
         long as the model); external: forward.ts's (Llama's argument), of which start(plan) makes the engine. Nothing
         of a model is read here: a plan and a stand-in for the engine are enough to make one."""
-        engine = external.start(plan)
+        engine = _call_external("external.start", external.start, plan)
         self.backend = str(engine.backend)
         logits = np.zeros(plan["vocab_size"], dtype=np.float32)
-        engine.bind(logits)
+        _call_external("external.bind", engine.bind, logits)
         self.engine, self.logits = engine, logits  # keep both alive: JS writes into the array
         run = engine.forward
         # T108: a prompt's tokens go through the layers several at a time, when forward.ts offers that
         many = getattr(engine, "forwardMany", None)
         if many is not None:
-            self.forward_many = lambda tokens, pos: many(list(tokens), pos)
+            self.forward_many = lambda tokens, pos: _call_external("external.forward_many", many, list(tokens), pos)
             if getattr(engine, "promptBlock", None) is not None:
                 self.prompt_block = lambda: int(engine.promptBlock)
         hidden = getattr(engine, "forwardHidden", None)
@@ -66,7 +76,7 @@ class ExternalForward:
             dim = int(plan["dim"])
             self.hidden_states = lambda tokens, pos=0: (
                 np.zeros((0, dim), dtype=np.float32) if not tokens
-                else np.asarray(hidden(list(tokens), pos), dtype=np.float32).reshape(len(tokens), dim)
+                else np.asarray(_call_external("external.hidden_states", hidden, list(tokens), pos), dtype=np.float32).reshape(len(tokens), dim)
             )
         embeds_fn = getattr(engine, "forwardEmbeddings", None)
         if embeds_fn is not None:
@@ -75,7 +85,7 @@ class ExternalForward:
                 rows = np.ascontiguousarray(embeddings, dtype=np.float32)
                 if rows.ndim != 2 or rows.shape[1] != dim:
                     raise ValueError(f"Expected embeddings of shape (N, {dim}), got {rows.shape}")
-                embeds_fn(rows.reshape(-1), pos, need_logits)
+                _call_external("external.forward_embeddings", embeds_fn, rows.reshape(-1), pos, need_logits)
                 return np.asarray(engine.logits(), dtype=np.float32) if need_logits else None
             self.forward_embeddings = _forward_embeddings
         # T152: the steps of generate() on the GPU, where forward.ts offers that
@@ -100,8 +110,24 @@ class ExternalForward:
                     # the presence penalty's (generate()'s written: pos is where the history's last token is fed)
                     if first[0] is None:
                         first[0] = pos
-                    ids = on_gpu(token, pos, list(history[-REPETITION_WINDOW:]), len(history), count, temperature, topp,
-                                penalty, randoms, list(stops), top_k, min_p, presence, pos - first[0])
+                    ids = _call_external(
+                        "external.generate_many",
+                        on_gpu,
+                        token,
+                        pos,
+                        list(history[-REPETITION_WINDOW:]),
+                        len(history),
+                        count,
+                        temperature,
+                        topp,
+                        penalty,
+                        randoms,
+                        list(stops),
+                        top_k,
+                        min_p,
+                        presence,
+                        pos - first[0],
+                    )
                     return None if ids is None else [int(i) for i in ids]
 
                 return many
@@ -124,7 +150,10 @@ class ExternalForward:
         said: list[int | None] = [None]
 
         def forward(token, pos, need_logits=True):
-            told = run(token, pos, need_logits)
+            try:
+                told = run(token, pos, need_logits)
+            except Exception as exc:
+                raise wrap_bridge_error(exc, stage="external.forward") from exc
             said[0] = None if told is None or not need_logits else int(told)
             if not need_logits:
                 return None
@@ -139,4 +168,4 @@ class ExternalForward:
         what forward.ts answers (a promise, settled once the GPU's worker let go of the device); None the second
         time."""
         engine, self.engine, self.logits = self.engine, None, None
-        return None if engine is None else engine.release()
+        return None if engine is None else _call_external("external.release", engine.release)
