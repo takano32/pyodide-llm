@@ -321,3 +321,115 @@ export function validateLocalIndexJson(
   }
   return { ok: true, shards };
 }
+
+export type DirectoryPermissionState = "granted" | "prompt" | "denied";
+
+export interface PermissionedDirectoryHandle {
+  readonly name: string;
+  queryPermission?: (descriptor?: { mode?: "read" | "readwrite" }) => Promise<DirectoryPermissionState>;
+  requestPermission?: (descriptor?: { mode?: "read" | "readwrite" }) => Promise<DirectoryPermissionState>;
+}
+
+export interface DirectoryPermissionResult {
+  readonly ok: boolean;
+  readonly state: DirectoryPermissionState;
+  readonly requested: boolean;
+  readonly needsUserGesture: boolean;
+  readonly message: string;
+}
+
+function isPermissionRevokedError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return err.name === "NotAllowedError" || err.name === "SecurityError";
+}
+
+/**
+ * T1314: Check and re-request read permission for a FileSystemDirectoryHandle whose
+ * grant expired after a page reload, surfacing user-gesture requirements cleanly.
+ */
+export async function ensureDirectoryReadPermission(
+  handle: PermissionedDirectoryHandle,
+  options?: { readonly allowRequest?: boolean },
+): Promise<DirectoryPermissionResult> {
+  const allowRequest = options?.allowRequest ?? true;
+  if (typeof handle.queryPermission !== "function") {
+    return { ok: true, state: "granted", requested: false, needsUserGesture: false, message: "" };
+  }
+
+  let current: DirectoryPermissionState = "prompt";
+  try {
+    current = await handle.queryPermission({ mode: "read" });
+  } catch (err) {
+    console.warn(`local-loader: queryPermission failed for ${handle.name}:`, err);
+    current = "prompt";
+  }
+
+  if (current === "granted") {
+    return { ok: true, state: "granted", requested: false, needsUserGesture: false, message: "" };
+  }
+
+  if (!allowRequest || typeof handle.requestPermission !== "function") {
+    return {
+      ok: false,
+      state: current,
+      requested: false,
+      needsUserGesture: true,
+      message: `フォルダ「${handle.name}」の読取権限が失効しています。ボタンをクリックして再許可してください。`,
+    };
+  }
+
+  try {
+    const next = await handle.requestPermission({ mode: "read" });
+    if (next === "granted") {
+      return { ok: true, state: "granted", requested: true, needsUserGesture: false, message: "" };
+    }
+    return {
+      ok: false,
+      state: next,
+      requested: true,
+      needsUserGesture: false,
+      message: `フォルダ「${handle.name}」の読取アクセスが拒否されました。フォルダを再選択してください。`,
+    };
+  } catch (err) {
+    console.warn(`local-loader: requestPermission failed for ${handle.name}:`, err);
+    const needsGesture = err instanceof Error && (err.name === "SecurityError" || err.name === "NotAllowedError");
+    return {
+      ok: false,
+      state: current,
+      requested: true,
+      needsUserGesture: needsGesture,
+      message: needsGesture
+        ? `フォルダ「${handle.name}」の再許可にはユーザー操作が必要です。もう一度クリックしてください。`
+        : err instanceof Error
+          ? err.message
+          : String(err),
+    };
+  }
+}
+
+/**
+ * T1314: Execute a local folder read operation with automatic permission check and
+ * one-shot re-authorization retry if browser permission is revoked mid-session.
+ */
+export async function readDirectoryWithReauth<T>(
+  handle: PermissionedDirectoryHandle,
+  reader: (dir: PermissionedDirectoryHandle) => Promise<T>,
+  options?: { readonly onPermissionRequired?: (res: DirectoryPermissionResult) => void },
+): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly permission: DirectoryPermissionResult }> {
+  const initial = await ensureDirectoryReadPermission(handle);
+  if (!initial.ok) {
+    options?.onPermissionRequired?.(initial);
+    return { ok: false, permission: initial };
+  }
+  try {
+    return { ok: true, value: await reader(handle) };
+  } catch (err) {
+    if (!isPermissionRevokedError(err)) throw err;
+    const retry = await ensureDirectoryReadPermission(handle, { allowRequest: true });
+    if (!retry.ok) {
+      options?.onPermissionRequired?.(retry);
+      return { ok: false, permission: retry };
+    }
+    return { ok: true, value: await reader(handle) };
+  }
+}
