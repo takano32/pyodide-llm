@@ -261,10 +261,39 @@
   #vision[data-has-items="false"] {
     display: none;
   }
+  /* T995: Horizontal scrolling attachment chip rows & >=36px remove targets on mobile */
   #rag-bar[data-has-items="true"],
   #audio-attach-bar[data-has-items="true"],
   #vision[data-has-items="true"] {
     padding: 0 4px 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    max-width: 100%;
+  }
+  .rag-doc-list,
+  .image-previews {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .rag-doc-chip,
+  .image-thumb-card,
+  #audio-preview {
+    flex: none;
+  }
+  .rag-chip-remove,
+  .audio-remove-btn,
+  #image-clear,
+  .image-thumb-actions button {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
   }
   .context-meter {
     margin: 0 4px 4px;
