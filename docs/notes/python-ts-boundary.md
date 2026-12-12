@@ -131,7 +131,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/models/licenses.ts` | 6 | Layer 3: TS/AS/WGSL 残留 | 生成済み JSON の極薄読込層 |
 | `src/models/listed.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | 生成済み JSON の極薄読込層 |
 | `src/models/memory.ts` | 152 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
-| `src/models/picker-meta.ts` | 565 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
+| `src/models/picker-meta.ts` | 571 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/models/sampling.ts` | 51 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/page/address.ts` | 63 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/answer.ts` | 60 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
