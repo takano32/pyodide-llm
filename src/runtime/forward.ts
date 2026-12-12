@@ -24,7 +24,7 @@ import { memory64, footprint, moeOffloadResidentBytes, keysInHalf, needsWide, pa
 export type { KvCacheMode, KvQ8Decision, KvQ8PolicyInput, KvQ8Thresholds, Wasm32FitStatus, Wasm32FitOptions, Wasm32FitResult, Wasm64PressureLevel, Wasm64PressureOptions, Wasm64PressureResult } from "./forward/memory.ts";
 import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, blocksForm, GPU_ALONE } from "./forward/alone.ts";
-import { gpuOnlyWeights, gpuOnlyPlan } from "./forward/aloneplan.ts";
+import { gpuOnlyWeights, gpuOnlyPlan, gpuOnlyFlowBytes, measureGpuOnlyPeakRamSavings } from "./forward/aloneplan.ts";
 import { createForward } from "./forward/engine.ts";
 import { LAYER_KINDS } from "./forward/kinds.ts";
 import { tableHole } from "./forward/perlayer.ts";
@@ -61,7 +61,7 @@ type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntrie
 // the part, forward/choice.ts, paths.ts, memory.ts, alone.ts)
 export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf, KV_Q8_THRESHOLDS, kvBytesForMode, hybridKvMemoryBytes, shouldUseKvQ8_0, WASM32_HEAP_LIMIT_2G, WASM32_HEAP_LIMIT_4G, WASM32_SAFETY_HEADROOM, checkWasm32HeapFit, WASM64_HEAP_LIMIT, WASM64_RAM_WARN_RATIO, WASM64_RAM_CRITICAL_RATIO, WASM64_MIN_OS_RESERVE, checkWasm64MemoryPressure,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
-  keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
+  keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, gpuOnlyFlowBytes, measureGpuOnlyPeakRamSavings, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
   createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache, recommendExpertSlots, nopeTemperatureScale, chunkedAttentionStart, Llama4KvCacheCpu, llama4LayerForwardStepCpu, llama4ForwardStepCpu, defaultGemvCpu, MlaCompressedCacheCpu, mlaForwardStepCpu, estimateRwkv7Memory, canRewindRwkv7Position, Rwkv7StateCpu, defaultRwkv7WkvCpu, rwkv7ForwardStepCpu };
 // T329.2.2: a model whose table of every layer's inputs is not in the memory (tableHole(): one stretch of the
 // checkpoint), which holds the rest packed without it (stored bytes), a tensor at place(its offset in the checkpoint);

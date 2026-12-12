@@ -197,7 +197,7 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
   // which listens from start() on, once it is built (failed)
   let failed: ErrorEvent | undefined;
   try {
-    weights = forward.gpuOnlyWeights({ memory, base, size, tensors, worker, apart: table?.hole });
+    weights = forward.gpuOnlyWeights({ memory, base, size, tensors, worker, apart: table?.hole, flowBytes: forward.gpuOnlyFlowBytes(self.navigator?.deviceMemory) });
     worker.addEventListener("error", (event) => {
       failed ??= event;
       weights.gone(event.message);

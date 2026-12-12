@@ -9,7 +9,45 @@ import type { GpuForm, Hole } from "./alone.ts";
 import type { Force, Matrix, Opened, Remembered, Table, ToGpu } from "../contracts/gpu/protocol.ts";
 import type { LayerKind, Tensor, TensorName, Tensors } from "../contracts/plan.ts";
 
-const FLOW_BYTES = 64 * 2 ** 20, FLOW_STALL_MS = 60000, FLOW_FROZEN_MS = 10000;
+export const FLOW_BYTES_DEFAULT = 64 * 2 ** 20;
+export const FLOW_BYTES_MID = 32 * 2 ** 20;
+export const FLOW_BYTES_MOBILE = 16 * 2 ** 20;
+const FLOW_STALL_MS = 60000, FLOW_FROZEN_MS = 10000;
+
+/** T1343: Tighten in-flight CPU->GPU staging buffer budget on memory-constrained mobile devices. */
+export function gpuOnlyFlowBytes(deviceMemoryGb?: number): number {
+  if (deviceMemoryGb !== undefined && deviceMemoryGb > 0) {
+    if (deviceMemoryGb <= 4) return FLOW_BYTES_MOBILE;
+    if (deviceMemoryGb <= 8) return FLOW_BYTES_MID;
+  }
+  return FLOW_BYTES_DEFAULT;
+}
+
+export interface GpuOnlyRamSavings {
+  cpuFullPeakBytes: number;
+  gpuOnlyPeakBytes: number;
+  stagingWindowBytes: number;
+  savedBytes: number;
+  reductionPercent: number;
+}
+
+/** T1343: Quantify CPU peak RAM savings of GPU-only placement + bounded staging window. */
+export function measureGpuOnlyPeakRamSavings(input: {
+  checkpointBytes: number;
+  gpuOffloadedBytes: number;
+  apartTableBytes?: number;
+  deviceMemoryGb?: number;
+}): GpuOnlyRamSavings {
+  const checkpoint = Math.max(0, input.checkpointBytes);
+  const offloaded = Math.min(checkpoint, Math.max(0, input.gpuOffloadedBytes));
+  const apart = Math.min(checkpoint - offloaded, Math.max(0, input.apartTableBytes ?? 0));
+  const stagingWindowBytes = gpuOnlyFlowBytes(input.deviceMemoryGb);
+  const cpuFullPeakBytes = checkpoint;
+  const gpuOnlyPeakBytes = (checkpoint - offloaded - apart) + stagingWindowBytes;
+  const savedBytes = Math.max(0, cpuFullPeakBytes - gpuOnlyPeakBytes);
+  const reductionPercent = cpuFullPeakBytes > 0 ? Math.round((savedBytes / cpuFullPeakBytes) * 1000) / 10 : 0;
+  return { cpuFullPeakBytes, gpuOnlyPeakBytes, stagingWindowBytes, savedBytes, reductionPercent };
+}
 export type GpuOnlyWeights = ReturnType<typeof gpuOnlyWeights>;
 
 /** T156: the weights of a model on the GPU alone. worker: the GPU's worker (gpu.ts, told to open with gpuOnlyPlan()),
@@ -22,12 +60,12 @@ export type GpuOnlyWeights = ReturnType<typeof gpuOnlyWeights>;
 // T334.3: apart, a stretch of the checkpoint neither in the memory nor on the GPU (a Gemma 4's table of every layer's
 // inputs, which stays where the model is kept as it comes: perlayer.ts's tableHole()), or null: its bytes go nowhere
 // here, and place() leaves it out as it leaves the GPU's holes out
-export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = null }:
-  { memory: WebAssembly.Memory; base: number; size: number; tensors: Tensors; worker: { postMessage(message: ToGpu, transfer: Transferable[]): void }; apart?: Hole | null }) {
+export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = null, flowBytes = FLOW_BYTES_DEFAULT }:
+  { memory: WebAssembly.Memory; base: number; size: number; tensors: Tensors; worker: { postMessage(message: ToGpu, transfer: Transferable[]): void }; apart?: Hole | null; flowBytes?: number }) {
   const holes = gpuHoles(tensors), all = apart ? [...holes, apart].sort((a, b) => a[0] - b[0]) : holes, place = placer(all);
   const stored = size - all.reduce((sum, [start, end]) => sum + (end - start), 0);
   const flow = new SharedArrayBuffer(8), taken = new BigInt64Array(flow);
-  let sent = 0n, lost: string | undefined;
+  let sent = 0n, peakInFlight = 0n, lost: string | undefined;
   const gone = (why: string) => {
     lost ??= why;
     Atomics.notify(taken, 0);
@@ -52,6 +90,8 @@ export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = nu
     const bytes = chunk.slice(from, to);
     worker.postMessage({ type: "weights", offset: offset + from, bytes }, [bytes.buffer]);
     sent += BigInt(to - from);
+    const inFlight = sent - Atomics.load(taken, 0);
+    if (inFlight > peakInFlight) peakInFlight = inFlight;
   };
   return {
     holes: all, place, stored, flow,
@@ -67,7 +107,9 @@ export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = nu
       }
       if (at < chunk.length) new Uint8Array(memory.buffer, base + place(offset + at), chunk.length - at).set(chunk.subarray(at));
     },
-    room: () => wait(BigInt(FLOW_BYTES)),
+    flowBytes,
+    peakInFlightBytes: () => Number(peakInFlight),
+    room: () => wait(BigInt(flowBytes)),
     /** every byte posted is on the GPU (or was dropped by a GPU that failed) */
     drained: () => wait(0n),
     /** T377: the GPU's worker takes no more of them (said: what the browser said of it): what waits for it stops
