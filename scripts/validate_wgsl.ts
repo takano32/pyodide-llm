@@ -363,6 +363,131 @@ function checkEntryPoints(clean: string): string[] {
   return errors;
 }
 
+/** Split a WGSL struct body into field declarations, respecting nested <...> generics. */
+function splitWgslFields(body: string): string[] {
+  const fields: string[] = [];
+  let cur = "";
+  let depth = 0;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === "<") depth += 1;
+    else if (ch === ">") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      if (cur.trim()) fields.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) fields.push(cur.trim());
+  return fields;
+}
+
+/** Return { align, size } in bytes for a WGSL uniform type (std140), or an error string. */
+function wgslUniformTypeLayout(
+  rawType: string,
+  structs: Map<string, string>,
+  visiting = new Set<string>(),
+): { align: number; size: number } | { error: string } {
+  const ty = rawType.replace(/\s+/g, "");
+  if (/^(?:u32|i32|f32)$/.test(ty)) return { align: 4, size: 4 };
+  if (/^(?:vec2<[uif]32>|vec2[uif])$/.test(ty)) return { align: 8, size: 8 };
+  if (/^(?:vec3<[uif]32>|vec3[uif])$/.test(ty)) return { align: 16, size: 12 };
+  if (/^(?:vec4<[uif]32>|vec4[uif])$/.test(ty)) return { align: 16, size: 16 };
+  if (/^(?:mat4x4<f32>|mat4x4f)$/.test(ty)) return { align: 16, size: 64 };
+  if (/^(?:f16|vec[234]<f16>|vec[234]h)$/.test(ty)) {
+    return { error: `f16 type '${ty}' is disallowed in portable uniform structs` };
+  }
+  const arrMatch = ty.match(/^array<(.+),(\d+)u?>$/);
+  if (arrMatch) {
+    const elem = wgslUniformTypeLayout(arrMatch[1], structs, visiting);
+    if ("error" in elem) return elem;
+    const count = Number(arrMatch[2]);
+    if (!Number.isInteger(count) || count < 1) {
+      return { error: `invalid uniform array length in '${ty}'` };
+    }
+    const stride = Math.ceil(elem.size / elem.align) * elem.align;
+    if (stride % 16 !== 0) {
+      return { error: `uniform array '${ty}' element stride (${stride}B) must be a multiple of 16B (std140)` };
+    }
+    return { align: Math.max(16, elem.align), size: stride * count };
+  }
+  if (/^array<.+>$/.test(ty)) {
+    return { error: `runtime-sized array '${ty}' is not allowed in uniform address space` };
+  }
+  const body = structs.get(ty);
+  if (body !== undefined) {
+    if (visiting.has(ty)) return { error: `recursive uniform struct '${ty}'` };
+    visiting.add(ty);
+    const fields = splitWgslFields(body);
+    if (fields.length === 0) {
+      visiting.delete(ty);
+      return { error: `empty uniform struct '${ty}'` };
+    }
+    let offset = 0;
+    let maxAlign = 4;
+    for (const field of fields) {
+      const cleaned = field.replace(/@[A-Za-z_]\w*(?:\([^)]*\))?\s*/g, "").trim();
+      const colon = cleaned.indexOf(":");
+      if (colon < 0) continue;
+      const fieldName = cleaned.slice(0, colon).trim();
+      const fieldType = cleaned.slice(colon + 1).trim();
+      const layout = wgslUniformTypeLayout(fieldType, structs, visiting);
+      if ("error" in layout) {
+        visiting.delete(ty);
+        return { error: `struct ${ty}.${fieldName}: ${layout.error}` };
+      }
+      const fieldAlign = structs.has(fieldType.replace(/\s+/g, "")) ? Math.max(16, layout.align) : layout.align;
+      offset = Math.ceil(offset / fieldAlign) * fieldAlign;
+      offset += layout.size;
+      if (fieldAlign > maxAlign) maxAlign = fieldAlign;
+    }
+    visiting.delete(ty);
+    const size = Math.ceil(offset / maxAlign) * maxAlign;
+    return { align: maxAlign, size };
+  }
+  return { error: `unknown uniform type '${ty}'` };
+}
+
+/**
+ * Validate 16-byte std140 alignment for all `var<uniform>` types and uniform parameter structs
+ * across generated shaders and `.wgsl` modules (T1876).
+ */
+export function checkUniformStd140Alignment(clean: string, kind: "shader" | "module" = "shader"): string[] {
+  const errors: string[] = [];
+  const structs = new Map<string, string>();
+  for (const m of clean.matchAll(/\bstruct\s+([A-Za-z_]\w*)\s*\{([^}]*)\}/g)) {
+    structs.set(m[1], m[2].trim());
+  }
+  const checked = new Set<string>();
+  for (const m of clean.matchAll(/var\s*<\s*uniform\s*>\s*[A-Za-z_]\w*\s*:\s*([A-Za-z_]\w*(?:<[^>]+>)?)\s*;/g)) {
+    const ty = m[1].replace(/\s+/g, "");
+    if (checked.has(ty)) continue;
+    checked.add(ty);
+    const layout = wgslUniformTypeLayout(ty, structs);
+    if ("error" in layout) {
+      errors.push(`uniform type '${ty}': ${layout.error}`);
+    } else if (layout.size % 16 !== 0) {
+      errors.push(`uniform type '${ty}' size (${layout.size}B) is not a multiple of 16 bytes (std140)`);
+    }
+  }
+  if (kind === "module") {
+    for (const [name] of structs) {
+      if (checked.has(name)) continue;
+      if (name === "Step" || name === "Norm" || name === "Size" || name.endsWith("Params")) {
+        checked.add(name);
+        const layout = wgslUniformTypeLayout(name, structs);
+        if ("error" in layout) {
+          errors.push(`uniform struct '${name}': ${layout.error}`);
+        } else if (layout.size % 16 !== 0) {
+          errors.push(`uniform struct '${name}' size (${layout.size}B) is not a multiple of 16 bytes (std140)`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
 /** Validate a single shader or WGSL primitive module structurally. */
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
@@ -377,6 +502,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
   errors.push(...checkRequiresDirectives(clean));
   errors.push(...checkStoragePointerParams(clean));
   errors.push(...checkBindings(clean));
+  errors.push(...checkUniformStd140Alignment(clean, item.kind));
 
   if (item.kind === "shader") {
     errors.push(...checkEntryPoints(clean));
