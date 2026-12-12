@@ -290,11 +290,26 @@ export interface FrameBridgeHandlers {
   onRejected?: (reason: string, origin: string) => void;
 }
 
+export interface FrameRateLimitOptions {
+  maxMessages?: number;
+  windowMs?: number;
+  now?: () => number;
+}
+
+export const EMBED_DEFAULT_RATE_LIMIT_MAX = 60;
+export const EMBED_DEFAULT_RATE_LIMIT_WINDOW_MS = 10_000;
+
 export function createFrameMessageDispatcher(
   allowedParentOrigins: readonly string[],
   handlers: FrameBridgeHandlers,
   expectedParent?: MessageEventSource | null,
+  rateLimit?: FrameRateLimitOptions,
 ): (event: BridgeMessageEventLike) => boolean {
+  const maxMessages = Math.max(1, Math.floor(rateLimit?.maxMessages ?? EMBED_DEFAULT_RATE_LIMIT_MAX));
+  const windowMs = Math.max(1, Math.floor(rateLimit?.windowMs ?? EMBED_DEFAULT_RATE_LIMIT_WINDOW_MS));
+  const now = rateLimit?.now ?? Date.now;
+  const timestamps: number[] = [];
+
   return (event: BridgeMessageEventLike): boolean => {
     if (!isOriginAllowed(event.origin, allowedParentOrigins)) {
       handlers.onRejected?.("origin_not_allowed", event.origin);
@@ -304,6 +319,15 @@ export function createFrameMessageDispatcher(
       handlers.onRejected?.("source_mismatch", event.origin);
       return false;
     }
+    const ts = now();
+    while (timestamps.length > 0 && ts - (timestamps[0] ?? 0) >= windowMs) {
+      timestamps.shift();
+    }
+    if (timestamps.length >= maxMessages) {
+      handlers.onRejected?.("rate_limited", event.origin);
+      return false;
+    }
+    timestamps.push(ts);
     const checked = validateEmbedMessage(event.data);
     if (!checked.ok) {
       handlers.onRejected?.(checked.code, event.origin);
