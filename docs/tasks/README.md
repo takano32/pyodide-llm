@@ -6135,6 +6135,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1194.3](T1194.md) [低][検証] `sqrt(d_model)` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1194.3.1](T1194.md) [低][テスト] `sqrt(d_model)` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1194.3.2](T1194.md) [低][CI] `sqrt(d_model)` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1195](T1195.md) [低][アーキテクチャ][ドキュメント] `docs/notes/learned/models.md` に Llama 4・RWKV-7・DeepSeek MLA・Gemma 4 の実装ノウハウを追記
+  - [x] [T1195.1](T1195.md) [低][調査] `docs/notes/learned/models.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1195.1.1](T1195.md) [低][分析] `docs/notes/learned/models.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1195.1.2](T1195.md) [低][分類] `docs/notes/learned/models.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1195.2](T1195.md) [低][更新] `docs/notes/learned/models.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1195.2.1](T1195.md) [低][実装] `docs/notes/learned/models.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1195.2.2](T1195.md) [低][整合] `docs/notes/learned/models.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1195.3](T1195.md) [低][検証] `docs/notes/learned/models.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1195.3.1](T1195.md) [低][テスト] `docs/notes/learned/models.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1195.3.2](T1195.md) [低][完了] `docs/notes/learned/models.md` の完了記録と回帰防止状態確認
 - [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
   - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

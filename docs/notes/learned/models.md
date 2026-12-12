@@ -74,3 +74,27 @@ DeepSeek-V3 / Qwen4 系で普及する Multi-Token Prediction（MTP）モジュ�
 1. **Phase 1（Python 参照実装）**: `engine/speculative.py` に `MtpDraftProposer` を追加し、極小合成モデルで greedy / stochastic 検証が単独デコードと一致することを単体テストで固定する。
 2. **Phase 2（変換・レイアウト対応）**: `convert/` と `engine/layout.py` に `FORM["mtp"]` および末尾 `Row` 配置を追加し、`footprint()` 計算へ反映する。
 3. **Phase 3（Wasm/WebGPU 接続）**: `src/runtime/forward.ts` の `forwardManyLogits` と連携させ、バッチ検証と MTP 1 段ディスパッチを GPU/SIMD 上で実行する。
+
+## 最新世代アーキテクチャ実装ノウハウ: Llama 4・RWKV-7・DeepSeek MLA・Gemma 4（T1195）
+
+最新世代の 4 アーキテクチャについて、変換器・エンジン・ランタイム間でハマりやすい設計契約と検証ポイントをまとめる。
+
+### 1. Llama 4（`llama4_text`）
+- **参照実装**: `src/python/convert/families/llama4.py`・`schema/families.json`・`tests/unit/test_llama4.py`
+- **iRoPE と Chunked Attention**: RoPE 適用層と NoPE（位置回転なし）層が混在し、局所層では固定チャンク幅（`attention_chunk_size`）内でアテンションを閉じる。長文推論時の温度スケーリング（Attention Temperature Tuning）は NoPE 層にのみ掛かるため、層の種別フラグと `unturned` 配列のズレを必ずテストで固定する。
+- **Shared + Routed MoE の命名揺れ**: Hugging Face チェックポイント間で `feed_forward.experts` / `feed_forward.router` / `mlp.experts` の階層が異なる。`_llama4_split_prefix()` で先頭層のテンソル名から分岐し、GGUF 側は `LLAMA4_GGUF_LAYER` で標準 FFN 鍵を `GGUF_MOE_LAYER` に差し替える。
+
+### 2. RWKV-7（`rwkv7` / Goose）
+- **参照実装**: `src/python/convert/families/rwkv7.py`・`src/python/engine/rwkv7.py`・`tests/unit/test_rwkv7.py`
+- **O(1) 定数メモリ契約**: Attention KV キャッシュを持たず `kv_cache_bytes == 0` が不変条件。`src/runtime/forward/memory.ts` の `hybridKvMemoryBytes()` および `src/page/context-meter.ts` では `attendingLayers === 0` として扱い、長文コンテキストでも KV 枯渇警告を出さない。
+- **状態リセットと再現性**: 再帰状態（WKV 行列状態・token shift バッファ）は `reset_state()` で完全にゼロ初期化しないとセッション間で出力が汚染される。状態スナップショット／復元時は深いコピーを必須とする。
+
+### 3. DeepSeek MLA（`deepseek_v2` / V2・V3・R1）
+- **参照実装**: `src/python/convert/families/deepseek_mla.py`・`src/python/engine/mla.py`・`tests/unit/test_deepseek_mla.py`
+- **低ランク潜在 KV キャッシュ**: `kv_lora_rank` 次元の圧縮潜在ベクトル $c_t^{KV}$ と decoupled RoPE キー（`qk_rope_head_dim`）のみを保持し、標準 MHA 比で KV メモリを数分の 1 に抑える。
+- **Decoupled RoPE と Weight Absorption**: `qk_nope_head_dim` と `qk_rope_head_dim` を明確に分離して RoPE を後者だけに適用する。推論時は $W_{UK}$ を $Q$ 投影側へ吸収（Weight Absorption）しても数値誤差が `1e-4` 以内に収まることを float64 参照実装で担保する。
+
+### 4. Gemma 4（`gemma4_text` / `gemma4` / `gemma4_unified`）
+- **参照実装**: `src/python/convert/families/gemma4.py`・`src/python/engine/modelforward.py`・`tests/unit/test_gemma4.py`・`tests/unit/test_scaling_consistency_audit_t1194.py`
+- **スケーリング折畳みの二重適用防止**: 埋め込みの $\sqrt{d}$ 倍は `token_embedding_table` へ変換時に折り込み、`shared=True`（weight tying）時のみ `rms_final_weight` を $1/\sqrt{d}$ 倍して出力ロジットで相殺する。`q_norm` には $\sqrt{\text{head\_dim}}$ を折り込み、`layer_scale` は推論の層末尾（`x = x * self.layer_scale[l]`）で 1 回だけ掛ける。
+- **異種ヘッド幅・KV 共有層・PLE**: 局所層と大域層で `head_dim` が異なる（`_wide` スタック）ため、WebGPU 側（`src/runtime/forward/gpufit.ts`）では全層の `layerShapes` に対して `head % 4 === 0` を検査する。KV 共有層（`num_kv_shared_layers`）は `kept == -1` として独自 KV を確保せず指定層の KV を参照する。Per-Layer Embeddings（PLE）は `per_layer_table`（$\sqrt{P/2}$）・`per_layer_projection`（$1/\sqrt{d}$）・`per_layer_norm`（$\sqrt{0.5}$）の 3 係数を変換時に分離折畳みして $\varepsilon$ スケールを保つ。
