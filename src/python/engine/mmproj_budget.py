@@ -383,3 +383,77 @@ def plan_ocr_tile_grid(
         "memory_ceiling_mb": mem_ceiling,
         "fits": total_mem <= mem_ceiling,
     }
+PDF_SCAN_MIN_CHARS_PER_PAGE = 24
+
+
+def classify_pdf_ingest_mode(
+    extracted_text: str,
+    page_count: int = 1,
+    *,
+    has_vision_model: bool = True,
+    preferred_mode: str = "auto",
+    min_chars_per_page: int = PDF_SCAN_MIN_CHARS_PER_PAGE,
+) -> dict[str, Any]:
+    """Classify PDF attachment into Vision page-image vs RAG text ingestion (T1258).
+
+    Detects scanned/image-only PDFs where text extraction yields empty or sparse text
+    (< min_chars_per_page non-whitespace characters per page) and recommends Vision
+    routing while preserving explicit user overrides ("rag" or "vision").
+    """
+    if page_count <= 0:
+        raise ValueError("page_count must be positive")
+    if min_chars_per_page < 1:
+        raise ValueError("min_chars_per_page must be >= 1")
+    mode = preferred_mode.strip().lower()
+    if mode not in ("auto", "rag", "vision"):
+        raise ValueError(f"Unsupported preferred_mode: {preferred_mode!r}")
+
+    non_ws_chars = len("".join(extracted_text.split()))
+    chars_per_page = round(non_ws_chars / float(page_count), 2)
+    is_scanned = non_ws_chars == 0 or chars_per_page < float(min_chars_per_page)
+
+    if mode == "vision":
+        return {
+            "selected_mode": "vision",
+            "recommended_mode": "vision",
+            "is_scanned": is_scanned,
+            "non_ws_chars": non_ws_chars,
+            "chars_per_page": chars_per_page,
+            "vision_available": has_vision_model,
+            "needs_vision_model": not has_vision_model,
+            "reason": "manual_vision" if has_vision_model else "manual_vision_unavailable",
+        }
+    if mode == "rag":
+        return {
+            "selected_mode": "rag",
+            "recommended_mode": "vision" if is_scanned else "rag",
+            "is_scanned": is_scanned,
+            "non_ws_chars": non_ws_chars,
+            "chars_per_page": chars_per_page,
+            "vision_available": has_vision_model,
+            "needs_vision_model": False,
+            "reason": "manual_rag_sparse_warning" if is_scanned else "manual_rag",
+        }
+
+    # auto mode
+    if is_scanned:
+        return {
+            "selected_mode": "vision",
+            "recommended_mode": "vision",
+            "is_scanned": True,
+            "non_ws_chars": non_ws_chars,
+            "chars_per_page": chars_per_page,
+            "vision_available": has_vision_model,
+            "needs_vision_model": not has_vision_model,
+            "reason": "auto_scanned_to_vision" if has_vision_model else "auto_scanned_vision_required",
+        }
+    return {
+        "selected_mode": "rag",
+        "recommended_mode": "rag",
+        "is_scanned": False,
+        "non_ws_chars": non_ws_chars,
+        "chars_per_page": chars_per_page,
+        "vision_available": has_vision_model,
+        "needs_vision_model": False,
+        "reason": "auto_text_to_rag",
+    }

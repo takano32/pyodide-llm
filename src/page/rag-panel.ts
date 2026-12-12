@@ -2,6 +2,131 @@
 // progress indicator, document removal chips, line-numbered citation cards, and interactive mobile-safe chunk preview.
 
 export type RagSearchMode = "vector" | "hybrid" | "hybrid_rerank";
+export type PdfIngestMode = "auto" | "rag" | "vision";
+
+export const PDF_SCAN_MIN_CHARS_PER_PAGE = 24;
+
+export interface PdfIngestDecision {
+  selectedMode: "rag" | "vision";
+  recommendedMode: "rag" | "vision";
+  isScanned: boolean;
+  nonWsChars: number;
+  charsPerPage: number;
+  needsVisionModel: boolean;
+  message: string;
+}
+
+/** T1258: Return true when a file is a PDF by MIME type or .pdf extension. */
+export function isPdfFile(file: { name?: string; type?: string }): boolean {
+  const mime = (file.type ?? "").trim().toLowerCase();
+  if (mime === "application/pdf") return true;
+  return (file.name ?? "").trim().toLowerCase().endsWith(".pdf");
+}
+
+/** T1258: Lightweight zero-dependency PDF literal text extractor for scan vs text detection. */
+export function extractPdfPlainText(rawBytes: Uint8Array): { text: string; pageCount: number } {
+  const latin = new TextDecoder("latin1").decode(rawBytes);
+  const pageMatches = latin.match(/\/Type\s*\/Page\b(?!s)/g);
+  const pageCount = Math.max(1, pageMatches ? pageMatches.length : 1);
+
+  const chunks: string[] = [];
+  const tjRegex = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj/g;
+  for (const m of latin.matchAll(tjRegex)) {
+    const raw = m[1] ?? "";
+    const unescaped = raw
+      .replaceAll("\\(", "(")
+      .replaceAll("\\)", ")")
+      .replaceAll("\\\\", "\\")
+      .replaceAll("\\n", "\n")
+      .replaceAll("\\r", " ")
+      .replaceAll("\\t", " ")
+      .trim();
+    if (unescaped) chunks.push(unescaped);
+  }
+  const tjArrayRegex = /\[([^\]]+)\]\s*TJ/g;
+  for (const m of latin.matchAll(tjArrayRegex)) {
+    const inner = m[1] ?? "";
+    const parts: string[] = [];
+    for (const p of inner.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)) {
+      const seg = (p[1] ?? "")
+        .replaceAll("\\(", "(")
+        .replaceAll("\\)", ")")
+        .replaceAll("\\\\", "\\");
+      if (seg) parts.push(seg);
+    }
+    const joined = parts.join("").trim();
+    if (joined) chunks.push(joined);
+  }
+  return { text: chunks.join("\n"), pageCount };
+}
+
+/** T1258: Decide whether an attached PDF should route to Vision page-image input or RAG text indexing. */
+export function decidePdfIngestMode(
+  extractedText: string,
+  pageCount = 1,
+  options: {
+    preferredMode?: PdfIngestMode;
+    hasVisionModel?: boolean;
+    minCharsPerPage?: number;
+  } = {},
+): PdfIngestDecision {
+  const safePages = Math.max(1, Math.floor(pageCount));
+  const threshold = Math.max(1, options.minCharsPerPage ?? PDF_SCAN_MIN_CHARS_PER_PAGE);
+  const preferred = options.preferredMode ?? "auto";
+  const hasVision = options.hasVisionModel ?? true;
+  const nonWsChars = extractedText.replace(/\s+/g, "").length;
+  const charsPerPage = Math.round((nonWsChars / safePages) * 100) / 100;
+  const isScanned = nonWsChars === 0 || charsPerPage < threshold;
+
+  if (preferred === "vision") {
+    return {
+      selectedMode: "vision",
+      recommendedMode: "vision",
+      isScanned,
+      nonWsChars,
+      charsPerPage,
+      needsVisionModel: !hasVision,
+      message: hasVision
+        ? "Routing PDF pages as Vision image input."
+        : "Vision input selected for PDF, but the active model does not support Vision. Switch to a Vision model.",
+    };
+  }
+  if (preferred === "rag") {
+    return {
+      selectedMode: "rag",
+      recommendedMode: isScanned ? "vision" : "rag",
+      isScanned,
+      nonWsChars,
+      charsPerPage,
+      needsVisionModel: false,
+      message: isScanned
+        ? "PDF has little extractable text (likely scanned). Switch PDF mode to Vision for page-image OCR."
+        : "Indexing PDF text into RAG.",
+    };
+  }
+  if (isScanned) {
+    return {
+      selectedMode: "vision",
+      recommendedMode: "vision",
+      isScanned: true,
+      nonWsChars,
+      charsPerPage,
+      needsVisionModel: !hasVision,
+      message: hasVision
+        ? "Scanned PDF detected (no extractable text) — switch to Vision page-image attachment for accurate OCR."
+        : "Scanned PDF detected (no extractable text) — select a Vision-capable model to read pages as images.",
+    };
+  }
+  return {
+    selectedMode: "rag",
+    recommendedMode: "rag",
+    isScanned: false,
+    nonWsChars,
+    charsPerPage,
+    needsVisionModel: false,
+    message: "Text PDF detected — indexing extracted text into RAG.",
+  };
+}
 
 export interface RagChunk {
   docId: string;
@@ -395,6 +520,33 @@ export function mountRagPanelUI(): void {
     ragBar.appendChild(modeSelect);
   }
 
+  let pdfIngestMode: PdfIngestMode = "auto";
+  if (ragBar && !document.getElementById("rag-pdf-mode")) {
+    const pdfSelect = document.createElement("select");
+    pdfSelect.id = "rag-pdf-mode";
+    pdfSelect.className = "rag-pdf-mode";
+    pdfSelect.setAttribute("aria-label", "PDF ingest mode");
+    const pdfOpts: ReadonlyArray<[PdfIngestMode, string]> = [
+      ["auto", "PDF: Auto (Scan→Vision)"],
+      ["rag", "PDF: Text (RAG)"],
+      ["vision", "PDF: Page Image (Vision)"],
+    ];
+    for (const [val, label] of pdfOpts) {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      if (val === pdfIngestMode) o.selected = true;
+      pdfSelect.appendChild(o);
+    }
+    pdfSelect.addEventListener("change", () => {
+      const v = pdfSelect.value;
+      if (v === "auto" || v === "rag" || v === "vision") {
+        pdfIngestMode = v;
+      }
+    });
+    ragBar.appendChild(pdfSelect);
+  }
+
   const updateCitationPreview = (nextIdx: number | null) => {
     selectedCiteIdx = nextIdx;
     const previewEl = citationsEl.querySelector(".rag-citation-preview");
@@ -457,15 +609,42 @@ export function mountRagPanelUI(): void {
       if (!file) continue;
       progressEl.hidden = false;
       progressEl.textContent = `Indexing ${file.name}...`;
-      const text = await file.text();
+      let text = "";
+      let keepNotice = "";
+      if (isPdfFile(file)) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const extracted = extractPdfPlainText(bytes);
+        const visionBar = document.getElementById("vision");
+        const hasVisionModel = Boolean(visionBar && !visionBar.hidden);
+        const decision = decidePdfIngestMode(extracted.text, extracted.pageCount, {
+          preferredMode: pdfIngestMode,
+          hasVisionModel,
+        });
+        if (decision.selectedMode === "vision") {
+          keepNotice = `${file.name}: ${decision.message}`;
+          progressEl.textContent = keepNotice;
+          continue;
+        }
+        text = extracted.text;
+        if (decision.isScanned) {
+          keepNotice = `${file.name}: ${decision.message}`;
+        }
+      } else {
+        text = await file.text();
+      }
       localRagStore.addDocument(file.name, text, {
         onProgress: (done, total) => {
           progressEl.textContent = `Indexing ${file.name} (${done}/${total} chunks)`;
         },
       });
+      if (keepNotice) {
+        progressEl.textContent = keepNotice;
+      }
     }
-    progressEl.hidden = true;
-    progressEl.textContent = "";
+    if (!progressEl.textContent || progressEl.textContent.startsWith("Indexing ")) {
+      progressEl.hidden = true;
+      progressEl.textContent = "";
+    }
     fileInput.value = "";
     refreshList();
   });
