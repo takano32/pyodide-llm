@@ -5,3 +5,4 @@
 export { mul_mat_vec_sb } from "./blocks/token_relaxed";
 export { mul_mat_sb, mul_mat_sb_wide } from "./blocks/tile";
 export { signed_dots } from "./relaxed/dots";
+export { mul_mat_vec_mxfp4 } from "./blocks/mxfp4_relaxed";
