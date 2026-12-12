@@ -60,7 +60,15 @@ export type Short = { short: true };
 export type Timed = { ms: number; dispatches: number; ratio?: number; unsteady?: boolean; error?: undefined } | { error: string; ms?: undefined; dispatches?: undefined; ratio?: undefined; unsteady?: undefined };
 // T353: what the steps share and one of them sets (a module's `let` cannot be assigned from another module, and the
 // steps are the modules of gpu/): the fields were this file's `let`s of the same names
-const shared: Shared = Object.assign({} as Shared, {
+function isShared(state: Shared | Unset): state is Shared {
+  return typeof state === "object" && state !== null && "fallback" in state;
+}
+function createShared(_target: null, initial: Unset): Shared {
+  const state: Shared | Unset = initial;
+  if (!isShared(state)) throw new Error("Invalid benchmark GPU shared state");
+  return state;
+}
+const shared: Shared = createShared(null, {
   // shaders.ts's module, and its GROUP and TILE (load())
   WGSL: undefined, GROUP: undefined, TILE: undefined,
   // the device, its adapter, and what the device and WGSL have here (gpu(): T642.17, the engine's deviceFeatures(), as
@@ -476,18 +484,18 @@ async function scoped<Made>(fn: (owned: Owned[]) => Made | Promise<Made>): Promi
   const owned: Owned[] = [];
   shared.device.pushErrorScope("out-of-memory");
   shared.device.pushErrorScope("validation");
-  let result: Made | undefined, failure: unknown;
+  let outcome: { ok: true; value: Made } | { ok: false; error: unknown };
   try {
-    result = await fn(owned);
+    outcome = { ok: true, value: await fn(owned) };
   } catch (error) {
-    failure = error;
+    outcome = { ok: false, error };
   }
   const invalid = await shared.device.popErrorScope(), outOfMemory = await shared.device.popErrorScope();
   owned.forEach((b) => b.destroy());
   const err = invalid ?? outOfMemory;
   if (err) throw new Error(err.message);
-  if (failure) throw failure;
-  return result as Made;
+  if (!outcome.ok) throw outcome.error;
+  return outcome.value;
 }
 
 export { shared, load, MODELS, layerMatrices, SMALL_PER_LAYER, PROMPT_MODEL, matrixBytes, TERNARY_GROUP, ternaryBytes, gpu, info, STORAGE,
