@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1075 [中][WebGPU][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` と `subgroup_fallback.wgsl` の API 対称性と数値一致テスト追加 — 未着手
-  - [ ] T1075.1 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1075.1.1 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1075.1.2 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1075.2 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1075.2.1 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1075.2.2 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1075.3 [低][検証] `src/runtime/shaders/wgsl/subgroup.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1075.3.1 [低][テスト] `src/runtime/shaders/wgsl/subgroup.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1075.3.2 [低][CI] `src/runtime/shaders/wgsl/subgroup.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1093 [中][WASM][性能] `kernels/blocks/mxfp4.ts` の Relaxed SIMD 最適化パス追加と既存スカラー/基本 SIMD 版との速度・精度比較 — 未着手
   - [ ] T1093.1 [中][WASM] `kernels/blocks/mxfp4.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1093.1.1 [中][WASM] `kernels/blocks/mxfp4.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -16420,21 +16410,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1075 [中][WebGPU][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` と `subgroup_fallback.wgsl` の API 対称性と数値一致テスト追加 — 状態: **未着手**
-- 背景: サブグループ有無による出力差異を自動テストで検知する。
-
-#### T1075.1 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1075.1.1 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1075.1.2 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1075.2 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1075.2.1 [中][WGSL] `src/runtime/shaders/wgsl/subgroup.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1075.2.2 [中][WebGPU] `src/runtime/shaders/wgsl/subgroup.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1075.3 [低][検証] `src/runtime/shaders/wgsl/subgroup.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1075.3.1 [低][テスト] `src/runtime/shaders/wgsl/subgroup.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1075.3.2 [低][CI] `src/runtime/shaders/wgsl/subgroup.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1093 [中][WASM][性能] `kernels/blocks/mxfp4.ts` の Relaxed SIMD 最適化パス追加と既存スカラー/基本 SIMD 版との速度・精度比較 — 状態: **未着手**
 - 背景: MXFP4 CPU 推論の帯域・演算効率を改善する。
