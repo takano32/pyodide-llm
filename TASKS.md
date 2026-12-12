@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1067 [中][WebGPU][性能] WebGPU `maxStorageBufferBindingSize` / `maxBufferSize` 上限超過モデルでの自動シャード分割アップロードのテスト拡充 — 未着手
-  - [ ] T1067.1 [中][WebGPU] `maxStorageBufferBindingSize` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1067.1.1 [中][WGSL] `maxStorageBufferBindingSize` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1067.1.2 [中][WebGPU] `maxStorageBufferBindingSize` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1067.2 [中][WGSL] `maxStorageBufferBindingSize` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1067.2.1 [中][WGSL] `maxStorageBufferBindingSize` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1067.2.2 [中][WebGPU] `maxStorageBufferBindingSize` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1067.3 [低][検証] `maxStorageBufferBindingSize` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1067.3.1 [低][テスト] `maxStorageBufferBindingSize` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1067.3.2 [低][CI] `maxStorageBufferBindingSize` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1068 [中][WebGPU][性能] `createBindGroup` キャッシュのキー設計見直しと推論ループ内での不要なバインドグループ再生成のゼロ化 — 未着手
   - [ ] T1068.1 [中][WebGPU] `createBindGroup` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1068.1.1 [中][WGSL] `createBindGroup` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -16500,21 +16490,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1067 [中][WebGPU][性能] WebGPU `maxStorageBufferBindingSize` / `maxBufferSize` 上限超過モデルでの自動シャード分割アップロードのテスト拡充 — 状態: **未着手**
-- 背景: Android や統合 GPU で上限が 128 MiB〜256 MiB に制限される端末での大型重みロード安定性を高める。
-
-#### T1067.1 [中][WebGPU] `maxStorageBufferBindingSize` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1067.1.1 [中][WGSL] `maxStorageBufferBindingSize` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1067.1.2 [中][WebGPU] `maxStorageBufferBindingSize` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1067.2 [中][WGSL] `maxStorageBufferBindingSize` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1067.2.1 [中][WGSL] `maxStorageBufferBindingSize` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1067.2.2 [中][WebGPU] `maxStorageBufferBindingSize` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1067.3 [低][検証] `maxStorageBufferBindingSize` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1067.3.1 [低][テスト] `maxStorageBufferBindingSize` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1067.3.2 [低][CI] `maxStorageBufferBindingSize` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1068 [中][WebGPU][性能] `createBindGroup` キャッシュのキー設計見直しと推論ループ内での不要なバインドグループ再生成のゼロ化 — 状態: **未着手**
 - 背景: 毎ステップの JS→WebGPU オブジェクト生成を抑え GC 停止時間を短縮する。

@@ -279,18 +279,40 @@ async function uploadRest(m: Model) {
 // w1, is 68 MB): llama.cpp's WebGPU keeps each tensor in one buffer within maxStorageBufferBindingSize and refuses a
 // larger one (ggml-webgpu.cpp, ggml_backend_webgpu_buffer_type_get_max_size, commit 2145525a, MIT; no line copied),
 // where this cuts it by rows, as T94's design had it for a classifier past a buffer
-function piecesOf(m: Open, rows: number, n: number, most = m.plan.force.pieceBytes): [number, number][] {
+/** Pure row-sharding planner for matrices exceeding maxStorageBufferBindingSize / maxBufferSize (T155, T1067). */
+export function planBufferShards(params: {
+  rows: number;
+  rowBytes: number;
+  maxStorageBufferBindingSize: number;
+  maxBufferSize: number;
+  minStorageBufferOffsetAlignment?: number;
+  pieceBytes?: number;
+}): [number, number][] {
+  const { rows, rowBytes: n, maxStorageBufferBindingSize, maxBufferSize, minStorageBufferOffsetAlignment = 256, pieceBytes } = params;
   if (!Number.isInteger(rows) || rows < 1) throw new Error(`piecesOf: invalid rows (${rows})`);
   if (!Number.isFinite(n) || n <= 0) throw new Error(`piecesOf: invalid row bytes (${n})`);
-  const bytes = Math.min(m.limit, most ?? Infinity), align = m.device.limits.minStorageBufferOffsetAlignment / 4;
+  const limit = Math.min(maxStorageBufferBindingSize, maxBufferSize);
+  const bytes = Math.min(limit, pieceBytes ?? Infinity);
+  const align = minStorageBufferOffsetAlignment / 4;
   if (!Number.isFinite(align) || align < 1 || !Number.isInteger(align)) {
-    throw new Error(`piecesOf: invalid minStorageBufferOffsetAlignment (${m.device.limits.minStorageBufferOffsetAlignment})`);
+    throw new Error(`piecesOf: invalid minStorageBufferOffsetAlignment (${minStorageBufferOffsetAlignment})`);
   }
   if (!Number.isFinite(bytes) || bytes < 1) throw new Error(`piecesOf: invalid buffer byte limit (${bytes})`);
   if (rows * n <= bytes) return [[0, rows]];
   const step = Math.floor(bytes / n / align) * align;
   if (!step) throw new Error(`${align} rows of ${n} weights are more than a buffer of this GPU (${bytes} bytes)`);
   return Array.from({ length: Math.ceil(rows / step) }, (_, i): [number, number] => [i * step, Math.min(step, rows - i * step)]);
+}
+
+function piecesOf(m: Open, rows: number, n: number, most = m.plan.force.pieceBytes): [number, number][] {
+  return planBufferShards({
+    rows,
+    rowBytes: n,
+    maxStorageBufferBindingSize: m.limit,
+    maxBufferSize: m.limit,
+    minStorageBufferOffsetAlignment: m.device.limits.minStorageBufferOffsetAlignment,
+    pieceBytes: most,
+  });
 }
 
 // T152: the tables a token needs besides the layers (plan.tokens; T210, a model on the GPU alone as it opens:
