@@ -260,3 +260,47 @@ console.log(`forward-modules-check: the kinds of layers and the FFNs take the ${
 const window = await import(tree.runtimeUrl("forward.js"));
 for (const [name, value] of Object.entries(window)) assert.notEqual(value, undefined, `forward.js exports ${name} as undefined`);
 console.log(`forward-modules-check: forward.js links its ${modules.length} modules and exports ${Object.keys(window).length} names`);
+
+// ---- T1712: createForward() fail-fast boundary guards (layer count, unknown kind, missing blocks kernels, negative bounds)
+{
+  const { createForward } = window as { createForward: (arg: Record<string, unknown>) => unknown };
+  const mem = new WebAssembly.Memory({ initial: 1 });
+  const basePlan = {
+    dim: 32, hidden_dim: 64, n_layers: 2, n_heads: 2, n_kv_heads: 2, head_size: 16, vocab_size: 16, seq_len: 32,
+    widths: { q: 32, kv: 32, rotated: [] },
+    layer_norm: false, parallel_residual: false, gated_ffn: true, int8: false, relaxed: false, half_kv: false,
+    kv_start: 16, softcap: 0,
+    layers: [{ kind: "attention", place: 0, rope: true }, { kind: "attention", place: 1, rope: true }],
+    tensors: {},
+  };
+  assert.throws(
+    () => createForward({ memory: mem, base: 0, size: 0, kernels: { plain: null }, plan: { ...basePlan, layers: [basePlan.layers[0]] } }),
+    /facts of 1 layers, and the model has 2/,
+    "createForward must reject mismatched layer facts length",
+  );
+  assert.throws(
+    () => createForward({ memory: mem, base: 0, size: 0, kernels: { plain: null }, plan: { ...basePlan, layers: [{ kind: "nonexistent_kind", place: 0, rope: false }, basePlan.layers[1]] } }),
+    /no layer of the kind "nonexistent_kind"/,
+    "createForward must reject unknown layer kind",
+  );
+  assert.throws(
+    () => createForward({
+      memory: mem, base: 0, size: 0, kernels: { plain: null },
+      plan: { ...basePlan, tensors: { wq: { kind: "Q4_K", offset: 0, scales: 0, shape: [32, 32], group: 256 } } },
+    }),
+    /without the kernels of llama\.cpp's blocks/,
+    "createForward must reject block-quantized tensors when blocks kernels are absent",
+  );
+  // Invalid base/size must fail cleanly with RangeError (before touching views/alloc)
+  const dummyModule = new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]));
+  assert.throws(
+    () => createForward({ memory: mem, base: -1, size: 0, kernels: { plain: dummyModule }, plan: basePlan }),
+    /Invalid checkpoint bounds/,
+    "createForward must reject negative checkpoint base",
+  );
+  assert.throws(
+    () => createForward({ memory: mem, base: 0, size: Number.NaN, kernels: { plain: dummyModule }, plan: basePlan }),
+    /Invalid checkpoint bounds/,
+    "createForward must reject NaN checkpoint size",
+  );
+}

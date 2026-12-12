@@ -84,6 +84,9 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const relaxed = runsRelaxed && kernels.relaxed ? wrap(addressed(blocks?.relaxed ? { ...instance(kernels.relaxed), ...instance(blocks.relaxed) } : instance(kernels.relaxed), wide, true)) : null;
 
   // ---- memory: the checkpoint at base, everything else after it; views are made again after the memory grows
+  if (!Number.isFinite(base) || base < 0 || !Number.isFinite(size) || size < 0) {
+    throw new Error(`Invalid checkpoint bounds: base=${base}, size=${size}.`);
+  }
   let top = align(base + size);
   // (F!: of the four, F alone is read outside a function, after views() made them)
   let buffer: ArrayBufferLike | undefined, F!: Float32Array, U: Uint8Array, H: Uint16Array;
@@ -94,6 +97,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     }
   };
   const alloc = (bytes: number) => {
+    if (!Number.isFinite(bytes) || bytes < 0) throw new Error(`Invalid allocation size: ${bytes}.`);
     const at = top;
     top = align(at + bytes);
     if (top > memory.buffer.byteLength) growMemory(memory, Math.ceil((top - memory.buffer.byteLength) / PAGE), wide);
