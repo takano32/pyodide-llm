@@ -1,5 +1,183 @@
-// Thin OpenAI-compatible chat.completions browser client wrapping the inference Worker (T930.2).
+// Thin OpenAI-compatible chat.completions browser client wrapping the inference Worker (T930.2, T1489).
 import type { FromWorker, Sampled, Stats, ToWorker } from "../runtime/contracts/messages.ts";
+
+export const OPENAI_API_KEY_STORAGE_KEY = "pyodide-llm:openai-api-key";
+
+export type OpenAiApiKeyOptions = {
+  /**
+   * When `false` (default), the API key stays strictly in memory for the current
+   * session and is never written to `localStorage` or `sessionStorage`.
+   * Set to `true` only to explicitly opt in to `localStorage` persistence.
+   */
+  persistKey?: boolean;
+  /** Optional custom Web Storage key name (defaults to `OPENAI_API_KEY_STORAGE_KEY`). */
+  storageKey?: string;
+};
+
+export type OpenAiApiKeyReadOptions = {
+  /** Allow falling back to `localStorage` if no in-memory key is set. Defaults to the store's `persistKey` setting. */
+  allowPersistedFallback?: boolean;
+  /** Optional custom Web Storage key name. */
+  storageKey?: string;
+};
+
+export interface OpenAiApiKeyStore {
+  set(rawKey: string | null | undefined, options?: OpenAiApiKeyOptions): string | null;
+  get(options?: OpenAiApiKeyReadOptions): string | null;
+  clear(storageKey?: string): void;
+  buildAuthHeaders(extraHeaders?: Record<string, string>): Record<string, string>;
+}
+
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export function normalizeOpenAiApiKey(rawKey: string | null | undefined): string | null {
+  if (typeof rawKey !== "string") return null;
+  const trimmed = rawKey.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function getBrowserStorage(kind: "localStorage" | "sessionStorage"): StorageLike | null {
+  try {
+    const storage = kind === "localStorage" ? globalThis.localStorage : globalThis.sessionStorage;
+    if (
+      storage &&
+      typeof storage.getItem === "function" &&
+      typeof storage.setItem === "function" &&
+      typeof storage.removeItem === "function"
+    ) {
+      return storage;
+    }
+    return null;
+  } catch (_err: unknown) {
+    return null;
+  }
+}
+
+function safeStorageGet(storage: StorageLike | null, key: string): string | null {
+  if (!storage) return null;
+  try {
+    return normalizeOpenAiApiKey(storage.getItem(key));
+  } catch (_err: unknown) {
+    return null;
+  }
+}
+
+function safeStorageSet(storage: StorageLike | null, key: string, value: string): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch (_err: unknown) {
+    return false;
+  }
+}
+
+function safeStorageRemove(storage: StorageLike | null, key: string): boolean {
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch (_err: unknown) {
+    return false;
+  }
+}
+
+function copyHeadersWithoutAuth(extraHeaders?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (!extraHeaders) return headers;
+  for (const [name, value] of Object.entries(extraHeaders)) {
+    if (name.toLowerCase() !== "authorization") {
+      headers[name] = value;
+    }
+  }
+  return headers;
+}
+
+export function createOpenAiApiKeyStore(defaultOptions: OpenAiApiKeyOptions = {}): OpenAiApiKeyStore {
+  let memoryKey: string | null = null;
+  const defaultPersist = defaultOptions.persistKey ?? false;
+  const defaultStorageKey = defaultOptions.storageKey ?? OPENAI_API_KEY_STORAGE_KEY;
+
+  return {
+    set(rawKey: string | null | undefined, options?: OpenAiApiKeyOptions): string | null {
+      const normalized = normalizeOpenAiApiKey(rawKey);
+      const persist = options?.persistKey ?? defaultPersist;
+      const storageKey = options?.storageKey ?? defaultStorageKey;
+
+      memoryKey = normalized;
+
+      if (normalized === null) {
+        if (persist) {
+          safeStorageRemove(getBrowserStorage("localStorage"), storageKey);
+          safeStorageRemove(getBrowserStorage("sessionStorage"), storageKey);
+        }
+        return null;
+      }
+
+      if (persist) {
+        safeStorageSet(getBrowserStorage("localStorage"), storageKey, normalized);
+      }
+
+      return normalized;
+    },
+
+    get(options?: OpenAiApiKeyReadOptions): string | null {
+      if (memoryKey !== null) return memoryKey;
+      const allowPersisted = options?.allowPersistedFallback ?? defaultPersist;
+      if (!allowPersisted) return null;
+      const storageKey = options?.storageKey ?? defaultStorageKey;
+      return safeStorageGet(getBrowserStorage("localStorage"), storageKey);
+    },
+
+    clear(storageKey?: string): void {
+      memoryKey = null;
+      const keyName = storageKey ?? defaultStorageKey;
+      safeStorageRemove(getBrowserStorage("localStorage"), keyName);
+      safeStorageRemove(getBrowserStorage("sessionStorage"), keyName);
+    },
+
+    buildAuthHeaders(extraHeaders?: Record<string, string>): Record<string, string> {
+      const headers = copyHeadersWithoutAuth(extraHeaders);
+      const activeKey = this.get();
+      if (activeKey !== null) {
+        headers.Authorization = `Bearer ${activeKey}`;
+      }
+      return headers;
+    },
+  };
+}
+
+const defaultSessionKeyStore = createOpenAiApiKeyStore({ persistKey: false });
+
+export function setSessionApiKey(
+  rawKey: string | null | undefined,
+  options?: OpenAiApiKeyOptions,
+): string | null {
+  return defaultSessionKeyStore.set(rawKey, options);
+}
+
+export function getSessionApiKey(options?: OpenAiApiKeyReadOptions): string | null {
+  return defaultSessionKeyStore.get(options);
+}
+
+export function clearOpenAiApiKey(storageKey?: string): void {
+  defaultSessionKeyStore.clear(storageKey);
+}
+
+export function buildOpenAiAuthHeaders(options?: {
+  apiKey?: string | null;
+  extraHeaders?: Record<string, string>;
+}): Record<string, string> {
+  const headers = copyHeadersWithoutAuth(options?.extraHeaders);
+  const resolvedKey =
+    options && "apiKey" in options
+      ? normalizeOpenAiApiKey(options.apiKey)
+      : defaultSessionKeyStore.get();
+  if (resolvedKey !== null) {
+    headers.Authorization = `Bearer ${resolvedKey}`;
+  }
+  return headers;
+}
 
 export type ChatRole = "system" | "user" | "assistant" | "tool";
 
@@ -122,6 +300,13 @@ export type LocalClientOptions = {
   worker: WorkerLike;
   model?: string;
   defaultOptions?: Sampled;
+  apiKey?: string | null;
+  /**
+   * When `false` (default), `apiKey` is held in memory only and never written to
+   * `localStorage` or `sessionStorage`.
+   */
+  persistKey?: boolean;
+  apiKeyStorageKey?: string;
 };
 
 export interface LocalOpenAIClient {
@@ -132,6 +317,7 @@ export interface LocalOpenAIClient {
       create(params: ChatCompletionCreateParams): Promise<ChatCompletionResponse> | AsyncIterable<ChatCompletionChunk>;
     };
   };
+  auth: OpenAiApiKeyStore;
 }
 
 export function normalizeOpenAIError(err: unknown): OpenAICompatError {
@@ -401,6 +587,13 @@ function createNonStreamingCompletion(
 export function createLocalClient(options: LocalClientOptions): LocalOpenAIClient {
   const defaultModel = options.model ?? "local";
   const defaults: Sampled = options.defaultOptions ?? {};
+  const auth = createOpenAiApiKeyStore({
+    persistKey: options.persistKey ?? false,
+    storageKey: options.apiKeyStorageKey,
+  });
+  if (options.apiKey !== undefined) {
+    auth.set(options.apiKey, { persistKey: options.persistKey ?? false });
+  }
 
   function create(params: ChatCompletionCreateParamsNonStreaming): Promise<ChatCompletionResponse>;
   function create(params: ChatCompletionCreateParamsStreaming): AsyncIterable<ChatCompletionChunk>;
@@ -419,5 +612,6 @@ export function createLocalClient(options: LocalClientOptions): LocalOpenAIClien
         create,
       },
     },
+    auth,
   };
 }
