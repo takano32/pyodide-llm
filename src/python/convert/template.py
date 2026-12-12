@@ -298,3 +298,67 @@ def render_messages_safe(template, specials, messages, system_prompt="", add_gen
     folded = _fold_system_into_user(non_system, merged_system)
     fallback_text = rendered(template, scope_of(specials, folded, add_generation_prompt))
     return fallback_text, "folded_into_user"
+
+
+# T1374: Model-family multimodal placeholder tokens for chat templates (image / audio / video)
+MULTIMODAL_PLACEHOLDERS = {
+    "gemma3": {
+        "image": "<start_of_image>",
+        "audio": "<start_of_audio>",
+        "video": "<start_of_video>",
+    },
+    "gemma4": {
+        "image": "<|image|>",
+        "audio": "<|audio|>",
+        "video": "<|video|>",
+    },
+    "qwen2.5-vl": {
+        "image": "<|vision_start|><|image_pad|><|vision_end|>",
+        "audio": "<|audio_bos|><|AUDIO|><|audio_eos|>",
+        "video": "<|vision_start|><|video_pad|><|vision_end|>",
+    },
+    "llama4": {
+        "image": "<|image|>",
+        "audio": "<|audio|>",
+        "video": "<|video|>",
+    },
+}
+
+
+def normalize_multimodal_messages(messages, family):
+    """Expand structured multimodal content lists into model-family placeholder strings for Jinja templates."""
+    key = family.lower()
+    if key not in MULTIMODAL_PLACEHOLDERS:
+        raise ValueError(f"Unsupported multimodal template family: {family!r}")
+    table = MULTIMODAL_PLACEHOLDERS[key]
+    out = []
+    counts = {"image": 0, "audio": 0, "video": 0}
+    for msg in messages:
+        content = msg.get("content")
+        if isinstance(content, list):
+            parts = []
+            for item in content:
+                if not isinstance(item, dict):
+                    parts.append(str(item))
+                    continue
+                kind = str(item.get("type", "text"))
+                if kind == "text":
+                    parts.append(str(item.get("text", "")))
+                elif kind in table:
+                    parts.append(table[kind])
+                    counts[kind] += 1
+                else:
+                    raise ValueError(f"Unsupported multimodal content type: {kind!r}")
+            out.append({**msg, "content": "".join(parts)})
+        else:
+            out.append(dict(msg))
+    return out, counts
+
+
+def count_multimodal_placeholders(rendered_text, family):
+    """Count rendered multimodal placeholders per modality for a given model family."""
+    key = family.lower()
+    if key not in MULTIMODAL_PLACEHOLDERS:
+        raise ValueError(f"Unsupported multimodal template family: {family!r}")
+    table = MULTIMODAL_PLACEHOLDERS[key]
+    return {modality: rendered_text.count(token) for modality, token in table.items()}
