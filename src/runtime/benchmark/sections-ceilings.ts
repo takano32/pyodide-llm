@@ -28,20 +28,30 @@ export function paired(run: (n: number) => number, right: (n: number) => boolean
   run(1);
   let n = 1, ms: number;
   while ((ms = run(n)) < PAIR_MS && n < MOST_PASSES) n *= 2;
-  if (ms < PAIR_MS) throw cutShort(`${n} passes took ${ms.toFixed(3)} ms: the loop was compiled away`);
+  if (!Number.isFinite(ms) || ms < PAIR_MS) throw cutShort(`${n} passes took ${ms.toFixed(3)} ms: the loop was compiled away`);
   if (!right(n)) throw cutShort(`the checksum of ${n} passes is not the loop's work: the compiler cut it short`);
   for (let tries = 0; ; tries++) {
     const differences: number[] = [], ratios: number[] = [];
     for (let i = 0; i < PAIRS; i++) {
       const once = run(n), twice = run(2 * n);
+      if (!Number.isFinite(once) || !Number.isFinite(twice)) continue;
       differences.push(twice - once);
-      ratios.push(twice / once);
+      ratios.push(once > 0 ? twice / once : (twice > 0 ? Infinity : 0));
     }
-    const ratio = middle(ratios), took = middle(differences), steady = took > 0 && ratio >= STEADY[0] && ratio <= STEADY[1];
+    const ratio = ratios.length ? middle(ratios) : 0;
+    const took = differences.length ? middle(differences) : 0;
+    const steady = Number.isFinite(took) && took > 0 && Number.isFinite(ratio) && ratio >= STEADY[0] && ratio <= STEADY[1];
     if (steady) return { ms: took, passes: n, ratio };
     if (tries) {
-      if (!(took > 0) || ratio < SHORT) throw cutShort(`${2 * n} passes took ${ratio.toFixed(2)} times as long as ${n}: the loop does not do its passes`);
+      if (!Number.isFinite(took) || !(took > 0) || !Number.isFinite(ratio) || ratio < SHORT) {
+        throw cutShort(`${2 * n} passes took ${ratio.toFixed(2)} times as long as ${n}: the loop does not do its passes`);
+      }
       return { ms: took, passes: n, ratio, unsteady: true };
+    }
+    // T1106: under coarse-grained timers (e.g. non-COOP/COEP 1-2ms clamping), double the pass window on retry
+    if (n * 2 <= MOST_PASSES) {
+      n *= 2;
+      if (!right(n)) throw cutShort(`the checksum of ${n} passes is not the loop's work: the compiler cut it short`);
     }
   }
 }
