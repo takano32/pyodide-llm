@@ -253,10 +253,7 @@ export function mountSupportReportUI(): void {
   window.addEventListener("error", (ev) => {
     recordSupportError("window", ev.message || "Unhandled error", "error");
   });
-  window.addEventListener("unhandledrejection", (ev) => {
-    const msg = ev.reason instanceof Error ? ev.reason.message : String(ev.reason ?? "Unhandled rejection");
-    recordSupportError("promise", msg, "error");
-  });
+  attachUnhandledRejectionRecovery();
 
   const settingsEl = document.getElementById("settings");
   if (!settingsEl) return;
@@ -361,4 +358,184 @@ export function mountSupportReportUI(): void {
   });
 
   recordSupportTimeline("ui-boot", "Diagnostic report collector mounted");
+}
+
+// T1346: Unhandled promise rejection classification and user-facing recovery guidance toast.
+export type RejectionCategory = "memory" | "storage" | "network" | "gpu" | "unknown";
+
+export interface RejectionRecoveryGuidance {
+  readonly category: RejectionCategory;
+  readonly message: string;
+  readonly actionLabel: string;
+  readonly reloadSuggested: boolean;
+}
+
+export function classifyUnhandledRejection(
+  reason: unknown,
+  locale: "ja" | "en" = "ja",
+): RejectionRecoveryGuidance {
+  const text = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason ?? "");
+  const lower = text.toLowerCase();
+
+  if (lower.includes("quotaexceeded") || lower.includes("storage") || lower.includes("opfs")) {
+    return {
+      category: "storage",
+      message:
+        locale === "en"
+          ? "Browser storage is full or unavailable. Clear cached models in Storage settings and retry."
+          : "ストレージ容量不足またはアクセス制限が発生しました。不要なキャッシュを削除して再試行してください。",
+      actionLabel: locale === "en" ? "Reload" : "再読み込み",
+      reloadSuggested: false,
+    };
+  }
+  if (lower.includes("out of memory") || lower.includes("oom") || lower.includes("wasm") || lower.includes("memory")) {
+    return {
+      category: "memory",
+      message:
+        locale === "en"
+          ? "Memory limit reached. Reload the page or switch to a smaller model."
+          : "メモリ上限に達しました。ページを再読み込みするか、より小型のモデルに切り替えてください。",
+      actionLabel: locale === "en" ? "Reload" : "再読み込み",
+      reloadSuggested: true,
+    };
+  }
+  if (lower.includes("failed to fetch") || lower.includes("network") || lower.includes("offline")) {
+    return {
+      category: "network",
+      message:
+        locale === "en"
+          ? "Network error interrupted a background request. Check your connection and retry."
+          : "通信エラーにより処理が中断されました。ネットワーク接続を確認して再試行してください。",
+      actionLabel: locale === "en" ? "Dismiss" : "閉じる",
+      reloadSuggested: false,
+    };
+  }
+  if (lower.includes("webgpu") || lower.includes("gpudevice") || lower.includes("device lost")) {
+    return {
+      category: "gpu",
+      message:
+        locale === "en"
+          ? "WebGPU device was lost. Reloading will safely recover or fall back to CPU."
+          : "WebGPU デバイスがリセットされました。再読み込みすると安全に復旧（または CPU フォールバック）します。",
+      actionLabel: locale === "en" ? "Reload" : "再読み込み",
+      reloadSuggested: true,
+    };
+  }
+  return {
+    category: "unknown",
+    message:
+      locale === "en"
+        ? "An unexpected background error occurred. Reload if the page stops responding."
+        : "予期しない非同期エラーが発生しました。動作が止まった場合は再読み込みしてください。",
+    actionLabel: locale === "en" ? "Reload" : "再読み込み",
+    reloadSuggested: true,
+  };
+}
+
+let recoveryToastTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function showRecoveryToast(
+  guidance: RejectionRecoveryGuidance,
+  options: { autoHideMs?: number; onReload?: () => void } = {},
+): HTMLElement | null {
+  if (typeof document === "undefined" || !document.body) return null;
+  const existing = document.getElementById("recovery-toast");
+  if (existing) existing.remove();
+
+  const toast = document.createElement("div");
+  toast.id = "recovery-toast";
+  toast.className = "recovery-toast";
+  toast.setAttribute("role", "alert");
+  toast.setAttribute("aria-live", "assertive");
+  toast.dataset.category = guidance.category;
+
+  const textEl = document.createElement("span");
+  textEl.className = "recovery-toast-text";
+  textEl.textContent = guidance.message;
+  toast.append(textEl);
+
+  const actions = document.createElement("div");
+  actions.className = "recovery-toast-actions";
+
+  if (guidance.reloadSuggested) {
+    const reloadBtn = document.createElement("button");
+    reloadBtn.type = "button";
+    reloadBtn.className = "recovery-toast-btn";
+    reloadBtn.textContent = guidance.actionLabel;
+    reloadBtn.addEventListener("click", () => {
+      if (options.onReload) options.onReload();
+      else if (typeof location !== "undefined") location.reload();
+    });
+    actions.append(reloadBtn);
+  }
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "recovery-toast-close";
+  closeBtn.textContent = "×";
+  closeBtn.setAttribute("aria-label", "閉じる");
+  closeBtn.addEventListener("click", () => toast.remove());
+  actions.append(closeBtn);
+
+  toast.append(actions);
+  document.body.append(toast);
+
+  if (recoveryToastTimer !== null) clearTimeout(recoveryToastTimer);
+  const autoHideMs = options.autoHideMs ?? 10_000;
+  if (autoHideMs > 0) {
+    recoveryToastTimer = setTimeout(() => {
+      toast.remove();
+      recoveryToastTimer = null;
+    }, autoHideMs);
+  }
+  return toast;
+}
+
+export interface RejectionEventTargetLike {
+  addEventListener(type: string, listener: (ev: { reason?: unknown }) => void): void;
+  removeEventListener(type: string, listener: (ev: { reason?: unknown }) => void): void;
+}
+
+export function attachUnhandledRejectionRecovery(
+  target?: RejectionEventTargetLike,
+  options: {
+    locale?: "ja" | "en";
+    cooldownMs?: number;
+    now?: () => number;
+    onToast?: (guidance: RejectionRecoveryGuidance) => void;
+  } = {},
+): () => void {
+  const hasWindow = typeof window !== "undefined";
+  if (!target && !hasWindow) return () => {};
+  const cooldownMs = Math.max(0, options.cooldownMs ?? 3000);
+  const now = options.now ?? (() => Date.now());
+  let lastCategory: RejectionCategory | null = null;
+  let lastShownAt = 0;
+
+  const handler = (ev: { reason?: unknown }) => {
+    const msg = ev.reason instanceof Error ? ev.reason.message : String(ev.reason ?? "Unhandled rejection");
+    recordSupportError("promise", msg, "error");
+    const locale =
+      options.locale ??
+      (typeof document !== "undefined" && document.documentElement?.lang?.startsWith("en") ? "en" : "ja");
+    const guidance = classifyUnhandledRejection(ev.reason, locale);
+    const ts = now();
+    if (lastCategory === guidance.category && ts - lastShownAt < cooldownMs) return;
+    lastCategory = guidance.category;
+    lastShownAt = ts;
+    if (options.onToast) options.onToast(guidance);
+    else showRecoveryToast(guidance);
+  };
+
+  if (target) {
+    target.addEventListener("unhandledrejection", handler);
+    return () => {
+      target.removeEventListener("unhandledrejection", handler);
+    };
+  }
+  const winHandler = (ev: PromiseRejectionEvent) => handler(ev);
+  window.addEventListener("unhandledrejection", winHandler);
+  return () => {
+    window.removeEventListener("unhandledrejection", winHandler);
+  };
 }

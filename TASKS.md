@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1346 [低][ランタイム][安定性] `window.addEventListener("unhandledrejection")` の捕捉とユーザー向け復旧案内トースト整備 — 未着手
-  - [ ] T1346.1 [低][ランタイム] `window.addEventListener("unhandledrejection")` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1346.1.1 [低][分析] `window.addEventListener("unhandledrejection")` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1346.1.2 [低][設計] `window.addEventListener("unhandledrejection")` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1346.2 [低][ランタイム] `window.addEventListener("unhandledrejection")` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1346.2.1 [低][実装] `window.addEventListener("unhandledrejection")` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1346.2.2 [低][整合] `window.addEventListener("unhandledrejection")` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1346.3 [低][検証] `window.addEventListener("unhandledrejection")` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1346.3.1 [低][テスト] `window.addEventListener("unhandledrejection")` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1346.3.2 [低][CI] `window.addEventListener("unhandledrejection")` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1347 [低][ランタイム][性能] Pyodide ロード中のスケルトン UI / フェーズ別ステータス表示（Pyodide 取得 → カーネル読込 → モデル準備）の改善 — 未着手
   - [ ] T1347.1 [低][ランタイム] 「### T1347 [低][ランタイム][性能] Pyodide ロード中のスケ…」 の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1347.1.1 [低][分析] 「### T1347 [低][ランタイム][性能] Pyodide ロード中のスケ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -7048,21 +7038,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1346 [低][ランタイム][安定性] `window.addEventListener("unhandledrejection")` の捕捉とユーザー向け復旧案内トースト整備 — 状態: **未着手**
-- 背景: 予期せぬ非同期例外をコンソールに埋もれさせず安全にリカバリする。
-
-#### T1346.1 [低][ランタイム] `window.addEventListener("unhandledrejection")` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1346.1.1 [低][分析] `window.addEventListener("unhandledrejection")` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1346.1.2 [低][設計] `window.addEventListener("unhandledrejection")` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1346.2 [低][ランタイム] `window.addEventListener("unhandledrejection")` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1346.2.1 [低][実装] `window.addEventListener("unhandledrejection")` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1346.2.2 [低][整合] `window.addEventListener("unhandledrejection")` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1346.3 [低][検証] `window.addEventListener("unhandledrejection")` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1346.3.1 [低][テスト] `window.addEventListener("unhandledrejection")` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1346.3.2 [低][CI] `window.addEventListener("unhandledrejection")` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1347 [低][ランタイム][性能] Pyodide ロード中のスケルトン UI / フェーズ別ステータス表示（Pyodide 取得 → カーネル読込 → モデル準備）の改善 — 状態: **未着手**
 - 背景: 初回起動の体感待機時間を改善する。

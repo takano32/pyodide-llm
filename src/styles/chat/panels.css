@@ -528,3 +528,58 @@
     border-width: 2px;
   }
 }
+
+/* T1346: Unhandled rejection recovery guidance toast */
+.recovery-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  max-width: min(26rem, calc(100vw - 2rem));
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--err-bg, #fef2f2);
+  color: var(--err-fg, #7f1d1d);
+  border: 1px solid var(--err-border, #fca5a5);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.recovery-toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.recovery-toast-btn,
+.recovery-toast-close {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.375rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .recovery-toast {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    max-width: none;
+  }
+  .recovery-toast-btn,
+  .recovery-toast-close {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-contrast: more) {
+  .recovery-toast,
+  .recovery-toast-btn,
+  .recovery-toast-close {
+    border-width: 2px;
+  }
+}
