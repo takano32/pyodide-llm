@@ -1,6 +1,6 @@
-// src/page/embed-element.ts (T950.1.1, T1482):
+// src/page/embed-element.ts (T950.1.1, T1482, T1490):
 // Lightweight <pyodide-llm-chat> Custom Element with isolated Shadow DOM styling (CSP-safe),
-// reactive attributes (model, system-prompt, theme, max-tokens), and strict postMessage iframe bridge.
+// reactive attributes (model, system-prompt, theme, max-tokens, lazy, boot), and strict postMessage iframe bridge.
 import {
   EMBED_MAX_MODEL_CHARS,
   EMBED_MAX_PROMPT_CHARS,
@@ -133,6 +133,52 @@ function parseMaxTokens(val: string | null): number | undefined {
   return Number.isInteger(n) && n > 0 && n <= EMBED_MAX_TOKENS_CAP ? n : undefined;
 }
 
+export function isLazyBootEnabled(el: Pick<Element, "hasAttribute" | "getAttribute">): boolean {
+  if (el.hasAttribute("lazy")) {
+    const raw = el.getAttribute("lazy")?.trim().toLowerCase();
+    if (raw !== "false" && raw !== "0") return true;
+  }
+  const boot = el.getAttribute("boot")?.trim().toLowerCase();
+  return boot === "visible";
+}
+
+export function observeLazyBoot(
+  el: Element,
+  onVisible: () => void,
+  options?: IntersectionObserverInit,
+): () => void {
+  const ObserverCtor =
+    typeof globalThis.IntersectionObserver === "function"
+      ? globalThis.IntersectionObserver
+      : undefined;
+
+  if (!ObserverCtor) {
+    onVisible();
+    return () => undefined;
+  }
+
+  let fired = false;
+  let disposed = false;
+  let observer: IntersectionObserver | null = null;
+
+  observer = new ObserverCtor((entries, obs) => {
+    if (fired || disposed) return;
+    const isVisible = entries.some((entry) => entry.isIntersecting);
+    if (!isVisible) return;
+    fired = true;
+    (obs ?? observer)?.disconnect();
+    onVisible();
+  }, options);
+
+  observer.observe(el);
+
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    observer?.disconnect();
+  };
+}
+
 function applyShadowStyles(root: ShadowRoot, css: string, nonce: string | null): void {
   if (
     typeof CSSStyleSheet === "function" &&
@@ -151,7 +197,16 @@ function applyShadowStyles(root: ShadowRoot, css: string, nonce: string | null):
 }
 
 export class PyodideLlmChatElement extends HTMLElement {
-  static observedAttributes = ["model", "system-prompt", "theme", "max-tokens", "src", "allowed-origins"];
+  static observedAttributes = [
+    "model",
+    "system-prompt",
+    "theme",
+    "max-tokens",
+    "src",
+    "allowed-origins",
+    "lazy",
+    "boot",
+  ];
 
   private readonly root: ShadowRoot;
   private readonly modelEl: HTMLSpanElement;
@@ -163,6 +218,8 @@ export class PyodideLlmChatElement extends HTMLElement {
 
   private bridge: ReturnType<typeof createHostBridge> | null = null;
   private messageListener: ((ev: MessageEvent) => void) | null = null;
+  private lazyBootCleanup: (() => void) | null = null;
+  private booted = false;
   private activeId: string | null = null;
   private activeNode: HTMLDivElement | null = null;
   private reqSeq = 0;
@@ -228,17 +285,26 @@ export class PyodideLlmChatElement extends HTMLElement {
 
   connectedCallback(): void {
     this.syncUI();
-    this.mountBridge();
+    this.scheduleMount();
   }
 
   disconnectedCallback(): void {
+    this.teardownLazyObserver();
     this.teardownBridge();
   }
 
   attributeChangedCallback(name: string): void {
     this.syncUI();
+    if (!this.isConnected) return;
     if (name === "src" || name === "allowed-origins") {
-      this.mountBridge();
+      if (this.booted || !isLazyBootEnabled(this)) {
+        this.booted = true;
+        this.mountBridge();
+      }
+    } else if (name === "lazy" || name === "boot") {
+      if (!this.booted && !isLazyBootEnabled(this)) {
+        this.scheduleMount();
+      }
     } else if (this.bridge) {
       this.bridge.sendConfig(this.currentConfig());
     }
@@ -263,6 +329,28 @@ export class PyodideLlmChatElement extends HTMLElement {
     const cfg = this.currentConfig();
     this.modelEl.textContent = cfg.model;
     this.root.host.setAttribute("data-theme", cfg.theme);
+  }
+
+  private teardownLazyObserver(): void {
+    if (this.lazyBootCleanup) {
+      this.lazyBootCleanup();
+      this.lazyBootCleanup = null;
+    }
+  }
+
+  private scheduleMount(): void {
+    this.teardownLazyObserver();
+    if (this.booted || !isLazyBootEnabled(this)) {
+      this.booted = true;
+      this.mountBridge();
+      return;
+    }
+    this.statusEl.textContent = "Waiting for viewport";
+    this.lazyBootCleanup = observeLazyBoot(this, () => {
+      this.lazyBootCleanup = null;
+      this.booted = true;
+      this.mountBridge();
+    });
   }
 
   private teardownBridge(): void {
