@@ -4235,6 +4235,66 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1004.3](T1004.md) [低][検証] `visibilitychange` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1004.3.1](T1004.md) [低][テスト] `visibilitychange` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1004.3.2](T1004.md) [低][ブラウザ] `visibilitychange` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1005](T1005.md) [低][UI][モバイル] モバイルでの音声入力（`#voice-mic`）録音中インジケータのパルス表示と無音自動停止カウントダウン表示
+  - [x] [T1005.1](T1005.md) [低][UI] `#voice-mic` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1005.1.1](T1005.md) [低][モバイル] `#voice-mic` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1005.1.2](T1005.md) [低][a11y] `#voice-mic` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1005.2](T1005.md) [低][UI] `#voice-mic` の DOM / CSS / イベント制御実装改修
+    - [x] [T1005.2.1](T1005.md) [低][実装] `#voice-mic` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1005.2.2](T1005.md) [低][i18n] `#voice-mic` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1005.3](T1005.md) [低][検証] `#voice-mic` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1005.3.1](T1005.md) [低][テスト] `#voice-mic` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1005.3.2](T1005.md) [低][ブラウザ] `#voice-mic` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1006](T1006.md) [低][UI][モバイル] 狭小画面でのトースト通知（エラー・保存完了・オフライン切替）のコンポーザー上端基準配置と自動消去
+  - [x] [T1006.1](T1006.md) [低][UI] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1006.1.1](T1006.md) [低][モバイル] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1006.1.2](T1006.md) [低][a11y] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1006.2](T1006.md) [低][UI] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T1006.2.1](T1006.md) [低][実装] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1006.2.2](T1006.md) [低][i18n] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1006.3](T1006.md) [低][検証] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1006.3.1](T1006.md) [低][テスト] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1006.3.2](T1006.md) [低][ブラウザ] 「### T1006 [低][UI][モバイル] 狭小画面でのトースト通知（エラー…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1007](T1007.md) [低][UI][テスト] Playwright `mobile-overflow.ts` に Android Chrome 相当ビューポート（`360×800`, `412×915`, `390×844`）の自動回帰ケース追加
+  - [x] [T1007.1](T1007.md) [低][UI] `mobile-overflow.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1007.1.1](T1007.md) [低][モバイル] `mobile-overflow.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1007.1.2](T1007.md) [低][a11y] `mobile-overflow.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1007.2](T1007.md) [低][UI] `mobile-overflow.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1007.2.1](T1007.md) [低][実装] `mobile-overflow.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1007.2.2](T1007.md) [低][i18n] `mobile-overflow.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1007.3](T1007.md) [低][検証] `mobile-overflow.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1007.3.1](T1007.md) [低][テスト] `mobile-overflow.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1007.3.2](T1007.md) [低][ブラウザ] `mobile-overflow.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1008](T1008.md) [低][UI][モバイル] 狭小画面での「比較モード（`src/page/compare.ts`）」縦積みタブ切替レイアウト対応
+  - [x] [T1008.1](T1008.md) [低][UI] `src/page/compare.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1008.1.1](T1008.md) [低][モバイル] `src/page/compare.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1008.1.2](T1008.md) [低][a11y] `src/page/compare.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1008.2](T1008.md) [低][UI] `src/page/compare.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1008.2.1](T1008.md) [低][実装] `src/page/compare.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1008.2.2](T1008.md) [低][i18n] `src/page/compare.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1008.3](T1008.md) [低][検証] `src/page/compare.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1008.3.1](T1008.md) [低][テスト] `src/page/compare.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1008.3.2](T1008.md) [低][ブラウザ] `src/page/compare.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1009](T1009.md) [低][UI][モバイル] モバイルでの `/benchmark/` ページ結果テーブル横スクロールと KPI カード縦積みレイアウト整備
+  - [x] [T1009.1](T1009.md) [低][UI] `/benchmark/` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1009.1.1](T1009.md) [低][モバイル] `/benchmark/` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1009.1.2](T1009.md) [低][a11y] `/benchmark/` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1009.2](T1009.md) [低][UI] `/benchmark/` の DOM / CSS / イベント制御実装改修
+    - [x] [T1009.2.1](T1009.md) [低][実装] `/benchmark/` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1009.2.2](T1009.md) [低][i18n] `/benchmark/` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1009.3](T1009.md) [低][検証] `/benchmark/` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1009.3.1](T1009.md) [低][テスト] `/benchmark/` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1009.3.2](T1009.md) [低][ブラウザ] `/benchmark/` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1010](T1010.md) [低][UI][モバイル] モバイルでの `/decide/` ページ判定カード・フォームの狭小画面レイアウトとタップ領域最適化
+  - [x] [T1010.1](T1010.md) [低][UI] `/decide/` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1010.1.1](T1010.md) [低][モバイル] `/decide/` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1010.1.2](T1010.md) [低][a11y] `/decide/` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1010.2](T1010.md) [低][UI] `/decide/` の DOM / CSS / イベント制御実装改修
+    - [x] [T1010.2.1](T1010.md) [低][実装] `/decide/` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1010.2.2](T1010.md) [低][i18n] `/decide/` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1010.3](T1010.md) [低][検証] `/decide/` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1010.3.1](T1010.md) [低][テスト] `/decide/` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1010.3.2](T1010.md) [低][ブラウザ] `/decide/` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1011](T1011.md) [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる
   - [x] [T1011.1](T1011.md) [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測
     - [x] [T1011.1.1](T1011.md) [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
@@ -4435,6 +4495,156 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1030.3](T1030.md) [低][検証] `dist/` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1030.3.1](T1030.md) [低][テスト] `dist/` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1030.3.2](T1030.md) [低][CI] `dist/` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1031](T1031.md) [低][性能][バンドル] 未使用 CSS セレクタ・重複カスタムプロパティ（`src/styles/tokens.css` vs 各 CSS）の棚卸しと削減
+  - [x] [T1031.1](T1031.md) [低][分析] `src/styles/tokens.css` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1031.1.1](T1031.md) [低][性能] `src/styles/tokens.css` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1031.1.2](T1031.md) [低][設計] `src/styles/tokens.css` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1031.2](T1031.md) [低][実装] `src/styles/tokens.css` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1031.2.1](T1031.md) [低][実装] `src/styles/tokens.css` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1031.2.2](T1031.md) [低][ビルド] `src/styles/tokens.css` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1031.3](T1031.md) [低][検証] `src/styles/tokens.css` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1031.3.1](T1031.md) [低][テスト] `src/styles/tokens.css` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1031.3.2](T1031.md) [低][CI] `src/styles/tokens.css` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1032](T1032.md) [低][性能][バンドル] SVG アイコンのインライン重複定義を共通シンボルまたは最小パスへ統一し HTML/JS サイズ削減
+  - [x] [T1032.1](T1032.md) [低][分析] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1032.1.1](T1032.md) [低][性能] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1032.1.2](T1032.md) [低][設計] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1032.2](T1032.md) [低][実装] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 のコード分割・遅延ロード適用と依存整理
+    - [x] [T1032.2.1](T1032.md) [低][実装] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1032.2.2](T1032.md) [低][ビルド] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1032.3](T1032.md) [低][検証] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1032.3.1](T1032.md) [低][テスト] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1032.3.2](T1032.md) [低][CI] 「### T1032 [低][性能][バンドル] SVG アイコンのインライン重複…」 の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1033](T1033.md) [低][性能][バンドル] `dist/_astro/forward.*.js`（268 kB）内のデバッグ/ベンチマーク専用ヘルパを本番チャット経路から分離
+  - [x] [T1033.1](T1033.md) [低][分析] `dist/_astro/forward.*.js` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1033.1.1](T1033.md) [低][性能] `dist/_astro/forward.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1033.1.2](T1033.md) [低][設計] `dist/_astro/forward.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1033.2](T1033.md) [低][実装] `dist/_astro/forward.*.js` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1033.2.1](T1033.md) [低][実装] `dist/_astro/forward.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1033.2.2](T1033.md) [低][ビルド] `dist/_astro/forward.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1033.3](T1033.md) [低][検証] `dist/_astro/forward.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1033.3.1](T1033.md) [低][テスト] `dist/_astro/forward.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1033.3.2](T1033.md) [低][CI] `dist/_astro/forward.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1034](T1034.md) [低][性能][バンドル] `marked` + `DOMPurify` の初回メッセージ送信時遅延ロード化（初期ウェルカム画面は静的 HTML のみ）
+  - [x] [T1034.1](T1034.md) [低][分析] `marked` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1034.1.1](T1034.md) [低][性能] `marked` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1034.1.2](T1034.md) [低][設計] `marked` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1034.2](T1034.md) [低][実装] `marked` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1034.2.1](T1034.md) [低][実装] `marked` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1034.2.2](T1034.md) [低][ビルド] `marked` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1034.3](T1034.md) [低][検証] `marked` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1034.3.1](T1034.md) [低][テスト] `marked` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1034.3.2](T1034.md) [低][CI] `marked` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1035](T1035.md) [低][性能][バンドル] `vite.embed.config.ts` ビルド成果物のサイズ予算とツリーシェイキング検証テスト追加
+  - [x] [T1035.1](T1035.md) [低][分析] `vite.embed.config.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1035.1.1](T1035.md) [低][性能] `vite.embed.config.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1035.1.2](T1035.md) [低][設計] `vite.embed.config.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1035.2](T1035.md) [低][実装] `vite.embed.config.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1035.2.1](T1035.md) [低][実装] `vite.embed.config.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1035.2.2](T1035.md) [低][ビルド] `vite.embed.config.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1035.3](T1035.md) [低][検証] `vite.embed.config.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1035.3.1](T1035.md) [低][テスト] `vite.embed.config.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1035.3.2](T1035.md) [低][CI] `vite.embed.config.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1036](T1036.md) [低][性能][起動] 初回モデル選択時のチェックポイント分割パーツ（8 MiB チャンク）並列ダウンロード同時接続数のネットワーク別チューニング
+  - [x] [T1036.1](T1036.md) [低][分析] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1036.1.1](T1036.md) [低][性能] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1036.1.2](T1036.md) [低][設計] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1036.2](T1036.md) [低][実装] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 のコード分割・遅延ロード適用と依存整理
+    - [x] [T1036.2.1](T1036.md) [低][実装] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1036.2.2](T1036.md) [低][ビルド] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1036.3](T1036.md) [低][検証] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1036.3.1](T1036.md) [低][テスト] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1036.3.2](T1036.md) [低][CI] 「### T1036 [低][性能][起動] 初回モデル選択時のチェックポイント分…」 の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1037](T1037.md) [低][性能][起動] モデルチャンクのストリーミング復号・変換パイプラインによるピークメモリ削減と初回ロード時間短縮
+  - [x] [T1037.1](T1037.md) [低][分析] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1037.1.1](T1037.md) [低][性能] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1037.1.2](T1037.md) [低][設計] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1037.2](T1037.md) [低][実装] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 のコード分割・遅延ロード適用と依存整理
+    - [x] [T1037.2.1](T1037.md) [低][実装] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1037.2.2](T1037.md) [低][ビルド] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1037.3](T1037.md) [低][検証] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1037.3.1](T1037.md) [低][テスト] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1037.3.2](T1037.md) [低][CI] 「### T1037 [低][性能][起動] モデルチャンクのストリーミング復号…」 の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1038](T1038.md) [低][性能][バンドル] `dist-check.ts` に総デプロイ容量（`public/models` 除くアセット合計）の上限チェックを追加
+  - [x] [T1038.1](T1038.md) [低][分析] `dist-check.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1038.1.1](T1038.md) [低][性能] `dist-check.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1038.1.2](T1038.md) [低][設計] `dist-check.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1038.2](T1038.md) [低][実装] `dist-check.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1038.2.1](T1038.md) [低][実装] `dist-check.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1038.2.2](T1038.md) [低][ビルド] `dist-check.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1038.3](T1038.md) [低][検証] `dist-check.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1038.3.1](T1038.md) [低][テスト] `dist-check.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1038.3.2](T1038.md) [低][CI] `dist-check.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1039](T1039.md) [低][性能][起動] Lighthouse / Web Vitals（LCP・INP・CLS）計測スクリプトをローカルおよび CI プレビュー環境で実行可能にする
+  - [x] [T1039.1](T1039.md) [低][分析] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1039.1.1](T1039.md) [低][性能] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1039.1.2](T1039.md) [低][設計] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1039.2](T1039.md) [低][実装] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 のコード分割・遅延ロード適用と依存整理
+    - [x] [T1039.2.1](T1039.md) [低][実装] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1039.2.2](T1039.md) [低][ビルド] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1039.3](T1039.md) [低][検証] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1039.3.1](T1039.md) [低][テスト] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1039.3.2](T1039.md) [低][CI] 「### T1039 [低][性能][起動] Lighthouse / Web V…」 の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1040](T1040.md) [低][性能][バンドル] `src/models/licenses.ts`（59 コミットの高頻度変更ファイル）を静的 JSON 化し初期バンドルから分離
+  - [x] [T1040.1](T1040.md) [低][分析] `src/models/licenses.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1040.1.1](T1040.md) [低][性能] `src/models/licenses.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1040.1.2](T1040.md) [低][設計] `src/models/licenses.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1040.2](T1040.md) [低][実装] `src/models/licenses.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1040.2.1](T1040.md) [低][実装] `src/models/licenses.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1040.2.2](T1040.md) [低][ビルド] `src/models/licenses.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1040.3](T1040.md) [低][検証] `src/models/licenses.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1040.3.1](T1040.md) [低][テスト] `src/models/licenses.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1040.3.2](T1040.md) [低][CI] `src/models/licenses.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1041](T1041.md) [低][性能][バンドル] 翻訳モデル関連 JS グルー（`src/page/translation*`）を翻訳 UI 選択時のみ動的 import するよう分離
+  - [x] [T1041.1](T1041.md) [低][分析] `src/page/translation*` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1041.1.1](T1041.md) [低][性能] `src/page/translation*` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1041.1.2](T1041.md) [低][設計] `src/page/translation*` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1041.2](T1041.md) [低][実装] `src/page/translation*` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1041.2.1](T1041.md) [低][実装] `src/page/translation*` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1041.2.2](T1041.md) [低][ビルド] `src/page/translation*` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1041.3](T1041.md) [低][検証] `src/page/translation*` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1041.3.1](T1041.md) [低][テスト] `src/page/translation*` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1041.3.2](T1041.md) [低][CI] `src/page/translation*` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1042](T1042.md) [低][性能][起動] `font-display: swap` とシステムフォントフォールバック調整による初回テキスト描画遅延の解消
+  - [x] [T1042.1](T1042.md) [低][分析] `font-display: swap` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1042.1.1](T1042.md) [低][性能] `font-display: swap` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1042.1.2](T1042.md) [低][設計] `font-display: swap` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1042.2](T1042.md) [低][実装] `font-display: swap` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1042.2.1](T1042.md) [低][実装] `font-display: swap` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1042.2.2](T1042.md) [低][ビルド] `font-display: swap` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1042.3](T1042.md) [低][検証] `font-display: swap` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1042.3.1](T1042.md) [低][テスト] `font-display: swap` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1042.3.2](T1042.md) [低][CI] `font-display: swap` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1043](T1043.md) [低][性能][バンドル] WASM カーネルのバリアント選択（`plain` / `shared` / `relaxed` / `64`）で不要バリアントがプリフェッチされないことをネットワークテストで検証
+  - [x] [T1043.1](T1043.md) [低][分析] `plain` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1043.1.1](T1043.md) [低][性能] `plain` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1043.1.2](T1043.md) [低][設計] `plain` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1043.2](T1043.md) [低][実装] `plain` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1043.2.1](T1043.md) [低][実装] `plain` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1043.2.2](T1043.md) [低][ビルド] `plain` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1043.3](T1043.md) [低][検証] `plain` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1043.3.1](T1043.md) [低][テスト] `plain` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1043.3.2](T1043.md) [低][CI] `plain` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1044](T1044.md) [低][性能][起動] Service Worker なしのブラウザ HTTP キャッシュ戦略（ファイル名ハッシュ付き `_astro/*` の長期キャッシュ活用）をドキュメント化・検証
+  - [x] [T1044.1](T1044.md) [低][分析] `_astro/*` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1044.1.1](T1044.md) [低][性能] `_astro/*` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1044.1.2](T1044.md) [低][設計] `_astro/*` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1044.2](T1044.md) [低][実装] `_astro/*` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1044.2.1](T1044.md) [低][実装] `_astro/*` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1044.2.2](T1044.md) [低][ビルド] `_astro/*` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1044.3](T1044.md) [低][検証] `_astro/*` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1044.3.1](T1044.md) [低][テスト] `_astro/*` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1044.3.2](T1044.md) [低][CI] `_astro/*` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1045](T1045.md) [低][性能][バンドル] Python 側生成物 `src/runtime/built/facts/*.ts` の重複データ構造を圧縮し JS バンドル寄与を削減
+  - [x] [T1045.1](T1045.md) [低][分析] `src/runtime/built/facts/*.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1045.1.1](T1045.md) [低][性能] `src/runtime/built/facts/*.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1045.1.2](T1045.md) [低][設計] `src/runtime/built/facts/*.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1045.2](T1045.md) [低][実装] `src/runtime/built/facts/*.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1045.2.1](T1045.md) [低][実装] `src/runtime/built/facts/*.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1045.2.2](T1045.md) [低][ビルド] `src/runtime/built/facts/*.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1045.3](T1045.md) [低][検証] `src/runtime/built/facts/*.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1045.3.1](T1045.md) [低][テスト] `src/runtime/built/facts/*.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1045.3.2](T1045.md) [低][CI] `src/runtime/built/facts/*.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -4735,6 +4945,106 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1075.3](T1075.md) [低][検証] `src/runtime/shaders/wgsl/subgroup.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1075.3.1](T1075.md) [低][テスト] `src/runtime/shaders/wgsl/subgroup.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1075.3.2](T1075.md) [低][CI] `src/runtime/shaders/wgsl/subgroup.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1076](T1076.md) [低][WebGPU][WGSL] `scripts/build_wgsl.ts`（TS 重複版）を廃止し `scripts/build_wgsl.py`（Python 正本）へ一本化
+  - [x] [T1076.1](T1076.md) [低][WebGPU] `scripts/build_wgsl.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1076.1.1](T1076.md) [低][WGSL] `scripts/build_wgsl.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1076.1.2](T1076.md) [低][WebGPU] `scripts/build_wgsl.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1076.2](T1076.md) [低][WGSL] `scripts/build_wgsl.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1076.2.1](T1076.md) [低][WGSL] `scripts/build_wgsl.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1076.2.2](T1076.md) [低][WebGPU] `scripts/build_wgsl.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1076.3](T1076.md) [低][検証] `scripts/build_wgsl.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1076.3.1](T1076.md) [低][テスト] `scripts/build_wgsl.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1076.3.2](T1076.md) [低][CI] `scripts/build_wgsl.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1077](T1077.md) [低][WebGPU][WGSL] WGSL シェーダ内のワークグループ共有メモリ使用量（bytes）を静的算出し端末上限（16 KiB / 32 KiB）超過を CI で検出するチェッカ追加
+  - [x] [T1077.1](T1077.md) [低][WebGPU] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1077.1.1](T1077.md) [低][WGSL] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1077.1.2](T1077.md) [低][WebGPU] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1077.2](T1077.md) [低][WGSL] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1077.2.1](T1077.md) [低][WGSL] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1077.2.2](T1077.md) [低][WebGPU] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1077.3](T1077.md) [低][検証] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1077.3.1](T1077.md) [低][テスト] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1077.3.2](T1077.md) [低][CI] 「### T1077 [低][WebGPU][WGSL] WGSL シェーダ内のワ…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1078](T1078.md) [低][WebGPU][安定性] WebGPU `adapter.info`（vendor / architecture / driver）取得失敗時の安全なフォールバックと匿名診断レポート整形
+  - [x] [T1078.1](T1078.md) [低][WebGPU] `adapter.info` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1078.1.1](T1078.md) [低][WGSL] `adapter.info` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1078.1.2](T1078.md) [低][WebGPU] `adapter.info` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1078.2](T1078.md) [低][WGSL] `adapter.info` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1078.2.1](T1078.md) [低][WGSL] `adapter.info` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1078.2.2](T1078.md) [低][WebGPU] `adapter.info` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1078.3](T1078.md) [低][検証] `adapter.info` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1078.3.1](T1078.md) [低][テスト] `adapter.info` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1078.3.2](T1078.md) [低][CI] `adapter.info` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1079](T1079.md) [低][WebGPU][安定性] 複数モデル連続切替時の旧 `GPUBuffer` / `GPUComputePipeline` 参照解放と VRAM リーク回帰テスト追加
+  - [x] [T1079.1](T1079.md) [低][WebGPU] `GPUBuffer` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1079.1.1](T1079.md) [低][WGSL] `GPUBuffer` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1079.1.2](T1079.md) [低][WebGPU] `GPUBuffer` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1079.2](T1079.md) [低][WGSL] `GPUBuffer` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1079.2.1](T1079.md) [低][WGSL] `GPUBuffer` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1079.2.2](T1079.md) [低][WebGPU] `GPUBuffer` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1079.3](T1079.md) [低][検証] `GPUBuffer` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1079.3.1](T1079.md) [低][テスト] `GPUBuffer` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1079.3.2](T1079.md) [低][CI] `GPUBuffer` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1080](T1080.md) [低][WebGPU][性能] WebGPU パイプライン並列コンパイル（`T951.2`）の同時実行数上限を端末 CPU コア数・メモリに応じて自動調整
+  - [x] [T1080.1](T1080.md) [低][WebGPU] `T951.2` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1080.1.1](T1080.md) [低][WGSL] `T951.2` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1080.1.2](T1080.md) [低][WebGPU] `T951.2` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1080.2](T1080.md) [低][WGSL] `T951.2` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1080.2.1](T1080.md) [低][WGSL] `T951.2` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1080.2.2](T1080.md) [低][WebGPU] `T951.2` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1080.3](T1080.md) [低][検証] `T951.2` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1080.3.1](T1080.md) [低][テスト] `T951.2` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1080.3.2](T1080.md) [低][CI] `T951.2` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1081](T1081.md) [低][WebGPU][精度] `rmsNorm` / `layerNorm` の epsilon 値（1e-5 / 1e-6）と f16 入力時の FP32 累算維持を全シェーダで自動検査
+  - [x] [T1081.1](T1081.md) [低][WebGPU] `rmsNorm` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1081.1.1](T1081.md) [低][WGSL] `rmsNorm` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1081.1.2](T1081.md) [低][WebGPU] `rmsNorm` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1081.2](T1081.md) [低][WGSL] `rmsNorm` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1081.2.1](T1081.md) [低][WGSL] `rmsNorm` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1081.2.2](T1081.md) [低][WebGPU] `rmsNorm` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1081.3](T1081.md) [低][検証] `rmsNorm` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1081.3.1](T1081.md) [低][テスト] `rmsNorm` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1081.3.2](T1081.md) [低][CI] `rmsNorm` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1082](T1082.md) [低][WebGPU][精度] RoPE 周波数計算（`rope.wgsl`）の大型 `pos`（32K〜128K）における `f32` 三角関数位相精度低下の評価と対策検討
+  - [x] [T1082.1](T1082.md) [低][WebGPU] `rope.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1082.1.1](T1082.md) [低][WGSL] `rope.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1082.1.2](T1082.md) [低][WebGPU] `rope.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1082.2](T1082.md) [低][WGSL] `rope.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1082.2.1](T1082.md) [低][WGSL] `rope.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1082.2.2](T1082.md) [低][WebGPU] `rope.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1082.3](T1082.md) [低][検証] `rope.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1082.3.1](T1082.md) [低][テスト] `rope.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1082.3.2](T1082.md) [低][CI] `rope.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1083](T1083.md) [低][WebGPU][テスト] SwiftShader / llvmpipe 等のソフトウェア WebGPU アダプタ検出時の自動 CPU 優先切替テスト強化
+  - [x] [T1083.1](T1083.md) [低][WebGPU] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1083.1.1](T1083.md) [低][WGSL] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1083.1.2](T1083.md) [低][WebGPU] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1083.2](T1083.md) [低][WGSL] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1083.2.1](T1083.md) [低][WGSL] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1083.2.2](T1083.md) [低][WebGPU] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1083.3](T1083.md) [低][検証] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1083.3.1](T1083.md) [低][テスト] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1083.3.2](T1083.md) [低][CI] 「### T1083 [低][WebGPU][テスト] SwiftShader /…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1084](T1084.md) [低][WebGPU][WGSL] `naga-cli` バージョン更新時に新規警告・エラーが発生した際の CI 診断出力を簡潔な表形式サマリへ整形
+  - [x] [T1084.1](T1084.md) [低][WebGPU] `naga-cli` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1084.1.1](T1084.md) [低][WGSL] `naga-cli` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1084.1.2](T1084.md) [低][WebGPU] `naga-cli` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1084.2](T1084.md) [低][WGSL] `naga-cli` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1084.2.1](T1084.md) [低][WGSL] `naga-cli` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1084.2.2](T1084.md) [低][WebGPU] `naga-cli` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1084.3](T1084.md) [低][検証] `naga-cli` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1084.3.1](T1084.md) [低][テスト] `naga-cli` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1084.3.2](T1084.md) [低][CI] `naga-cli` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1085](T1085.md) [低][WebGPU][ドキュメント] `docs/webgpu.md`（40 コミット）の現行パイプライン共有・WGSL モジュール構成・`naga` 検証手順への最新化
+  - [x] [T1085.1](T1085.md) [低][WebGPU] `docs/webgpu.md` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1085.1.1](T1085.md) [低][WGSL] `docs/webgpu.md` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1085.1.2](T1085.md) [低][WebGPU] `docs/webgpu.md` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1085.2](T1085.md) [低][WGSL] `docs/webgpu.md` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1085.2.1](T1085.md) [低][WGSL] `docs/webgpu.md` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1085.2.2](T1085.md) [低][WebGPU] `docs/webgpu.md` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1085.3](T1085.md) [低][検証] `docs/webgpu.md` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1085.3.1](T1085.md) [低][テスト] `docs/webgpu.md` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1085.3.2](T1085.md) [低][CI] `docs/webgpu.md` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1086](T1086.md) [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化
   - [x] [T1086.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1086.1.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
@@ -4965,6 +5275,126 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1108.3](T1108.md) [低][検証] `kernels/kernel/nextgen.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1108.3.1](T1108.md) [低][テスト] `kernels/kernel/nextgen.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1108.3.2](T1108.md) [低][ベンチマーク] `kernels/kernel/nextgen.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1109](T1109.md) [低][WASM][テスト] WASM バイナリ内の予期せぬインポート（`env.abort` 等の AssemblyScript ランタイム肥大化）を検査する静的チェック追加
+  - [x] [T1109.1](T1109.md) [低][WASM] `env.abort` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1109.1.1](T1109.md) [低][WASM] `env.abort` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1109.1.2](T1109.md) [低][性能] `env.abort` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1109.2](T1109.md) [低][WASM] `env.abort` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1109.2.1](T1109.md) [低][WASM] `env.abort` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1109.2.2](T1109.md) [低][性能] `env.abort` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1109.3](T1109.md) [低][検証] `env.abort` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1109.3.1](T1109.md) [低][テスト] `env.abort` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1109.3.2](T1109.md) [低][ベンチマーク] `env.abort` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1110](T1110.md) [低][WASM][テスト] Node.js 上での WASM64 バイナリ直接ロード・全エクスポート関数スモークテスト拡充
+  - [x] [T1110.1](T1110.md) [低][WASM] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1110.1.1](T1110.md) [低][WASM] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1110.1.2](T1110.md) [低][性能] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1110.2](T1110.md) [低][WASM] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1110.2.1](T1110.md) [低][WASM] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1110.2.2](T1110.md) [低][性能] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1110.3](T1110.md) [低][検証] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1110.3.1](T1110.md) [低][テスト] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1110.3.2](T1110.md) [低][ベンチマーク] 「### T1110 [低][WASM][テスト] Node.js 上での WAS…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1111](T1111.md) [低][WASM][性能] `kernels/kernel/matmul.ts` の出力次元がスレッド数より小さい小行列（MoE ルーター等）でのスレッド起動オーバーヘッド回避
+  - [x] [T1111.1](T1111.md) [低][WASM] `kernels/kernel/matmul.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1111.1.1](T1111.md) [低][WASM] `kernels/kernel/matmul.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1111.1.2](T1111.md) [低][性能] `kernels/kernel/matmul.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1111.2](T1111.md) [低][WASM] `kernels/kernel/matmul.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1111.2.1](T1111.md) [低][WASM] `kernels/kernel/matmul.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1111.2.2](T1111.md) [低][性能] `kernels/kernel/matmul.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1111.3](T1111.md) [低][検証] `kernels/kernel/matmul.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1111.3.1](T1111.md) [低][テスト] `kernels/kernel/matmul.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1111.3.2](T1111.md) [低][ベンチマーク] `kernels/kernel/matmul.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1112](T1112.md) [低][WASM][性能] `kernels/kernel/math.ts` の高速 `expf` / `tanhf` 近似関数の最大 ULP 誤差と単調性（monotonicity）自動テスト追加
+  - [x] [T1112.1](T1112.md) [低][WASM] `kernels/kernel/math.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1112.1.1](T1112.md) [低][WASM] `kernels/kernel/math.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1112.1.2](T1112.md) [低][性能] `kernels/kernel/math.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1112.2](T1112.md) [低][WASM] `kernels/kernel/math.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1112.2.1](T1112.md) [低][WASM] `kernels/kernel/math.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1112.2.2](T1112.md) [低][性能] `kernels/kernel/math.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1112.3](T1112.md) [低][検証] `kernels/kernel/math.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1112.3.1](T1112.md) [低][テスト] `kernels/kernel/math.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1112.3.2](T1112.md) [低][ベンチマーク] `kernels/kernel/math.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1113](T1113.md) [低][WASM][性能] WASM SIMD カーネルのデノーマル数（subnormal float）処理による x86 性能劣化有無のベンチマーク確認
+  - [x] [T1113.1](T1113.md) [低][WASM] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1113.1.1](T1113.md) [低][WASM] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1113.1.2](T1113.md) [低][性能] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1113.2](T1113.md) [低][WASM] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1113.2.1](T1113.md) [低][WASM] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1113.2.2](T1113.md) [低][性能] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1113.3](T1113.md) [低][検証] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1113.3.1](T1113.md) [低][テスト] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1113.3.2](T1113.md) [低][ベンチマーク] 「### T1113 [低][WASM][性能] WASM SIMD カーネルのデ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1114](T1114.md) [低][WASM][保守] `kernels/README.md`（59 コミット）のカーネル一覧・サイズ予算・ビルド手順を現行 21 バイナリ構成へ同期
+  - [x] [T1114.1](T1114.md) [低][WASM] `kernels/README.md` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1114.1.1](T1114.md) [低][WASM] `kernels/README.md` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1114.1.2](T1114.md) [低][性能] `kernels/README.md` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1114.2](T1114.md) [低][WASM] `kernels/README.md` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1114.2.1](T1114.md) [低][WASM] `kernels/README.md` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1114.2.2](T1114.md) [低][性能] `kernels/README.md` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1114.3](T1114.md) [低][検証] `kernels/README.md` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1114.3.1](T1114.md) [低][テスト] `kernels/README.md` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1114.3.2](T1114.md) [低][ベンチマーク] `kernels/README.md` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1115](T1115.md) [低][WASM][テスト] 全 WASM バイナリの SHA-256 決定論的ビルド検証（同一ソースから 2 回ビルドしてバイト一致）を CI に追加
+  - [x] [T1115.1](T1115.md) [低][WASM] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1115.1.1](T1115.md) [低][WASM] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1115.1.2](T1115.md) [低][性能] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1115.2](T1115.md) [低][WASM] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1115.2.1](T1115.md) [低][WASM] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1115.2.2](T1115.md) [低][性能] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1115.3](T1115.md) [低][検証] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1115.3.1](T1115.md) [低][テスト] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1115.3.2](T1115.md) [低][ベンチマーク] 「### T1115 [低][WASM][テスト] 全 WASM バイナリの SH…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1116](T1116.md) [低][WASM][安定性] Safari WebKit での 64-bit WASM メモリ上限挙動（`T506` 関連）の安全ガード上限値を実測値に基づき見直し
+  - [x] [T1116.1](T1116.md) [低][WASM] `T506` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1116.1.1](T1116.md) [低][WASM] `T506` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1116.1.2](T1116.md) [低][性能] `T506` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1116.2](T1116.md) [低][WASM] `T506` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1116.2.1](T1116.md) [低][WASM] `T506` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1116.2.2](T1116.md) [低][性能] `T506` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1116.3](T1116.md) [低][検証] `T506` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1116.3.1](T1116.md) [低][テスト] `T506` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1116.3.2](T1116.md) [低][ベンチマーク] `T506` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1117](T1117.md) [低][WASM][性能] KV キャッシュ Q8_0 量子化・復号の CPU WASM SIMD 実装追加と WebGPU 版（`kv_q8_0_attn.wgsl`）との出力一致検証
+  - [x] [T1117.1](T1117.md) [低][WASM] `kv_q8_0_attn.wgsl` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1117.1.1](T1117.md) [低][WASM] `kv_q8_0_attn.wgsl` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1117.1.2](T1117.md) [低][性能] `kv_q8_0_attn.wgsl` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1117.2](T1117.md) [低][WASM] `kv_q8_0_attn.wgsl` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1117.2.1](T1117.md) [低][WASM] `kv_q8_0_attn.wgsl` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1117.2.2](T1117.md) [低][性能] `kv_q8_0_attn.wgsl` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1117.3](T1117.md) [低][検証] `kv_q8_0_attn.wgsl` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1117.3.1](T1117.md) [低][テスト] `kv_q8_0_attn.wgsl` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1117.3.2](T1117.md) [低][ベンチマーク] `kv_q8_0_attn.wgsl` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1118](T1118.md) [低][WASM][性能] WASM スレッドプール起動時のワーカー数決定ロジック（`hardwareConcurrency` とモバイル高効率コア構成）の検証
+  - [x] [T1118.1](T1118.md) [低][WASM] `hardwareConcurrency` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1118.1.1](T1118.md) [低][WASM] `hardwareConcurrency` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1118.1.2](T1118.md) [低][性能] `hardwareConcurrency` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1118.2](T1118.md) [低][WASM] `hardwareConcurrency` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1118.2.1](T1118.md) [低][WASM] `hardwareConcurrency` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1118.2.2](T1118.md) [低][性能] `hardwareConcurrency` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1118.3](T1118.md) [低][検証] `hardwareConcurrency` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1118.3.1](T1118.md) [低][テスト] `hardwareConcurrency` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1118.3.2](T1118.md) [低][ベンチマーク] `hardwareConcurrency` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1119](T1119.md) [低][WASM][テスト] `tests/kernels/` 配下の全テスト実行時間短縮と並列実行化
+  - [x] [T1119.1](T1119.md) [低][WASM] `tests/kernels/` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1119.1.1](T1119.md) [低][WASM] `tests/kernels/` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1119.1.2](T1119.md) [低][性能] `tests/kernels/` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1119.2](T1119.md) [低][WASM] `tests/kernels/` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1119.2.1](T1119.md) [低][WASM] `tests/kernels/` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1119.2.2](T1119.md) [低][性能] `tests/kernels/` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1119.3](T1119.md) [低][検証] `tests/kernels/` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1119.3.1](T1119.md) [低][テスト] `tests/kernels/` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1119.3.2](T1119.md) [低][ベンチマーク] `tests/kernels/` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1120](T1120.md) [低][WASM][ドキュメント] `docs/notes/learned/cpu-kernels.md` に `T947` `wasm-opt` 予算と RWKV-7/MXFP4 カーネル知見を追記
+  - [x] [T1120.1](T1120.md) [低][WASM] `docs/notes/learned/cpu-kernels.md` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1120.1.1](T1120.md) [低][WASM] `docs/notes/learned/cpu-kernels.md` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1120.1.2](T1120.md) [低][性能] `docs/notes/learned/cpu-kernels.md` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1120.2](T1120.md) [低][WASM] `docs/notes/learned/cpu-kernels.md` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1120.2.1](T1120.md) [低][WASM] `docs/notes/learned/cpu-kernels.md` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1120.2.2](T1120.md) [低][性能] `docs/notes/learned/cpu-kernels.md` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1120.3](T1120.md) [低][検証] `docs/notes/learned/cpu-kernels.md` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1120.3.1](T1120.md) [低][テスト] `docs/notes/learned/cpu-kernels.md` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1120.3.2](T1120.md) [低][ベンチマーク] `docs/notes/learned/cpu-kernels.md` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -5215,6 +5645,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1145.3](T1145.md) [低][検証] 「### T1145 [中][Python][変換] 変換途中の中断（AbortS…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1145.3.1](T1145.md) [低][テスト] 「### T1145 [中][Python][変換] 変換途中の中断（AbortS…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1145.3.2](T1145.md) [低][CI] 「### T1145 [中][Python][変換] 変換途中の中断（AbortS…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1146](T1146.md) [中][Python][量子化] `scripts/quantize.py` の int8 / int6 / Q4_K / Q6_K 出力に対する自動パープレキシティ（PPL）劣化チェックの軽量ベンチモード追加
+  - [x] [T1146.1](T1146.md) [中][Python] `scripts/quantize.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1146.1.1](T1146.md) [中][分析] `scripts/quantize.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1146.1.2](T1146.md) [中][設計] `scripts/quantize.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1146.2](T1146.md) [中][Python] `scripts/quantize.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1146.2.1](T1146.md) [中][実装] `scripts/quantize.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1146.2.2](T1146.md) [中][整合] `scripts/quantize.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1146.3](T1146.md) [低][検証] `scripts/quantize.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1146.3.1](T1146.md) [低][テスト] `scripts/quantize.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1146.3.2](T1146.md) [低][CI] `scripts/quantize.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5285,6 +5725,176 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1167.3](T1167.md) [中][検証] `plamo3.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1167.3.1](T1167.md) [中][テスト] `plamo3.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1167.3.2](T1167.md) [中][CI] `plamo3.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1168](T1168.md) [中][アーキテクチャ][検証] MoE 共通基盤（`families/moe.py` / `engine/moe.py` / `expert_index.py`）のトップ K エキスパート選択・重み正規化（softmax 前後）バリエーション網羅テスト
+  - [x] [T1168.1](T1168.md) [中][アーキテクチャ] `families/moe.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1168.1.1](T1168.md) [中][分析] `families/moe.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1168.1.2](T1168.md) [中][設計] `families/moe.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1168.2](T1168.md) [中][アーキテクチャ] `families/moe.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1168.2.1](T1168.md) [中][実装] `families/moe.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1168.2.2](T1168.md) [中][整合] `families/moe.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1168.3](T1168.md) [低][検証] `families/moe.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1168.3.1](T1168.md) [低][テスト] `families/moe.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1168.3.2](T1168.md) [低][CI] `families/moe.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1169](T1169.md) [中][アーキテクチャ][検証] Ergo（`families/ergo.py` / `ergo_ops.py`）の残差・MoE 演算における Python 正本・WASM SIMD・WGSL 3 経路完全一致テスト
+  - [x] [T1169.1](T1169.md) [中][アーキテクチャ] `families/ergo.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1169.1.1](T1169.md) [中][分析] `families/ergo.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1169.1.2](T1169.md) [中][設計] `families/ergo.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1169.2](T1169.md) [中][アーキテクチャ] `families/ergo.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1169.2.1](T1169.md) [中][実装] `families/ergo.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1169.2.2](T1169.md) [中][整合] `families/ergo.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1169.3](T1169.md) [低][検証] `families/ergo.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1169.3.1](T1169.md) [低][テスト] `families/ergo.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1169.3.2](T1169.md) [低][CI] `families/ergo.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1170](T1170.md) [中][アーキテクチャ][検証] BitNet / Ternary-Bonsai（`bitnet.py`）の SubLN（`attn_sub_norm` / `ffn_sub_norm`）と ReLU² 活性化の CPU/GPU 境界検証
+  - [x] [T1170.1](T1170.md) [中][アーキテクチャ] `bitnet.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1170.1.1](T1170.md) [中][分析] `bitnet.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1170.1.2](T1170.md) [中][設計] `bitnet.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1170.2](T1170.md) [中][アーキテクチャ] `bitnet.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1170.2.1](T1170.md) [中][実装] `bitnet.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1170.2.2](T1170.md) [中][整合] `bitnet.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1170.3](T1170.md) [低][検証] `bitnet.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1170.3.1](T1170.md) [低][テスト] `bitnet.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1170.3.2](T1170.md) [低][CI] `bitnet.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1171](T1171.md) [中][アーキテクチャ][検証] Spark（`spark.py`）の `reference_spark.py` ドライテストに極短プロンプト（1 トークン）・長プロンプト境界ケースを追加
+  - [x] [T1171.1](T1171.md) [中][アーキテクチャ] `spark.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1171.1.1](T1171.md) [中][分析] `spark.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1171.1.2](T1171.md) [中][設計] `spark.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1171.2](T1171.md) [中][アーキテクチャ] `spark.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1171.2.1](T1171.md) [中][実装] `spark.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1171.2.2](T1171.md) [中][整合] `spark.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1171.3](T1171.md) [低][検証] `spark.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1171.3.1](T1171.md) [低][テスト] `spark.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1171.3.2](T1171.md) [低][CI] `spark.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1172](T1172.md) [中][アーキテクチャ][検証] Gemma 2 / Gemma 3（`gemma2.py` / `gemma3.py`）の交互ローカル/グローバルアテンション・クエリ正規化・ロジットソフトキャッピングの GPU 検証強化
+  - [x] [T1172.1](T1172.md) [中][アーキテクチャ] `gemma2.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1172.1.1](T1172.md) [中][分析] `gemma2.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1172.1.2](T1172.md) [中][設計] `gemma2.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1172.2](T1172.md) [中][アーキテクチャ] `gemma2.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1172.2.1](T1172.md) [中][実装] `gemma2.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1172.2.2](T1172.md) [中][整合] `gemma2.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1172.3](T1172.md) [低][検証] `gemma2.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1172.3.1](T1172.md) [低][テスト] `gemma2.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1172.3.2](T1172.md) [低][CI] `gemma2.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1173](T1173.md) [中][アーキテクチャ][検証] Phi-3 / Phi-4（`phi3.py`）の SuRoPE（LongRoPE）スケーリング因子切替（short vs long factor）境界コンテキスト長テスト追加
+  - [x] [T1173.1](T1173.md) [中][アーキテクチャ] `phi3.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1173.1.1](T1173.md) [中][分析] `phi3.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1173.1.2](T1173.md) [中][設計] `phi3.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1173.2](T1173.md) [中][アーキテクチャ] `phi3.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1173.2.1](T1173.md) [中][実装] `phi3.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1173.2.2](T1173.md) [中][整合] `phi3.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1173.3](T1173.md) [低][検証] `phi3.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1173.3.1](T1173.md) [低][テスト] `phi3.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1173.3.2](T1173.md) [低][CI] `phi3.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1174](T1174.md) [中][アーキテクチャ][検証] Qwen 1（`qwen1.py`）・GPT-2（`gpt2.py`）・StableLM（`stablelm.py`）のレガシー族（LayerNorm / バイアス付き QKV / NTK-RoPE）の最小回帰テスト維持
+  - [x] [T1174.1](T1174.md) [中][アーキテクチャ] `qwen1.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1174.1.1](T1174.md) [中][分析] `qwen1.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1174.1.2](T1174.md) [中][設計] `qwen1.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1174.2](T1174.md) [中][アーキテクチャ] `qwen1.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1174.2.1](T1174.md) [中][実装] `qwen1.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1174.2.2](T1174.md) [中][整合] `qwen1.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1174.3](T1174.md) [低][検証] `qwen1.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1174.3.1](T1174.md) [低][テスト] `qwen1.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1174.3.2](T1174.md) [低][CI] `qwen1.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1175](T1175.md) [中][アーキテクチャ][設計] `src/python/convert/families/family.py` のモデル族登録インターフェースに必須能力宣言（supports_kv_q8, supports_branch_state, supports_speculative 等）を追加
+  - [x] [T1175.1](T1175.md) [中][アーキテクチャ] `src/python/convert/families/family.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1175.1.1](T1175.md) [中][分析] `src/python/convert/families/family.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1175.1.2](T1175.md) [中][設計] `src/python/convert/families/family.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1175.2](T1175.md) [中][アーキテクチャ] `src/python/convert/families/family.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1175.2.1](T1175.md) [中][実装] `src/python/convert/families/family.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1175.2.2](T1175.md) [中][整合] `src/python/convert/families/family.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1175.3](T1175.md) [低][検証] `src/python/convert/families/family.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1175.3.1](T1175.md) [低][テスト] `src/python/convert/families/family.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1175.3.2](T1175.md) [低][CI] `src/python/convert/families/family.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1176](T1176.md) [中][アーキテクチャ][推論] Speculative Decoding（`engine/speculative.py`）のドラフトモデル不一致（語彙サイズ・BOS/EOS 差）時の安全な自動無効化と診断表示
+  - [x] [T1176.1](T1176.md) [中][アーキテクチャ] `engine/speculative.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1176.1.1](T1176.md) [中][分析] `engine/speculative.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1176.1.2](T1176.md) [中][設計] `engine/speculative.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1176.2](T1176.md) [中][アーキテクチャ] `engine/speculative.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1176.2.1](T1176.md) [中][実装] `engine/speculative.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1176.2.2](T1176.md) [中][整合] `engine/speculative.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1176.3](T1176.md) [低][検証] `engine/speculative.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1176.3.1](T1176.md) [低][テスト] `engine/speculative.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1176.3.2](T1176.md) [低][CI] `engine/speculative.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1177](T1177.md) [中][アーキテクチャ][推論] Speculative Decoding の受理率（acceptance rate）低下時の動的ドラフト長（K）調整ロジックとベンチマーク検証
+  - [x] [T1177.1](T1177.md) [中][アーキテクチャ] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1177.1.1](T1177.md) [中][分析] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1177.1.2](T1177.md) [中][設計] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1177.2](T1177.md) [中][アーキテクチャ] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1177.2.1](T1177.md) [中][実装] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1177.2.2](T1177.md) [中][整合] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1177.3](T1177.md) [低][検証] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1177.3.1](T1177.md) [低][テスト] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1177.3.2](T1177.md) [低][CI] 「### T1177 [中][アーキテクチャ][推論] Speculative D…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1178](T1178.md) [中][アーキテクチャ][推論] `ngram_ple.py`（N-gram / PLE キャッシュ）のヒット率計測とメモリ上限超過時の LRU 退避テスト追加
+  - [x] [T1178.1](T1178.md) [中][アーキテクチャ] `ngram_ple.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1178.1.1](T1178.md) [中][分析] `ngram_ple.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1178.1.2](T1178.md) [中][設計] `ngram_ple.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1178.2](T1178.md) [中][アーキテクチャ] `ngram_ple.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1178.2.1](T1178.md) [中][実装] `ngram_ple.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1178.2.2](T1178.md) [中][整合] `ngram_ple.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1178.3](T1178.md) [低][検証] `ngram_ple.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1178.3.1](T1178.md) [低][テスト] `ngram_ple.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1178.3.2](T1178.md) [低][CI] `ngram_ple.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1179](T1179.md) [中][アーキテクチャ][推論] `pointer_head.py` / `joint_head.py` / `pfml.py` の単体テストカバレッジ拡充と数値境界検証
+  - [x] [T1179.1](T1179.md) [中][アーキテクチャ] `pointer_head.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1179.1.1](T1179.md) [中][分析] `pointer_head.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1179.1.2](T1179.md) [中][設計] `pointer_head.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1179.2](T1179.md) [中][アーキテクチャ] `pointer_head.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1179.2.1](T1179.md) [中][実装] `pointer_head.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1179.2.2](T1179.md) [中][整合] `pointer_head.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1179.3](T1179.md) [低][検証] `pointer_head.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1179.3.1](T1179.md) [低][テスト] `pointer_head.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1179.3.2](T1179.md) [低][CI] `pointer_head.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1180](T1180.md) [中][アーキテクチャ][推論] Sliding Window Attention のリングバッファ折り返し（`pos >= sliding_window`）時の CPU/WebGPU 出力完全一致テスト
+  - [x] [T1180.1](T1180.md) [中][アーキテクチャ] `pos >= sliding_window` の現状分析・境界条件洗い出しと設計
+    - [x] [T1180.1.1](T1180.md) [中][分析] `pos >= sliding_window` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1180.1.2](T1180.md) [中][設計] `pos >= sliding_window` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1180.2](T1180.md) [中][アーキテクチャ] `pos >= sliding_window` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1180.2.1](T1180.md) [中][実装] `pos >= sliding_window` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1180.2.2](T1180.md) [中][整合] `pos >= sliding_window` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1180.3](T1180.md) [低][検証] `pos >= sliding_window` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1180.3.1](T1180.md) [低][テスト] `pos >= sliding_window` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1180.3.2](T1180.md) [低][CI] `pos >= sliding_window` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1181](T1181.md) [中][アーキテクチャ][推論] RoPE スケーリング全方式（linear / dynamic / yarn / llama3 / longrope / irope）の Python/WASM/WGSL 3 経路一致テストマトリクス構築
+  - [x] [T1181.1](T1181.md) [中][アーキテクチャ] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1181.1.1](T1181.md) [中][分析] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1181.1.2](T1181.md) [中][設計] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1181.2](T1181.md) [中][アーキテクチャ] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1181.2.1](T1181.md) [中][実装] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1181.2.2](T1181.md) [中][整合] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1181.3](T1181.md) [低][検証] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1181.3.1](T1181.md) [低][テスト] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1181.3.2](T1181.md) [低][CI] 「### T1181 [中][アーキテクチャ][推論] RoPE スケーリング全方…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1182](T1182.md) [中][アーキテクチャ][推論] GQA / MQA（`n_kv_heads = 1` や `n_heads / n_kv_heads = 8` 等の極端比率）におけるアテンションカーネル境界テスト拡充
+  - [x] [T1182.1](T1182.md) [中][アーキテクチャ] `n_kv_heads = 1` の現状分析・境界条件洗い出しと設計
+    - [x] [T1182.1.1](T1182.md) [中][分析] `n_kv_heads = 1` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1182.1.2](T1182.md) [中][設計] `n_kv_heads = 1` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1182.2](T1182.md) [中][アーキテクチャ] `n_kv_heads = 1` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1182.2.1](T1182.md) [中][実装] `n_kv_heads = 1` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1182.2.2](T1182.md) [中][整合] `n_kv_heads = 1` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1182.3](T1182.md) [低][検証] `n_kv_heads = 1` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1182.3.1](T1182.md) [低][テスト] `n_kv_heads = 1` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1182.3.2](T1182.md) [低][CI] `n_kv_heads = 1` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1183](T1183.md) [中][アーキテクチャ][推論] QK-Norm（Query/Key RMSNorm）採用モデル群（Qwen3 / Gemma3 / Llama4 等）の正規化位置・epsilon 適用順序の統一テスト
+  - [x] [T1183.1](T1183.md) [中][アーキテクチャ] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1183.1.1](T1183.md) [中][分析] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1183.1.2](T1183.md) [中][設計] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1183.2](T1183.md) [中][アーキテクチャ] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1183.2.1](T1183.md) [中][実装] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1183.2.2](T1183.md) [中][整合] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1183.3](T1183.md) [低][検証] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1183.3.1](T1183.md) [低][テスト] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1183.3.2](T1183.md) [低][CI] 「### T1183 [中][アーキテクチャ][推論] QK-Norm（Query…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1184](T1184.md) [中][アーキテクチャ][推論] Sink Tokens（Attention Sink）やコンテキスト自動圧縮（`context_window.py`）発動時のシステムプロンプト保持保証テスト
+  - [x] [T1184.1](T1184.md) [中][アーキテクチャ] `context_window.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1184.1.1](T1184.md) [中][分析] `context_window.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1184.1.2](T1184.md) [中][設計] `context_window.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1184.2](T1184.md) [中][アーキテクチャ] `context_window.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1184.2.1](T1184.md) [中][実装] `context_window.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1184.2.2](T1184.md) [中][整合] `context_window.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1184.3](T1184.md) [低][検証] `context_window.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1184.3.1](T1184.md) [低][テスト] `context_window.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1184.3.2](T1184.md) [低][CI] `context_window.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
   - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5385,6 +5995,156 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1205.3](T1205.md) [中][検証] `src/python/engine/` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1205.3.1](T1205.md) [中][テスト] `src/python/engine/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1205.3.2](T1205.md) [中][ビルド] `src/python/engine/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1206](T1206.md) [中][Python][保守] 570 行の `src/python/engine/decide.py` の端末判定ルールを表形式データと評価エンジンへ分離
+  - [x] [T1206.1](T1206.md) [中][Python] `src/python/engine/decide.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1206.1.1](T1206.md) [中][分析] `src/python/engine/decide.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1206.1.2](T1206.md) [中][設計] `src/python/engine/decide.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1206.2](T1206.md) [中][Python] `src/python/engine/decide.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1206.2.1](T1206.md) [中][実装] `src/python/engine/decide.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1206.2.2](T1206.md) [中][整合] `src/python/engine/decide.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1206.3](T1206.md) [低][検証] `src/python/engine/decide.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1206.3.1](T1206.md) [低][テスト] `src/python/engine/decide.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1206.3.2](T1206.md) [低][CI] `src/python/engine/decide.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1207](T1207.md) [中][Python][保守] 569 行の `src/python/engine/tool_calling.py` のモデル族別ツール呼び出しパーサ（Llama / Qwen / Gemma / Hermes 等）をプラグイン登録化
+  - [x] [T1207.1](T1207.md) [中][Python] `src/python/engine/tool_calling.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1207.1.1](T1207.md) [中][分析] `src/python/engine/tool_calling.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1207.1.2](T1207.md) [中][設計] `src/python/engine/tool_calling.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1207.2](T1207.md) [中][Python] `src/python/engine/tool_calling.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1207.2.1](T1207.md) [中][実装] `src/python/engine/tool_calling.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1207.2.2](T1207.md) [中][整合] `src/python/engine/tool_calling.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1207.3](T1207.md) [低][検証] `src/python/engine/tool_calling.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1207.3.1](T1207.md) [低][テスト] `src/python/engine/tool_calling.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1207.3.2](T1207.md) [低][CI] `src/python/engine/tool_calling.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1208](T1208.md) [中][Python][性能] Pyodide 起動時の 5 分割 ZIP（`engine.zip` 等）展開・`sys.path` 登録・遅延 `import` 時間プロファイルと不要トップレベル import 削減
+  - [x] [T1208.1](T1208.md) [中][Python] `engine.zip` の現状分析・境界条件洗い出しと設計
+    - [x] [T1208.1.1](T1208.md) [中][分析] `engine.zip` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1208.1.2](T1208.md) [中][設計] `engine.zip` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1208.2](T1208.md) [中][Python] `engine.zip` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1208.2.1](T1208.md) [中][実装] `engine.zip` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1208.2.2](T1208.md) [中][整合] `engine.zip` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1208.3](T1208.md) [低][検証] `engine.zip` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1208.3.1](T1208.md) [低][テスト] `engine.zip` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1208.3.2](T1208.md) [低][CI] `engine.zip` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1209](T1209.md) [中][Python][品質] `src/python/engine/worker_rpc.py` と `worker_state.py` のメッセージ型定義を `scripts/gen_schema.py` から TS 型へ自動生成・同期
+  - [x] [T1209.1](T1209.md) [中][監査] `src/python/engine/worker_rpc.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1209.1.1](T1209.md) [中][分析] `src/python/engine/worker_rpc.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1209.1.2](T1209.md) [中][設計] `src/python/engine/worker_rpc.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1209.2](T1209.md) [中][実装] `src/python/engine/worker_rpc.py` のリファクタリング適用とラチェット更新
+    - [x] [T1209.2.1](T1209.md) [中][実装] `src/python/engine/worker_rpc.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1209.2.2](T1209.md) [中][ゲート] `src/python/engine/worker_rpc.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1209.3](T1209.md) [低][検証] `src/python/engine/worker_rpc.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1209.3.1](T1209.md) [低][テスト] `src/python/engine/worker_rpc.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1209.3.2](T1209.md) [低][ビルド] `src/python/engine/worker_rpc.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1210](T1210.md) [中][Python][品質] `src/python/engine/gpu_plan.py` / `gpu_tape.py` / `gpu_layouts.py` / `gpu_shaders.py` の統合契約テスト拡充
+  - [x] [T1210.1](T1210.md) [中][監査] `src/python/engine/gpu_plan.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1210.1.1](T1210.md) [中][分析] `src/python/engine/gpu_plan.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1210.1.2](T1210.md) [中][設計] `src/python/engine/gpu_plan.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1210.2](T1210.md) [中][実装] `src/python/engine/gpu_plan.py` のリファクタリング適用とラチェット更新
+    - [x] [T1210.2.1](T1210.md) [中][実装] `src/python/engine/gpu_plan.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1210.2.2](T1210.md) [中][ゲート] `src/python/engine/gpu_plan.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1210.3](T1210.md) [低][検証] `src/python/engine/gpu_plan.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1210.3.1](T1210.md) [低][テスト] `src/python/engine/gpu_plan.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1210.3.2](T1210.md) [低][ビルド] `src/python/engine/gpu_plan.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1211](T1211.md) [中][Python][品質] `src/python/engine/forward_plan.py` / `plan.py` / `arch_setup.py` の重複計画ロジック棚卸しと整理
+  - [x] [T1211.1](T1211.md) [中][監査] `src/python/engine/forward_plan.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1211.1.1](T1211.md) [中][分析] `src/python/engine/forward_plan.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1211.1.2](T1211.md) [中][設計] `src/python/engine/forward_plan.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1211.2](T1211.md) [中][実装] `src/python/engine/forward_plan.py` のリファクタリング適用とラチェット更新
+    - [x] [T1211.2.1](T1211.md) [中][実装] `src/python/engine/forward_plan.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1211.2.2](T1211.md) [中][ゲート] `src/python/engine/forward_plan.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1211.3](T1211.md) [低][検証] `src/python/engine/forward_plan.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1211.3.1](T1211.md) [低][テスト] `src/python/engine/forward_plan.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1211.3.2](T1211.md) [低][ビルド] `src/python/engine/forward_plan.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1212](T1212.md) [中][Python][品質] `src/python/engine/generation.py` のストップシーケンス検出（マルチトークン跨ぎ・UTF-8 部分バイト境界）エッジケーステスト拡充
+  - [x] [T1212.1](T1212.md) [中][監査] `src/python/engine/generation.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1212.1.1](T1212.md) [中][分析] `src/python/engine/generation.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1212.1.2](T1212.md) [中][設計] `src/python/engine/generation.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1212.2](T1212.md) [中][実装] `src/python/engine/generation.py` のリファクタリング適用とラチェット更新
+    - [x] [T1212.2.1](T1212.md) [中][実装] `src/python/engine/generation.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1212.2.2](T1212.md) [中][ゲート] `src/python/engine/generation.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1212.3](T1212.md) [低][検証] `src/python/engine/generation.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1212.3.1](T1212.md) [低][テスト] `src/python/engine/generation.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1212.3.2](T1212.md) [低][ビルド] `src/python/engine/generation.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1213](T1213.md) [中][Python][品質] `src/python/engine/repetition.py`（繰り返しペナルティ・frequency/presence penalty・no_repeat_ngram）の計算量 O(N) 化と長文性能検証
+  - [x] [T1213.1](T1213.md) [中][監査] `src/python/engine/repetition.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1213.1.1](T1213.md) [中][分析] `src/python/engine/repetition.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1213.1.2](T1213.md) [中][設計] `src/python/engine/repetition.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1213.2](T1213.md) [中][実装] `src/python/engine/repetition.py` のリファクタリング適用とラチェット更新
+    - [x] [T1213.2.1](T1213.md) [中][実装] `src/python/engine/repetition.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1213.2.2](T1213.md) [中][ゲート] `src/python/engine/repetition.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1213.3](T1213.md) [低][検証] `src/python/engine/repetition.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1213.3.1](T1213.md) [低][テスト] `src/python/engine/repetition.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1213.3.2](T1213.md) [低][ビルド] `src/python/engine/repetition.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1214](T1214.md) [中][Python][品質] `src/python/engine/branches.py` の会話木構造（深分岐・削除・マージ・JSON シリアライズ往復）の不変条件テスト拡充
+  - [x] [T1214.1](T1214.md) [中][監査] `src/python/engine/branches.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1214.1.1](T1214.md) [中][分析] `src/python/engine/branches.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1214.1.2](T1214.md) [中][設計] `src/python/engine/branches.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1214.2](T1214.md) [中][実装] `src/python/engine/branches.py` のリファクタリング適用とラチェット更新
+    - [x] [T1214.2.1](T1214.md) [中][実装] `src/python/engine/branches.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1214.2.2](T1214.md) [中][ゲート] `src/python/engine/branches.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1214.3](T1214.md) [低][検証] `src/python/engine/branches.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1214.3.1](T1214.md) [低][テスト] `src/python/engine/branches.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1214.3.2](T1214.md) [低][ビルド] `src/python/engine/branches.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1215](T1215.md) [中][Python][品質] `src/python/engine/history.py` の会話履歴検索・タグ付け・エクスポート/インポート（JSON/Markdown）の破損データ耐性テスト
+  - [x] [T1215.1](T1215.md) [中][監査] `src/python/engine/history.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1215.1.1](T1215.md) [中][分析] `src/python/engine/history.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1215.1.2](T1215.md) [中][設計] `src/python/engine/history.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1215.2](T1215.md) [中][実装] `src/python/engine/history.py` のリファクタリング適用とラチェット更新
+    - [x] [T1215.2.1](T1215.md) [中][実装] `src/python/engine/history.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1215.2.2](T1215.md) [中][ゲート] `src/python/engine/history.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1215.3](T1215.md) [低][検証] `src/python/engine/history.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1215.3.1](T1215.md) [低][テスト] `src/python/engine/history.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1215.3.2](T1215.md) [低][ビルド] `src/python/engine/history.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1216](T1216.md) [中][Python][品質] `src/python/engine/presets.py` のタスク別プリセット（会話・コード・翻訳・要約・創作）のパラメータ妥当性自動検証
+  - [x] [T1216.1](T1216.md) [中][監査] `src/python/engine/presets.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1216.1.1](T1216.md) [中][分析] `src/python/engine/presets.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1216.1.2](T1216.md) [中][設計] `src/python/engine/presets.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1216.2](T1216.md) [中][実装] `src/python/engine/presets.py` のリファクタリング適用とラチェット更新
+    - [x] [T1216.2.1](T1216.md) [中][実装] `src/python/engine/presets.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1216.2.2](T1216.md) [中][ゲート] `src/python/engine/presets.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1216.3](T1216.md) [低][検証] `src/python/engine/presets.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1216.3.1](T1216.md) [低][テスト] `src/python/engine/presets.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1216.3.2](T1216.md) [低][ビルド] `src/python/engine/presets.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1217](T1217.md) [中][Python][品質] `src/python/engine/diagnostics.py` / `support_report.py` の診断出力に対する個人情報・API キー・ローカルパス自動マスク検証テスト
+  - [x] [T1217.1](T1217.md) [中][監査] `src/python/engine/diagnostics.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1217.1.1](T1217.md) [中][分析] `src/python/engine/diagnostics.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1217.1.2](T1217.md) [中][設計] `src/python/engine/diagnostics.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1217.2](T1217.md) [中][実装] `src/python/engine/diagnostics.py` のリファクタリング適用とラチェット更新
+    - [x] [T1217.2.1](T1217.md) [中][実装] `src/python/engine/diagnostics.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1217.2.2](T1217.md) [中][ゲート] `src/python/engine/diagnostics.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1217.3](T1217.md) [低][検証] `src/python/engine/diagnostics.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1217.3.1](T1217.md) [低][テスト] `src/python/engine/diagnostics.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1217.3.2](T1217.md) [低][ビルド] `src/python/engine/diagnostics.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1218](T1218.md) [中][Python][品質] `src/python/engine/tensors.py` / `dtypes.py` / `packing.py` の境界値（サイズ 0・1 要素・非アライン）変換テスト拡充
+  - [x] [T1218.1](T1218.md) [中][監査] `src/python/engine/tensors.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1218.1.1](T1218.md) [中][分析] `src/python/engine/tensors.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1218.1.2](T1218.md) [中][設計] `src/python/engine/tensors.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1218.2](T1218.md) [中][実装] `src/python/engine/tensors.py` のリファクタリング適用とラチェット更新
+    - [x] [T1218.2.1](T1218.md) [中][実装] `src/python/engine/tensors.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1218.2.2](T1218.md) [中][ゲート] `src/python/engine/tensors.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1218.3](T1218.md) [低][検証] `src/python/engine/tensors.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1218.3.1](T1218.md) [低][テスト] `src/python/engine/tensors.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1218.3.2](T1218.md) [低][ビルド] `src/python/engine/tensors.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1219](T1219.md) [中][Python][品質] `src/python/engine/gpufit.py` のデバイス別 VRAM/RAM 収容判定（2B 2 重配置 vs 3B+ GPU 単独 6.5 GiB 閾値）の全端末プロファイル回帰テスト
+  - [x] [T1219.1](T1219.md) [中][監査] `src/python/engine/gpufit.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1219.1.1](T1219.md) [中][分析] `src/python/engine/gpufit.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1219.1.2](T1219.md) [中][設計] `src/python/engine/gpufit.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1219.2](T1219.md) [中][実装] `src/python/engine/gpufit.py` のリファクタリング適用とラチェット更新
+    - [x] [T1219.2.1](T1219.md) [中][実装] `src/python/engine/gpufit.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1219.2.2](T1219.md) [中][ゲート] `src/python/engine/gpufit.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1219.3](T1219.md) [低][検証] `src/python/engine/gpufit.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1219.3.1](T1219.md) [低][テスト] `src/python/engine/gpufit.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1219.3.2](T1219.md) [低][ビルド] `src/python/engine/gpufit.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1220](T1220.md) [中][Python][品質] `src/python/engine/thermal.py` のモバイル長時間推論時サーマルスロットリング検知（tok/s 急落検知）とクールダウン休止制御のテスト拡充
+  - [x] [T1220.1](T1220.md) [中][監査] `src/python/engine/thermal.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1220.1.1](T1220.md) [中][分析] `src/python/engine/thermal.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1220.1.2](T1220.md) [中][設計] `src/python/engine/thermal.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1220.2](T1220.md) [中][実装] `src/python/engine/thermal.py` のリファクタリング適用とラチェット更新
+    - [x] [T1220.2.1](T1220.md) [中][実装] `src/python/engine/thermal.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1220.2.2](T1220.md) [中][ゲート] `src/python/engine/thermal.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1220.3](T1220.md) [低][検証] `src/python/engine/thermal.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1220.3.1](T1220.md) [低][テスト] `src/python/engine/thermal.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1220.3.2](T1220.md) [低][ビルド] `src/python/engine/thermal.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1231](T1231.md) [高][マルチモーダル][Vision] 666 行に肥大化した `src/page/image.ts` を画像リサイズ/EXIF 回転補正・動画フレーム抽出・UI プレビューへ分割
   - [x] [T1231.1](T1231.md) [高][マルチモーダル] `src/page/image.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1231.1.1](T1231.md) [高][分析] `src/page/image.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5455,6 +6215,136 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1237.3](T1237.md) [中][検証] `src/python/engine/asr.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1237.3.1](T1237.md) [中][テスト] `src/python/engine/asr.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1237.3.2](T1237.md) [中][CI] `src/python/engine/asr.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1238](T1238.md) [中][マルチモーダル][ASR] ASR 出力の SRT / VTT 字幕タイムスタンプ単調増加・重複防止・特殊文字エスケープ検証テスト拡充
+  - [x] [T1238.1](T1238.md) [中][マルチモーダル] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1238.1.1](T1238.md) [中][分析] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1238.1.2](T1238.md) [中][設計] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1238.2](T1238.md) [中][マルチモーダル] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1238.2.1](T1238.md) [中][実装] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1238.2.2](T1238.md) [中][整合] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1238.3](T1238.md) [低][検証] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1238.3.1](T1238.md) [低][テスト] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1238.3.2](T1238.md) [低][CI] 「### T1238 [中][マルチモーダル][ASR] ASR 出力の SRT…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1239](T1239.md) [中][マルチモーダル][ASR] `src/page/asr-panel.ts` の文字起こし結果からチャット入力欄へのハンドオフ（`T955` 連携）のモバイル狭小画面操作性検証
+  - [x] [T1239.1](T1239.md) [中][マルチモーダル] `src/page/asr-panel.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1239.1.1](T1239.md) [中][分析] `src/page/asr-panel.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1239.1.2](T1239.md) [中][設計] `src/page/asr-panel.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1239.2](T1239.md) [中][マルチモーダル] `src/page/asr-panel.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1239.2.1](T1239.md) [中][実装] `src/page/asr-panel.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1239.2.2](T1239.md) [中][整合] `src/page/asr-panel.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1239.3](T1239.md) [低][検証] `src/page/asr-panel.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1239.3.1](T1239.md) [低][テスト] `src/page/asr-panel.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1239.3.2](T1239.md) [低][CI] `src/page/asr-panel.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1240](T1240.md) [中][マルチモーダル][TTS] `src/python/engine/tts.py` の日本語・英語混在テキスト読み上げ前処理（URL・コードブロック・Markdown 記号の読み飛ばし）改善とテスト
+  - [x] [T1240.1](T1240.md) [中][マルチモーダル] `src/python/engine/tts.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1240.1.1](T1240.md) [中][分析] `src/python/engine/tts.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1240.1.2](T1240.md) [中][設計] `src/python/engine/tts.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1240.2](T1240.md) [中][マルチモーダル] `src/python/engine/tts.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1240.2.1](T1240.md) [中][実装] `src/python/engine/tts.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1240.2.2](T1240.md) [中][整合] `src/python/engine/tts.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1240.3](T1240.md) [低][検証] `src/python/engine/tts.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1240.3.1](T1240.md) [低][テスト] `src/python/engine/tts.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1240.3.2](T1240.md) [低][CI] `src/python/engine/tts.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1241](T1241.md) [中][マルチモーダル][TTS] ストリーミング生成中の文単位逐次 TTS キュー再生と「停止」押下時の即時音声キャンセル保証
+  - [x] [T1241.1](T1241.md) [中][マルチモーダル] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1241.1.1](T1241.md) [中][分析] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1241.1.2](T1241.md) [中][設計] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1241.2](T1241.md) [中][マルチモーダル] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1241.2.1](T1241.md) [中][実装] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1241.2.2](T1241.md) [中][整合] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1241.3](T1241.md) [低][検証] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1241.3.1](T1241.md) [低][テスト] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1241.3.2](T1241.md) [低][CI] 「### T1241 [中][マルチモーダル][TTS] ストリーミング生成中の文…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1242](T1242.md) [中][マルチモーダル][Video] `src/python/engine/video.py` の動画キーフレーム抽出におけるフレーム数上限・長時間動画（> 10 分）の高速シーク・タイムアウト防御
+  - [x] [T1242.1](T1242.md) [中][マルチモーダル] `src/python/engine/video.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1242.1.1](T1242.md) [中][分析] `src/python/engine/video.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1242.1.2](T1242.md) [中][設計] `src/python/engine/video.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1242.2](T1242.md) [中][マルチモーダル] `src/python/engine/video.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1242.2.1](T1242.md) [中][実装] `src/python/engine/video.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1242.2.2](T1242.md) [中][整合] `src/python/engine/video.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1242.3](T1242.md) [低][検証] `src/python/engine/video.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1242.3.1](T1242.md) [低][テスト] `src/python/engine/video.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1242.3.2](T1242.md) [低][CI] `src/python/engine/video.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1243](T1243.md) [中][マルチモーダル][Vision] Vision エンコーダ（ViT）推論の CPU vs WebGPU（`vit_attn.wgsl` / `vit_patch_embed.wgsl`）数値一致テスト追加
+  - [x] [T1243.1](T1243.md) [中][マルチモーダル] `vit_attn.wgsl` の現状分析・境界条件洗い出しと設計
+    - [x] [T1243.1.1](T1243.md) [中][分析] `vit_attn.wgsl` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1243.1.2](T1243.md) [中][設計] `vit_attn.wgsl` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1243.2](T1243.md) [中][マルチモーダル] `vit_attn.wgsl` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1243.2.1](T1243.md) [中][実装] `vit_attn.wgsl` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1243.2.2](T1243.md) [中][整合] `vit_attn.wgsl` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1243.3](T1243.md) [低][検証] `vit_attn.wgsl` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1243.3.1](T1243.md) [低][テスト] `vit_attn.wgsl` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1243.3.2](T1243.md) [低][CI] `vit_attn.wgsl` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1244](T1244.md) [中][マルチモーダル][Vision] クリップボードからの画像ペースト（`Ctrl+V` / モバイル貼り付け）およびドラッグ＆ドロップの複数画像処理テスト拡充
+  - [x] [T1244.1](T1244.md) [中][マルチモーダル] `Ctrl+V` の現状分析・境界条件洗い出しと設計
+    - [x] [T1244.1.1](T1244.md) [中][分析] `Ctrl+V` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1244.1.2](T1244.md) [中][設計] `Ctrl+V` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1244.2](T1244.md) [中][マルチモーダル] `Ctrl+V` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1244.2.1](T1244.md) [中][実装] `Ctrl+V` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1244.2.2](T1244.md) [中][整合] `Ctrl+V` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1244.3](T1244.md) [低][検証] `Ctrl+V` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1244.3.1](T1244.md) [低][テスト] `Ctrl+V` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1244.3.2](T1244.md) [低][CI] `Ctrl+V` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1245](T1245.md) [中][マルチモーダル][Vision] 透過 PNG / WebP / アニメーション GIF 添付時の白背景合成・先頭フレーム抽出の安全な変換処理検証
+  - [x] [T1245.1](T1245.md) [中][マルチモーダル] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1245.1.1](T1245.md) [中][分析] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1245.1.2](T1245.md) [中][設計] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1245.2](T1245.md) [中][マルチモーダル] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1245.2.1](T1245.md) [中][実装] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1245.2.2](T1245.md) [中][整合] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1245.3](T1245.md) [低][検証] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1245.3.1](T1245.md) [低][テスト] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1245.3.2](T1245.md) [低][CI] 「### T1245 [中][マルチモーダル][Vision] 透過 PNG /…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1246](T1246.md) [中][マルチモーダル][Audio] `src/python/engine/audio.py` のメルスペクトログラム算出（FFT 窓関数・リサンプリング）を NumPy/Python 参照値と精度比較テスト
+  - [x] [T1246.1](T1246.md) [中][マルチモーダル] `src/python/engine/audio.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1246.1.1](T1246.md) [中][分析] `src/python/engine/audio.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1246.1.2](T1246.md) [中][設計] `src/python/engine/audio.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1246.2](T1246.md) [中][マルチモーダル] `src/python/engine/audio.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1246.2.1](T1246.md) [中][実装] `src/python/engine/audio.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1246.2.2](T1246.md) [中][整合] `src/python/engine/audio.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1246.3](T1246.md) [低][検証] `src/python/engine/audio.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1246.3.1](T1246.md) [低][テスト] `src/python/engine/audio.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1246.3.2](T1246.md) [低][CI] `src/python/engine/audio.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1247](T1247.md) [中][マルチモーダル][Audio] 30 秒上限を超える音声ファイル添付時のトリミングまたは分割処理ガイダンスとエラーハンドリング整備
+  - [x] [T1247.1](T1247.md) [中][マルチモーダル] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1247.1.1](T1247.md) [中][分析] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1247.1.2](T1247.md) [中][設計] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1247.2](T1247.md) [中][マルチモーダル] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1247.2.1](T1247.md) [中][実装] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1247.2.2](T1247.md) [中][整合] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1247.3](T1247.md) [低][検証] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1247.3.1](T1247.md) [低][テスト] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1247.3.2](T1247.md) [低][CI] 「### T1247 [中][マルチモーダル][Audio] 30 秒上限を超える…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1248](T1248.md) [中][マルチモーダル][ImageGen] `src/python/engine/image_gen.py` の生成進捗通知・キャンセル・出力解像度上限ガードの単体テスト追加
+  - [x] [T1248.1](T1248.md) [中][マルチモーダル] `src/python/engine/image_gen.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1248.1.1](T1248.md) [中][分析] `src/python/engine/image_gen.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1248.1.2](T1248.md) [中][設計] `src/python/engine/image_gen.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1248.2](T1248.md) [中][マルチモーダル] `src/python/engine/image_gen.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1248.2.1](T1248.md) [中][実装] `src/python/engine/image_gen.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1248.2.2](T1248.md) [中][整合] `src/python/engine/image_gen.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1248.3](T1248.md) [低][検証] `src/python/engine/image_gen.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1248.3.1](T1248.md) [低][テスト] `src/python/engine/image_gen.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1248.3.2](T1248.md) [低][CI] `src/python/engine/image_gen.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1249](T1249.md) [中][マルチモーダル][Vision] マルチモーダル会話のブランチ切替・履歴保存時における添付画像サムネイル圧縮保存と OPFS 容量管理
+  - [x] [T1249.1](T1249.md) [中][マルチモーダル] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1249.1.1](T1249.md) [中][分析] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1249.1.2](T1249.md) [中][設計] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1249.2](T1249.md) [中][マルチモーダル] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1249.2.1](T1249.md) [中][実装] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1249.2.2](T1249.md) [中][整合] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1249.3](T1249.md) [低][検証] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1249.3.1](T1249.md) [低][テスト] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1249.3.2](T1249.md) [低][CI] 「### T1249 [中][マルチモーダル][Vision] マルチモーダル会話…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1250](T1250.md) [中][マルチモーダル][Audio] Web Speech API 音声入力（`#voice-mic`）非対応ブラウザ（Firefox 等）でのオフライン ASR（Whisper/Moonshine）自動切替導線整備
+  - [x] [T1250.1](T1250.md) [中][マルチモーダル] `#voice-mic` の現状分析・境界条件洗い出しと設計
+    - [x] [T1250.1.1](T1250.md) [中][分析] `#voice-mic` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1250.1.2](T1250.md) [中][設計] `#voice-mic` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1250.2](T1250.md) [中][マルチモーダル] `#voice-mic` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1250.2.1](T1250.md) [中][実装] `#voice-mic` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1250.2.2](T1250.md) [中][整合] `#voice-mic` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1250.3](T1250.md) [低][検証] `#voice-mic` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1250.3.1](T1250.md) [低][テスト] `#voice-mic` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1250.3.2](T1250.md) [低][CI] `#voice-mic` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1261](T1261.md) [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化
   - [x] [T1261.1](T1261.md) [最優先][セキュリティ] `tools.py` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T1261.1.1](T1261.md) [最優先][分析] `tools.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
@@ -5545,6 +6435,116 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1269.3](T1269.md) [中][テスト] `src/python/engine/mcp_client.py` のセキュリティ回帰テスト固定と CI 組み込み
     - [x] [T1269.3.1](T1269.md) [中][テスト] `src/python/engine/mcp_client.py` の攻撃ペイロード自動テスト追加および全通過確認
     - [x] [T1269.3.2](T1269.md) [中][記録] `src/python/engine/mcp_client.py` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1270](T1270.md) [中][RAG][Python] `src/python/engine/embeddings.py` の埋め込みキャッシュ（同一ドキュメント再添付時のハッシュ再利用）と OPFS 永続化検証
+  - [x] [T1270.1](T1270.md) [中][RAG] `src/python/engine/embeddings.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1270.1.1](T1270.md) [中][分析] `src/python/engine/embeddings.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1270.1.2](T1270.md) [中][設計] `src/python/engine/embeddings.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1270.2](T1270.md) [中][RAG] `src/python/engine/embeddings.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1270.2.1](T1270.md) [中][実装] `src/python/engine/embeddings.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1270.2.2](T1270.md) [中][整合] `src/python/engine/embeddings.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1270.3](T1270.md) [低][検証] `src/python/engine/embeddings.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1270.3.1](T1270.md) [低][テスト] `src/python/engine/embeddings.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1270.3.2](T1270.md) [低][CI] `src/python/engine/embeddings.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1271](T1271.md) [中][RAG][Python] `src/python/engine/document.py` の PDF / DOCX / CSV / JSON / HTML テキスト抽出における文字化け（Shift_JIS / EUC-JP / BOM 付き UTF-8）耐性テスト
+  - [x] [T1271.1](T1271.md) [中][RAG] `src/python/engine/document.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1271.1.1](T1271.md) [中][分析] `src/python/engine/document.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1271.1.2](T1271.md) [中][設計] `src/python/engine/document.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1271.2](T1271.md) [中][RAG] `src/python/engine/document.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1271.2.1](T1271.md) [中][実装] `src/python/engine/document.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1271.2.2](T1271.md) [中][整合] `src/python/engine/document.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1271.3](T1271.md) [低][検証] `src/python/engine/document.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1271.3.1](T1271.md) [低][テスト] `src/python/engine/document.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1271.3.2](T1271.md) [低][CI] `src/python/engine/document.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1272](T1272.md) [中][RAG][UI] `src/page/rag-panel.ts` の検索モード切替（Hybrid / BM25 / Vector）と添付シート内ミラー `<select id="attach-rag-mode">` の双方向同期回帰テスト
+  - [x] [T1272.1](T1272.md) [中][UI] `src/page/rag-panel.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1272.1.1](T1272.md) [中][モバイル] `src/page/rag-panel.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1272.1.2](T1272.md) [中][a11y] `src/page/rag-panel.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1272.2](T1272.md) [中][UI] `src/page/rag-panel.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1272.2.1](T1272.md) [中][実装] `src/page/rag-panel.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1272.2.2](T1272.md) [中][i18n] `src/page/rag-panel.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1272.3](T1272.md) [低][検証] `src/page/rag-panel.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1272.3.1](T1272.md) [低][テスト] `src/page/rag-panel.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1272.3.2](T1272.md) [低][ブラウザ] `src/page/rag-panel.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1273](T1273.md) [中][構造化出力][Python] `src/python/engine/structured_doc.py` の出力修復（途中打ち切り JSON の安全な閉じ括弧補完・部分結果返却）テスト拡充
+  - [x] [T1273.1](T1273.md) [中][構造化出力] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1273.1.1](T1273.md) [中][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1273.1.2](T1273.md) [中][設計] `src/python/engine/structured_doc.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1273.2](T1273.md) [中][構造化出力] `src/python/engine/structured_doc.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1273.2.1](T1273.md) [中][実装] `src/python/engine/structured_doc.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1273.2.2](T1273.md) [中][整合] `src/python/engine/structured_doc.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1273.3](T1273.md) [低][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1273.3.1](T1273.md) [低][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1273.3.2](T1273.md) [低][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1274](T1274.md) [中][コード実行][UI] `src/page/code-interpreter.ts` の実行結果（標準出力・エラー・Matplotlib 画像/表）の XSS 無害化（DOMPurify）と長大出力折りたたみ表示
+  - [x] [T1274.1](T1274.md) [中][UI] `src/page/code-interpreter.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1274.1.1](T1274.md) [中][モバイル] `src/page/code-interpreter.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1274.1.2](T1274.md) [中][a11y] `src/page/code-interpreter.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1274.2](T1274.md) [中][UI] `src/page/code-interpreter.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1274.2.1](T1274.md) [中][実装] `src/page/code-interpreter.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1274.2.2](T1274.md) [中][i18n] `src/page/code-interpreter.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1274.3](T1274.md) [低][検証] `src/page/code-interpreter.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1274.3.1](T1274.md) [低][テスト] `src/page/code-interpreter.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1274.3.2](T1274.md) [低][ブラウザ] `src/page/code-interpreter.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1275](T1275.md) [中][ツール][Python] ツール呼び出し引数の JSON パース失敗時（シングルクォート・末尾カンマ・マークダウンフェンス混入）の寛容リペアと再試行テスト
+  - [x] [T1275.1](T1275.md) [中][CI] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1275.1.1](T1275.md) [中][分析] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1275.1.2](T1275.md) [中][設計] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1275.2](T1275.md) [中][実装] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1275.2.1](T1275.md) [中][実装] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1275.2.2](T1275.md) [中][検証] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1275.3](T1275.md) [低][CI] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1275.3.1](T1275.md) [低][CI] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1275.3.2](T1275.md) [低][記録] 「### T1275 [中][ツール][Python] ツール呼び出し引数の JS…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1276](T1276.md) [中][RAG][Python] RAG コンテキスト注入時のトークン予算自動配分（`context_window.py` 連携）と長文チャンクの優先度順トリミング検証
+  - [x] [T1276.1](T1276.md) [中][RAG] `context_window.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1276.1.1](T1276.md) [中][分析] `context_window.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1276.1.2](T1276.md) [中][設計] `context_window.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1276.2](T1276.md) [中][RAG] `context_window.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1276.2.1](T1276.md) [中][実装] `context_window.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1276.2.2](T1276.md) [中][整合] `context_window.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1276.3](T1276.md) [低][検証] `context_window.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1276.3.1](T1276.md) [低][テスト] `context_window.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1276.3.2](T1276.md) [低][CI] `context_window.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1277](T1277.md) [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 20 クエリ・Recall@5 / MRR 計測）を Python 単体テストスイートに追加
+  - [x] [T1277.1](T1277.md) [中][RAG] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1277.1.1](T1277.md) [中][分析] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1277.1.2](T1277.md) [中][設計] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1277.2](T1277.md) [中][RAG] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1277.2.1](T1277.md) [中][実装] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1277.2.2](T1277.md) [中][整合] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1277.3](T1277.md) [低][検証] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1277.3.1](T1277.md) [低][テスト] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1277.3.2](T1277.md) [低][CI] 「### T1277 [中][RAG][テスト] 検索品質回帰ミニベンチ（日英 2…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1278](T1278.md) [中][MCP][Python] MCP プロトコルバージョンネゴシエーション・リソース購読・プロンプトテンプレート機能の互換テスト拡充
+  - [x] [T1278.1](T1278.md) [中][MCP] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1278.1.1](T1278.md) [中][分析] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1278.1.2](T1278.md) [中][設計] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1278.2](T1278.md) [中][MCP] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1278.2.1](T1278.md) [中][実装] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1278.2.2](T1278.md) [中][整合] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1278.3](T1278.md) [低][検証] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1278.3.1](T1278.md) [低][テスト] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1278.3.2](T1278.md) [低][CI] 「### T1278 [中][MCP][Python] MCP プロトコルバージョ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1279](T1279.md) [中][構造化出力][テスト] 主要モデル族（Llama / Qwen / Gemma）のチャットテンプレート適用下で JSON Schema 制約が特殊トークン（`<|eot_id|>` 等）と衝突しないことの検証
+  - [x] [T1279.1](T1279.md) [中][構造化出力] `<|eot_id|>` の現状分析・境界条件洗い出しと設計
+    - [x] [T1279.1.1](T1279.md) [中][分析] `<|eot_id|>` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1279.1.2](T1279.md) [中][設計] `<|eot_id|>` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1279.2](T1279.md) [中][構造化出力] `<|eot_id|>` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1279.2.1](T1279.md) [中][実装] `<|eot_id|>` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1279.2.2](T1279.md) [中][整合] `<|eot_id|>` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1279.3](T1279.md) [低][検証] `<|eot_id|>` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1279.3.1](T1279.md) [低][テスト] `<|eot_id|>` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1279.3.2](T1279.md) [低][CI] `<|eot_id|>` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1280](T1280.md) [中][コード実行][Python] コード実行サンドボックスでのパッケージ import 制限・ネットワーク遮断・仮想ファイルシステム読み書き境界テスト
+  - [x] [T1280.1](T1280.md) [中][コード実行] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1280.1.1](T1280.md) [中][分析] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1280.1.2](T1280.md) [中][設計] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1280.2](T1280.md) [中][コード実行] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1280.2.1](T1280.md) [中][実装] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1280.2.2](T1280.md) [中][整合] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1280.3](T1280.md) [低][検証] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1280.3.1](T1280.md) [低][テスト] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1280.3.2](T1280.md) [低][CI] 「### T1280 [中][コード実行][Python] コード実行サンドボック…」 の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
   - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5605,6 +6605,106 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1296.3](T1296.md) [中][検証] 「### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1296.3.1](T1296.md) [中][テスト] 「### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1296.3.2](T1296.md) [中][CI] 「### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1297](T1297.md) [中][ストレージ][UI] OPFS 使用量・モデル別占有サイズ・残り推定クォータ（`navigator.storage.estimate()`）のモバイル向けコンパクト管理パネル改善
+  - [x] [T1297.1](T1297.md) [中][UI] `navigator.storage.estimate()` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1297.1.1](T1297.md) [中][モバイル] `navigator.storage.estimate()` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1297.1.2](T1297.md) [中][a11y] `navigator.storage.estimate()` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1297.2](T1297.md) [中][UI] `navigator.storage.estimate()` の DOM / CSS / イベント制御実装改修
+    - [x] [T1297.2.1](T1297.md) [中][実装] `navigator.storage.estimate()` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1297.2.2](T1297.md) [中][i18n] `navigator.storage.estimate()` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1297.3](T1297.md) [低][検証] `navigator.storage.estimate()` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1297.3.1](T1297.md) [低][テスト] `navigator.storage.estimate()` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1297.3.2](T1297.md) [低][ブラウザ] `navigator.storage.estimate()` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1298](T1298.md) [中][ストレージ][Python] `src/python/engine/storage_plan.py` の `navigator.storage.persist()` 永続化リクエスト結果に応じた evicted 警告と再取得計画検証
+  - [x] [T1298.1](T1298.md) [中][ストレージ] `src/python/engine/storage_plan.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1298.1.1](T1298.md) [中][分析] `src/python/engine/storage_plan.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1298.1.2](T1298.md) [中][設計] `src/python/engine/storage_plan.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1298.2](T1298.md) [中][ストレージ] `src/python/engine/storage_plan.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1298.2.1](T1298.md) [中][実装] `src/python/engine/storage_plan.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1298.2.2](T1298.md) [中][整合] `src/python/engine/storage_plan.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1298.3](T1298.md) [低][検証] `src/python/engine/storage_plan.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1298.3.1](T1298.md) [低][テスト] `src/python/engine/storage_plan.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1298.3.2](T1298.md) [低][CI] `src/python/engine/storage_plan.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1299](T1299.md) [中][ストレージ][マルチタブ] 複数タブ同時オープン時にタブ A でモデル削除・設定変更した際のタブ B への `BroadcastChannel` 状態同期と UI 即時反映テスト
+  - [x] [T1299.1](T1299.md) [中][ストレージ] `BroadcastChannel` の現状分析・境界条件洗い出しと設計
+    - [x] [T1299.1.1](T1299.md) [中][分析] `BroadcastChannel` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1299.1.2](T1299.md) [中][設計] `BroadcastChannel` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1299.2](T1299.md) [中][ストレージ] `BroadcastChannel` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1299.2.1](T1299.md) [中][実装] `BroadcastChannel` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1299.2.2](T1299.md) [中][整合] `BroadcastChannel` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1299.3](T1299.md) [低][検証] `BroadcastChannel` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1299.3.1](T1299.md) [低][テスト] `BroadcastChannel` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1299.3.2](T1299.md) [低][CI] `BroadcastChannel` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1300](T1300.md) [中][ストレージ][マルチタブ] マルチタブで大型モデル同時推論を試みた際の Web Locks 待機状態表示・強制切替ダイアログの UX と E2E 検証
+  - [x] [T1300.1](T1300.md) [中][ストレージ] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1300.1.1](T1300.md) [中][分析] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1300.1.2](T1300.md) [中][設計] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1300.2](T1300.md) [中][ストレージ] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1300.2.1](T1300.md) [中][実装] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1300.2.2](T1300.md) [中][整合] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1300.3](T1300.md) [低][検証] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1300.3.1](T1300.md) [低][テスト] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1300.3.2](T1300.md) [低][CI] 「### T1300 [中][ストレージ][マルチタブ] マルチタブで大型モデル同…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1301](T1301.md) [中][ストレージ][転送] チェックポイントのエクスポート/インポート（端末間移行）におけるストリーミング読み書きによる 2 GiB 超ファイル対応とメモリ上限テスト
+  - [x] [T1301.1](T1301.md) [中][ストレージ] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1301.1.1](T1301.md) [中][分析] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1301.1.2](T1301.md) [中][設計] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1301.2](T1301.md) [中][ストレージ] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1301.2.1](T1301.md) [中][実装] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1301.2.2](T1301.md) [中][整合] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1301.3](T1301.md) [低][検証] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1301.3.1](T1301.md) [低][テスト] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1301.3.2](T1301.md) [低][CI] 「### T1301 [中][ストレージ][転送] チェックポイントのエクスポート…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1302](T1302.md) [中][ストレージ][安定性] IndexedDB（履歴・設定）と OPFS（モデル重み）の不整合状態からの起動時自動整合回復テスト
+  - [x] [T1302.1](T1302.md) [中][ストレージ] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1302.1.1](T1302.md) [中][分析] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1302.1.2](T1302.md) [中][設計] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1302.2](T1302.md) [中][ストレージ] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1302.2.1](T1302.md) [中][実装] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1302.2.2](T1302.md) [中][整合] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1302.3](T1302.md) [低][検証] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1302.3.1](T1302.md) [低][テスト] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1302.3.2](T1302.md) [低][CI] 「### T1302 [中][ストレージ][安定性] IndexedDB（履歴・設…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1303](T1303.md) [中][ストレージ][安定性] Safari 7 日間未訪問ストレージ自動削除（ITP）への対策案内とキャッシュ再構築フローのスムーズ化
+  - [x] [T1303.1](T1303.md) [中][ストレージ] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1303.1.1](T1303.md) [中][分析] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1303.1.2](T1303.md) [中][設計] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1303.2](T1303.md) [中][ストレージ] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1303.2.1](T1303.md) [中][実装] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1303.2.2](T1303.md) [中][整合] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1303.3](T1303.md) [低][検証] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1303.3.1](T1303.md) [低][テスト] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1303.3.2](T1303.md) [低][CI] 「### T1303 [中][ストレージ][安定性] Safari 7 日間未訪問…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1304](T1304.md) [中][ストレージ][セキュリティ] OPFS ファイル名・モデル ID のサニタイズ（パストラバーサル `../`・制御文字・長大名拒否）セキュリティ単体テスト追加
+  - [x] [T1304.1](T1304.md) [中][セキュリティ] `../` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1304.1.1](T1304.md) [中][分析] `../` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1304.1.2](T1304.md) [中][設計] `../` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1304.2](T1304.md) [中][セキュリティ] `../` の防御実装強化と最小権限徹底
+    - [x] [T1304.2.1](T1304.md) [中][実装] `../` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1304.2.2](T1304.md) [中][検証] `../` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1304.3](T1304.md) [低][テスト] `../` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1304.3.1](T1304.md) [低][テスト] `../` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1304.3.2](T1304.md) [低][記録] `../` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1305](T1305.md) [中][ストレージ][性能] OPFS からのモデル重み読み込み時のチャンクサイズ（4 MiB / 8 MiB / 16 MiB）別スループット計測と最適値検証
+  - [x] [T1305.1](T1305.md) [中][ストレージ] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1305.1.1](T1305.md) [中][分析] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1305.1.2](T1305.md) [中][設計] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1305.2](T1305.md) [中][ストレージ] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1305.2.1](T1305.md) [中][実装] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1305.2.2](T1305.md) [中][整合] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1305.3](T1305.md) [低][検証] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1305.3.1](T1305.md) [低][テスト] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1305.3.2](T1305.md) [低][CI] 「### T1305 [中][ストレージ][性能] OPFS からのモデル重み読み…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1306](T1306.md) [中][ストレージ][保守] `src/runtime/kept/opfs.ts` 内のサイレント `catch` 箇所を棚卸しし、構造化エラーコード付きログへ置き換え
+  - [x] [T1306.1](T1306.md) [中][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1306.1.1](T1306.md) [中][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1306.1.2](T1306.md) [中][設計] `src/runtime/kept/opfs.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1306.2](T1306.md) [中][ストレージ] `src/runtime/kept/opfs.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1306.2.1](T1306.md) [中][実装] `src/runtime/kept/opfs.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1306.2.2](T1306.md) [中][整合] `src/runtime/kept/opfs.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1306.3](T1306.md) [低][検証] `src/runtime/kept/opfs.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1306.3.1](T1306.md) [低][テスト] `src/runtime/kept/opfs.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1306.3.2](T1306.md) [低][CI] `src/runtime/kept/opfs.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1321](T1321.md) [最優先][ランタイム][保守] 86 コミット・583 行の最頻変更ファイル `src/runtime/forward/engine.ts` のライフサイクル・状態遷移・推論ループを明確に責務分離
   - [x] [T1321.1](T1321.md) [最優先][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1321.1.1](T1321.md) [最優先][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5695,6 +6795,116 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1329.3](T1329.md) [中][検証] 「### T1329 [高][ランタイム][メモリ] Android 8GB RA…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1329.3.1](T1329.md) [中][テスト] 「### T1329 [高][ランタイム][メモリ] Android 8GB RA…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1329.3.2](T1329.md) [中][CI] 「### T1329 [高][ランタイム][メモリ] Android 8GB RA…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1330](T1330.md) [中][ランタイム][安定性] `src/runtime/worker/convert.ts`（46 コミット）の変換キャンセル・タイムアウト・エラー復帰時のメモリ解放テスト拡充
+  - [x] [T1330.1](T1330.md) [中][ランタイム] `src/runtime/worker/convert.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1330.1.1](T1330.md) [中][分析] `src/runtime/worker/convert.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1330.1.2](T1330.md) [中][設計] `src/runtime/worker/convert.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1330.2](T1330.md) [中][ランタイム] `src/runtime/worker/convert.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1330.2.1](T1330.md) [中][実装] `src/runtime/worker/convert.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1330.2.2](T1330.md) [中][整合] `src/runtime/worker/convert.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1330.3](T1330.md) [低][検証] `src/runtime/worker/convert.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1330.3.1](T1330.md) [低][テスト] `src/runtime/worker/convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1330.3.2](T1330.md) [低][CI] `src/runtime/worker/convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1331](T1331.md) [中][ランタイム][プロトコル] `src/runtime/contracts/gpu/protocol.ts`（38 コミット）のメッセージバージョン管理と Transferable（`ArrayBuffer`）所有権移転検証
+  - [x] [T1331.1](T1331.md) [中][ランタイム] `src/runtime/contracts/gpu/protocol.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1331.1.1](T1331.md) [中][分析] `src/runtime/contracts/gpu/protocol.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1331.1.2](T1331.md) [中][設計] `src/runtime/contracts/gpu/protocol.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1331.2](T1331.md) [中][ランタイム] `src/runtime/contracts/gpu/protocol.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1331.2.1](T1331.md) [中][実装] `src/runtime/contracts/gpu/protocol.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1331.2.2](T1331.md) [中][整合] `src/runtime/contracts/gpu/protocol.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1331.3](T1331.md) [低][検証] `src/runtime/contracts/gpu/protocol.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1331.3.1](T1331.md) [低][テスト] `src/runtime/contracts/gpu/protocol.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1331.3.2](T1331.md) [低][CI] `src/runtime/contracts/gpu/protocol.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1332](T1332.md) [中][ランタイム][安定性] COOP/COEP（Cross-Origin Isolation、`src/page/isolation.ts`）無効環境でのシングルスレッド WASM 自動フォールバックと速度影響ガイダンス検証
+  - [x] [T1332.1](T1332.md) [中][ランタイム] `src/page/isolation.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1332.1.1](T1332.md) [中][分析] `src/page/isolation.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1332.1.2](T1332.md) [中][設計] `src/page/isolation.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1332.2](T1332.md) [中][ランタイム] `src/page/isolation.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1332.2.1](T1332.md) [中][実装] `src/page/isolation.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1332.2.2](T1332.md) [中][整合] `src/page/isolation.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1332.3](T1332.md) [低][検証] `src/page/isolation.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1332.3.1](T1332.md) [低][テスト] `src/page/isolation.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1332.3.2](T1332.md) [低][CI] `src/page/isolation.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1333](T1333.md) [中][ランタイム][性能] トークン生成ストリーミングのメインスレッド描画バッチング（`requestAnimationFrame` 毎 1 回 DOM 更新）による高 tok/s 時の CPU 負荷低減
+  - [x] [T1333.1](T1333.md) [中][ランタイム] `requestAnimationFrame` の現状分析・境界条件洗い出しと設計
+    - [x] [T1333.1.1](T1333.md) [中][分析] `requestAnimationFrame` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1333.1.2](T1333.md) [中][設計] `requestAnimationFrame` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1333.2](T1333.md) [中][ランタイム] `requestAnimationFrame` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1333.2.1](T1333.md) [中][実装] `requestAnimationFrame` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1333.2.2](T1333.md) [中][整合] `requestAnimationFrame` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1333.3](T1333.md) [低][検証] `requestAnimationFrame` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1333.3.1](T1333.md) [低][テスト] `requestAnimationFrame` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1333.3.2](T1333.md) [低][CI] `requestAnimationFrame` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1334](T1334.md) [中][ランタイム][性能] プロンプト前処理（トークン化＋プリフィル）中の進捗バー（処理済みトークン / 総トークン）表示と途中キャンセル即応性検証
+  - [x] [T1334.1](T1334.md) [中][ランタイム] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1334.1.1](T1334.md) [中][分析] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1334.1.2](T1334.md) [中][設計] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1334.2](T1334.md) [中][ランタイム] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1334.2.1](T1334.md) [中][実装] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1334.2.2](T1334.md) [中][整合] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1334.3](T1334.md) [低][検証] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1334.3.1](T1334.md) [低][テスト] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1334.3.2](T1334.md) [低][CI] 「### T1334 [中][ランタイム][性能] プロンプト前処理（トークン化＋…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1335](T1335.md) [中][ランタイム][サーマル] `thermal.py` 検知によるサーマルスロットリング発生時の UI 控えめ通知とバックグラウンド一時停止オプション整備
+  - [x] [T1335.1](T1335.md) [中][ランタイム] `thermal.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1335.1.1](T1335.md) [中][分析] `thermal.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1335.1.2](T1335.md) [中][設計] `thermal.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1335.2](T1335.md) [中][ランタイム] `thermal.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1335.2.1](T1335.md) [中][実装] `thermal.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1335.2.2](T1335.md) [中][整合] `thermal.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1335.3](T1335.md) [低][検証] `thermal.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1335.3.1](T1335.md) [低][テスト] `thermal.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1335.3.2](T1335.md) [低][CI] `thermal.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1336](T1336.md) [中][ランタイム][安定性] `AbortController` による生成中断がプリフィル中・デコード中・GPU 同期待ち中の全フェーズで 200ms 以内に完了することを検証
+  - [x] [T1336.1](T1336.md) [中][ランタイム] `AbortController` の現状分析・境界条件洗い出しと設計
+    - [x] [T1336.1.1](T1336.md) [中][分析] `AbortController` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1336.1.2](T1336.md) [中][設計] `AbortController` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1336.2](T1336.md) [中][ランタイム] `AbortController` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1336.2.1](T1336.md) [中][実装] `AbortController` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1336.2.2](T1336.md) [中][整合] `AbortController` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1336.3](T1336.md) [低][検証] `AbortController` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1336.3.1](T1336.md) [低][テスト] `AbortController` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1336.3.2](T1336.md) [低][CI] `AbortController` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1337](T1337.md) [中][ランタイム][保守] `src/runtime/forward.ts`（41 コミット）のエクスポート整理と内部実装の隠蔽強化
+  - [x] [T1337.1](T1337.md) [中][ランタイム] `src/runtime/forward.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1337.1.1](T1337.md) [中][分析] `src/runtime/forward.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1337.1.2](T1337.md) [中][設計] `src/runtime/forward.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1337.2](T1337.md) [中][ランタイム] `src/runtime/forward.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1337.2.1](T1337.md) [中][実装] `src/runtime/forward.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1337.2.2](T1337.md) [中][整合] `src/runtime/forward.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1337.3](T1337.md) [低][検証] `src/runtime/forward.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1337.3.1](T1337.md) [低][テスト] `src/runtime/forward.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1337.3.2](T1337.md) [低][CI] `src/runtime/forward.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1338](T1338.md) [中][ランタイム][メモリ] ブラウザ `performance.measureUserAgentSpecificMemory()`（対応環境）を用いた推論前後ヒープ計測の診断レポート統合
+  - [x] [T1338.1](T1338.md) [中][ランタイム] `performance.measureUserAgentSpecificMemory()` の現状分析・境界条件洗い出しと設計
+    - [x] [T1338.1.1](T1338.md) [中][分析] `performance.measureUserAgentSpecificMemory()` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1338.1.2](T1338.md) [中][設計] `performance.measureUserAgentSpecificMemory()` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1338.2](T1338.md) [中][ランタイム] `performance.measureUserAgentSpecificMemory()` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1338.2.1](T1338.md) [中][実装] `performance.measureUserAgentSpecificMemory()` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1338.2.2](T1338.md) [中][整合] `performance.measureUserAgentSpecificMemory()` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1338.3](T1338.md) [低][検証] `performance.measureUserAgentSpecificMemory()` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1338.3.1](T1338.md) [低][テスト] `performance.measureUserAgentSpecificMemory()` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1338.3.2](T1338.md) [低][CI] `performance.measureUserAgentSpecificMemory()` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1339](T1339.md) [中][ランタイム][安定性] Worker 起動時のスクリプト読込失敗（オフライン・CDN 障害・CSP 違反）に対する明確なフォールバックエラー画面整備
+  - [x] [T1339.1](T1339.md) [中][ランタイム] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1339.1.1](T1339.md) [中][分析] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1339.1.2](T1339.md) [中][設計] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1339.2](T1339.md) [中][ランタイム] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1339.2.1](T1339.md) [中][実装] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1339.2.2](T1339.md) [中][整合] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1339.3](T1339.md) [低][検証] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1339.3.1](T1339.md) [低][テスト] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1339.3.2](T1339.md) [低][CI] 「### T1339 [中][ランタイム][安定性] Worker 起動時のスクリ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1340](T1340.md) [中][ランタイム][テスト] `tests/worker/worker-modules-check.ts` に全 Worker 状態遷移（idle→loading→ready→generating→aborted→error→recovered）の網羅検証を追加
+  - [x] [T1340.1](T1340.md) [中][ランタイム] `tests/worker/worker-modules-check.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1340.1.1](T1340.md) [中][分析] `tests/worker/worker-modules-check.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1340.1.2](T1340.md) [中][設計] `tests/worker/worker-modules-check.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1340.2](T1340.md) [中][ランタイム] `tests/worker/worker-modules-check.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1340.2.1](T1340.md) [中][実装] `tests/worker/worker-modules-check.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1340.2.2](T1340.md) [中][整合] `tests/worker/worker-modules-check.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1340.3](T1340.md) [低][検証] `tests/worker/worker-modules-check.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1340.3.1](T1340.md) [低][テスト] `tests/worker/worker-modules-check.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1340.3.2](T1340.md) [低][CI] `tests/worker/worker-modules-check.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1351](T1351.md) [高][翻訳][Python] Firefox Translations Marian 翻訳（`marian.py` / `translation.py` / `translating.py`）の英日・日英長文段落における文分割（`sentence_stream.py`）精度と改行・記号保持テスト拡充
   - [x] [T1351.1](T1351.md) [高][翻訳] `marian.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1351.1.1](T1351.md) [高][分析] `marian.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5745,6 +6955,136 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1355.3](T1355.md) [中][検証] `src/python/convert/template.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1355.3.1](T1355.md) [中][テスト] `src/python/convert/template.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1355.3.2](T1355.md) [中][CI] `src/python/convert/template.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1356](T1356.md) [中][テンプレート][セキュリティ] 悪意ある・無限ループを含むモデル同梱 `chat_template` Jinja2 文字列に対するサンドボックス実行・ループ回数上限防御テスト
+  - [x] [T1356.1](T1356.md) [中][セキュリティ] `chat_template` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1356.1.1](T1356.md) [中][分析] `chat_template` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1356.1.2](T1356.md) [中][設計] `chat_template` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1356.2](T1356.md) [中][セキュリティ] `chat_template` の防御実装強化と最小権限徹底
+    - [x] [T1356.2.1](T1356.md) [中][実装] `chat_template` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1356.2.2](T1356.md) [中][検証] `chat_template` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1356.3](T1356.md) [低][テスト] `chat_template` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1356.3.1](T1356.md) [低][テスト] `chat_template` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1356.3.2](T1356.md) [低][記録] `chat_template` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1357](T1357.md) [中][トークナイザ][Python] `src/python/engine/pretokenize.py` のプリトークン化正規表現（GPT-4 / Llama3 / Qwen2 / Gemma 正規表現）の Python `regex` 実行性能と ReDoS 耐性検証
+  - [x] [T1357.1](T1357.md) [中][トークナイザ] `src/python/engine/pretokenize.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1357.1.1](T1357.md) [中][分析] `src/python/engine/pretokenize.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1357.1.2](T1357.md) [中][設計] `src/python/engine/pretokenize.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1357.2](T1357.md) [中][トークナイザ] `src/python/engine/pretokenize.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1357.2.1](T1357.md) [中][実装] `src/python/engine/pretokenize.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1357.2.2](T1357.md) [中][整合] `src/python/engine/pretokenize.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1357.3](T1357.md) [低][検証] `src/python/engine/pretokenize.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1357.3.1](T1357.md) [低][テスト] `src/python/engine/pretokenize.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1357.3.2](T1357.md) [低][CI] `src/python/engine/pretokenize.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1358](T1358.md) [中][トークナイザ][検証] `tests/runtime/tokenizer_json_check.py` の対象モデル族拡充と Hugging Face `tokenizers` 参照出力との 100% トークン ID 一致検証
+  - [x] [T1358.1](T1358.md) [中][トークナイザ] `tests/runtime/tokenizer_json_check.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1358.1.1](T1358.md) [中][分析] `tests/runtime/tokenizer_json_check.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1358.1.2](T1358.md) [中][設計] `tests/runtime/tokenizer_json_check.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1358.2](T1358.md) [中][トークナイザ] `tests/runtime/tokenizer_json_check.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1358.2.1](T1358.md) [中][実装] `tests/runtime/tokenizer_json_check.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1358.2.2](T1358.md) [中][整合] `tests/runtime/tokenizer_json_check.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1358.3](T1358.md) [低][検証] `tests/runtime/tokenizer_json_check.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1358.3.1](T1358.md) [低][テスト] `tests/runtime/tokenizer_json_check.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1358.3.2](T1358.md) [低][CI] `tests/runtime/tokenizer_json_check.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1359](T1359.md) [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイム逐次ストリーミング表示とワンタップコピー・言語反転（英↔日）UI のモバイル対応確認
+  - [x] [T1359.1](T1359.md) [中][UI] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1359.1.1](T1359.md) [中][モバイル] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1359.1.2](T1359.md) [中][a11y] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1359.2](T1359.md) [中][UI] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T1359.2.1](T1359.md) [中][実装] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1359.2.2](T1359.md) [中][i18n] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1359.3](T1359.md) [低][検証] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1359.3.1](T1359.md) [低][テスト] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1359.3.2](T1359.md) [低][ブラウザ] 「### T1359 [中][翻訳][UI] 翻訳モードでの原文/訳文のリアルタイ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1360](T1360.md) [中][翻訳][検証] `scripts/fetch_translations.py` のモデルチェックサム（SHA-256）検証・ミラー/リトライ処理・オフラインキャッシュ整合テスト拡充
+  - [x] [T1360.1](T1360.md) [中][翻訳] `scripts/fetch_translations.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1360.1.1](T1360.md) [中][分析] `scripts/fetch_translations.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1360.1.2](T1360.md) [中][設計] `scripts/fetch_translations.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1360.2](T1360.md) [中][翻訳] `scripts/fetch_translations.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1360.2.1](T1360.md) [中][実装] `scripts/fetch_translations.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1360.2.2](T1360.md) [中][整合] `scripts/fetch_translations.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1360.3](T1360.md) [低][検証] `scripts/fetch_translations.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1360.3.1](T1360.md) [低][テスト] `scripts/fetch_translations.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1360.3.2](T1360.md) [低][CI] `scripts/fetch_translations.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1361](T1361.md) [中][トークナイザ][Python] SentencePiece Unigram トークナイザの Viterbi 最適分割と空白プレフィックス（`▁`）処理のエッジケーステスト拡充
+  - [x] [T1361.1](T1361.md) [中][トークナイザ] `▁` の現状分析・境界条件洗い出しと設計
+    - [x] [T1361.1.1](T1361.md) [中][分析] `▁` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1361.1.2](T1361.md) [中][設計] `▁` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1361.2](T1361.md) [中][トークナイザ] `▁` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1361.2.1](T1361.md) [中][実装] `▁` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1361.2.2](T1361.md) [中][整合] `▁` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1361.3](T1361.md) [低][検証] `▁` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1361.3.1](T1361.md) [低][テスト] `▁` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1361.3.2](T1361.md) [低][CI] `▁` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1362](T1362.md) [中][トークナイザ][Python] 大規模語彙（256K）トークナイザの起動時ロード時間とメモリ使用量プロファイル・遅延初期化最適化
+  - [x] [T1362.1](T1362.md) [中][トークナイザ] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1362.1.1](T1362.md) [中][分析] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1362.1.2](T1362.md) [中][設計] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1362.2](T1362.md) [中][トークナイザ] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1362.2.1](T1362.md) [中][実装] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1362.2.2](T1362.md) [中][整合] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1362.3](T1362.md) [低][検証] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1362.3.1](T1362.md) [低][テスト] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1362.3.2](T1362.md) [低][CI] 「### T1362 [中][トークナイザ][Python] 大規模語彙（256K…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1363](T1363.md) [中][テンプレート][Python] Thinking / Reasoning モデル（Qwen3 `<think>`, DeepSeek `<think>`, Gemma 思考タグ）の思考ブロック分離パースと UI 折りたたみ表示の契約テスト強化
+  - [x] [T1363.1](T1363.md) [中][テンプレート] `<think>` の現状分析・境界条件洗い出しと設計
+    - [x] [T1363.1.1](T1363.md) [中][分析] `<think>` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1363.1.2](T1363.md) [中][設計] `<think>` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1363.2](T1363.md) [中][テンプレート] `<think>` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1363.2.1](T1363.md) [中][実装] `<think>` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1363.2.2](T1363.md) [中][整合] `<think>` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1363.3](T1363.md) [低][検証] `<think>` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1363.3.1](T1363.md) [低][テスト] `<think>` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1363.3.2](T1363.md) [低][CI] `<think>` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1364](T1364.md) [中][翻訳][Python] 翻訳エンジンでのコードブロック・URL・数式・Markdown 構文を保護したまま本文だけ翻訳するプリ/ポストフィルタ検討
+  - [x] [T1364.1](T1364.md) [中][翻訳] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1364.1.1](T1364.md) [中][分析] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1364.1.2](T1364.md) [中][設計] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1364.2](T1364.md) [中][翻訳] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1364.2.1](T1364.md) [中][実装] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1364.2.2](T1364.md) [中][整合] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1364.3](T1364.md) [低][検証] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1364.3.1](T1364.md) [低][テスト] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1364.3.2](T1364.md) [低][CI] 「### T1364 [中][翻訳][Python] 翻訳エンジンでのコードブロッ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1365](T1365.md) [中][トークナイザ][Python] チャットテンプレート内の `add_generation_prompt=True` と複数 EOS トークン（`eos_token_id` がリストのモデル）の停止判定網羅テスト
+  - [x] [T1365.1](T1365.md) [中][トークナイザ] `add_generation_prompt=True` の現状分析・境界条件洗い出しと設計
+    - [x] [T1365.1.1](T1365.md) [中][分析] `add_generation_prompt=True` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1365.1.2](T1365.md) [中][設計] `add_generation_prompt=True` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1365.2](T1365.md) [中][トークナイザ] `add_generation_prompt=True` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1365.2.1](T1365.md) [中][実装] `add_generation_prompt=True` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1365.2.2](T1365.md) [中][整合] `add_generation_prompt=True` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1365.3](T1365.md) [低][検証] `add_generation_prompt=True` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1365.3.1](T1365.md) [低][テスト] `add_generation_prompt=True` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1365.3.2](T1365.md) [低][CI] `add_generation_prompt=True` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1366](T1366.md) [中][翻訳][性能] Marian エンコーダ・デコーダのビームサーチ（beam=1 vs beam=4）速度・品質比較とモバイル既定値検証
+  - [x] [T1366.1](T1366.md) [中][翻訳] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1366.1.1](T1366.md) [中][分析] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1366.1.2](T1366.md) [中][設計] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1366.2](T1366.md) [中][翻訳] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1366.2.1](T1366.md) [中][実装] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1366.2.2](T1366.md) [中][整合] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1366.3](T1366.md) [低][検証] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1366.3.1](T1366.md) [低][テスト] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1366.3.2](T1366.md) [低][CI] 「### T1366 [中][翻訳][性能] Marian エンコーダ・デコーダ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1367](T1367.md) [中][トークナイザ][Python] Tiktoken 互換・Byte-level BPE・NFKC 正規化あり/なしのトークナイザ変換テストケース拡充
+  - [x] [T1367.1](T1367.md) [中][トークナイザ] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1367.1.1](T1367.md) [中][分析] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1367.1.2](T1367.md) [中][設計] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1367.2](T1367.md) [中][トークナイザ] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1367.2.1](T1367.md) [中][実装] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1367.2.2](T1367.md) [中][整合] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1367.3](T1367.md) [低][検証] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1367.3.1](T1367.md) [低][テスト] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1367.3.2](T1367.md) [低][CI] 「### T1367 [中][トークナイザ][Python] Tiktoken 互…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1368](T1368.md) [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文（50,000 文字超）の際のメモリ上限・分割バッチ処理とエラーハンドリング検証
+  - [x] [T1368.1](T1368.md) [中][翻訳] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1368.1.1](T1368.md) [中][分析] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1368.1.2](T1368.md) [中][設計] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1368.2](T1368.md) [中][翻訳] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1368.2.1](T1368.md) [中][実装] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1368.2.2](T1368.md) [中][整合] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1368.3](T1368.md) [低][検証] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1368.3.1](T1368.md) [低][テスト] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1368.3.2](T1368.md) [低][CI] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -5825,6 +7165,116 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1389.3](T1389.md) [中][CI] `T652` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1389.3.1](T1389.md) [中][CI] `T652` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1389.3.2](T1389.md) [中][記録] `T652` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1390](T1390.md) [中][CI][テスト] Playwright ブラウザテスト（`tests/browser/`）のフレーク率計測と失敗時トレース・スクリーンショット・コンソールログ自動アーティファクト保存
+  - [x] [T1390.1](T1390.md) [中][CI] `tests/browser/` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1390.1.1](T1390.md) [中][分析] `tests/browser/` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1390.1.2](T1390.md) [中][設計] `tests/browser/` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1390.2](T1390.md) [中][実装] `tests/browser/` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1390.2.1](T1390.md) [中][実装] `tests/browser/` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1390.2.2](T1390.md) [中][検証] `tests/browser/` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1390.3](T1390.md) [低][CI] `tests/browser/` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1390.3.1](T1390.md) [低][CI] `tests/browser/` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1390.3.2](T1390.md) [低][記録] `tests/browser/` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1391](T1391.md) [中][CI][テスト] `tests/checks/workflows-check.ts` と `scripts/ci/check_workflows.py` の重複検証ロジックを整理し Python 正本へ統合
+  - [x] [T1391.1](T1391.md) [中][CI] `tests/checks/workflows-check.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1391.1.1](T1391.md) [中][分析] `tests/checks/workflows-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1391.1.2](T1391.md) [中][設計] `tests/checks/workflows-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1391.2](T1391.md) [中][実装] `tests/checks/workflows-check.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1391.2.1](T1391.md) [中][実装] `tests/checks/workflows-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1391.2.2](T1391.md) [中][検証] `tests/checks/workflows-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1391.3](T1391.md) [低][CI] `tests/checks/workflows-check.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1391.3.1](T1391.md) [低][CI] `tests/checks/workflows-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1391.3.2](T1391.md) [低][記録] `tests/checks/workflows-check.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1392](T1392.md) [中][CI][テスト] `tests.yml` の夜間フルスイート（`full=true`, `updated=true`）実行結果の連続成功確認と所要時間プロファイル記録
+  - [x] [T1392.1](T1392.md) [中][CI] `tests.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1392.1.1](T1392.md) [中][分析] `tests.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1392.1.2](T1392.md) [中][設計] `tests.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1392.2](T1392.md) [中][実装] `tests.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1392.2.1](T1392.md) [中][実装] `tests.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1392.2.2](T1392.md) [中][検証] `tests.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1392.3](T1392.md) [低][CI] `tests.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1392.3.1](T1392.md) [低][CI] `tests.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1392.3.2](T1392.md) [低][記録] `tests.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1393](T1393.md) [中][CI][安定性] Hugging Face 依存ワークフロー（`fetch.yml`, `gguf.yml`, `models.yml`, `catalog-links.yml`）の 429/503 指数バックオフ統一とミラーフォールバック検証
+  - [x] [T1393.1](T1393.md) [中][CI] `fetch.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1393.1.1](T1393.md) [中][分析] `fetch.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1393.1.2](T1393.md) [中][設計] `fetch.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1393.2](T1393.md) [中][実装] `fetch.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1393.2.1](T1393.md) [中][実装] `fetch.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1393.2.2](T1393.md) [中][検証] `fetch.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1393.3](T1393.md) [低][CI] `fetch.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1393.3.1](T1393.md) [低][CI] `fetch.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1393.3.2](T1393.md) [低][記録] `fetch.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1394](T1394.md) [中][CI][テスト] ARM64 ランナー（`ubuntu-24.04-arm`）での `tests.yml` 実行テストと x86_64 との数値一致・速度比較確認
+  - [x] [T1394.1](T1394.md) [中][CI] `ubuntu-24.04-arm` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1394.1.1](T1394.md) [中][分析] `ubuntu-24.04-arm` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1394.1.2](T1394.md) [中][設計] `ubuntu-24.04-arm` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1394.2](T1394.md) [中][実装] `ubuntu-24.04-arm` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1394.2.1](T1394.md) [中][実装] `ubuntu-24.04-arm` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1394.2.2](T1394.md) [中][検証] `ubuntu-24.04-arm` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1394.3](T1394.md) [低][CI] `ubuntu-24.04-arm` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1394.3.1](T1394.md) [低][CI] `ubuntu-24.04-arm` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1394.3.2](T1394.md) [低][記録] `ubuntu-24.04-arm` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1395](T1395.md) [中][CI][テスト] Node.js / Python / Pyodide / Playwright の最新バージョン追従時に破壊的変更を早期検知する週次カナリア確認手順整備
+  - [x] [T1395.1](T1395.md) [中][CI] 「### T1395 [中][CI][テスト] Node.js / Python…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1395.1.1](T1395.md) [中][分析] 「### T1395 [中][CI][テスト] Node.js / Python…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1395.1.2](T1395.md) [中][設計] 「### T1395 [中][CI][テスト] Node.js / Python…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1395.2](T1395.md) [中][実装] 「### T1395 [中][CI][テスト] Node.js / Python…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1395.2.1](T1395.md) [中][実装] 「### T1395 [中][CI][テスト] Node.js / Python…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1395.2.2](T1395.md) [中][検証] 「### T1395 [中][CI][テスト] Node.js / Python…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1395.3](T1395.md) [低][CI] 「### T1395 [中][CI][テスト] Node.js / Python…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1395.3.1](T1395.md) [低][CI] 「### T1395 [中][CI][テスト] Node.js / Python…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1395.3.2](T1395.md) [低][記録] 「### T1395 [中][CI][テスト] Node.js / Python…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1396](T1396.md) [中][CI][テスト] `tests/gpu/gpu-check.ts` および `tests/gpu-check/` 配下の GPU テスト群における SwiftShader / Dawn 間の挙動差整理
+  - [x] [T1396.1](T1396.md) [中][CI] `tests/gpu/gpu-check.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1396.1.1](T1396.md) [中][分析] `tests/gpu/gpu-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1396.1.2](T1396.md) [中][設計] `tests/gpu/gpu-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1396.2](T1396.md) [中][実装] `tests/gpu/gpu-check.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1396.2.1](T1396.md) [中][実装] `tests/gpu/gpu-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1396.2.2](T1396.md) [中][検証] `tests/gpu/gpu-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1396.3](T1396.md) [低][CI] `tests/gpu/gpu-check.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1396.3.1](T1396.md) [低][CI] `tests/gpu/gpu-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1396.3.2](T1396.md) [低][記録] `tests/gpu/gpu-check.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1397](T1397.md) [中][CI][テスト] `tests/page/page-27b.ts` 等の大型モデルページテストのメモリ使用量監視とタイムアウト調整
+  - [x] [T1397.1](T1397.md) [中][CI] `tests/page/page-27b.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1397.1.1](T1397.md) [中][分析] `tests/page/page-27b.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1397.1.2](T1397.md) [中][設計] `tests/page/page-27b.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1397.2](T1397.md) [中][実装] `tests/page/page-27b.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1397.2.1](T1397.md) [中][実装] `tests/page/page-27b.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1397.2.2](T1397.md) [中][検証] `tests/page/page-27b.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1397.3](T1397.md) [低][CI] `tests/page/page-27b.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1397.3.1](T1397.md) [低][CI] `tests/page/page-27b.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1397.3.2](T1397.md) [低][記録] `tests/page/page-27b.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1398](T1398.md) [中][CI][テスト] `tests/runtime/thread-search-check.ts` のスレッド数探索ロジックに対するモック時間注入による決定論的テスト化
+  - [x] [T1398.1](T1398.md) [中][CI] `tests/runtime/thread-search-check.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1398.1.1](T1398.md) [中][分析] `tests/runtime/thread-search-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1398.1.2](T1398.md) [中][設計] `tests/runtime/thread-search-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1398.2](T1398.md) [中][実装] `tests/runtime/thread-search-check.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1398.2.1](T1398.md) [中][実装] `tests/runtime/thread-search-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1398.2.2](T1398.md) [中][検証] `tests/runtime/thread-search-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1398.3](T1398.md) [低][CI] `tests/runtime/thread-search-check.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1398.3.1](T1398.md) [低][CI] `tests/runtime/thread-search-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1398.3.2](T1398.md) [低][記録] `tests/runtime/thread-search-check.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1399](T1399.md) [中][CI][テスト] Python ユニットテスト（`tests/unit/`）の実行時間上位 10 テストを特定し、不要なモデル生成・ディスク I/O を高速化
+  - [x] [T1399.1](T1399.md) [中][CI] `tests/unit/` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1399.1.1](T1399.md) [中][分析] `tests/unit/` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1399.1.2](T1399.md) [中][設計] `tests/unit/` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1399.2](T1399.md) [中][実装] `tests/unit/` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1399.2.1](T1399.md) [中][実装] `tests/unit/` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1399.2.2](T1399.md) [中][検証] `tests/unit/` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1399.3](T1399.md) [低][CI] `tests/unit/` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1399.3.1](T1399.md) [低][CI] `tests/unit/` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1399.3.2](T1399.md) [低][記録] `tests/unit/` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1400](T1400.md) [中][CI][セキュリティ] 依存パッケージの脆弱性・サプライチェーン監査（`npm audit` / `pip-audit` 相当の非ブロッキング週次レポート）ワークフロー検討
+  - [x] [T1400.1](T1400.md) [中][CI] `npm audit` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1400.1.1](T1400.md) [中][分析] `npm audit` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1400.1.2](T1400.md) [中][設計] `npm audit` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1400.2](T1400.md) [中][実装] `npm audit` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1400.2.1](T1400.md) [中][実装] `npm audit` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1400.2.2](T1400.md) [中][検証] `npm audit` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1400.3](T1400.md) [低][CI] `npm audit` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1400.3.1](T1400.md) [低][CI] `npm audit` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1400.3.2](T1400.md) [低][記録] `npm audit` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1411](T1411.md) [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下）
   - [x] [T1411.1](T1411.md) [高][監査] `npm run types` の該当箇所全数抽出とリスク分類
     - [x] [T1411.1.1](T1411.md) [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
@@ -5875,6 +7325,106 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1415.3](T1415.md) [中][検証] `docs/notes/python-ts-boundary.md` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1415.3.1](T1415.md) [中][テスト] `docs/notes/python-ts-boundary.md` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1415.3.2](T1415.md) [中][CI] `docs/notes/python-ts-boundary.md` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1416](T1416.md) [中][品質][静的解析] Biome 設定（フォーマット・リントルール）の厳格化と未使用エクスポート・デッドコード自動検出の導入
+  - [x] [T1416.1](T1416.md) [中][監査] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の該当箇所全数抽出とリスク分類
+    - [x] [T1416.1.1](T1416.md) [中][分析] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1416.1.2](T1416.md) [中][設計] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1416.2](T1416.md) [中][実装] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 のリファクタリング適用とラチェット更新
+    - [x] [T1416.2.1](T1416.md) [中][実装] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1416.2.2](T1416.md) [中][ゲート] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1416.3](T1416.md) [低][検証] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1416.3.1](T1416.md) [低][テスト] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1416.3.2](T1416.md) [低][ビルド] 「### T1416 [中][品質][静的解析] Biome 設定（フォーマット…」 の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1417](T1417.md) [中][品質][型安全] `src/runtime/contracts/` 配下の全 Worker/GPU/Page 間契約型にランタイム不変条件テストを追加
+  - [x] [T1417.1](T1417.md) [中][監査] `src/runtime/contracts/` の該当箇所全数抽出とリスク分類
+    - [x] [T1417.1.1](T1417.md) [中][分析] `src/runtime/contracts/` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1417.1.2](T1417.md) [中][設計] `src/runtime/contracts/` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1417.2](T1417.md) [中][実装] `src/runtime/contracts/` のリファクタリング適用とラチェット更新
+    - [x] [T1417.2.1](T1417.md) [中][実装] `src/runtime/contracts/` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1417.2.2](T1417.md) [中][ゲート] `src/runtime/contracts/` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1417.3](T1417.md) [低][検証] `src/runtime/contracts/` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1417.3.1](T1417.md) [低][テスト] `src/runtime/contracts/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1417.3.2](T1417.md) [低][ビルド] `src/runtime/contracts/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1418](T1418.md) [中][品質][例外] `src/runtime/failure.ts` のエラー分類体系（ネットワーク / OPFS / WebGPU / WASM / OOM / ユーザー中断 / 変換エラー）の網羅性確認と i18n 対応
+  - [x] [T1418.1](T1418.md) [中][監査] `src/runtime/failure.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1418.1.1](T1418.md) [中][分析] `src/runtime/failure.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1418.1.2](T1418.md) [中][設計] `src/runtime/failure.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1418.2](T1418.md) [中][実装] `src/runtime/failure.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1418.2.1](T1418.md) [中][実装] `src/runtime/failure.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1418.2.2](T1418.md) [中][ゲート] `src/runtime/failure.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1418.3](T1418.md) [低][検証] `src/runtime/failure.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1418.3.1](T1418.md) [低][テスト] `src/runtime/failure.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1418.3.2](T1418.md) [低][ビルド] `src/runtime/failure.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1419](T1419.md) [中][品質][Python] `pyright` strict モードにおける `type: ignore` コメントの全数棚卸しと削減
+  - [x] [T1419.1](T1419.md) [中][監査] `pyright` の該当箇所全数抽出とリスク分類
+    - [x] [T1419.1.1](T1419.md) [中][分析] `pyright` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1419.1.2](T1419.md) [中][設計] `pyright` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1419.2](T1419.md) [中][実装] `pyright` のリファクタリング適用とラチェット更新
+    - [x] [T1419.2.1](T1419.md) [中][実装] `pyright` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1419.2.2](T1419.md) [中][ゲート] `pyright` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1419.3](T1419.md) [低][検証] `pyright` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1419.3.1](T1419.md) [低][テスト] `pyright` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1419.3.2](T1419.md) [低][ビルド] `pyright` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1420](T1420.md) [中][品質][保守] `src/page/dom.ts` の型安全要素ルックアップヘルパを拡張し、ID タイポをビルド・契約テストで即座に検出する仕組み強化
+  - [x] [T1420.1](T1420.md) [中][監査] `src/page/dom.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1420.1.1](T1420.md) [中][分析] `src/page/dom.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1420.1.2](T1420.md) [中][設計] `src/page/dom.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1420.2](T1420.md) [中][実装] `src/page/dom.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1420.2.1](T1420.md) [中][実装] `src/page/dom.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1420.2.2](T1420.md) [中][ゲート] `src/page/dom.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1420.3](T1420.md) [低][検証] `src/page/dom.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1420.3.1](T1420.md) [低][テスト] `src/page/dom.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1420.3.2](T1420.md) [低][ビルド] `src/page/dom.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1421](T1421.md) [中][品質][保守] `src/page/main.ts` と `src/page/first.ts` / `opening.ts` の初期化順序依存を整理し、初期化失敗時の部分表示耐性を高める
+  - [x] [T1421.1](T1421.md) [中][監査] `src/page/main.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1421.1.1](T1421.md) [中][分析] `src/page/main.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1421.1.2](T1421.md) [中][設計] `src/page/main.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1421.2](T1421.md) [中][実装] `src/page/main.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1421.2.1](T1421.md) [中][実装] `src/page/main.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1421.2.2](T1421.md) [中][ゲート] `src/page/main.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1421.3](T1421.md) [低][検証] `src/page/main.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1421.3.1](T1421.md) [低][テスト] `src/page/main.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1421.3.2](T1421.md) [低][ビルド] `src/page/main.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1422](T1422.md) [中][品質][保守] `src/page/fields.ts` / `parameters.ts` / `lines.ts` / `list.ts` の小さな DOM グルー群の責務境界整理とテスト補完
+  - [x] [T1422.1](T1422.md) [中][監査] `src/page/fields.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1422.1.1](T1422.md) [中][分析] `src/page/fields.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1422.1.2](T1422.md) [中][設計] `src/page/fields.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1422.2](T1422.md) [中][実装] `src/page/fields.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1422.2.1](T1422.md) [中][実装] `src/page/fields.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1422.2.2](T1422.md) [中][ゲート] `src/page/fields.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1422.3](T1422.md) [低][検証] `src/page/fields.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1422.3.1](T1422.md) [低][テスト] `src/page/fields.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1422.3.2](T1422.md) [低][ビルド] `src/page/fields.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1423](T1423.md) [中][品質][保守] `src/page/choose.ts` / `choosing.ts` / `model.ts` / `picker-state.ts` のモデル選択状態管理を単一ソース（Preact Signals 等）へ整理
+  - [x] [T1423.1](T1423.md) [中][監査] `src/page/choose.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1423.1.1](T1423.md) [中][分析] `src/page/choose.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1423.1.2](T1423.md) [中][設計] `src/page/choose.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1423.2](T1423.md) [中][実装] `src/page/choose.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1423.2.1](T1423.md) [中][実装] `src/page/choose.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1423.2.2](T1423.md) [中][ゲート] `src/page/choose.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1423.3](T1423.md) [低][検証] `src/page/choose.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1423.3.1](T1423.md) [低][テスト] `src/page/choose.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1423.3.2](T1423.md) [低][ビルド] `src/page/choose.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1424](T1424.md) [中][品質][保守] `src/page/remaining.ts` / `heard.ts` / `answer.ts` / `draw.ts` の応答描画パイプラインのデータフロー整理
+  - [x] [T1424.1](T1424.md) [中][監査] `src/page/remaining.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1424.1.1](T1424.md) [中][分析] `src/page/remaining.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1424.1.2](T1424.md) [中][設計] `src/page/remaining.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1424.2](T1424.md) [中][実装] `src/page/remaining.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1424.2.1](T1424.md) [中][実装] `src/page/remaining.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1424.2.2](T1424.md) [中][ゲート] `src/page/remaining.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1424.3](T1424.md) [低][検証] `src/page/remaining.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1424.3.1](T1424.md) [低][テスト] `src/page/remaining.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1424.3.2](T1424.md) [低][ビルド] `src/page/remaining.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1425](T1425.md) [中][品質][保守] `src/page/repository.ts` / `address.ts` の URL パラメータ（`?model=`, `?run=`, `?prompt=` 等）パース・バリデーションとセキュリティ監査
+  - [x] [T1425.1](T1425.md) [中][監査] `src/page/repository.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T1425.1.1](T1425.md) [中][分析] `src/page/repository.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1425.1.2](T1425.md) [中][設計] `src/page/repository.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1425.2](T1425.md) [中][実装] `src/page/repository.ts` のリファクタリング適用とラチェット更新
+    - [x] [T1425.2.1](T1425.md) [中][実装] `src/page/repository.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1425.2.2](T1425.md) [中][ゲート] `src/page/repository.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1425.3](T1425.md) [低][検証] `src/page/repository.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1425.3.1](T1425.md) [低][テスト] `src/page/repository.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1425.3.2](T1425.md) [低][ビルド] `src/page/repository.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1436](T1436.md) [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割
   - [x] [T1436.1](T1436.md) [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1436.1.1](T1436.md) [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5915,6 +7465,116 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1439.3](T1439.md) [中][検証] `src/page/diagnostics.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1439.3.1](T1439.md) [中][テスト] `src/page/diagnostics.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1439.3.2](T1439.md) [中][ブラウザ] `src/page/diagnostics.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1440](T1440.md) [中][判定][/decide/] `src/page/decide.tsx` / `decide-runtime.ts` の端末能力自動判定ページにモバイル向け推奨モデル・量子化・推定速度表示の精度検証を追加
+  - [x] [T1440.1](T1440.md) [中][判定] `src/page/decide.tsx` の現状分析・境界条件洗い出しと設計
+    - [x] [T1440.1.1](T1440.md) [中][分析] `src/page/decide.tsx` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1440.1.2](T1440.md) [中][設計] `src/page/decide.tsx` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1440.2](T1440.md) [中][判定] `src/page/decide.tsx` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1440.2.1](T1440.md) [中][実装] `src/page/decide.tsx` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1440.2.2](T1440.md) [中][整合] `src/page/decide.tsx` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1440.3](T1440.md) [低][検証] `src/page/decide.tsx` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1440.3.1](T1440.md) [低][テスト] `src/page/decide.tsx` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1440.3.2](T1440.md) [低][CI] `src/page/decide.tsx` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1441](T1441.md) [中][ベンチマーク][GPU] `src/runtime/benchmark/gpu/` 配下（`ceilings.ts`, `generate.ts`, `layer.ts`, `matvec.ts`, `prompt.ts`, `ternary.ts`, `nan.ts`）の計測結果 JSON スキーマ統一と契約テスト
+  - [x] [T1441.1](T1441.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/` の現状分析・境界条件洗い出しと設計
+    - [x] [T1441.1.1](T1441.md) [中][分析] `src/runtime/benchmark/gpu/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1441.1.2](T1441.md) [中][設計] `src/runtime/benchmark/gpu/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1441.2](T1441.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1441.2.1](T1441.md) [中][実装] `src/runtime/benchmark/gpu/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1441.2.2](T1441.md) [中][整合] `src/runtime/benchmark/gpu/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1441.3](T1441.md) [低][検証] `src/runtime/benchmark/gpu/` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1441.3.1](T1441.md) [低][テスト] `src/runtime/benchmark/gpu/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1441.3.2](T1441.md) [低][CI] `src/runtime/benchmark/gpu/` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1442](T1442.md) [中][ベンチマーク][精度] `src/runtime/benchmark/gpu/check.ts` / `layercheck.ts` / `generatecheck.ts` の最大絶対誤差・相対誤差・コサイン類似度しきい値の一元管理
+  - [x] [T1442.1](T1442.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/check.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1442.1.1](T1442.md) [中][分析] `src/runtime/benchmark/gpu/check.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1442.1.2](T1442.md) [中][設計] `src/runtime/benchmark/gpu/check.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1442.2](T1442.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/check.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1442.2.1](T1442.md) [中][実装] `src/runtime/benchmark/gpu/check.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1442.2.2](T1442.md) [中][整合] `src/runtime/benchmark/gpu/check.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1442.3](T1442.md) [低][検証] `src/runtime/benchmark/gpu/check.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1442.3.1](T1442.md) [低][テスト] `src/runtime/benchmark/gpu/check.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1442.3.2](T1442.md) [低][CI] `src/runtime/benchmark/gpu/check.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1443](T1443.md) [中][ベンチマーク][UI] `/benchmark/` ページでの計測途中キャンセル・セクション単位の再実行・結果 JSON ダウンロード/クリップボードコピー改善
+  - [x] [T1443.1](T1443.md) [中][UI] `/benchmark/` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1443.1.1](T1443.md) [中][モバイル] `/benchmark/` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1443.1.2](T1443.md) [中][a11y] `/benchmark/` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1443.2](T1443.md) [中][UI] `/benchmark/` の DOM / CSS / イベント制御実装改修
+    - [x] [T1443.2.1](T1443.md) [中][実装] `/benchmark/` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1443.2.2](T1443.md) [中][i18n] `/benchmark/` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1443.3](T1443.md) [低][検証] `/benchmark/` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1443.3.1](T1443.md) [低][テスト] `/benchmark/` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1443.3.2](T1443.md) [低][ブラウザ] `/benchmark/` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1444](T1444.md) [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウォームアップ・バックグラウンド GC）を排除するためのウォームアップ反復回数と中央値/IQR 統計出力の標準化
+  - [x] [T1444.1](T1444.md) [中][ベンチマーク] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1444.1.1](T1444.md) [中][分析] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1444.1.2](T1444.md) [中][設計] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1444.2](T1444.md) [中][ベンチマーク] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1444.2.1](T1444.md) [中][実装] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1444.2.2](T1444.md) [中][整合] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1444.3](T1444.md) [低][検証] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1444.3.1](T1444.md) [低][テスト] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1444.3.2](T1444.md) [低][CI] 「### T1444 [中][ベンチマーク][性能] 計測ノイズ（初回 JIT ウ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1445](T1445.md) [中][ベンチマーク][メモリ] `src/runtime/benchmark/memory.ts` と `storage.ts` の計測項目に OPFS 読込速度（MB/s）・モデル切替コールドスタート時間（ms）を追加
+  - [x] [T1445.1](T1445.md) [中][ベンチマーク] `src/runtime/benchmark/memory.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1445.1.1](T1445.md) [中][分析] `src/runtime/benchmark/memory.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1445.1.2](T1445.md) [中][設計] `src/runtime/benchmark/memory.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1445.2](T1445.md) [中][ベンチマーク] `src/runtime/benchmark/memory.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1445.2.1](T1445.md) [中][実装] `src/runtime/benchmark/memory.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1445.2.2](T1445.md) [中][整合] `src/runtime/benchmark/memory.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1445.3](T1445.md) [低][検証] `src/runtime/benchmark/memory.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1445.3.1](T1445.md) [低][テスト] `src/runtime/benchmark/memory.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1445.3.2](T1445.md) [低][CI] `src/runtime/benchmark/memory.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1446](T1446.md) [中][ベンチマーク][Python] `src/python/engine/benchmark_check.py` / `benchmark_report.py` の回帰判定（前回比 -10% 以上の速度劣化警告）ロジック拡充
+  - [x] [T1446.1](T1446.md) [中][ベンチマーク] `src/python/engine/benchmark_check.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1446.1.1](T1446.md) [中][分析] `src/python/engine/benchmark_check.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1446.1.2](T1446.md) [中][設計] `src/python/engine/benchmark_check.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1446.2](T1446.md) [中][ベンチマーク] `src/python/engine/benchmark_check.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1446.2.1](T1446.md) [中][実装] `src/python/engine/benchmark_check.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1446.2.2](T1446.md) [中][整合] `src/python/engine/benchmark_check.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1446.3](T1446.md) [低][検証] `src/python/engine/benchmark_check.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1446.3.1](T1446.md) [低][テスト] `src/python/engine/benchmark_check.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1446.3.2](T1446.md) [低][CI] `src/python/engine/benchmark_check.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1447](T1447.md) [中][ベンチマーク][可視化] `/benchmark/` ページに CPU vs WebGPU / 量子化形式別の速度・メモリ棒グラフ（軽量インライン SVG）表示を追加
+  - [x] [T1447.1](T1447.md) [中][ベンチマーク] `/benchmark/` の現状分析・境界条件洗い出しと設計
+    - [x] [T1447.1.1](T1447.md) [中][分析] `/benchmark/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1447.1.2](T1447.md) [中][設計] `/benchmark/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1447.2](T1447.md) [中][ベンチマーク] `/benchmark/` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1447.2.1](T1447.md) [中][実装] `/benchmark/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1447.2.2](T1447.md) [中][整合] `/benchmark/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1447.3](T1447.md) [低][検証] `/benchmark/` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1447.3.1](T1447.md) [低][テスト] `/benchmark/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1447.3.2](T1447.md) [低][CI] `/benchmark/` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1448](T1448.md) [中][判定][/decide/] `/decide/` から推奨モデルを選択してメインチャット画面へ直接遷移（`?model=...`）するディープリンク導線整備
+  - [x] [T1448.1](T1448.md) [中][判定] `/decide/` の現状分析・境界条件洗い出しと設計
+    - [x] [T1448.1.1](T1448.md) [中][分析] `/decide/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1448.1.2](T1448.md) [中][設計] `/decide/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1448.2](T1448.md) [中][判定] `/decide/` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1448.2.1](T1448.md) [中][実装] `/decide/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1448.2.2](T1448.md) [中][整合] `/decide/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1448.3](T1448.md) [低][検証] `/decide/` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1448.3.1](T1448.md) [低][テスト] `/decide/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1448.3.2](T1448.md) [低][CI] `/decide/` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1449](T1449.md) [中][観測性][UI] チャット画面 `#load-stats` 詳細パネルに TTFT・prefill tok/s・decode tok/s・使用バックエンド（CPU SIMD / WebGPU subgroups/dp4a）・推定メモリを表示
+  - [x] [T1449.1](T1449.md) [中][UI] `#load-stats` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1449.1.1](T1449.md) [中][モバイル] `#load-stats` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1449.1.2](T1449.md) [中][a11y] `#load-stats` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1449.2](T1449.md) [中][UI] `#load-stats` の DOM / CSS / イベント制御実装改修
+    - [x] [T1449.2.1](T1449.md) [中][実装] `#load-stats` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1449.2.2](T1449.md) [中][i18n] `#load-stats` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1449.3](T1449.md) [低][検証] `#load-stats` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1449.3.1](T1449.md) [低][テスト] `#load-stats` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1449.3.2](T1449.md) [低][ブラウザ] `#load-stats` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1450](T1450.md) [中][ベンチマーク][CI] `.github/workflows/bench.yml` の結果を時系列比較しやすい形式へアーカイブし速度推移を追跡可能にする
+  - [x] [T1450.1](T1450.md) [中][CI] `.github/workflows/bench.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1450.1.1](T1450.md) [中][分析] `.github/workflows/bench.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1450.1.2](T1450.md) [中][設計] `.github/workflows/bench.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1450.2](T1450.md) [中][実装] `.github/workflows/bench.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1450.2.1](T1450.md) [中][実装] `.github/workflows/bench.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1450.2.2](T1450.md) [中][検証] `.github/workflows/bench.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1450.3](T1450.md) [低][CI] `.github/workflows/bench.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1450.3.1](T1450.md) [低][CI] `.github/workflows/bench.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1450.3.2](T1450.md) [低][記録] `.github/workflows/bench.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1461](T1461.md) [高][a11y][UI] WCAG 2.1 AA 準拠監査（コントラスト比・フォーカスリング視認性・キーボードのみで全操作完結）をライト/ダーク両テーマとモバイル/デスクトップ双方で実施・自動テスト強化
   - [x] [T1461.1](T1461.md) [高][UI] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T1461.1.1](T1461.md) [高][モバイル] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -5955,6 +7615,96 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1464.3](T1464.md) [中][テスト] `src/page/markdown.ts` のセキュリティ回帰テスト固定と CI 組み込み
     - [x] [T1464.3.1](T1464.md) [中][テスト] `src/page/markdown.ts` の攻撃ペイロード自動テスト追加および全通過確認
     - [x] [T1464.3.2](T1464.md) [中][記録] `src/page/markdown.ts` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1465](T1465.md) [中][UX][Markdown] ストリーミング中の未閉鎖コードフェンス（```` ``` ````）や未閉鎖数式（`$$`）のちらつき・レイアウト跳ね抑制と完了時ハイライト適用最適化
+  - [x] [T1465.1](T1465.md) [中][UI] ` ` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1465.1.1](T1465.md) [中][モバイル] ` ` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1465.1.2](T1465.md) [中][a11y] ` ` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1465.2](T1465.md) [中][UI] ` ` の DOM / CSS / イベント制御実装改修
+    - [x] [T1465.2.1](T1465.md) [中][実装] ` ` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1465.2.2](T1465.md) [中][i18n] ` ` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1465.3](T1465.md) [低][検証] ` ` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1465.3.1](T1465.md) [低][テスト] ` ` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1465.3.2](T1465.md) [低][ブラウザ] ` ` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1466](T1466.md) [中][UX][履歴] `HistoryDrawer.tsx` の会話履歴全文検索・ピン留め・タイトル自動生成/手動編集・一括削除機能の操作性検証とテスト拡充
+  - [x] [T1466.1](T1466.md) [中][UI] `HistoryDrawer.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1466.1.1](T1466.md) [中][モバイル] `HistoryDrawer.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1466.1.2](T1466.md) [中][a11y] `HistoryDrawer.tsx` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1466.2](T1466.md) [中][UI] `HistoryDrawer.tsx` の DOM / CSS / イベント制御実装改修
+    - [x] [T1466.2.1](T1466.md) [中][実装] `HistoryDrawer.tsx` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1466.2.2](T1466.md) [中][i18n] `HistoryDrawer.tsx` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1466.3](T1466.md) [低][検証] `HistoryDrawer.tsx` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1466.3.1](T1466.md) [低][テスト] `HistoryDrawer.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1466.3.2](T1466.md) [低][ブラウザ] `HistoryDrawer.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1467](T1467.md) [中][UX][ブランチ] `src/page/branches.ts` の会話ツリー分岐構造（Edit & branch / Regenerate）の可視化改善と分岐削除・ブランチ名メモ機能検討
+  - [x] [T1467.1](T1467.md) [中][UI] `src/page/branches.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1467.1.1](T1467.md) [中][モバイル] `src/page/branches.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1467.1.2](T1467.md) [中][a11y] `src/page/branches.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1467.2](T1467.md) [中][UI] `src/page/branches.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1467.2.1](T1467.md) [中][実装] `src/page/branches.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1467.2.2](T1467.md) [中][i18n] `src/page/branches.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1467.3](T1467.md) [低][検証] `src/page/branches.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1467.3.1](T1467.md) [低][テスト] `src/page/branches.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1467.3.2](T1467.md) [低][ブラウザ] `src/page/branches.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1468](T1468.md) [中][UX][ピッカー] `ModelPicker.tsx` / `ModelCard.tsx` / `ModelDetails.tsx` / `ModelPickerFilters.tsx` の検索応答性向上（237 モデル即時フィルタ）とキーボード上下選択対応
+  - [x] [T1468.1](T1468.md) [中][UI] `ModelPicker.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1468.1.1](T1468.md) [中][モバイル] `ModelPicker.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1468.1.2](T1468.md) [中][a11y] `ModelPicker.tsx` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1468.2](T1468.md) [中][UI] `ModelPicker.tsx` の DOM / CSS / イベント制御実装改修
+    - [x] [T1468.2.1](T1468.md) [中][実装] `ModelPicker.tsx` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1468.2.2](T1468.md) [中][i18n] `ModelPicker.tsx` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1468.3](T1468.md) [低][検証] `ModelPicker.tsx` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1468.3.1](T1468.md) [低][テスト] `ModelPicker.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1468.3.2](T1468.md) [低][ブラウザ] `ModelPicker.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1469](T1469.md) [中][UX][設定] 設定パネル（`src/page/settings.ts`）のパラメータ変更時（temperature / top-p / max_tokens / system prompt）の即時バリデーションと「既定に戻す」ボタン整備
+  - [x] [T1469.1](T1469.md) [中][UI] `src/page/settings.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1469.1.1](T1469.md) [中][モバイル] `src/page/settings.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1469.1.2](T1469.md) [中][a11y] `src/page/settings.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1469.2](T1469.md) [中][UI] `src/page/settings.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1469.2.1](T1469.md) [中][実装] `src/page/settings.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1469.2.2](T1469.md) [中][i18n] `src/page/settings.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1469.3](T1469.md) [低][検証] `src/page/settings.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1469.3.1](T1469.md) [低][テスト] `src/page/settings.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1469.3.2](T1469.md) [低][ブラウザ] `src/page/settings.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1470](T1470.md) [中][UX][Markdown] チャット応答の「Markdown としてコピー」「プレーンテキストとしてコピー」「会話全体を Markdown エクスポート」機能の単体・E2E 検証
+  - [x] [T1470.1](T1470.md) [中][UI] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1470.1.1](T1470.md) [中][モバイル] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1470.1.2](T1470.md) [中][a11y] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1470.2](T1470.md) [中][UI] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T1470.2.1](T1470.md) [中][実装] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1470.2.2](T1470.md) [中][i18n] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1470.3](T1470.md) [低][検証] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1470.3.1](T1470.md) [低][テスト] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1470.3.2](T1470.md) [低][ブラウザ] 「### T1470 [中][UX][Markdown] チャット応答の「Mark…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1471](T1471.md) [中][a11y][UI] モーダル・ボトムシート（`#settings`, `#attach-sheet`, `ModelPicker`, `HistoryDrawer`）展開時のフォーカストラップと `Escape` 閉鎖・元トリガーへのフォーカス復帰統一テスト
+  - [x] [T1471.1](T1471.md) [中][UI] `#settings` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1471.1.1](T1471.md) [中][モバイル] `#settings` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1471.1.2](T1471.md) [中][a11y] `#settings` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1471.2](T1471.md) [中][UI] `#settings` の DOM / CSS / イベント制御実装改修
+    - [x] [T1471.2.1](T1471.md) [中][実装] `#settings` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1471.2.2](T1471.md) [中][i18n] `#settings` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1471.3](T1471.md) [低][検証] `#settings` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1471.3.1](T1471.md) [低][テスト] `#settings` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1471.3.2](T1471.md) [低][ブラウザ] `#settings` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1472](T1472.md) [中][a11y][UI] `prefers-reduced-motion: reduce` 設定時に全アニメーション・ローディングパルス・スムーススクロールを抑制する CSS ルール監査
+  - [x] [T1472.1](T1472.md) [中][UI] `prefers-reduced-motion: reduce` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1472.1.1](T1472.md) [中][モバイル] `prefers-reduced-motion: reduce` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1472.1.2](T1472.md) [中][a11y] `prefers-reduced-motion: reduce` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1472.2](T1472.md) [中][UI] `prefers-reduced-motion: reduce` の DOM / CSS / イベント制御実装改修
+    - [x] [T1472.2.1](T1472.md) [中][実装] `prefers-reduced-motion: reduce` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1472.2.2](T1472.md) [中][i18n] `prefers-reduced-motion: reduce` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1472.3](T1472.md) [低][検証] `prefers-reduced-motion: reduce` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1472.3.1](T1472.md) [低][テスト] `prefers-reduced-motion: reduce` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1472.3.2](T1472.md) [低][ブラウザ] `prefers-reduced-motion: reduce` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1473](T1473.md) [中][i18n][UI] 数値・日時・バイトサイズ（`MiB` / `GiB`）・トークン速度のロケール別フォーマット（`Intl.NumberFormat`）統一
+  - [x] [T1473.1](T1473.md) [中][UI] `MiB` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1473.1.1](T1473.md) [中][モバイル] `MiB` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1473.1.2](T1473.md) [中][a11y] `MiB` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1473.2](T1473.md) [中][UI] `MiB` の DOM / CSS / イベント制御実装改修
+    - [x] [T1473.2.1](T1473.md) [中][実装] `MiB` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1473.2.2](T1473.md) [中][i18n] `MiB` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1473.3](T1473.md) [低][検証] `MiB` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1473.3.1](T1473.md) [低][テスト] `MiB` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1473.3.2](T1473.md) [低][ブラウザ] `MiB` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1481](T1481.md) [高][CLI][Python] 637 行に肥大化した `src/pyodide_llm/cli.py` をサブコマンド別（`run` / `convert` / `serve` / `bench` / `catalog`）モジュールへ分割し CLI 結合テスト拡充
   - [x] [T1481.1](T1481.md) [高][CLI] `src/pyodide_llm/cli.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1481.1.1](T1481.md) [高][分析] `src/pyodide_llm/cli.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5975,6 +7725,186 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1482.3](T1482.md) [中][テスト] `src/page/embed-element.ts` のセキュリティ回帰テスト固定と CI 組み込み
     - [x] [T1482.3.1](T1482.md) [中][テスト] `src/page/embed-element.ts` の攻撃ペイロード自動テスト追加および全通過確認
     - [x] [T1482.3.2](T1482.md) [中][記録] `src/page/embed-element.ts` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1483](T1483.md) [中][外部連携][API] `src/page/openai-client.ts` の外部 OpenAI 互換エンドポイント（Ollama / llama.cpp server / vLLM）接続時の CORS・タイムアウト・ストリーミング中断エラー処理検証
+  - [x] [T1483.1](T1483.md) [中][外部連携] `src/page/openai-client.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1483.1.1](T1483.md) [中][分析] `src/page/openai-client.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1483.1.2](T1483.md) [中][設計] `src/page/openai-client.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1483.2](T1483.md) [中][外部連携] `src/page/openai-client.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1483.2.1](T1483.md) [中][実装] `src/page/openai-client.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1483.2.2](T1483.md) [中][整合] `src/page/openai-client.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1483.3](T1483.md) [低][検証] `src/page/openai-client.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1483.3.1](T1483.md) [低][テスト] `src/page/openai-client.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1483.3.2](T1483.md) [低][CI] `src/page/openai-client.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1484](T1484.md) [中][埋め込み][テスト] `vite.embed.config.ts` ビルド成果物の実ブラウザ埋め込みスモークテスト（Shadow DOM スタイル隔離・イベント送受信）を CI に追加
+  - [x] [T1484.1](T1484.md) [中][埋め込み] `vite.embed.config.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1484.1.1](T1484.md) [中][分析] `vite.embed.config.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1484.1.2](T1484.md) [中][設計] `vite.embed.config.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1484.2](T1484.md) [中][埋め込み] `vite.embed.config.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1484.2.1](T1484.md) [中][実装] `vite.embed.config.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1484.2.2](T1484.md) [中][整合] `vite.embed.config.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1484.3](T1484.md) [低][検証] `vite.embed.config.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1484.3.1](T1484.md) [低][テスト] `vite.embed.config.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1484.3.2](T1484.md) [低][CI] `vite.embed.config.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1485](T1485.md) [中][CLI][Python] `pyproject.toml` のホイールビルド・インストール（Python 3.12〜3.14）とエントリポイント `pyodide-llm --help` / `--version` 検証を `tests.yml` で継続保証
+  - [x] [T1485.1](T1485.md) [中][CLI] `pyproject.toml` の現状分析・境界条件洗い出しと設計
+    - [x] [T1485.1.1](T1485.md) [中][分析] `pyproject.toml` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1485.1.2](T1485.md) [中][設計] `pyproject.toml` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1485.2](T1485.md) [中][CLI] `pyproject.toml` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1485.2.1](T1485.md) [中][実装] `pyproject.toml` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1485.2.2](T1485.md) [中][整合] `pyproject.toml` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1485.3](T1485.md) [低][検証] `pyproject.toml` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1485.3.1](T1485.md) [低][テスト] `pyproject.toml` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1485.3.2](T1485.md) [低][CI] `pyproject.toml` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1486](T1486.md) [中][ライセンス][コンプライアンス] 59 コミットの `src/models/licenses.ts` と `catalog/models.json`・`translations/LICENSE.txt`・`tiny-lm.LICENSE.txt` のライセンス表記完全一致自動監査強化
+  - [x] [T1486.1](T1486.md) [中][ライセンス] `src/models/licenses.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1486.1.1](T1486.md) [中][分析] `src/models/licenses.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1486.1.2](T1486.md) [中][設計] `src/models/licenses.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1486.2](T1486.md) [中][ライセンス] `src/models/licenses.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1486.2.1](T1486.md) [中][実装] `src/models/licenses.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1486.2.2](T1486.md) [中][整合] `src/models/licenses.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1486.3](T1486.md) [低][検証] `src/models/licenses.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1486.3.1](T1486.md) [低][テスト] `src/models/licenses.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1486.3.2](T1486.md) [低][CI] `src/models/licenses.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1487](T1487.md) [中][埋め込み][ドキュメント] 埋め込み Web Component（`<pyodide-llm>`）の属性一覧・イベント仕様・最小 HTML サンプル・CSP 設定例をドキュメント化
+  - [x] [T1487.1](T1487.md) [中][調査] `<pyodide-llm>` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1487.1.1](T1487.md) [中][分析] `<pyodide-llm>` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1487.1.2](T1487.md) [中][分類] `<pyodide-llm>` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1487.2](T1487.md) [中][更新] `<pyodide-llm>` のドキュメント最新化または残課題のコード修正
+    - [x] [T1487.2.1](T1487.md) [中][実装] `<pyodide-llm>` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1487.2.2](T1487.md) [中][整合] `<pyodide-llm>` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1487.3](T1487.md) [低][検証] `<pyodide-llm>` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1487.3.1](T1487.md) [低][テスト] `<pyodide-llm>` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1487.3.2](T1487.md) [低][完了] `<pyodide-llm>` の完了記録と回帰防止状態確認
+- [x] [T1493](T1493.md) [中][ドキュメント][保守] 48 コミットの `docs/architecture.md` と 86 コミットの `README.md` を現行構成（5 分割 Python ZIP・21 `.wgsl`・21 WASM・237 カタログ・モバイル UI）へ全面最新化
+  - [x] [T1493.1](T1493.md) [中][調査] `docs/architecture.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1493.1.1](T1493.md) [中][分析] `docs/architecture.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1493.1.2](T1493.md) [中][分類] `docs/architecture.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1493.2](T1493.md) [中][更新] `docs/architecture.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1493.2.1](T1493.md) [中][実装] `docs/architecture.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1493.2.2](T1493.md) [中][整合] `docs/architecture.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1493.3](T1493.md) [低][検証] `docs/architecture.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1493.3.1](T1493.md) [低][テスト] `docs/architecture.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1493.3.2](T1493.md) [低][完了] `docs/architecture.md` の完了記録と回帰防止状態確認
+- [x] [T1494](T1494.md) [中][ドキュメント][保守] `docs/notes/adding/*.md`（全 15 ガイド: architecture, dtype, family, kernel, shaders, sampling 等）のコードパス参照実在チェックを `test_docs_links.py` へ追加
+  - [x] [T1494.1](T1494.md) [中][調査] `docs/notes/adding/*.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1494.1.1](T1494.md) [中][分析] `docs/notes/adding/*.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1494.1.2](T1494.md) [中][分類] `docs/notes/adding/*.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1494.2](T1494.md) [中][更新] `docs/notes/adding/*.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1494.2.1](T1494.md) [中][実装] `docs/notes/adding/*.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1494.2.2](T1494.md) [中][整合] `docs/notes/adding/*.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1494.3](T1494.md) [低][検証] `docs/notes/adding/*.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1494.3.1](T1494.md) [低][テスト] `docs/notes/adding/*.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1494.3.2](T1494.md) [低][完了] `docs/notes/adding/*.md` の完了記録と回帰防止状態確認
+- [x] [T1495](T1495.md) [中][ドキュメント][自動化] `scripts/gen_changelog.py` の変更履歴自動生成にカテゴリ別サマリ統計・破壊的変更ハイライト・月次マイルストーン索引を追加
+  - [x] [T1495.1](T1495.md) [中][調査] `scripts/gen_changelog.py` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1495.1.1](T1495.md) [中][分析] `scripts/gen_changelog.py` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1495.1.2](T1495.md) [中][分類] `scripts/gen_changelog.py` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1495.2](T1495.md) [中][更新] `scripts/gen_changelog.py` のドキュメント最新化または残課題のコード修正
+    - [x] [T1495.2.1](T1495.md) [中][実装] `scripts/gen_changelog.py` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1495.2.2](T1495.md) [中][整合] `scripts/gen_changelog.py` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1495.3](T1495.md) [低][検証] `scripts/gen_changelog.py` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1495.3.1](T1495.md) [低][テスト] `scripts/gen_changelog.py` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1495.3.2](T1495.md) [低][完了] `scripts/gen_changelog.py` の完了記録と回帰防止状態確認
+- [x] [T1496](T1496.md) [中][開発体験][分析] 全コミット履歴のファイル変更頻度・障害再発箇所・テスト失敗傾向を定期集計してホットスポットレポートを出力する Python 分析スクリプト作成
+  - [x] [T1496.1](T1496.md) [中][開発体験] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1496.1.1](T1496.md) [中][分析] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1496.1.2](T1496.md) [中][設計] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1496.2](T1496.md) [中][開発体験] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1496.2.1](T1496.md) [中][実装] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1496.2.2](T1496.md) [中][整合] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1496.3](T1496.md) [低][検証] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1496.3.1](T1496.md) [低][テスト] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1496.3.2](T1496.md) [低][CI] 「### T1496 [中][開発体験][分析] 全コミット履歴のファイル変更頻度…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1502](T1502.md) [中][Python][変換] `src/python/convert/awq_gptq.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1502.1](T1502.md) [中][Python] `src/python/convert/awq_gptq.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1502.1.1](T1502.md) [中][分析] `src/python/convert/awq_gptq.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1502.1.2](T1502.md) [中][設計] `src/python/convert/awq_gptq.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1502.2](T1502.md) [中][Python] `src/python/convert/awq_gptq.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1502.2.1](T1502.md) [中][実装] `src/python/convert/awq_gptq.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1502.2.2](T1502.md) [中][整合] `src/python/convert/awq_gptq.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1502.3](T1502.md) [低][検証] `src/python/convert/awq_gptq.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1502.3.1](T1502.md) [低][テスト] `src/python/convert/awq_gptq.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1502.3.2](T1502.md) [低][CI] `src/python/convert/awq_gptq.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1505](T1505.md) [中][Python][変換] `src/python/convert/conduct.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1505.1](T1505.md) [中][Python] `src/python/convert/conduct.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1505.1.1](T1505.md) [中][分析] `src/python/convert/conduct.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1505.1.2](T1505.md) [中][設計] `src/python/convert/conduct.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1505.2](T1505.md) [中][Python] `src/python/convert/conduct.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1505.2.1](T1505.md) [中][実装] `src/python/convert/conduct.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1505.2.2](T1505.md) [中][整合] `src/python/convert/conduct.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1505.3](T1505.md) [低][検証] `src/python/convert/conduct.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1505.3.1](T1505.md) [低][テスト] `src/python/convert/conduct.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1505.3.2](T1505.md) [低][CI] `src/python/convert/conduct.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1508](T1508.md) [中][Python][変換] `src/python/convert/conversion.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1508.1](T1508.md) [中][Python] `src/python/convert/conversion.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1508.1.1](T1508.md) [中][分析] `src/python/convert/conversion.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1508.1.2](T1508.md) [中][設計] `src/python/convert/conversion.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1508.2](T1508.md) [中][Python] `src/python/convert/conversion.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1508.2.1](T1508.md) [中][実装] `src/python/convert/conversion.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1508.2.2](T1508.md) [中][整合] `src/python/convert/conversion.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1508.3](T1508.md) [低][検証] `src/python/convert/conversion.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1508.3.1](T1508.md) [低][テスト] `src/python/convert/conversion.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1508.3.2](T1508.md) [低][CI] `src/python/convert/conversion.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1509](T1509.md) [中][Python][変換] `src/python/convert/families/__init__.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1509.1](T1509.md) [中][Python] `src/python/convert/families/__init__.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1509.1.1](T1509.md) [中][分析] `src/python/convert/families/__init__.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1509.1.2](T1509.md) [中][設計] `src/python/convert/families/__init__.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1509.2](T1509.md) [中][Python] `src/python/convert/families/__init__.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1509.2.1](T1509.md) [中][実装] `src/python/convert/families/__init__.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1509.2.2](T1509.md) [中][整合] `src/python/convert/families/__init__.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1509.3](T1509.md) [低][検証] `src/python/convert/families/__init__.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1509.3.1](T1509.md) [低][テスト] `src/python/convert/families/__init__.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1509.3.2](T1509.md) [低][CI] `src/python/convert/families/__init__.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1516](T1516.md) [中][Python][変換] `src/python/convert/families/gemma4.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1516.1](T1516.md) [中][Python] `src/python/convert/families/gemma4.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1516.1.1](T1516.md) [中][分析] `src/python/convert/families/gemma4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1516.1.2](T1516.md) [中][設計] `src/python/convert/families/gemma4.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1516.2](T1516.md) [中][Python] `src/python/convert/families/gemma4.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1516.2.1](T1516.md) [中][実装] `src/python/convert/families/gemma4.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1516.2.2](T1516.md) [中][整合] `src/python/convert/families/gemma4.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1516.3](T1516.md) [低][検証] `src/python/convert/families/gemma4.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1516.3.1](T1516.md) [低][テスト] `src/python/convert/families/gemma4.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1516.3.2](T1516.md) [低][CI] `src/python/convert/families/gemma4.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1520](T1520.md) [中][Python][変換] `src/python/convert/families/llama.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1520.1](T1520.md) [中][Python] `src/python/convert/families/llama.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1520.1.1](T1520.md) [中][分析] `src/python/convert/families/llama.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1520.1.2](T1520.md) [中][設計] `src/python/convert/families/llama.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1520.2](T1520.md) [中][Python] `src/python/convert/families/llama.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1520.2.1](T1520.md) [中][実装] `src/python/convert/families/llama.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1520.2.2](T1520.md) [中][整合] `src/python/convert/families/llama.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1520.3](T1520.md) [低][検証] `src/python/convert/families/llama.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1520.3.1](T1520.md) [低][テスト] `src/python/convert/families/llama.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1520.3.2](T1520.md) [低][CI] `src/python/convert/families/llama.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1521](T1521.md) [中][Python][変換] `src/python/convert/families/llama4.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1521.1](T1521.md) [中][Python] `src/python/convert/families/llama4.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1521.1.1](T1521.md) [中][分析] `src/python/convert/families/llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1521.1.2](T1521.md) [中][設計] `src/python/convert/families/llama4.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1521.2](T1521.md) [中][Python] `src/python/convert/families/llama4.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1521.2.1](T1521.md) [中][実装] `src/python/convert/families/llama4.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1521.2.2](T1521.md) [中][整合] `src/python/convert/families/llama4.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1521.3](T1521.md) [低][検証] `src/python/convert/families/llama4.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1521.3.1](T1521.md) [低][テスト] `src/python/convert/families/llama4.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1521.3.2](T1521.md) [低][CI] `src/python/convert/families/llama4.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1523](T1523.md) [中][Python][変換] `src/python/convert/families/moe.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1523.1](T1523.md) [中][Python] `src/python/convert/families/moe.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1523.1.1](T1523.md) [中][分析] `src/python/convert/families/moe.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1523.1.2](T1523.md) [中][設計] `src/python/convert/families/moe.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1523.2](T1523.md) [中][Python] `src/python/convert/families/moe.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1523.2.1](T1523.md) [中][実装] `src/python/convert/families/moe.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1523.2.2](T1523.md) [中][整合] `src/python/convert/families/moe.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1523.3](T1523.md) [低][検証] `src/python/convert/families/moe.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1523.3.1](T1523.md) [低][テスト] `src/python/convert/families/moe.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1523.3.2](T1523.md) [低][CI] `src/python/convert/families/moe.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1532](T1532.md) [中][Python][変換] `src/python/convert/families/whisper.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1532.1](T1532.md) [中][Python] `src/python/convert/families/whisper.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1532.1.1](T1532.md) [中][分析] `src/python/convert/families/whisper.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1532.1.2](T1532.md) [中][設計] `src/python/convert/families/whisper.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1532.2](T1532.md) [中][Python] `src/python/convert/families/whisper.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1532.2.1](T1532.md) [中][実装] `src/python/convert/families/whisper.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1532.2.2](T1532.md) [中][整合] `src/python/convert/families/whisper.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1532.3](T1532.md) [低][検証] `src/python/convert/families/whisper.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1532.3.1](T1532.md) [低][テスト] `src/python/convert/families/whisper.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1532.3.2](T1532.md) [低][CI] `src/python/convert/families/whisper.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1534](T1534.md) [高][Python][変換] `src/python/convert/gguf.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
   - [x] [T1534.1](T1534.md) [高][Python] `src/python/convert/gguf.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1534.1.1](T1534.md) [高][分析] `src/python/convert/gguf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -5985,6 +7915,116 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1534.3](T1534.md) [中][検証] `src/python/convert/gguf.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1534.3.1](T1534.md) [中][テスト] `src/python/convert/gguf.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1534.3.2](T1534.md) [中][CI] `src/python/convert/gguf.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1536](T1536.md) [中][Python][変換] `src/python/convert/grids.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1536.1](T1536.md) [中][Python] `src/python/convert/grids.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1536.1.1](T1536.md) [中][分析] `src/python/convert/grids.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1536.1.2](T1536.md) [中][設計] `src/python/convert/grids.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1536.2](T1536.md) [中][Python] `src/python/convert/grids.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1536.2.1](T1536.md) [中][実装] `src/python/convert/grids.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1536.2.2](T1536.md) [中][整合] `src/python/convert/grids.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1536.3](T1536.md) [低][検証] `src/python/convert/grids.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1536.3.1](T1536.md) [低][テスト] `src/python/convert/grids.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1536.3.2](T1536.md) [低][CI] `src/python/convert/grids.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1539](T1539.md) [中][Python][変換] `src/python/convert/imatrix.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1539.1](T1539.md) [中][Python] `src/python/convert/imatrix.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1539.1.1](T1539.md) [中][分析] `src/python/convert/imatrix.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1539.1.2](T1539.md) [中][設計] `src/python/convert/imatrix.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1539.2](T1539.md) [中][Python] `src/python/convert/imatrix.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1539.2.1](T1539.md) [中][実装] `src/python/convert/imatrix.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1539.2.2](T1539.md) [中][整合] `src/python/convert/imatrix.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1539.3](T1539.md) [低][検証] `src/python/convert/imatrix.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1539.3.1](T1539.md) [低][テスト] `src/python/convert/imatrix.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1539.3.2](T1539.md) [低][CI] `src/python/convert/imatrix.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1540](T1540.md) [中][Python][変換] `src/python/convert/lora.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1540.1](T1540.md) [中][Python] `src/python/convert/lora.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1540.1.1](T1540.md) [中][分析] `src/python/convert/lora.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1540.1.2](T1540.md) [中][設計] `src/python/convert/lora.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1540.2](T1540.md) [中][Python] `src/python/convert/lora.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1540.2.1](T1540.md) [中][実装] `src/python/convert/lora.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1540.2.2](T1540.md) [中][整合] `src/python/convert/lora.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1540.3](T1540.md) [低][検証] `src/python/convert/lora.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1540.3.1](T1540.md) [低][テスト] `src/python/convert/lora.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1540.3.2](T1540.md) [低][CI] `src/python/convert/lora.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1543](T1543.md) [中][Python][変換] `src/python/convert/plan.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1543.1](T1543.md) [中][Python] `src/python/convert/plan.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1543.1.1](T1543.md) [中][分析] `src/python/convert/plan.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1543.1.2](T1543.md) [中][設計] `src/python/convert/plan.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1543.2](T1543.md) [中][Python] `src/python/convert/plan.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1543.2.1](T1543.md) [中][実装] `src/python/convert/plan.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1543.2.2](T1543.md) [中][整合] `src/python/convert/plan.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1543.3](T1543.md) [低][検証] `src/python/convert/plan.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1543.3.1](T1543.md) [低][テスト] `src/python/convert/plan.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1543.3.2](T1543.md) [低][CI] `src/python/convert/plan.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1544](T1544.md) [中][Python][変換] `src/python/convert/readers.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1544.1](T1544.md) [中][Python] `src/python/convert/readers.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1544.1.1](T1544.md) [中][分析] `src/python/convert/readers.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1544.1.2](T1544.md) [中][設計] `src/python/convert/readers.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1544.2](T1544.md) [中][Python] `src/python/convert/readers.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1544.2.1](T1544.md) [中][実装] `src/python/convert/readers.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1544.2.2](T1544.md) [中][整合] `src/python/convert/readers.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1544.3](T1544.md) [低][検証] `src/python/convert/readers.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1544.3.1](T1544.md) [低][テスト] `src/python/convert/readers.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1544.3.2](T1544.md) [低][CI] `src/python/convert/readers.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1545](T1545.md) [中][Python][変換] `src/python/convert/sources.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1545.1](T1545.md) [中][Python] `src/python/convert/sources.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1545.1.1](T1545.md) [中][分析] `src/python/convert/sources.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1545.1.2](T1545.md) [中][設計] `src/python/convert/sources.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1545.2](T1545.md) [中][Python] `src/python/convert/sources.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1545.2.1](T1545.md) [中][実装] `src/python/convert/sources.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1545.2.2](T1545.md) [中][整合] `src/python/convert/sources.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1545.3](T1545.md) [低][検証] `src/python/convert/sources.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1545.3.1](T1545.md) [低][テスト] `src/python/convert/sources.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1545.3.2](T1545.md) [低][CI] `src/python/convert/sources.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1546](T1546.md) [中][Python][変換] `src/python/convert/stream.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1546.1](T1546.md) [中][Python] `src/python/convert/stream.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1546.1.1](T1546.md) [中][分析] `src/python/convert/stream.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1546.1.2](T1546.md) [中][設計] `src/python/convert/stream.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1546.2](T1546.md) [中][Python] `src/python/convert/stream.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1546.2.1](T1546.md) [中][実装] `src/python/convert/stream.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1546.2.2](T1546.md) [中][整合] `src/python/convert/stream.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1546.3](T1546.md) [低][検証] `src/python/convert/stream.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1546.3.1](T1546.md) [低][テスト] `src/python/convert/stream.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1546.3.2](T1546.md) [低][CI] `src/python/convert/stream.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1547](T1547.md) [中][Python][変換] `src/python/convert/superblocks.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1547.1](T1547.md) [中][Python] `src/python/convert/superblocks.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1547.1.1](T1547.md) [中][分析] `src/python/convert/superblocks.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1547.1.2](T1547.md) [中][設計] `src/python/convert/superblocks.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1547.2](T1547.md) [中][Python] `src/python/convert/superblocks.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1547.2.1](T1547.md) [中][実装] `src/python/convert/superblocks.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1547.2.2](T1547.md) [中][整合] `src/python/convert/superblocks.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1547.3](T1547.md) [低][検証] `src/python/convert/superblocks.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1547.3.1](T1547.md) [低][テスト] `src/python/convert/superblocks.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1547.3.2](T1547.md) [低][CI] `src/python/convert/superblocks.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1548](T1548.md) [中][Python][変換] `src/python/convert/template.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1548.1](T1548.md) [中][Python] `src/python/convert/template.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1548.1.1](T1548.md) [中][分析] `src/python/convert/template.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1548.1.2](T1548.md) [中][設計] `src/python/convert/template.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1548.2](T1548.md) [中][Python] `src/python/convert/template.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1548.2.1](T1548.md) [中][実装] `src/python/convert/template.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1548.2.2](T1548.md) [中][整合] `src/python/convert/template.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1548.3](T1548.md) [低][検証] `src/python/convert/template.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1548.3.1](T1548.md) [低][テスト] `src/python/convert/template.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1548.3.2](T1548.md) [低][CI] `src/python/convert/template.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1549](T1549.md) [中][Python][変換] `src/python/convert/tokenizer.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1549.1](T1549.md) [中][Python] `src/python/convert/tokenizer.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1549.1.1](T1549.md) [中][分析] `src/python/convert/tokenizer.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1549.1.2](T1549.md) [中][設計] `src/python/convert/tokenizer.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1549.2](T1549.md) [中][Python] `src/python/convert/tokenizer.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1549.2.1](T1549.md) [中][実装] `src/python/convert/tokenizer.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1549.2.2](T1549.md) [中][整合] `src/python/convert/tokenizer.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1549.3](T1549.md) [低][検証] `src/python/convert/tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1549.3.1](T1549.md) [低][テスト] `src/python/convert/tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1549.3.2](T1549.md) [低][CI] `src/python/convert/tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1552](T1552.md) [中][Python][変換] `src/python/convert/vocabulary.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1552.1](T1552.md) [中][Python] `src/python/convert/vocabulary.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1552.1.1](T1552.md) [中][分析] `src/python/convert/vocabulary.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1552.1.2](T1552.md) [中][設計] `src/python/convert/vocabulary.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1552.2](T1552.md) [中][Python] `src/python/convert/vocabulary.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1552.2.1](T1552.md) [中][実装] `src/python/convert/vocabulary.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1552.2.2](T1552.md) [中][整合] `src/python/convert/vocabulary.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1552.3](T1552.md) [低][検証] `src/python/convert/vocabulary.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1552.3.1](T1552.md) [低][テスト] `src/python/convert/vocabulary.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1552.3.2](T1552.md) [低][CI] `src/python/convert/vocabulary.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1553](T1553.md) [高][Python][量子化] Q2_K 量子化デコードのスーパーブロック境界・最小スケールゼロ除算防御テスト追加
   - [x] [T1553.1](T1553.md) [高][Python] 「### T1553 [高][Python][量子化] Q2_K 量子化デコード…」 の現状分析・境界条件洗い出しと設計
     - [x] [T1553.1.1](T1553.md) [高][分析] 「### T1553 [高][Python][量子化] Q2_K 量子化デコード…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6065,6 +8105,296 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1560.3](T1560.md) [中][検証] 「### T1560 [高][Python][量子化] IQ3_S 量子化の符号グ…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1560.3.1](T1560.md) [中][テスト] 「### T1560 [高][Python][量子化] IQ3_S 量子化の符号グ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1560.3.2](T1560.md) [中][CI] 「### T1560 [高][Python][量子化] IQ3_S 量子化の符号グ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1561](T1561.md) [中][Python][変換] Safetensors `BF16` テンソル読込時のサブノーマル・NaN 検出と f32/f16 変換精度検証
+  - [x] [T1561.1](T1561.md) [中][Python] `BF16` の現状分析・境界条件洗い出しと設計
+    - [x] [T1561.1.1](T1561.md) [中][分析] `BF16` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1561.1.2](T1561.md) [中][設計] `BF16` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1561.2](T1561.md) [中][Python] `BF16` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1561.2.1](T1561.md) [中][実装] `BF16` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1561.2.2](T1561.md) [中][整合] `BF16` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1561.3](T1561.md) [低][検証] `BF16` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1561.3.1](T1561.md) [低][テスト] `BF16` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1561.3.2](T1561.md) [低][CI] `BF16` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1562](T1562.md) [中][Python][変換] Safetensors `F8_E4M3` / `F8_E5M2` テンソル直接ストリーミング変換のピークメモリ計測
+  - [x] [T1562.1](T1562.md) [中][Python] `F8_E4M3` の現状分析・境界条件洗い出しと設計
+    - [x] [T1562.1.1](T1562.md) [中][分析] `F8_E4M3` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1562.1.2](T1562.md) [中][設計] `F8_E4M3` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1562.2](T1562.md) [中][Python] `F8_E4M3` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1562.2.1](T1562.md) [中][実装] `F8_E4M3` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1562.2.2](T1562.md) [中][整合] `F8_E4M3` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1562.3](T1562.md) [低][検証] `F8_E4M3` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1562.3.1](T1562.md) [低][テスト] `F8_E4M3` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1562.3.2](T1562.md) [低][CI] `F8_E4M3` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1563](T1563.md) [中][Python][変換] Safetensors シャード名連番欠損（`00002-of-00005` 欠落等）時の早期エラー通知テスト
+  - [x] [T1563.1](T1563.md) [中][Python] `00002-of-00005` の現状分析・境界条件洗い出しと設計
+    - [x] [T1563.1.1](T1563.md) [中][分析] `00002-of-00005` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1563.1.2](T1563.md) [中][設計] `00002-of-00005` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1563.2](T1563.md) [中][Python] `00002-of-00005` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1563.2.1](T1563.md) [中][実装] `00002-of-00005` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1563.2.2](T1563.md) [中][整合] `00002-of-00005` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1563.3](T1563.md) [低][検証] `00002-of-00005` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1563.3.1](T1563.md) [低][テスト] `00002-of-00005` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1563.3.2](T1563.md) [低][CI] `00002-of-00005` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1564](T1564.md) [中][Python][変換] GGUF v2 / v3 ヘッダアライメント（`general.alignment` 32/64/128 バイト）可変対応テスト
+  - [x] [T1564.1](T1564.md) [中][Python] `general.alignment` の現状分析・境界条件洗い出しと設計
+    - [x] [T1564.1.1](T1564.md) [中][分析] `general.alignment` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1564.1.2](T1564.md) [中][設計] `general.alignment` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1564.2](T1564.md) [中][Python] `general.alignment` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1564.2.1](T1564.md) [中][実装] `general.alignment` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1564.2.2](T1564.md) [中][整合] `general.alignment` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1564.3](T1564.md) [低][検証] `general.alignment` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1564.3.1](T1564.md) [低][テスト] `general.alignment` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1564.3.2](T1564.md) [低][CI] `general.alignment` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1565](T1565.md) [中][Python][変換] GGUF マルチパート分割ファイル（`-00001-of-00003.gguf`）の連続ストリーム結合変換検証
+  - [x] [T1565.1](T1565.md) [中][Python] `-00001-of-00003.gguf` の現状分析・境界条件洗い出しと設計
+    - [x] [T1565.1.1](T1565.md) [中][分析] `-00001-of-00003.gguf` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1565.1.2](T1565.md) [中][設計] `-00001-of-00003.gguf` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1565.2](T1565.md) [中][Python] `-00001-of-00003.gguf` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1565.2.1](T1565.md) [中][実装] `-00001-of-00003.gguf` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1565.2.2](T1565.md) [中][整合] `-00001-of-00003.gguf` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1565.3](T1565.md) [低][検証] `-00001-of-00003.gguf` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1565.3.1](T1565.md) [低][テスト] `-00001-of-00003.gguf` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1565.3.2](T1565.md) [低][CI] `-00001-of-00003.gguf` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1566](T1566.md) [中][Python][変換] GGUF メタデータ配列長・文字列長の上限防御（破損メタデータによるメモリ爆発防止）
+  - [x] [T1566.1](T1566.md) [中][Python] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1566.1.1](T1566.md) [中][分析] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1566.1.2](T1566.md) [中][設計] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1566.2](T1566.md) [中][Python] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1566.2.1](T1566.md) [中][実装] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1566.2.2](T1566.md) [中][整合] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1566.3](T1566.md) [低][検証] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1566.3.1](T1566.md) [低][テスト] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1566.3.2](T1566.md) [低][CI] 「### T1566 [中][Python][変換] GGUF メタデータ配列長…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1567](T1567.md) [中][Python][変換] HF `generation_config.json` の `eos_token_id`（単一 int / int リスト）変換反映テスト
+  - [x] [T1567.1](T1567.md) [中][Python] `generation_config.json` の現状分析・境界条件洗い出しと設計
+    - [x] [T1567.1.1](T1567.md) [中][分析] `generation_config.json` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1567.1.2](T1567.md) [中][設計] `generation_config.json` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1567.2](T1567.md) [中][Python] `generation_config.json` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1567.2.1](T1567.md) [中][実装] `generation_config.json` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1567.2.2](T1567.md) [中][整合] `generation_config.json` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1567.3](T1567.md) [低][検証] `generation_config.json` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1567.3.1](T1567.md) [低][テスト] `generation_config.json` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1567.3.2](T1567.md) [低][CI] `generation_config.json` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1568](T1568.md) [中][Python][変換] HF `tokenizer_config.json` の `add_bos_token` / `add_eos_token` メタデータ保存整合テスト
+  - [x] [T1568.1](T1568.md) [中][Python] `tokenizer_config.json` の現状分析・境界条件洗い出しと設計
+    - [x] [T1568.1.1](T1568.md) [中][分析] `tokenizer_config.json` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1568.1.2](T1568.md) [中][設計] `tokenizer_config.json` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1568.2](T1568.md) [中][Python] `tokenizer_config.json` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1568.2.1](T1568.md) [中][実装] `tokenizer_config.json` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1568.2.2](T1568.md) [中][整合] `tokenizer_config.json` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1568.3](T1568.md) [低][検証] `tokenizer_config.json` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1568.3.1](T1568.md) [低][テスト] `tokenizer_config.json` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1568.3.2](T1568.md) [低][CI] `tokenizer_config.json` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1569](T1569.md) [中][Python][変換] 変換時のテンソル転置・重み結合（fused QKV / gate+up）における形状不変条件チェック強化
+  - [x] [T1569.1](T1569.md) [中][Python] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1569.1.1](T1569.md) [中][分析] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1569.1.2](T1569.md) [中][設計] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1569.2](T1569.md) [中][Python] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1569.2.1](T1569.md) [中][実装] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1569.2.2](T1569.md) [中][整合] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1569.3](T1569.md) [低][検証] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1569.3.1](T1569.md) [低][テスト] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1569.3.2](T1569.md) [低][CI] 「### T1569 [中][Python][変換] 変換時のテンソル転置・重み結…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1570](T1570.md) [中][Python][変換] 変換出力チェックポイントのヘッダ CRC32 / 整合性マジック番号検証テスト追加
+  - [x] [T1570.1](T1570.md) [中][Python] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1570.1.1](T1570.md) [中][分析] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1570.1.2](T1570.md) [中][設計] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1570.2](T1570.md) [中][Python] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1570.2.1](T1570.md) [中][実装] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1570.2.2](T1570.md) [中][整合] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1570.3](T1570.md) [低][検証] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1570.3.1](T1570.md) [低][テスト] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1570.3.2](T1570.md) [低][CI] 「### T1570 [中][Python][変換] 変換出力チェックポイントのヘ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1571](T1571.md) [中][Python][変換] LoRA マージ対象モジュール名エイリアス（`q_proj`/`c_attn`/`wqkv` 等）網羅マッピングテスト
+  - [x] [T1571.1](T1571.md) [中][Python] `q_proj` の現状分析・境界条件洗い出しと設計
+    - [x] [T1571.1.1](T1571.md) [中][分析] `q_proj` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1571.1.2](T1571.md) [中][設計] `q_proj` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1571.2](T1571.md) [中][Python] `q_proj` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1571.2.1](T1571.md) [中][実装] `q_proj` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1571.2.2](T1571.md) [中][整合] `q_proj` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1571.3](T1571.md) [低][検証] `q_proj` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1571.3.1](T1571.md) [低][テスト] `q_proj` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1571.3.2](T1571.md) [低][CI] `q_proj` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1572](T1572.md) [中][Python][変換] LoRA 複数アダプタ重み付き合成（weighted merge）の数値精度と線形結合検証
+  - [x] [T1572.1](T1572.md) [中][Python] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1572.1.1](T1572.md) [中][分析] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1572.1.2](T1572.md) [中][設計] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1572.2](T1572.md) [中][Python] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1572.2.1](T1572.md) [中][実装] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1572.2.2](T1572.md) [中][整合] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1572.3](T1572.md) [低][検証] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1572.3.1](T1572.md) [低][テスト] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1572.3.2](T1572.md) [低][CI] 「### T1572 [中][Python][変換] LoRA 複数アダプタ重み付…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1573](T1573.md) [中][Python][変換] AWQ `qweight` / `qzeros` / `scales` の 4-bit ビット順序（GEMM vs GEMV 形式）判別テスト
+  - [x] [T1573.1](T1573.md) [中][Python] `qweight` の現状分析・境界条件洗い出しと設計
+    - [x] [T1573.1.1](T1573.md) [中][分析] `qweight` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1573.1.2](T1573.md) [中][設計] `qweight` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1573.2](T1573.md) [中][Python] `qweight` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1573.2.1](T1573.md) [中][実装] `qweight` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1573.2.2](T1573.md) [中][整合] `qweight` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1573.3](T1573.md) [低][検証] `qweight` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1573.3.1](T1573.md) [低][テスト] `qweight` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1573.3.2](T1573.md) [低][CI] `qweight` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1574](T1574.md) [中][Python][変換] GPTQ `g_idx`（act-order 順列）適用時の高速再配置とメモリ消費上限テスト
+  - [x] [T1574.1](T1574.md) [中][Python] `g_idx` の現状分析・境界条件洗い出しと設計
+    - [x] [T1574.1.1](T1574.md) [中][分析] `g_idx` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1574.1.2](T1574.md) [中][設計] `g_idx` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1574.2](T1574.md) [中][Python] `g_idx` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1574.2.1](T1574.md) [中][実装] `g_idx` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1574.2.2](T1574.md) [中][整合] `g_idx` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1574.3](T1574.md) [低][検証] `g_idx` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1574.3.1](T1574.md) [低][テスト] `g_idx` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1574.3.2](T1574.md) [低][CI] `g_idx` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1575](T1575.md) [中][Python][変換] MLX `weights.safetensors.index.json` マルチシャード読込と `quantization.bits` 判定検証
+  - [x] [T1575.1](T1575.md) [中][Python] `weights.safetensors.index.json` の現状分析・境界条件洗い出しと設計
+    - [x] [T1575.1.1](T1575.md) [中][分析] `weights.safetensors.index.json` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1575.1.2](T1575.md) [中][設計] `weights.safetensors.index.json` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1575.2](T1575.md) [中][Python] `weights.safetensors.index.json` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1575.2.1](T1575.md) [中][実装] `weights.safetensors.index.json` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1575.2.2](T1575.md) [中][整合] `weights.safetensors.index.json` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1575.3](T1575.md) [低][検証] `weights.safetensors.index.json` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1575.3.1](T1575.md) [低][テスト] `weights.safetensors.index.json` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1575.3.2](T1575.md) [低][CI] `weights.safetensors.index.json` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1576](T1576.md) [中][Python][変換] BitNet 1.58-bit パック済み重み（`weight_scale` 付き）の直接変換と再量子化回避検証
+  - [x] [T1576.1](T1576.md) [中][Python] `weight_scale` の現状分析・境界条件洗い出しと設計
+    - [x] [T1576.1.1](T1576.md) [中][分析] `weight_scale` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1576.1.2](T1576.md) [中][設計] `weight_scale` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1576.2](T1576.md) [中][Python] `weight_scale` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1576.2.1](T1576.md) [中][実装] `weight_scale` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1576.2.2](T1576.md) [中][整合] `weight_scale` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1576.3](T1576.md) [低][検証] `weight_scale` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1576.3.1](T1576.md) [低][テスト] `weight_scale` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1576.3.2](T1576.md) [低][CI] `weight_scale` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1577](T1577.md) [中][Python][変換] Bonsai 1-bit バイナリ重み変換時の行スケール（per-row scale）数値精度検証
+  - [x] [T1577.1](T1577.md) [中][Python] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1577.1.1](T1577.md) [中][分析] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1577.1.2](T1577.md) [中][設計] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1577.2](T1577.md) [中][Python] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1577.2.1](T1577.md) [中][実装] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1577.2.2](T1577.md) [中][整合] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1577.3](T1577.md) [低][検証] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1577.3.1](T1577.md) [低][テスト] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1577.3.2](T1577.md) [低][CI] 「### T1577 [中][Python][変換] Bonsai 1-bit バ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1578](T1578.md) [中][Python][変換] MoE エキスパート重みの 3D テンソル形式（`experts.gate_up_proj`）と個別 2D 形式の双方変換対応テスト
+  - [x] [T1578.1](T1578.md) [中][Python] `experts.gate_up_proj` の現状分析・境界条件洗い出しと設計
+    - [x] [T1578.1.1](T1578.md) [中][分析] `experts.gate_up_proj` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1578.1.2](T1578.md) [中][設計] `experts.gate_up_proj` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1578.2](T1578.md) [中][Python] `experts.gate_up_proj` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1578.2.1](T1578.md) [中][実装] `experts.gate_up_proj` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1578.2.2](T1578.md) [中][整合] `experts.gate_up_proj` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1578.3](T1578.md) [低][検証] `experts.gate_up_proj` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1578.3.1](T1578.md) [低][テスト] `experts.gate_up_proj` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1578.3.2](T1578.md) [低][CI] `experts.gate_up_proj` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1579](T1579.md) [中][Python][変換] Vision プロジェクタ（`mmproj`）GGUF 単独変換と本体 LLM との隠れ次元一致事前検証
+  - [x] [T1579.1](T1579.md) [中][Python] `mmproj` の現状分析・境界条件洗い出しと設計
+    - [x] [T1579.1.1](T1579.md) [中][分析] `mmproj` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1579.1.2](T1579.md) [中][設計] `mmproj` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1579.2](T1579.md) [中][Python] `mmproj` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1579.2.1](T1579.md) [中][実装] `mmproj` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1579.2.2](T1579.md) [中][整合] `mmproj` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1579.3](T1579.md) [低][検証] `mmproj` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1579.3.1](T1579.md) [低][テスト] `mmproj` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1579.3.2](T1579.md) [低][CI] `mmproj` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1580](T1580.md) [中][Python][変換] Whisper / Moonshine エンコーダ・デコーダ重み変換時の位置埋め込み形状境界テスト
+  - [x] [T1580.1](T1580.md) [中][Python] 「### T1580 [中][Python][変換] Whisper / Moon…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1580.1.1](T1580.md) [中][分析] 「### T1580 [中][Python][変換] Whisper / Moon…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1580.1.2](T1580.md) [中][設計] 「### T1580 [中][Python][変換] Whisper / Moon…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1580.2](T1580.md) [中][Python] 「### T1580 [中][Python][変換] Whisper / Moon…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1580.2.1](T1580.md) [中][実装] 「### T1580 [中][Python][変換] Whisper / Moon…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1580.2.2](T1580.md) [中][整合] 「### T1580 [中][Python][変換] Whisper / Moon…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1580.3](T1580.md) [低][検証] 「### T1580 [中][Python][変換] Whisper / Moon…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1580.3.1](T1580.md) [低][テスト] 「### T1580 [中][Python][変換] Whisper / Moon…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1580.3.2](T1580.md) [低][CI] 「### T1580 [中][Python][変換] Whisper / Moon…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1581](T1581.md) [中][Python][変換] Marian 翻訳モデル（`.npz` / `.bin` + `.spm` + shortlist）変換の決定論的バイト再現テスト
+  - [x] [T1581.1](T1581.md) [中][Python] `.npz` の現状分析・境界条件洗い出しと設計
+    - [x] [T1581.1.1](T1581.md) [中][分析] `.npz` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1581.1.2](T1581.md) [中][設計] `.npz` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1581.2](T1581.md) [中][Python] `.npz` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1581.2.1](T1581.md) [中][実装] `.npz` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1581.2.2](T1581.md) [中][整合] `.npz` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1581.3](T1581.md) [低][検証] `.npz` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1581.3.1](T1581.md) [低][テスト] `.npz` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1581.3.2](T1581.md) [低][CI] `.npz` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1582](T1582.md) [中][Python][取得] HF リポジトリの LFS ポインタファイル誤取得（テキスト 130B）検知と自動リダイレクト追跡テスト
+  - [x] [T1582.1](T1582.md) [中][Python] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1582.1.1](T1582.md) [中][分析] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1582.1.2](T1582.md) [中][設計] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1582.2](T1582.md) [中][Python] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1582.2.1](T1582.md) [中][実装] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1582.2.2](T1582.md) [中][整合] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1582.3](T1582.md) [低][検証] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1582.3.1](T1582.md) [低][テスト] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1582.3.2](T1582.md) [低][CI] 「### T1582 [中][Python][取得] HF リポジトリの LFS…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1583](T1583.md) [中][Python][取得] HTTP `Content-Length` 欠落（chunked transfer）レスポンス時の進捗計算・バッファ拡張安全性検証
+  - [x] [T1583.1](T1583.md) [中][Python] `Content-Length` の現状分析・境界条件洗い出しと設計
+    - [x] [T1583.1.1](T1583.md) [中][分析] `Content-Length` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1583.1.2](T1583.md) [中][設計] `Content-Length` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1583.2](T1583.md) [中][Python] `Content-Length` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1583.2.1](T1583.md) [中][実装] `Content-Length` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1583.2.2](T1583.md) [中][整合] `Content-Length` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1583.3](T1583.md) [低][検証] `Content-Length` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1583.3.1](T1583.md) [低][テスト] `Content-Length` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1583.3.2](T1583.md) [低][CI] `Content-Length` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1584](T1584.md) [中][Python][取得] リダイレクトループ・301/302/307 連鎖時の最大ホップ数上限と認証ヘッダ非転送セキュリティ検証
+  - [x] [T1584.1](T1584.md) [中][Python] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1584.1.1](T1584.md) [中][分析] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1584.1.2](T1584.md) [中][設計] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1584.2](T1584.md) [中][Python] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1584.2.1](T1584.md) [中][実装] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1584.2.2](T1584.md) [中][整合] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1584.3](T1584.md) [低][検証] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1584.3.1](T1584.md) [低][テスト] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1584.3.2](T1584.md) [低][CI] 「### T1584 [中][Python][取得] リダイレクトループ・301/…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1603](T1603.md) [中][Python][エンジン] `src/python/engine/asr.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1603.1](T1603.md) [中][Python] `src/python/engine/asr.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1603.1.1](T1603.md) [中][分析] `src/python/engine/asr.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1603.1.2](T1603.md) [中][設計] `src/python/engine/asr.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1603.2](T1603.md) [中][Python] `src/python/engine/asr.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1603.2.1](T1603.md) [中][実装] `src/python/engine/asr.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1603.2.2](T1603.md) [中][整合] `src/python/engine/asr.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1603.3](T1603.md) [低][検証] `src/python/engine/asr.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1603.3.1](T1603.md) [低][テスト] `src/python/engine/asr.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1603.3.2](T1603.md) [低][CI] `src/python/engine/asr.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1604](T1604.md) [中][Python][エンジン] `src/python/engine/audio.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1604.1](T1604.md) [中][Python] `src/python/engine/audio.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1604.1.1](T1604.md) [中][分析] `src/python/engine/audio.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1604.1.2](T1604.md) [中][設計] `src/python/engine/audio.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1604.2](T1604.md) [中][Python] `src/python/engine/audio.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1604.2.1](T1604.md) [中][実装] `src/python/engine/audio.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1604.2.2](T1604.md) [中][整合] `src/python/engine/audio.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1604.3](T1604.md) [低][検証] `src/python/engine/audio.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1604.3.1](T1604.md) [低][テスト] `src/python/engine/audio.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1604.3.2](T1604.md) [低][CI] `src/python/engine/audio.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1607](T1607.md) [中][Python][エンジン] `src/python/engine/branches.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1607.1](T1607.md) [中][Python] `src/python/engine/branches.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1607.1.1](T1607.md) [中][分析] `src/python/engine/branches.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1607.1.2](T1607.md) [中][設計] `src/python/engine/branches.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1607.2](T1607.md) [中][Python] `src/python/engine/branches.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1607.2.1](T1607.md) [中][実装] `src/python/engine/branches.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1607.2.2](T1607.md) [中][整合] `src/python/engine/branches.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1607.3](T1607.md) [低][検証] `src/python/engine/branches.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1607.3.1](T1607.md) [低][テスト] `src/python/engine/branches.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1607.3.2](T1607.md) [低][CI] `src/python/engine/branches.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1609](T1609.md) [中][Python][エンジン] `src/python/engine/checkpoint.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1609.1](T1609.md) [中][Python] `src/python/engine/checkpoint.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1609.1.1](T1609.md) [中][分析] `src/python/engine/checkpoint.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1609.1.2](T1609.md) [中][設計] `src/python/engine/checkpoint.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1609.2](T1609.md) [中][Python] `src/python/engine/checkpoint.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1609.2.1](T1609.md) [中][実装] `src/python/engine/checkpoint.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1609.2.2](T1609.md) [中][整合] `src/python/engine/checkpoint.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1609.3](T1609.md) [低][検証] `src/python/engine/checkpoint.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1609.3.1](T1609.md) [低][テスト] `src/python/engine/checkpoint.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1609.3.2](T1609.md) [低][CI] `src/python/engine/checkpoint.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1611](T1611.md) [中][Python][エンジン] `src/python/engine/context_window.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1611.1](T1611.md) [中][Python] `src/python/engine/context_window.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1611.1.1](T1611.md) [中][分析] `src/python/engine/context_window.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1611.1.2](T1611.md) [中][設計] `src/python/engine/context_window.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1611.2](T1611.md) [中][Python] `src/python/engine/context_window.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1611.2.1](T1611.md) [中][実装] `src/python/engine/context_window.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1611.2.2](T1611.md) [中][整合] `src/python/engine/context_window.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1611.3](T1611.md) [低][検証] `src/python/engine/context_window.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1611.3.1](T1611.md) [低][テスト] `src/python/engine/context_window.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1611.3.2](T1611.md) [低][CI] `src/python/engine/context_window.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1612](T1612.md) [高][Python][エンジン] `src/python/engine/decide.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1612.1](T1612.md) [高][Python] `src/python/engine/decide.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1612.1.1](T1612.md) [高][分析] `src/python/engine/decide.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6075,6 +8405,56 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1612.3](T1612.md) [中][検証] `src/python/engine/decide.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1612.3.1](T1612.md) [中][テスト] `src/python/engine/decide.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1612.3.2](T1612.md) [中][CI] `src/python/engine/decide.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1613](T1613.md) [中][Python][エンジン] `src/python/engine/diagnostics.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1613.1](T1613.md) [中][Python] `src/python/engine/diagnostics.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1613.1.1](T1613.md) [中][分析] `src/python/engine/diagnostics.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1613.1.2](T1613.md) [中][設計] `src/python/engine/diagnostics.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1613.2](T1613.md) [中][Python] `src/python/engine/diagnostics.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1613.2.1](T1613.md) [中][実装] `src/python/engine/diagnostics.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1613.2.2](T1613.md) [中][整合] `src/python/engine/diagnostics.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1613.3](T1613.md) [低][検証] `src/python/engine/diagnostics.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1613.3.1](T1613.md) [低][テスト] `src/python/engine/diagnostics.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1613.3.2](T1613.md) [低][CI] `src/python/engine/diagnostics.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1614](T1614.md) [中][Python][エンジン] `src/python/engine/document.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1614.1](T1614.md) [中][Python] `src/python/engine/document.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1614.1.1](T1614.md) [中][分析] `src/python/engine/document.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1614.1.2](T1614.md) [中][設計] `src/python/engine/document.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1614.2](T1614.md) [中][Python] `src/python/engine/document.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1614.2.1](T1614.md) [中][実装] `src/python/engine/document.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1614.2.2](T1614.md) [中][整合] `src/python/engine/document.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1614.3](T1614.md) [低][検証] `src/python/engine/document.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1614.3.1](T1614.md) [低][テスト] `src/python/engine/document.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1614.3.2](T1614.md) [低][CI] `src/python/engine/document.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1615](T1615.md) [中][Python][エンジン] `src/python/engine/document_chunker.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1615.1](T1615.md) [中][Python] `src/python/engine/document_chunker.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1615.1.1](T1615.md) [中][分析] `src/python/engine/document_chunker.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1615.1.2](T1615.md) [中][設計] `src/python/engine/document_chunker.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1615.2](T1615.md) [中][Python] `src/python/engine/document_chunker.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1615.2.1](T1615.md) [中][実装] `src/python/engine/document_chunker.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1615.2.2](T1615.md) [中][整合] `src/python/engine/document_chunker.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1615.3](T1615.md) [低][検証] `src/python/engine/document_chunker.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1615.3.1](T1615.md) [低][テスト] `src/python/engine/document_chunker.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1615.3.2](T1615.md) [低][CI] `src/python/engine/document_chunker.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1616](T1616.md) [中][Python][エンジン] `src/python/engine/dtypes.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1616.1](T1616.md) [中][Python] `src/python/engine/dtypes.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1616.1.1](T1616.md) [中][分析] `src/python/engine/dtypes.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1616.1.2](T1616.md) [中][設計] `src/python/engine/dtypes.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1616.2](T1616.md) [中][Python] `src/python/engine/dtypes.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1616.2.1](T1616.md) [中][実装] `src/python/engine/dtypes.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1616.2.2](T1616.md) [中][整合] `src/python/engine/dtypes.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1616.3](T1616.md) [低][検証] `src/python/engine/dtypes.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1616.3.1](T1616.md) [低][テスト] `src/python/engine/dtypes.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1616.3.2](T1616.md) [低][CI] `src/python/engine/dtypes.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1625](T1625.md) [中][Python][エンジン] `src/python/engine/generation.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1625.1](T1625.md) [中][Python] `src/python/engine/generation.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1625.1.1](T1625.md) [中][分析] `src/python/engine/generation.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1625.1.2](T1625.md) [中][設計] `src/python/engine/generation.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1625.2](T1625.md) [中][Python] `src/python/engine/generation.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1625.2.1](T1625.md) [中][実装] `src/python/engine/generation.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1625.2.2](T1625.md) [中][整合] `src/python/engine/generation.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1625.3](T1625.md) [低][検証] `src/python/engine/generation.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1625.3.1](T1625.md) [低][テスト] `src/python/engine/generation.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1625.3.2](T1625.md) [低][CI] `src/python/engine/generation.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1631](T1631.md) [高][Python][エンジン] `src/python/engine/grammar.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1631.1](T1631.md) [高][Python] `src/python/engine/grammar.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1631.1.1](T1631.md) [高][分析] `src/python/engine/grammar.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6085,6 +8465,36 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1631.3](T1631.md) [中][検証] `src/python/engine/grammar.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1631.3.1](T1631.md) [中][テスト] `src/python/engine/grammar.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1631.3.2](T1631.md) [中][CI] `src/python/engine/grammar.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1632](T1632.md) [中][Python][エンジン] `src/python/engine/history.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1632.1](T1632.md) [中][Python] `src/python/engine/history.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1632.1.1](T1632.md) [中][分析] `src/python/engine/history.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1632.1.2](T1632.md) [中][設計] `src/python/engine/history.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1632.2](T1632.md) [中][Python] `src/python/engine/history.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1632.2.1](T1632.md) [中][実装] `src/python/engine/history.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1632.2.2](T1632.md) [中][整合] `src/python/engine/history.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1632.3](T1632.md) [低][検証] `src/python/engine/history.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1632.3.1](T1632.md) [低][テスト] `src/python/engine/history.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1632.3.2](T1632.md) [低][CI] `src/python/engine/history.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1634](T1634.md) [中][Python][エンジン] `src/python/engine/joint_head.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1634.1](T1634.md) [中][Python] `src/python/engine/joint_head.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1634.1.1](T1634.md) [中][分析] `src/python/engine/joint_head.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1634.1.2](T1634.md) [中][設計] `src/python/engine/joint_head.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1634.2](T1634.md) [中][Python] `src/python/engine/joint_head.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1634.2.1](T1634.md) [中][実装] `src/python/engine/joint_head.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1634.2.2](T1634.md) [中][整合] `src/python/engine/joint_head.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1634.3](T1634.md) [低][検証] `src/python/engine/joint_head.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1634.3.1](T1634.md) [低][テスト] `src/python/engine/joint_head.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1634.3.2](T1634.md) [低][CI] `src/python/engine/joint_head.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1635](T1635.md) [中][Python][エンジン] `src/python/engine/kernels.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1635.1](T1635.md) [中][Python] `src/python/engine/kernels.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1635.1.1](T1635.md) [中][分析] `src/python/engine/kernels.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1635.1.2](T1635.md) [中][設計] `src/python/engine/kernels.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1635.2](T1635.md) [中][Python] `src/python/engine/kernels.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1635.2.1](T1635.md) [中][実装] `src/python/engine/kernels.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1635.2.2](T1635.md) [中][整合] `src/python/engine/kernels.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1635.3](T1635.md) [低][検証] `src/python/engine/kernels.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1635.3.1](T1635.md) [低][テスト] `src/python/engine/kernels.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1635.3.2](T1635.md) [低][CI] `src/python/engine/kernels.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1636](T1636.md) [高][Python][エンジン] `src/python/engine/kv_cache.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1636.1](T1636.md) [高][Python] `src/python/engine/kv_cache.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1636.1.1](T1636.md) [高][分析] `src/python/engine/kv_cache.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6115,6 +8525,46 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1638.3](T1638.md) [中][検証] `src/python/engine/layout.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1638.3.1](T1638.md) [中][テスト] `src/python/engine/layout.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1638.3.2](T1638.md) [中][CI] `src/python/engine/layout.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1639](T1639.md) [中][Python][エンジン] `src/python/engine/layout_defs.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1639.1](T1639.md) [中][Python] `src/python/engine/layout_defs.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1639.1.1](T1639.md) [中][分析] `src/python/engine/layout_defs.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1639.1.2](T1639.md) [中][設計] `src/python/engine/layout_defs.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1639.2](T1639.md) [中][Python] `src/python/engine/layout_defs.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1639.2.1](T1639.md) [中][実装] `src/python/engine/layout_defs.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1639.2.2](T1639.md) [中][整合] `src/python/engine/layout_defs.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1639.3](T1639.md) [低][検証] `src/python/engine/layout_defs.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1639.3.1](T1639.md) [低][テスト] `src/python/engine/layout_defs.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1639.3.2](T1639.md) [低][CI] `src/python/engine/layout_defs.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1640](T1640.md) [中][Python][エンジン] `src/python/engine/layouts.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1640.1](T1640.md) [中][Python] `src/python/engine/layouts.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1640.1.1](T1640.md) [中][分析] `src/python/engine/layouts.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1640.1.2](T1640.md) [中][設計] `src/python/engine/layouts.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1640.2](T1640.md) [中][Python] `src/python/engine/layouts.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1640.2.1](T1640.md) [中][実装] `src/python/engine/layouts.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1640.2.2](T1640.md) [中][整合] `src/python/engine/layouts.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1640.3](T1640.md) [低][検証] `src/python/engine/layouts.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1640.3.1](T1640.md) [低][テスト] `src/python/engine/layouts.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1640.3.2](T1640.md) [低][CI] `src/python/engine/layouts.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1642](T1642.md) [中][Python][エンジン] `src/python/engine/marian.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1642.1](T1642.md) [中][Python] `src/python/engine/marian.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1642.1.1](T1642.md) [中][分析] `src/python/engine/marian.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1642.1.2](T1642.md) [中][設計] `src/python/engine/marian.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1642.2](T1642.md) [中][Python] `src/python/engine/marian.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1642.2.1](T1642.md) [中][実装] `src/python/engine/marian.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1642.2.2](T1642.md) [中][整合] `src/python/engine/marian.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1642.3](T1642.md) [低][検証] `src/python/engine/marian.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1642.3.1](T1642.md) [低][テスト] `src/python/engine/marian.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1642.3.2](T1642.md) [低][CI] `src/python/engine/marian.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1643](T1643.md) [中][Python][エンジン] `src/python/engine/mcp_client.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1643.1](T1643.md) [中][Python] `src/python/engine/mcp_client.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1643.1.1](T1643.md) [中][分析] `src/python/engine/mcp_client.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1643.1.2](T1643.md) [中][設計] `src/python/engine/mcp_client.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1643.2](T1643.md) [中][Python] `src/python/engine/mcp_client.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1643.2.1](T1643.md) [中][実装] `src/python/engine/mcp_client.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1643.2.2](T1643.md) [中][整合] `src/python/engine/mcp_client.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1643.3](T1643.md) [低][検証] `src/python/engine/mcp_client.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1643.3.1](T1643.md) [低][テスト] `src/python/engine/mcp_client.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1643.3.2](T1643.md) [低][CI] `src/python/engine/mcp_client.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1644](T1644.md) [高][Python][エンジン] `src/python/engine/mcp_server.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1644.1](T1644.md) [高][Python] `src/python/engine/mcp_server.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1644.1.1](T1644.md) [高][分析] `src/python/engine/mcp_server.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6125,6 +8575,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1644.3](T1644.md) [中][検証] `src/python/engine/mcp_server.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1644.3.1](T1644.md) [中][テスト] `src/python/engine/mcp_server.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1644.3.2](T1644.md) [中][CI] `src/python/engine/mcp_server.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1646](T1646.md) [中][Python][エンジン] `src/python/engine/mmproj.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1646.1](T1646.md) [中][Python] `src/python/engine/mmproj.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1646.1.1](T1646.md) [中][分析] `src/python/engine/mmproj.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1646.1.2](T1646.md) [中][設計] `src/python/engine/mmproj.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1646.2](T1646.md) [中][Python] `src/python/engine/mmproj.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1646.2.1](T1646.md) [中][実装] `src/python/engine/mmproj.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1646.2.2](T1646.md) [中][整合] `src/python/engine/mmproj.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1646.3](T1646.md) [低][検証] `src/python/engine/mmproj.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1646.3.1](T1646.md) [低][テスト] `src/python/engine/mmproj.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1646.3.2](T1646.md) [低][CI] `src/python/engine/mmproj.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1648](T1648.md) [中][Python][エンジン] `src/python/engine/mmproj_vision.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1648.1](T1648.md) [中][Python] `src/python/engine/mmproj_vision.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1648.1.1](T1648.md) [中][分析] `src/python/engine/mmproj_vision.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1648.1.2](T1648.md) [中][設計] `src/python/engine/mmproj_vision.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1648.2](T1648.md) [中][Python] `src/python/engine/mmproj_vision.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1648.2.1](T1648.md) [中][実装] `src/python/engine/mmproj_vision.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1648.2.2](T1648.md) [中][整合] `src/python/engine/mmproj_vision.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1648.3](T1648.md) [低][検証] `src/python/engine/mmproj_vision.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1648.3.1](T1648.md) [低][テスト] `src/python/engine/mmproj_vision.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1648.3.2](T1648.md) [低][CI] `src/python/engine/mmproj_vision.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1649](T1649.md) [高][Python][エンジン] `src/python/engine/model.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1649.1](T1649.md) [高][Python] `src/python/engine/model.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1649.1.1](T1649.md) [高][分析] `src/python/engine/model.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6135,6 +8605,96 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1649.3](T1649.md) [中][検証] `src/python/engine/model.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1649.3.1](T1649.md) [中][テスト] `src/python/engine/model.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1649.3.2](T1649.md) [中][CI] `src/python/engine/model.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1650](T1650.md) [中][Python][エンジン] `src/python/engine/modelforward.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1650.1](T1650.md) [中][Python] `src/python/engine/modelforward.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1650.1.1](T1650.md) [中][分析] `src/python/engine/modelforward.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1650.1.2](T1650.md) [中][設計] `src/python/engine/modelforward.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1650.2](T1650.md) [中][Python] `src/python/engine/modelforward.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1650.2.1](T1650.md) [中][実装] `src/python/engine/modelforward.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1650.2.2](T1650.md) [中][整合] `src/python/engine/modelforward.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1650.3](T1650.md) [低][検証] `src/python/engine/modelforward.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1650.3.1](T1650.md) [低][テスト] `src/python/engine/modelforward.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1650.3.2](T1650.md) [低][CI] `src/python/engine/modelforward.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1655](T1655.md) [中][Python][エンジン] `src/python/engine/openai_compat.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1655.1](T1655.md) [中][Python] `src/python/engine/openai_compat.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1655.1.1](T1655.md) [中][分析] `src/python/engine/openai_compat.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1655.1.2](T1655.md) [中][設計] `src/python/engine/openai_compat.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1655.2](T1655.md) [中][Python] `src/python/engine/openai_compat.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1655.2.1](T1655.md) [中][実装] `src/python/engine/openai_compat.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1655.2.2](T1655.md) [中][整合] `src/python/engine/openai_compat.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1655.3](T1655.md) [低][検証] `src/python/engine/openai_compat.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1655.3.1](T1655.md) [低][テスト] `src/python/engine/openai_compat.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1655.3.2](T1655.md) [低][CI] `src/python/engine/openai_compat.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1658](T1658.md) [中][Python][エンジン] `src/python/engine/plan.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1658.1](T1658.md) [中][Python] `src/python/engine/plan.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1658.1.1](T1658.md) [中][分析] `src/python/engine/plan.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1658.1.2](T1658.md) [中][設計] `src/python/engine/plan.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1658.2](T1658.md) [中][Python] `src/python/engine/plan.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1658.2.1](T1658.md) [中][実装] `src/python/engine/plan.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1658.2.2](T1658.md) [中][整合] `src/python/engine/plan.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1658.3](T1658.md) [低][検証] `src/python/engine/plan.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1658.3.1](T1658.md) [低][テスト] `src/python/engine/plan.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1658.3.2](T1658.md) [低][CI] `src/python/engine/plan.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1659](T1659.md) [中][Python][エンジン] `src/python/engine/pointer_head.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1659.1](T1659.md) [中][Python] `src/python/engine/pointer_head.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1659.1.1](T1659.md) [中][分析] `src/python/engine/pointer_head.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1659.1.2](T1659.md) [中][設計] `src/python/engine/pointer_head.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1659.2](T1659.md) [中][Python] `src/python/engine/pointer_head.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1659.2.1](T1659.md) [中][実装] `src/python/engine/pointer_head.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1659.2.2](T1659.md) [中][整合] `src/python/engine/pointer_head.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1659.3](T1659.md) [低][検証] `src/python/engine/pointer_head.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1659.3.1](T1659.md) [低][テスト] `src/python/engine/pointer_head.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1659.3.2](T1659.md) [低][CI] `src/python/engine/pointer_head.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1660](T1660.md) [中][Python][エンジン] `src/python/engine/presets.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1660.1](T1660.md) [中][Python] `src/python/engine/presets.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1660.1.1](T1660.md) [中][分析] `src/python/engine/presets.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1660.1.2](T1660.md) [中][設計] `src/python/engine/presets.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1660.2](T1660.md) [中][Python] `src/python/engine/presets.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1660.2.1](T1660.md) [中][実装] `src/python/engine/presets.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1660.2.2](T1660.md) [中][整合] `src/python/engine/presets.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1660.3](T1660.md) [低][検証] `src/python/engine/presets.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1660.3.1](T1660.md) [低][テスト] `src/python/engine/presets.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1660.3.2](T1660.md) [低][CI] `src/python/engine/presets.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1661](T1661.md) [中][Python][エンジン] `src/python/engine/pretokenize.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1661.1](T1661.md) [中][Python] `src/python/engine/pretokenize.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1661.1.1](T1661.md) [中][分析] `src/python/engine/pretokenize.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1661.1.2](T1661.md) [中][設計] `src/python/engine/pretokenize.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1661.2](T1661.md) [中][Python] `src/python/engine/pretokenize.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1661.2.1](T1661.md) [中][実装] `src/python/engine/pretokenize.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1661.2.2](T1661.md) [中][整合] `src/python/engine/pretokenize.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1661.3](T1661.md) [低][検証] `src/python/engine/pretokenize.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1661.3.1](T1661.md) [低][テスト] `src/python/engine/pretokenize.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1661.3.2](T1661.md) [低][CI] `src/python/engine/pretokenize.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1663](T1663.md) [中][Python][エンジン] `src/python/engine/rag.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1663.1](T1663.md) [中][Python] `src/python/engine/rag.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1663.1.1](T1663.md) [中][分析] `src/python/engine/rag.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1663.1.2](T1663.md) [中][設計] `src/python/engine/rag.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1663.2](T1663.md) [中][Python] `src/python/engine/rag.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1663.2.1](T1663.md) [中][実装] `src/python/engine/rag.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1663.2.2](T1663.md) [中][整合] `src/python/engine/rag.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1663.3](T1663.md) [低][検証] `src/python/engine/rag.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1663.3.1](T1663.md) [低][テスト] `src/python/engine/rag.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1663.3.2](T1663.md) [低][CI] `src/python/engine/rag.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1664](T1664.md) [中][Python][エンジン] `src/python/engine/rag_hybrid.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1664.1](T1664.md) [中][Python] `src/python/engine/rag_hybrid.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1664.1.1](T1664.md) [中][分析] `src/python/engine/rag_hybrid.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1664.1.2](T1664.md) [中][設計] `src/python/engine/rag_hybrid.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1664.2](T1664.md) [中][Python] `src/python/engine/rag_hybrid.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1664.2.1](T1664.md) [中][実装] `src/python/engine/rag_hybrid.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1664.2.2](T1664.md) [中][整合] `src/python/engine/rag_hybrid.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1664.3](T1664.md) [低][検証] `src/python/engine/rag_hybrid.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1664.3.1](T1664.md) [低][テスト] `src/python/engine/rag_hybrid.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1664.3.2](T1664.md) [低][CI] `src/python/engine/rag_hybrid.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1666](T1666.md) [中][Python][エンジン] `src/python/engine/rwkv7.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1666.1](T1666.md) [中][Python] `src/python/engine/rwkv7.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1666.1.1](T1666.md) [中][分析] `src/python/engine/rwkv7.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1666.1.2](T1666.md) [中][設計] `src/python/engine/rwkv7.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1666.2](T1666.md) [中][Python] `src/python/engine/rwkv7.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1666.2.1](T1666.md) [中][実装] `src/python/engine/rwkv7.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1666.2.2](T1666.md) [中][整合] `src/python/engine/rwkv7.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1666.3](T1666.md) [低][検証] `src/python/engine/rwkv7.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1666.3.1](T1666.md) [低][テスト] `src/python/engine/rwkv7.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1666.3.2](T1666.md) [低][CI] `src/python/engine/rwkv7.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1667](T1667.md) [高][Python][エンジン] `src/python/engine/sampler.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1667.1](T1667.md) [高][Python] `src/python/engine/sampler.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1667.1.1](T1667.md) [高][分析] `src/python/engine/sampler.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6145,6 +8705,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1667.3](T1667.md) [中][検証] `src/python/engine/sampler.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1667.3.1](T1667.md) [中][テスト] `src/python/engine/sampler.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1667.3.2](T1667.md) [中][CI] `src/python/engine/sampler.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1671](T1671.md) [中][Python][エンジン] `src/python/engine/speculative.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1671.1](T1671.md) [中][Python] `src/python/engine/speculative.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1671.1.1](T1671.md) [中][分析] `src/python/engine/speculative.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1671.1.2](T1671.md) [中][設計] `src/python/engine/speculative.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1671.2](T1671.md) [中][Python] `src/python/engine/speculative.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1671.2.1](T1671.md) [中][実装] `src/python/engine/speculative.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1671.2.2](T1671.md) [中][整合] `src/python/engine/speculative.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1671.3](T1671.md) [低][検証] `src/python/engine/speculative.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1671.3.1](T1671.md) [低][テスト] `src/python/engine/speculative.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1671.3.2](T1671.md) [低][CI] `src/python/engine/speculative.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1673](T1673.md) [高][Python][エンジン] `src/python/engine/structured_doc.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1673.1](T1673.md) [高][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1673.1.1](T1673.md) [高][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6155,6 +8725,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1673.3](T1673.md) [中][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1673.3.1](T1673.md) [中][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1673.3.2](T1673.md) [中][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1675](T1675.md) [中][Python][エンジン] `src/python/engine/tensors.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1675.1](T1675.md) [中][Python] `src/python/engine/tensors.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1675.1.1](T1675.md) [中][分析] `src/python/engine/tensors.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1675.1.2](T1675.md) [中][設計] `src/python/engine/tensors.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1675.2](T1675.md) [中][Python] `src/python/engine/tensors.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1675.2.1](T1675.md) [中][実装] `src/python/engine/tensors.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1675.2.2](T1675.md) [中][整合] `src/python/engine/tensors.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1675.3](T1675.md) [低][検証] `src/python/engine/tensors.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1675.3.1](T1675.md) [低][テスト] `src/python/engine/tensors.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1675.3.2](T1675.md) [低][CI] `src/python/engine/tensors.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1677](T1677.md) [中][Python][エンジン] `src/python/engine/tokenizer.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1677.1](T1677.md) [中][Python] `src/python/engine/tokenizer.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1677.1.1](T1677.md) [中][分析] `src/python/engine/tokenizer.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1677.1.2](T1677.md) [中][設計] `src/python/engine/tokenizer.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1677.2](T1677.md) [中][Python] `src/python/engine/tokenizer.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1677.2.1](T1677.md) [中][実装] `src/python/engine/tokenizer.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1677.2.2](T1677.md) [中][整合] `src/python/engine/tokenizer.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1677.3](T1677.md) [低][検証] `src/python/engine/tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1677.3.1](T1677.md) [低][テスト] `src/python/engine/tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1677.3.2](T1677.md) [低][CI] `src/python/engine/tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1678](T1678.md) [高][Python][エンジン] `src/python/engine/tool_calling.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1678.1](T1678.md) [高][Python] `src/python/engine/tool_calling.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1678.1.1](T1678.md) [高][分析] `src/python/engine/tool_calling.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6175,6 +8765,36 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1679.3](T1679.md) [中][検証] `src/python/engine/tools.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1679.3.1](T1679.md) [中][テスト] `src/python/engine/tools.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1679.3.2](T1679.md) [中][CI] `src/python/engine/tools.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1681](T1681.md) [中][Python][エンジン] `src/python/engine/translation.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1681.1](T1681.md) [中][Python] `src/python/engine/translation.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1681.1.1](T1681.md) [中][分析] `src/python/engine/translation.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1681.1.2](T1681.md) [中][設計] `src/python/engine/translation.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1681.2](T1681.md) [中][Python] `src/python/engine/translation.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1681.2.1](T1681.md) [中][実装] `src/python/engine/translation.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1681.2.2](T1681.md) [中][整合] `src/python/engine/translation.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1681.3](T1681.md) [低][検証] `src/python/engine/translation.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1681.3.1](T1681.md) [低][テスト] `src/python/engine/translation.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1681.3.2](T1681.md) [低][CI] `src/python/engine/translation.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1682](T1682.md) [中][Python][エンジン] `src/python/engine/tts.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1682.1](T1682.md) [中][Python] `src/python/engine/tts.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1682.1.1](T1682.md) [中][分析] `src/python/engine/tts.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1682.1.2](T1682.md) [中][設計] `src/python/engine/tts.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1682.2](T1682.md) [中][Python] `src/python/engine/tts.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1682.2.1](T1682.md) [中][実装] `src/python/engine/tts.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1682.2.2](T1682.md) [中][整合] `src/python/engine/tts.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1682.3](T1682.md) [低][検証] `src/python/engine/tts.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1682.3.1](T1682.md) [低][テスト] `src/python/engine/tts.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1682.3.2](T1682.md) [低][CI] `src/python/engine/tts.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1689](T1689.md) [中][Python][エンジン] `src/pyodide_llm/api.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1689.1](T1689.md) [中][Python] `src/pyodide_llm/api.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1689.1.1](T1689.md) [中][分析] `src/pyodide_llm/api.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1689.1.2](T1689.md) [中][設計] `src/pyodide_llm/api.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1689.2](T1689.md) [中][Python] `src/pyodide_llm/api.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1689.2.1](T1689.md) [中][実装] `src/pyodide_llm/api.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1689.2.2](T1689.md) [中][整合] `src/pyodide_llm/api.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1689.3](T1689.md) [低][検証] `src/pyodide_llm/api.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1689.3.1](T1689.md) [低][テスト] `src/pyodide_llm/api.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1689.3.2](T1689.md) [低][CI] `src/pyodide_llm/api.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1690](T1690.md) [高][Python][エンジン] `src/pyodide_llm/cli.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1690.1](T1690.md) [高][Python] `src/pyodide_llm/cli.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1690.1.1](T1690.md) [高][分析] `src/pyodide_llm/cli.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6215,6 +8835,46 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1694.3](T1694.md) [中][検証] `KeyboardInterrupt` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1694.3.1](T1694.md) [中][テスト] `KeyboardInterrupt` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1694.3.2](T1694.md) [中][CI] `KeyboardInterrupt` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1695](T1695.md) [中][Python][エンジン] 複数ターン会話でのシステムプロンプト変更・温度変更・モデル切替時の KV キャッシュ無効化整合テスト
+  - [x] [T1695.1](T1695.md) [中][Python] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1695.1.1](T1695.md) [中][分析] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1695.1.2](T1695.md) [中][設計] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1695.2](T1695.md) [中][Python] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1695.2.1](T1695.md) [中][実装] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1695.2.2](T1695.md) [中][整合] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1695.3](T1695.md) [低][検証] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1695.3.1](T1695.md) [低][テスト] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1695.3.2](T1695.md) [低][CI] 「### T1695 [中][Python][エンジン] 複数ターン会話でのシステ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1696](T1696.md) [中][Python][エンジン] 乱数シード固定時の完全決定論的出力（CPU Python / WASM SIMD / WebGPU）クロス環境再現テスト
+  - [x] [T1696.1](T1696.md) [中][Python] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1696.1.1](T1696.md) [中][分析] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1696.1.2](T1696.md) [中][設計] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1696.2](T1696.md) [中][Python] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1696.2.1](T1696.md) [中][実装] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1696.2.2](T1696.md) [中][整合] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1696.3](T1696.md) [低][検証] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1696.3.1](T1696.md) [低][テスト] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1696.3.2](T1696.md) [低][CI] 「### T1696 [中][Python][エンジン] 乱数シード固定時の完全決…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1697](T1697.md) [中][Python][エンジン] Logit Bias・Ban Tokens・Min-P・Typical-P・Dry Penalty 併用時のロジット順序・NaN 防止テスト
+  - [x] [T1697.1](T1697.md) [中][Python] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1697.1.1](T1697.md) [中][分析] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1697.1.2](T1697.md) [中][設計] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1697.2](T1697.md) [中][Python] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1697.2.1](T1697.md) [中][実装] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1697.2.2](T1697.md) [中][整合] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1697.3](T1697.md) [低][検証] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1697.3.1](T1697.md) [低][テスト] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1697.3.2](T1697.md) [低][CI] 「### T1697 [中][Python][エンジン] Logit Bias・B…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1698](T1698.md) [中][Python][エンジン] Python ユニットテスト実行時の警告（`DeprecationWarning` / `RuntimeWarning`）ゼロ化キャンペーン
+  - [x] [T1698.1](T1698.md) [中][Python] `DeprecationWarning` の現状分析・境界条件洗い出しと設計
+    - [x] [T1698.1.1](T1698.md) [中][分析] `DeprecationWarning` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1698.1.2](T1698.md) [中][設計] `DeprecationWarning` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1698.2](T1698.md) [中][Python] `DeprecationWarning` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1698.2.1](T1698.md) [中][実装] `DeprecationWarning` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1698.2.2](T1698.md) [中][整合] `DeprecationWarning` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1698.3](T1698.md) [低][検証] `DeprecationWarning` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1698.3.1](T1698.md) [低][テスト] `DeprecationWarning` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1698.3.2](T1698.md) [低][CI] `DeprecationWarning` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1701](T1701.md) [高][ランタイム][保守] `src/runtime/forward/alone.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1701.1](T1701.md) [高][ランタイム] `src/runtime/forward/alone.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1701.1.1](T1701.md) [高][分析] `src/runtime/forward/alone.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6225,6 +8885,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1701.3](T1701.md) [中][検証] `src/runtime/forward/alone.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1701.3.1](T1701.md) [中][テスト] `src/runtime/forward/alone.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1701.3.2](T1701.md) [中][CI] `src/runtime/forward/alone.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1704](T1704.md) [中][ランタイム][保守] `src/runtime/forward/attention.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1704.1](T1704.md) [中][ランタイム] `src/runtime/forward/attention.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1704.1.1](T1704.md) [中][分析] `src/runtime/forward/attention.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1704.1.2](T1704.md) [中][設計] `src/runtime/forward/attention.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1704.2](T1704.md) [中][ランタイム] `src/runtime/forward/attention.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1704.2.1](T1704.md) [中][実装] `src/runtime/forward/attention.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1704.2.2](T1704.md) [中][整合] `src/runtime/forward/attention.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1704.3](T1704.md) [低][検証] `src/runtime/forward/attention.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1704.3.1](T1704.md) [低][テスト] `src/runtime/forward/attention.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1704.3.2](T1704.md) [低][CI] `src/runtime/forward/attention.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1712](T1712.md) [高][ランタイム][保守] `src/runtime/forward/engine.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1712.1](T1712.md) [高][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1712.1.1](T1712.md) [高][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6235,6 +8905,46 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1712.3](T1712.md) [中][検証] `src/runtime/forward/engine.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1712.3.1](T1712.md) [中][テスト] `src/runtime/forward/engine.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1712.3.2](T1712.md) [中][CI] `src/runtime/forward/engine.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1713](T1713.md) [中][ランタイム][保守] `src/runtime/forward/engineloop.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1713.1](T1713.md) [中][ランタイム] `src/runtime/forward/engineloop.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1713.1.1](T1713.md) [中][分析] `src/runtime/forward/engineloop.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1713.1.2](T1713.md) [中][設計] `src/runtime/forward/engineloop.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1713.2](T1713.md) [中][ランタイム] `src/runtime/forward/engineloop.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1713.2.1](T1713.md) [中][実装] `src/runtime/forward/engineloop.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1713.2.2](T1713.md) [中][整合] `src/runtime/forward/engineloop.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1713.3](T1713.md) [低][検証] `src/runtime/forward/engineloop.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1713.3.1](T1713.md) [低][テスト] `src/runtime/forward/engineloop.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1713.3.2](T1713.md) [低][CI] `src/runtime/forward/engineloop.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1715](T1715.md) [中][ランタイム][保守] `src/runtime/forward/expert-cache.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1715.1](T1715.md) [中][ランタイム] `src/runtime/forward/expert-cache.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1715.1.1](T1715.md) [中][分析] `src/runtime/forward/expert-cache.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1715.1.2](T1715.md) [中][設計] `src/runtime/forward/expert-cache.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1715.2](T1715.md) [中][ランタイム] `src/runtime/forward/expert-cache.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1715.2.1](T1715.md) [中][実装] `src/runtime/forward/expert-cache.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1715.2.2](T1715.md) [中][整合] `src/runtime/forward/expert-cache.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1715.3](T1715.md) [低][検証] `src/runtime/forward/expert-cache.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1715.3.1](T1715.md) [低][テスト] `src/runtime/forward/expert-cache.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1715.3.2](T1715.md) [低][CI] `src/runtime/forward/expert-cache.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1716](T1716.md) [中][ランタイム][保守] `src/runtime/forward/ffn.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1716.1](T1716.md) [中][ランタイム] `src/runtime/forward/ffn.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1716.1.1](T1716.md) [中][分析] `src/runtime/forward/ffn.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1716.1.2](T1716.md) [中][設計] `src/runtime/forward/ffn.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1716.2](T1716.md) [中][ランタイム] `src/runtime/forward/ffn.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1716.2.1](T1716.md) [中][実装] `src/runtime/forward/ffn.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1716.2.2](T1716.md) [中][整合] `src/runtime/forward/ffn.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1716.3](T1716.md) [低][検証] `src/runtime/forward/ffn.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1716.3.1](T1716.md) [低][テスト] `src/runtime/forward/ffn.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1716.3.2](T1716.md) [低][CI] `src/runtime/forward/ffn.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1719](T1719.md) [中][ランタイム][保守] `src/runtime/forward/gpufit.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1719.1](T1719.md) [中][ランタイム] `src/runtime/forward/gpufit.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1719.1.1](T1719.md) [中][分析] `src/runtime/forward/gpufit.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1719.1.2](T1719.md) [中][設計] `src/runtime/forward/gpufit.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1719.2](T1719.md) [中][ランタイム] `src/runtime/forward/gpufit.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1719.2.1](T1719.md) [中][実装] `src/runtime/forward/gpufit.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1719.2.2](T1719.md) [中][整合] `src/runtime/forward/gpufit.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1719.3](T1719.md) [低][検証] `src/runtime/forward/gpufit.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1719.3.1](T1719.md) [低][テスト] `src/runtime/forward/gpufit.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1719.3.2](T1719.md) [低][CI] `src/runtime/forward/gpufit.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1720](T1720.md) [高][ランタイム][保守] `src/runtime/forward/gpuside.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1720.1](T1720.md) [高][ランタイム] `src/runtime/forward/gpuside.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1720.1.1](T1720.md) [高][分析] `src/runtime/forward/gpuside.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6245,6 +8955,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1720.3](T1720.md) [中][検証] `src/runtime/forward/gpuside.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1720.3.1](T1720.md) [中][テスト] `src/runtime/forward/gpuside.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1720.3.2](T1720.md) [中][CI] `src/runtime/forward/gpuside.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1722](T1722.md) [中][ランタイム][保守] `src/runtime/forward/kinds.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1722.1](T1722.md) [中][ランタイム] `src/runtime/forward/kinds.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1722.1.1](T1722.md) [中][分析] `src/runtime/forward/kinds.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1722.1.2](T1722.md) [中][設計] `src/runtime/forward/kinds.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1722.2](T1722.md) [中][ランタイム] `src/runtime/forward/kinds.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1722.2.1](T1722.md) [中][実装] `src/runtime/forward/kinds.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1722.2.2](T1722.md) [中][整合] `src/runtime/forward/kinds.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1722.3](T1722.md) [低][検証] `src/runtime/forward/kinds.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1722.3.1](T1722.md) [低][テスト] `src/runtime/forward/kinds.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1722.3.2](T1722.md) [低][CI] `src/runtime/forward/kinds.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1724](T1724.md) [中][ランタイム][保守] `src/runtime/forward/llama4.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1724.1](T1724.md) [中][ランタイム] `src/runtime/forward/llama4.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1724.1.1](T1724.md) [中][分析] `src/runtime/forward/llama4.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1724.1.2](T1724.md) [中][設計] `src/runtime/forward/llama4.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1724.2](T1724.md) [中][ランタイム] `src/runtime/forward/llama4.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1724.2.1](T1724.md) [中][実装] `src/runtime/forward/llama4.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1724.2.2](T1724.md) [中][整合] `src/runtime/forward/llama4.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1724.3](T1724.md) [低][検証] `src/runtime/forward/llama4.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1724.3.1](T1724.md) [低][テスト] `src/runtime/forward/llama4.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1724.3.2](T1724.md) [低][CI] `src/runtime/forward/llama4.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1725](T1725.md) [高][ランタイム][保守] `src/runtime/forward/memory.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1725.1](T1725.md) [高][ランタイム] `src/runtime/forward/memory.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1725.1.1](T1725.md) [高][分析] `src/runtime/forward/memory.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6255,6 +8985,86 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1725.3](T1725.md) [中][検証] `src/runtime/forward/memory.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1725.3.1](T1725.md) [中][テスト] `src/runtime/forward/memory.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1725.3.2](T1725.md) [中][CI] `src/runtime/forward/memory.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1726](T1726.md) [中][ランタイム][保守] `src/runtime/forward/mla.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1726.1](T1726.md) [中][ランタイム] `src/runtime/forward/mla.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1726.1.1](T1726.md) [中][分析] `src/runtime/forward/mla.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1726.1.2](T1726.md) [中][設計] `src/runtime/forward/mla.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1726.2](T1726.md) [中][ランタイム] `src/runtime/forward/mla.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1726.2.1](T1726.md) [中][実装] `src/runtime/forward/mla.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1726.2.2](T1726.md) [中][整合] `src/runtime/forward/mla.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1726.3](T1726.md) [低][検証] `src/runtime/forward/mla.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1726.3.1](T1726.md) [低][テスト] `src/runtime/forward/mla.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1726.3.2](T1726.md) [低][CI] `src/runtime/forward/mla.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1731](T1731.md) [中][ランタイム][保守] `src/runtime/forward/reasons.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1731.1](T1731.md) [中][ランタイム] `src/runtime/forward/reasons.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1731.1.1](T1731.md) [中][分析] `src/runtime/forward/reasons.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1731.1.2](T1731.md) [中][設計] `src/runtime/forward/reasons.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1731.2](T1731.md) [中][ランタイム] `src/runtime/forward/reasons.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1731.2.1](T1731.md) [中][実装] `src/runtime/forward/reasons.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1731.2.2](T1731.md) [中][整合] `src/runtime/forward/reasons.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1731.3](T1731.md) [低][検証] `src/runtime/forward/reasons.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1731.3.1](T1731.md) [低][テスト] `src/runtime/forward/reasons.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1731.3.2](T1731.md) [低][CI] `src/runtime/forward/reasons.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1732](T1732.md) [中][ランタイム][保守] `src/runtime/forward/rwkv7.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1732.1](T1732.md) [中][ランタイム] `src/runtime/forward/rwkv7.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1732.1.1](T1732.md) [中][分析] `src/runtime/forward/rwkv7.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1732.1.2](T1732.md) [中][設計] `src/runtime/forward/rwkv7.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1732.2](T1732.md) [中][ランタイム] `src/runtime/forward/rwkv7.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1732.2.1](T1732.md) [中][実装] `src/runtime/forward/rwkv7.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1732.2.2](T1732.md) [中][整合] `src/runtime/forward/rwkv7.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1732.3](T1732.md) [低][検証] `src/runtime/forward/rwkv7.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1732.3.1](T1732.md) [低][テスト] `src/runtime/forward/rwkv7.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1732.3.2](T1732.md) [低][CI] `src/runtime/forward/rwkv7.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1734](T1734.md) [中][ランタイム][保守] `src/runtime/forward/sparse-attn.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1734.1](T1734.md) [中][ランタイム] `src/runtime/forward/sparse-attn.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1734.1.1](T1734.md) [中][分析] `src/runtime/forward/sparse-attn.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1734.1.2](T1734.md) [中][設計] `src/runtime/forward/sparse-attn.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1734.2](T1734.md) [中][ランタイム] `src/runtime/forward/sparse-attn.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1734.2.1](T1734.md) [中][実装] `src/runtime/forward/sparse-attn.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1734.2.2](T1734.md) [中][整合] `src/runtime/forward/sparse-attn.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1734.3](T1734.md) [低][検証] `src/runtime/forward/sparse-attn.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1734.3.1](T1734.md) [低][テスト] `src/runtime/forward/sparse-attn.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1734.3.2](T1734.md) [低][CI] `src/runtime/forward/sparse-attn.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1736](T1736.md) [中][ランタイム][保守] `src/runtime/forward/tensors.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1736.1](T1736.md) [中][ランタイム] `src/runtime/forward/tensors.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1736.1.1](T1736.md) [中][分析] `src/runtime/forward/tensors.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1736.1.2](T1736.md) [中][設計] `src/runtime/forward/tensors.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1736.2](T1736.md) [中][ランタイム] `src/runtime/forward/tensors.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1736.2.1](T1736.md) [中][実装] `src/runtime/forward/tensors.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1736.2.2](T1736.md) [中][整合] `src/runtime/forward/tensors.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1736.3](T1736.md) [低][検証] `src/runtime/forward/tensors.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1736.3.1](T1736.md) [低][テスト] `src/runtime/forward/tensors.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1736.3.2](T1736.md) [低][CI] `src/runtime/forward/tensors.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1737](T1737.md) [中][ランタイム][保守] `src/runtime/forward/threads.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1737.1](T1737.md) [中][ランタイム] `src/runtime/forward/threads.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1737.1.1](T1737.md) [中][分析] `src/runtime/forward/threads.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1737.1.2](T1737.md) [中][設計] `src/runtime/forward/threads.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1737.2](T1737.md) [中][ランタイム] `src/runtime/forward/threads.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1737.2.1](T1737.md) [中][実装] `src/runtime/forward/threads.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1737.2.2](T1737.md) [中][整合] `src/runtime/forward/threads.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1737.3](T1737.md) [低][検証] `src/runtime/forward/threads.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1737.3.1](T1737.md) [低][テスト] `src/runtime/forward/threads.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1737.3.2](T1737.md) [低][CI] `src/runtime/forward/threads.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1738](T1738.md) [中][ランタイム][保守] `src/runtime/worker/alone.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1738.1](T1738.md) [中][ランタイム] `src/runtime/worker/alone.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1738.1.1](T1738.md) [中][分析] `src/runtime/worker/alone.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1738.1.2](T1738.md) [中][設計] `src/runtime/worker/alone.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1738.2](T1738.md) [中][ランタイム] `src/runtime/worker/alone.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1738.2.1](T1738.md) [中][実装] `src/runtime/worker/alone.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1738.2.2](T1738.md) [中][整合] `src/runtime/worker/alone.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1738.3](T1738.md) [低][検証] `src/runtime/worker/alone.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1738.3.1](T1738.md) [低][テスト] `src/runtime/worker/alone.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1738.3.2](T1738.md) [低][CI] `src/runtime/worker/alone.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1740](T1740.md) [中][ランタイム][保守] `src/runtime/worker/conduct.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1740.1](T1740.md) [中][ランタイム] `src/runtime/worker/conduct.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1740.1.1](T1740.md) [中][分析] `src/runtime/worker/conduct.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1740.1.2](T1740.md) [中][設計] `src/runtime/worker/conduct.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1740.2](T1740.md) [中][ランタイム] `src/runtime/worker/conduct.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1740.2.1](T1740.md) [中][実装] `src/runtime/worker/conduct.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1740.2.2](T1740.md) [中][整合] `src/runtime/worker/conduct.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1740.3](T1740.md) [低][検証] `src/runtime/worker/conduct.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1740.3.1](T1740.md) [低][テスト] `src/runtime/worker/conduct.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1740.3.2](T1740.md) [低][CI] `src/runtime/worker/conduct.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1741](T1741.md) [高][ランタイム][保守] `src/runtime/worker/convert.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1741.1](T1741.md) [高][ランタイム] `src/runtime/worker/convert.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1741.1.1](T1741.md) [高][分析] `src/runtime/worker/convert.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6265,6 +9075,46 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1741.3](T1741.md) [中][検証] `src/runtime/worker/convert.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1741.3.1](T1741.md) [中][テスト] `src/runtime/worker/convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1741.3.2](T1741.md) [中][CI] `src/runtime/worker/convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1744](T1744.md) [中][ランタイム][保守] `src/runtime/worker/kv-snapshot.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1744.1](T1744.md) [中][ランタイム] `src/runtime/worker/kv-snapshot.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1744.1.1](T1744.md) [中][分析] `src/runtime/worker/kv-snapshot.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1744.1.2](T1744.md) [中][設計] `src/runtime/worker/kv-snapshot.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1744.2](T1744.md) [中][ランタイム] `src/runtime/worker/kv-snapshot.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1744.2.1](T1744.md) [中][実装] `src/runtime/worker/kv-snapshot.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1744.2.2](T1744.md) [中][整合] `src/runtime/worker/kv-snapshot.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1744.3](T1744.md) [低][検証] `src/runtime/worker/kv-snapshot.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1744.3.1](T1744.md) [低][テスト] `src/runtime/worker/kv-snapshot.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1744.3.2](T1744.md) [低][CI] `src/runtime/worker/kv-snapshot.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1745](T1745.md) [中][ランタイム][保守] `src/runtime/worker/load.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1745.1](T1745.md) [中][ランタイム] `src/runtime/worker/load.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1745.1.1](T1745.md) [中][分析] `src/runtime/worker/load.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1745.1.2](T1745.md) [中][設計] `src/runtime/worker/load.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1745.2](T1745.md) [中][ランタイム] `src/runtime/worker/load.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1745.2.1](T1745.md) [中][実装] `src/runtime/worker/load.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1745.2.2](T1745.md) [中][整合] `src/runtime/worker/load.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1745.3](T1745.md) [低][検証] `src/runtime/worker/load.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1745.3.1](T1745.md) [低][テスト] `src/runtime/worker/load.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1745.3.2](T1745.md) [低][CI] `src/runtime/worker/load.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1746](T1746.md) [中][ランタイム][保守] `src/runtime/worker/loaded.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1746.1](T1746.md) [中][ランタイム] `src/runtime/worker/loaded.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1746.1.1](T1746.md) [中][分析] `src/runtime/worker/loaded.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1746.1.2](T1746.md) [中][設計] `src/runtime/worker/loaded.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1746.2](T1746.md) [中][ランタイム] `src/runtime/worker/loaded.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1746.2.1](T1746.md) [中][実装] `src/runtime/worker/loaded.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1746.2.2](T1746.md) [中][整合] `src/runtime/worker/loaded.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1746.3](T1746.md) [低][検証] `src/runtime/worker/loaded.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1746.3.1](T1746.md) [低][テスト] `src/runtime/worker/loaded.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1746.3.2](T1746.md) [低][CI] `src/runtime/worker/loaded.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1749](T1749.md) [中][ランタイム][保守] `src/runtime/worker/pyodide.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1749.1](T1749.md) [中][ランタイム] `src/runtime/worker/pyodide.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1749.1.1](T1749.md) [中][分析] `src/runtime/worker/pyodide.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1749.1.2](T1749.md) [中][設計] `src/runtime/worker/pyodide.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1749.2](T1749.md) [中][ランタイム] `src/runtime/worker/pyodide.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1749.2.1](T1749.md) [中][実装] `src/runtime/worker/pyodide.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1749.2.2](T1749.md) [中][整合] `src/runtime/worker/pyodide.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1749.3](T1749.md) [低][検証] `src/runtime/worker/pyodide.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1749.3.1](T1749.md) [低][テスト] `src/runtime/worker/pyodide.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1749.3.2](T1749.md) [低][CI] `src/runtime/worker/pyodide.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1752](T1752.md) [高][ランタイム][保守] `src/runtime/worker/runtime.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1752.1](T1752.md) [高][ランタイム] `src/runtime/worker/runtime.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1752.1.1](T1752.md) [高][分析] `src/runtime/worker/runtime.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6275,6 +9125,36 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1752.3](T1752.md) [中][検証] `src/runtime/worker/runtime.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1752.3.1](T1752.md) [中][テスト] `src/runtime/worker/runtime.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1752.3.2](T1752.md) [中][CI] `src/runtime/worker/runtime.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1753](T1753.md) [中][ランタイム][保守] `src/runtime/worker/sources.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1753.1](T1753.md) [中][ランタイム] `src/runtime/worker/sources.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1753.1.1](T1753.md) [中][分析] `src/runtime/worker/sources.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1753.1.2](T1753.md) [中][設計] `src/runtime/worker/sources.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1753.2](T1753.md) [中][ランタイム] `src/runtime/worker/sources.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1753.2.1](T1753.md) [中][実装] `src/runtime/worker/sources.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1753.2.2](T1753.md) [中][整合] `src/runtime/worker/sources.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1753.3](T1753.md) [低][検証] `src/runtime/worker/sources.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1753.3.1](T1753.md) [低][テスト] `src/runtime/worker/sources.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1753.3.2](T1753.md) [低][CI] `src/runtime/worker/sources.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1754](T1754.md) [中][ランタイム][保守] `src/runtime/worker/timing.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1754.1](T1754.md) [中][ランタイム] `src/runtime/worker/timing.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1754.1.1](T1754.md) [中][分析] `src/runtime/worker/timing.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1754.1.2](T1754.md) [中][設計] `src/runtime/worker/timing.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1754.2](T1754.md) [中][ランタイム] `src/runtime/worker/timing.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1754.2.1](T1754.md) [中][実装] `src/runtime/worker/timing.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1754.2.2](T1754.md) [中][整合] `src/runtime/worker/timing.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1754.3](T1754.md) [低][検証] `src/runtime/worker/timing.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1754.3.1](T1754.md) [低][テスト] `src/runtime/worker/timing.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1754.3.2](T1754.md) [低][CI] `src/runtime/worker/timing.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1756](T1756.md) [中][ランタイム][保守] `src/runtime/worker/vision.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1756.1](T1756.md) [中][ランタイム] `src/runtime/worker/vision.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1756.1.1](T1756.md) [中][分析] `src/runtime/worker/vision.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1756.1.2](T1756.md) [中][設計] `src/runtime/worker/vision.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1756.2](T1756.md) [中][ランタイム] `src/runtime/worker/vision.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1756.2.1](T1756.md) [中][実装] `src/runtime/worker/vision.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1756.2.2](T1756.md) [中][整合] `src/runtime/worker/vision.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1756.3](T1756.md) [低][検証] `src/runtime/worker/vision.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1756.3.1](T1756.md) [低][テスト] `src/runtime/worker/vision.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1756.3.2](T1756.md) [低][CI] `src/runtime/worker/vision.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1757](T1757.md) [高][ランタイム][保守] `src/runtime/worker/weights.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1757.1](T1757.md) [高][ランタイム] `src/runtime/worker/weights.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1757.1.1](T1757.md) [高][分析] `src/runtime/worker/weights.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6285,6 +9165,56 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1757.3](T1757.md) [中][検証] `src/runtime/worker/weights.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1757.3.1](T1757.md) [中][テスト] `src/runtime/worker/weights.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1757.3.2](T1757.md) [中][CI] `src/runtime/worker/weights.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1761](T1761.md) [中][ランタイム][保守] `src/runtime/contracts/form.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1761.1](T1761.md) [中][ランタイム] `src/runtime/contracts/form.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1761.1.1](T1761.md) [中][分析] `src/runtime/contracts/form.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1761.1.2](T1761.md) [中][設計] `src/runtime/contracts/form.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1761.2](T1761.md) [中][ランタイム] `src/runtime/contracts/form.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1761.2.1](T1761.md) [中][実装] `src/runtime/contracts/form.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1761.2.2](T1761.md) [中][整合] `src/runtime/contracts/form.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1761.3](T1761.md) [低][検証] `src/runtime/contracts/form.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1761.3.1](T1761.md) [低][テスト] `src/runtime/contracts/form.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1761.3.2](T1761.md) [低][CI] `src/runtime/contracts/form.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1762](T1762.md) [中][ランタイム][保守] `src/runtime/contracts/gpu/protocol.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1762.1](T1762.md) [中][ランタイム] `src/runtime/contracts/gpu/protocol.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1762.1.1](T1762.md) [中][分析] `src/runtime/contracts/gpu/protocol.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1762.1.2](T1762.md) [中][設計] `src/runtime/contracts/gpu/protocol.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1762.2](T1762.md) [中][ランタイム] `src/runtime/contracts/gpu/protocol.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1762.2.1](T1762.md) [中][実装] `src/runtime/contracts/gpu/protocol.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1762.2.2](T1762.md) [中][整合] `src/runtime/contracts/gpu/protocol.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1762.3](T1762.md) [低][検証] `src/runtime/contracts/gpu/protocol.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1762.3.1](T1762.md) [低][テスト] `src/runtime/contracts/gpu/protocol.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1762.3.2](T1762.md) [低][CI] `src/runtime/contracts/gpu/protocol.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1763](T1763.md) [中][ランタイム][保守] `src/runtime/contracts/messages.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1763.1](T1763.md) [中][ランタイム] `src/runtime/contracts/messages.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1763.1.1](T1763.md) [中][分析] `src/runtime/contracts/messages.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1763.1.2](T1763.md) [中][設計] `src/runtime/contracts/messages.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1763.2](T1763.md) [中][ランタイム] `src/runtime/contracts/messages.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1763.2.1](T1763.md) [中][実装] `src/runtime/contracts/messages.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1763.2.2](T1763.md) [中][整合] `src/runtime/contracts/messages.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1763.3](T1763.md) [低][検証] `src/runtime/contracts/messages.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1763.3.1](T1763.md) [低][テスト] `src/runtime/contracts/messages.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1763.3.2](T1763.md) [低][CI] `src/runtime/contracts/messages.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1764](T1764.md) [中][ランタイム][保守] `src/runtime/contracts/plan.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1764.1](T1764.md) [中][ランタイム] `src/runtime/contracts/plan.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1764.1.1](T1764.md) [中][分析] `src/runtime/contracts/plan.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1764.1.2](T1764.md) [中][設計] `src/runtime/contracts/plan.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1764.2](T1764.md) [中][ランタイム] `src/runtime/contracts/plan.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1764.2.1](T1764.md) [中][実装] `src/runtime/contracts/plan.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1764.2.2](T1764.md) [中][整合] `src/runtime/contracts/plan.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1764.3](T1764.md) [低][検証] `src/runtime/contracts/plan.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1764.3.1](T1764.md) [低][テスト] `src/runtime/contracts/plan.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1764.3.2](T1764.md) [低][CI] `src/runtime/contracts/plan.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1765](T1765.md) [中][ランタイム][保守] `src/runtime/contracts/python.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1765.1](T1765.md) [中][ランタイム] `src/runtime/contracts/python.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1765.1.1](T1765.md) [中][分析] `src/runtime/contracts/python.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1765.1.2](T1765.md) [中][設計] `src/runtime/contracts/python.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1765.2](T1765.md) [中][ランタイム] `src/runtime/contracts/python.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1765.2.1](T1765.md) [中][実装] `src/runtime/contracts/python.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1765.2.2](T1765.md) [中][整合] `src/runtime/contracts/python.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1765.3](T1765.md) [低][検証] `src/runtime/contracts/python.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1765.3.1](T1765.md) [低][テスト] `src/runtime/contracts/python.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1765.3.2](T1765.md) [低][CI] `src/runtime/contracts/python.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1767](T1767.md) [高][ランタイム][保守] `src/runtime/forward.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1767.1](T1767.md) [高][ランタイム] `src/runtime/forward.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1767.1.1](T1767.md) [高][分析] `src/runtime/forward.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6315,6 +9245,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1774.3](T1774.md) [中][検証] `src/runtime/kept/opfs.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1774.3.1](T1774.md) [中][テスト] `src/runtime/kept/opfs.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1774.3.2](T1774.md) [中][CI] `src/runtime/kept/opfs.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1776](T1776.md) [中][ランタイム][保守] `src/runtime/kept.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1776.1](T1776.md) [中][ランタイム] `src/runtime/kept.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1776.1.1](T1776.md) [中][分析] `src/runtime/kept.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1776.1.2](T1776.md) [中][設計] `src/runtime/kept.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1776.2](T1776.md) [中][ランタイム] `src/runtime/kept.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1776.2.1](T1776.md) [中][実装] `src/runtime/kept.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1776.2.2](T1776.md) [中][整合] `src/runtime/kept.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1776.3](T1776.md) [低][検証] `src/runtime/kept.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1776.3.1](T1776.md) [低][テスト] `src/runtime/kept.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1776.3.2](T1776.md) [低][CI] `src/runtime/kept.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1777](T1777.md) [中][ランタイム][保守] `src/runtime/schemas.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1777.1](T1777.md) [中][ランタイム] `src/runtime/schemas.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1777.1.1](T1777.md) [中][分析] `src/runtime/schemas.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1777.1.2](T1777.md) [中][設計] `src/runtime/schemas.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1777.2](T1777.md) [中][ランタイム] `src/runtime/schemas.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1777.2.1](T1777.md) [中][実装] `src/runtime/schemas.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1777.2.2](T1777.md) [中][整合] `src/runtime/schemas.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1777.3](T1777.md) [低][検証] `src/runtime/schemas.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1777.3.1](T1777.md) [低][テスト] `src/runtime/schemas.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1777.3.2](T1777.md) [低][CI] `src/runtime/schemas.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1778](T1778.md) [高][ランタイム][保守] `src/runtime/shaders.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1778.1](T1778.md) [高][ランタイム] `src/runtime/shaders.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1778.1.1](T1778.md) [高][分析] `src/runtime/shaders.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6325,6 +9275,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1778.3](T1778.md) [中][検証] `src/runtime/shaders.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1778.3.1](T1778.md) [中][テスト] `src/runtime/shaders.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1778.3.2](T1778.md) [中][CI] `src/runtime/shaders.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1780](T1780.md) [中][ランタイム][保守] `src/runtime/worker.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1780.1](T1780.md) [中][ランタイム] `src/runtime/worker.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1780.1.1](T1780.md) [中][分析] `src/runtime/worker.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1780.1.2](T1780.md) [中][設計] `src/runtime/worker.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1780.2](T1780.md) [中][ランタイム] `src/runtime/worker.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1780.2.1](T1780.md) [中][実装] `src/runtime/worker.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1780.2.2](T1780.md) [中][整合] `src/runtime/worker.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1780.3](T1780.md) [低][検証] `src/runtime/worker.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1780.3.1](T1780.md) [低][テスト] `src/runtime/worker.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1780.3.2](T1780.md) [低][CI] `src/runtime/worker.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1781](T1781.md) [高][ランタイム][並行] Worker への連続 `run` / `abort` / `load` メッセージ高速連打（100回）に対するレースフリー順序保証テスト
   - [x] [T1781.1](T1781.md) [高][ランタイム] `run` の現状分析・境界条件洗い出しと設計
     - [x] [T1781.1.1](T1781.md) [高][分析] `run` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -6365,6 +9325,106 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1784.3](T1784.md) [中][検証] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1784.3.1](T1784.md) [中][テスト] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1784.3.2](T1784.md) [中][CI] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1785](T1785.md) [中][ランタイム][性能] Worker 間 `postMessage` のシリアライズコスト計測と不要な巨大オブジェクト複製削減
+  - [x] [T1785.1](T1785.md) [中][ランタイム] `postMessage` の現状分析・境界条件洗い出しと設計
+    - [x] [T1785.1.1](T1785.md) [中][分析] `postMessage` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1785.1.2](T1785.md) [中][設計] `postMessage` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1785.2](T1785.md) [中][ランタイム] `postMessage` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1785.2.1](T1785.md) [中][実装] `postMessage` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1785.2.2](T1785.md) [中][整合] `postMessage` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1785.3](T1785.md) [低][検証] `postMessage` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1785.3.1](T1785.md) [低][テスト] `postMessage` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1785.3.2](T1785.md) [低][CI] `postMessage` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1786](T1786.md) [中][ランタイム][安定性] スレッドワーカー生成時の `Blob` / `module` URL 解放（`revokeObjectURL`）リーク検査
+  - [x] [T1786.1](T1786.md) [中][ランタイム] `Blob` の現状分析・境界条件洗い出しと設計
+    - [x] [T1786.1.1](T1786.md) [中][分析] `Blob` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1786.1.2](T1786.md) [中][設計] `Blob` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1786.2](T1786.md) [中][ランタイム] `Blob` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1786.2.1](T1786.md) [中][実装] `Blob` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1786.2.2](T1786.md) [中][整合] `Blob` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1786.3](T1786.md) [低][検証] `Blob` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1786.3.1](T1786.md) [低][テスト] `Blob` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1786.3.2](T1786.md) [低][CI] `Blob` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1787](T1787.md) [中][ランタイム][安定性] ブラウザの省電力モード / バックグラウンドタブスロットリング時のタイマー遅延耐性検証
+  - [x] [T1787.1](T1787.md) [中][ランタイム] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1787.1.1](T1787.md) [中][分析] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1787.1.2](T1787.md) [中][設計] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1787.2](T1787.md) [中][ランタイム] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1787.2.1](T1787.md) [中][実装] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1787.2.2](T1787.md) [中][整合] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1787.3](T1787.md) [低][検証] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1787.3.1](T1787.md) [低][テスト] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1787.3.2](T1787.md) [低][CI] 「### T1787 [中][ランタイム][安定性] ブラウザの省電力モード /…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1788](T1788.md) [中][ランタイム][プロトコル] ページ↔Worker 間のメッセージシーケンス番号付与による古いキャンセル済み応答の確実な破棄
+  - [x] [T1788.1](T1788.md) [中][ランタイム] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1788.1.1](T1788.md) [中][分析] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1788.1.2](T1788.md) [中][設計] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1788.2](T1788.md) [中][ランタイム] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1788.2.1](T1788.md) [中][実装] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1788.2.2](T1788.md) [中][整合] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1788.3](T1788.md) [低][検証] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1788.3.1](T1788.md) [低][テスト] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1788.3.2](T1788.md) [低][CI] 「### T1788 [中][ランタイム][プロトコル] ページ↔Worker 間…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1789](T1789.md) [中][ランタイム][メモリ] `SharedArrayBuffer` 未対応環境でのコピー最小化 Transferable 転送パス性能検証
+  - [x] [T1789.1](T1789.md) [中][ランタイム] `SharedArrayBuffer` の現状分析・境界条件洗い出しと設計
+    - [x] [T1789.1.1](T1789.md) [中][分析] `SharedArrayBuffer` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1789.1.2](T1789.md) [中][設計] `SharedArrayBuffer` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1789.2](T1789.md) [中][ランタイム] `SharedArrayBuffer` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1789.2.1](T1789.md) [中][実装] `SharedArrayBuffer` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1789.2.2](T1789.md) [中][整合] `SharedArrayBuffer` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1789.3](T1789.md) [低][検証] `SharedArrayBuffer` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1789.3.1](T1789.md) [低][テスト] `SharedArrayBuffer` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1789.3.2](T1789.md) [低][CI] `SharedArrayBuffer` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1790](T1790.md) [中][ランタイム][テスト] 仮想 `Worker` モックによる `src/runtime/worker/` 全メッセージハンドラの網羅ユニットテスト追加
+  - [x] [T1790.1](T1790.md) [中][ランタイム] `Worker` の現状分析・境界条件洗い出しと設計
+    - [x] [T1790.1.1](T1790.md) [中][分析] `Worker` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1790.1.2](T1790.md) [中][設計] `Worker` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1790.2](T1790.md) [中][ランタイム] `Worker` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1790.2.1](T1790.md) [中][実装] `Worker` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1790.2.2](T1790.md) [中][整合] `Worker` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1790.3](T1790.md) [低][検証] `Worker` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1790.3.1](T1790.md) [低][テスト] `Worker` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1790.3.2](T1790.md) [低][CI] `Worker` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1791](T1791.md) [中][ランタイム][安定性] モデル切替時の旧モデル重み解放と新モデル確保の直列化（一時 2 倍メモリ消費の回避）検証
+  - [x] [T1791.1](T1791.md) [中][ランタイム] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1791.1.1](T1791.md) [中][分析] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1791.1.2](T1791.md) [中][設計] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1791.2](T1791.md) [中][ランタイム] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1791.2.1](T1791.md) [中][実装] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1791.2.2](T1791.md) [中][整合] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1791.3](T1791.md) [低][検証] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1791.3.1](T1791.md) [低][テスト] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1791.3.2](T1791.md) [低][CI] 「### T1791 [中][ランタイム][安定性] モデル切替時の旧モデル重み解…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1792](T1792.md) [中][ランタイム][性能] WASM インスタンスキャッシュ（`WebAssembly.Module` 再利用）によるワーカー再起動時間短縮確認
+  - [x] [T1792.1](T1792.md) [中][ランタイム] `WebAssembly.Module` の現状分析・境界条件洗い出しと設計
+    - [x] [T1792.1.1](T1792.md) [中][分析] `WebAssembly.Module` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1792.1.2](T1792.md) [中][設計] `WebAssembly.Module` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1792.2](T1792.md) [中][ランタイム] `WebAssembly.Module` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1792.2.1](T1792.md) [中][実装] `WebAssembly.Module` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1792.2.2](T1792.md) [中][整合] `WebAssembly.Module` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1792.3](T1792.md) [低][検証] `WebAssembly.Module` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1792.3.1](T1792.md) [低][テスト] `WebAssembly.Module` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1792.3.2](T1792.md) [低][CI] `WebAssembly.Module` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1793](T1793.md) [中][ランタイム][安定性] 未ハンドル Promise 拒否を Worker 側 `self.onunhandledrejection` で捕捉しメインスレッドへ構造化通知
+  - [x] [T1793.1](T1793.md) [中][ランタイム] `self.onunhandledrejection` の現状分析・境界条件洗い出しと設計
+    - [x] [T1793.1.1](T1793.md) [中][分析] `self.onunhandledrejection` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1793.1.2](T1793.md) [中][設計] `self.onunhandledrejection` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1793.2](T1793.md) [中][ランタイム] `self.onunhandledrejection` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1793.2.1](T1793.md) [中][実装] `self.onunhandledrejection` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1793.2.2](T1793.md) [中][整合] `self.onunhandledrejection` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1793.3](T1793.md) [低][検証] `self.onunhandledrejection` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1793.3.1](T1793.md) [低][テスト] `self.onunhandledrejection` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1793.3.2](T1793.md) [低][CI] `self.onunhandledrejection` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1802](T1802.md) [中][WebGPU][検証] `src/runtime/gpu/attention.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1802.1](T1802.md) [中][WebGPU] `src/runtime/gpu/attention.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1802.1.1](T1802.md) [中][WGSL] `src/runtime/gpu/attention.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1802.1.2](T1802.md) [中][WebGPU] `src/runtime/gpu/attention.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1802.2](T1802.md) [中][WGSL] `src/runtime/gpu/attention.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1802.2.1](T1802.md) [中][WGSL] `src/runtime/gpu/attention.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1802.2.2](T1802.md) [中][WebGPU] `src/runtime/gpu/attention.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1802.3](T1802.md) [低][検証] `src/runtime/gpu/attention.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1802.3.1](T1802.md) [低][テスト] `src/runtime/gpu/attention.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1802.3.2](T1802.md) [低][CI] `src/runtime/gpu/attention.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1804](T1804.md) [高][WebGPU][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1804.1](T1804.md) [高][WebGPU] `src/runtime/gpu/block.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1804.1.1](T1804.md) [高][WGSL] `src/runtime/gpu/block.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6385,6 +9445,96 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1806.3](T1806.md) [中][検証] `src/runtime/gpu/device.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1806.3.1](T1806.md) [中][テスト] `src/runtime/gpu/device.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1806.3.2](T1806.md) [中][CI] `src/runtime/gpu/device.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1808](T1808.md) [中][WebGPU][検証] `src/runtime/gpu/extensions.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1808.1](T1808.md) [中][WebGPU] `src/runtime/gpu/extensions.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1808.1.1](T1808.md) [中][WGSL] `src/runtime/gpu/extensions.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1808.1.2](T1808.md) [中][WebGPU] `src/runtime/gpu/extensions.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1808.2](T1808.md) [中][WGSL] `src/runtime/gpu/extensions.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1808.2.1](T1808.md) [中][WGSL] `src/runtime/gpu/extensions.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1808.2.2](T1808.md) [中][WebGPU] `src/runtime/gpu/extensions.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1808.3](T1808.md) [低][検証] `src/runtime/gpu/extensions.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1808.3.1](T1808.md) [低][テスト] `src/runtime/gpu/extensions.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1808.3.2](T1808.md) [低][CI] `src/runtime/gpu/extensions.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1809](T1809.md) [中][WebGPU][検証] `src/runtime/gpu/forms.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1809.1](T1809.md) [中][WebGPU] `src/runtime/gpu/forms.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1809.1.1](T1809.md) [中][WGSL] `src/runtime/gpu/forms.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1809.1.2](T1809.md) [中][WebGPU] `src/runtime/gpu/forms.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1809.2](T1809.md) [中][WGSL] `src/runtime/gpu/forms.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1809.2.1](T1809.md) [中][WGSL] `src/runtime/gpu/forms.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1809.2.2](T1809.md) [中][WebGPU] `src/runtime/gpu/forms.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1809.3](T1809.md) [低][検証] `src/runtime/gpu/forms.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1809.3.1](T1809.md) [低][テスト] `src/runtime/gpu/forms.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1809.3.2](T1809.md) [低][CI] `src/runtime/gpu/forms.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1810](T1810.md) [中][WebGPU][検証] `src/runtime/gpu/kinds.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1810.1](T1810.md) [中][WebGPU] `src/runtime/gpu/kinds.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1810.1.1](T1810.md) [中][WGSL] `src/runtime/gpu/kinds.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1810.1.2](T1810.md) [中][WebGPU] `src/runtime/gpu/kinds.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1810.2](T1810.md) [中][WGSL] `src/runtime/gpu/kinds.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1810.2.1](T1810.md) [中][WGSL] `src/runtime/gpu/kinds.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1810.2.2](T1810.md) [中][WebGPU] `src/runtime/gpu/kinds.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1810.3](T1810.md) [低][検証] `src/runtime/gpu/kinds.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1810.3.1](T1810.md) [低][テスト] `src/runtime/gpu/kinds.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1810.3.2](T1810.md) [低][CI] `src/runtime/gpu/kinds.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1812](T1812.md) [中][WebGPU][検証] `src/runtime/gpu/linear.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1812.1](T1812.md) [中][WebGPU] `src/runtime/gpu/linear.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1812.1.1](T1812.md) [中][WGSL] `src/runtime/gpu/linear.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1812.1.2](T1812.md) [中][WebGPU] `src/runtime/gpu/linear.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1812.2](T1812.md) [中][WGSL] `src/runtime/gpu/linear.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1812.2.1](T1812.md) [中][WGSL] `src/runtime/gpu/linear.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1812.2.2](T1812.md) [中][WebGPU] `src/runtime/gpu/linear.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1812.3](T1812.md) [低][検証] `src/runtime/gpu/linear.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1812.3.1](T1812.md) [低][テスト] `src/runtime/gpu/linear.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1812.3.2](T1812.md) [低][CI] `src/runtime/gpu/linear.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1815](T1815.md) [中][WebGPU][検証] `src/runtime/gpu/packings.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1815.1](T1815.md) [中][WebGPU] `src/runtime/gpu/packings.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1815.1.1](T1815.md) [中][WGSL] `src/runtime/gpu/packings.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1815.1.2](T1815.md) [中][WebGPU] `src/runtime/gpu/packings.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1815.2](T1815.md) [中][WGSL] `src/runtime/gpu/packings.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1815.2.1](T1815.md) [中][WGSL] `src/runtime/gpu/packings.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1815.2.2](T1815.md) [中][WebGPU] `src/runtime/gpu/packings.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1815.3](T1815.md) [低][検証] `src/runtime/gpu/packings.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1815.3.1](T1815.md) [低][テスト] `src/runtime/gpu/packings.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1815.3.2](T1815.md) [低][CI] `src/runtime/gpu/packings.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1816](T1816.md) [中][WebGPU][検証] `src/runtime/gpu/pipeline-cache.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1816.1](T1816.md) [中][WebGPU] `src/runtime/gpu/pipeline-cache.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1816.1.1](T1816.md) [中][WGSL] `src/runtime/gpu/pipeline-cache.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1816.1.2](T1816.md) [中][WebGPU] `src/runtime/gpu/pipeline-cache.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1816.2](T1816.md) [中][WGSL] `src/runtime/gpu/pipeline-cache.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1816.2.1](T1816.md) [中][WGSL] `src/runtime/gpu/pipeline-cache.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1816.2.2](T1816.md) [中][WebGPU] `src/runtime/gpu/pipeline-cache.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1816.3](T1816.md) [低][検証] `src/runtime/gpu/pipeline-cache.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1816.3.1](T1816.md) [低][テスト] `src/runtime/gpu/pipeline-cache.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1816.3.2](T1816.md) [低][CI] `src/runtime/gpu/pipeline-cache.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1817](T1817.md) [中][WebGPU][検証] `src/runtime/gpu/reference.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1817.1](T1817.md) [中][WebGPU] `src/runtime/gpu/reference.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1817.1.1](T1817.md) [中][WGSL] `src/runtime/gpu/reference.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1817.1.2](T1817.md) [中][WebGPU] `src/runtime/gpu/reference.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1817.2](T1817.md) [中][WGSL] `src/runtime/gpu/reference.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1817.2.1](T1817.md) [中][WGSL] `src/runtime/gpu/reference.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1817.2.2](T1817.md) [中][WebGPU] `src/runtime/gpu/reference.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1817.3](T1817.md) [低][検証] `src/runtime/gpu/reference.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1817.3.1](T1817.md) [低][テスト] `src/runtime/gpu/reference.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1817.3.2](T1817.md) [低][CI] `src/runtime/gpu/reference.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1818](T1818.md) [中][WebGPU][検証] `src/runtime/gpu/requests.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1818.1](T1818.md) [中][WebGPU] `src/runtime/gpu/requests.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1818.1.1](T1818.md) [中][WGSL] `src/runtime/gpu/requests.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1818.1.2](T1818.md) [中][WebGPU] `src/runtime/gpu/requests.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1818.2](T1818.md) [中][WGSL] `src/runtime/gpu/requests.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1818.2.1](T1818.md) [中][WGSL] `src/runtime/gpu/requests.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1818.2.2](T1818.md) [中][WebGPU] `src/runtime/gpu/requests.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1818.3](T1818.md) [低][検証] `src/runtime/gpu/requests.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1818.3.1](T1818.md) [低][テスト] `src/runtime/gpu/requests.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1818.3.2](T1818.md) [低][CI] `src/runtime/gpu/requests.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1821](T1821.md) [中][WebGPU][検証] `src/runtime/gpu/tokenattention.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1821.1](T1821.md) [中][WebGPU] `src/runtime/gpu/tokenattention.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1821.1.1](T1821.md) [中][WGSL] `src/runtime/gpu/tokenattention.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1821.1.2](T1821.md) [中][WebGPU] `src/runtime/gpu/tokenattention.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1821.2](T1821.md) [中][WGSL] `src/runtime/gpu/tokenattention.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1821.2.1](T1821.md) [中][WGSL] `src/runtime/gpu/tokenattention.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1821.2.2](T1821.md) [中][WebGPU] `src/runtime/gpu/tokenattention.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1821.3](T1821.md) [低][検証] `src/runtime/gpu/tokenattention.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1821.3.1](T1821.md) [低][テスト] `src/runtime/gpu/tokenattention.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1821.3.2](T1821.md) [低][CI] `src/runtime/gpu/tokenattention.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1822](T1822.md) [高][WebGPU][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1822.1](T1822.md) [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1822.1.1](T1822.md) [高][WGSL] `src/runtime/gpu/tokenforms.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6395,6 +9545,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1822.3](T1822.md) [中][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1822.3.1](T1822.md) [中][テスト] `src/runtime/gpu/tokenforms.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1822.3.2](T1822.md) [中][CI] `src/runtime/gpu/tokenforms.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1823](T1823.md) [中][WebGPU][検証] `src/runtime/gpu/tokenrun.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1823.1](T1823.md) [中][WebGPU] `src/runtime/gpu/tokenrun.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1823.1.1](T1823.md) [中][WGSL] `src/runtime/gpu/tokenrun.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1823.1.2](T1823.md) [中][WebGPU] `src/runtime/gpu/tokenrun.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1823.2](T1823.md) [中][WGSL] `src/runtime/gpu/tokenrun.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1823.2.1](T1823.md) [中][WGSL] `src/runtime/gpu/tokenrun.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1823.2.2](T1823.md) [中][WebGPU] `src/runtime/gpu/tokenrun.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1823.3](T1823.md) [低][検証] `src/runtime/gpu/tokenrun.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1823.3.1](T1823.md) [低][テスト] `src/runtime/gpu/tokenrun.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1823.3.2](T1823.md) [低][CI] `src/runtime/gpu/tokenrun.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1824](T1824.md) [高][WebGPU][検証] `src/runtime/gpu/tokens.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1824.1](T1824.md) [高][WebGPU] `src/runtime/gpu/tokens.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1824.1.1](T1824.md) [高][WGSL] `src/runtime/gpu/tokens.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6425,6 +9585,76 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1827.3](T1827.md) [中][検証] `src/runtime/gpu/weights.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1827.3.1](T1827.md) [中][テスト] `src/runtime/gpu/weights.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1827.3.2](T1827.md) [中][CI] `src/runtime/gpu/weights.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1828](T1828.md) [中][WebGPU][検証] `src/runtime/shaders/attention.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1828.1](T1828.md) [中][WebGPU] `src/runtime/shaders/attention.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1828.1.1](T1828.md) [中][WGSL] `src/runtime/shaders/attention.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1828.1.2](T1828.md) [中][WebGPU] `src/runtime/shaders/attention.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1828.2](T1828.md) [中][WGSL] `src/runtime/shaders/attention.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1828.2.1](T1828.md) [中][WGSL] `src/runtime/shaders/attention.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1828.2.2](T1828.md) [中][WebGPU] `src/runtime/shaders/attention.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1828.3](T1828.md) [低][検証] `src/runtime/shaders/attention.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1828.3.1](T1828.md) [低][テスト] `src/runtime/shaders/attention.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1828.3.2](T1828.md) [低][CI] `src/runtime/shaders/attention.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1829](T1829.md) [中][WebGPU][検証] `src/runtime/shaders/attentionvec.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1829.1](T1829.md) [中][WebGPU] `src/runtime/shaders/attentionvec.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1829.1.1](T1829.md) [中][WGSL] `src/runtime/shaders/attentionvec.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1829.1.2](T1829.md) [中][WebGPU] `src/runtime/shaders/attentionvec.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1829.2](T1829.md) [中][WGSL] `src/runtime/shaders/attentionvec.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1829.2.1](T1829.md) [中][WGSL] `src/runtime/shaders/attentionvec.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1829.2.2](T1829.md) [中][WebGPU] `src/runtime/shaders/attentionvec.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1829.3](T1829.md) [低][検証] `src/runtime/shaders/attentionvec.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1829.3.1](T1829.md) [低][テスト] `src/runtime/shaders/attentionvec.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1829.3.2](T1829.md) [低][CI] `src/runtime/shaders/attentionvec.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1830](T1830.md) [中][WebGPU][検証] `src/runtime/shaders/bench.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1830.1](T1830.md) [中][WebGPU] `src/runtime/shaders/bench.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1830.1.1](T1830.md) [中][WGSL] `src/runtime/shaders/bench.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1830.1.2](T1830.md) [中][WebGPU] `src/runtime/shaders/bench.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1830.2](T1830.md) [中][WGSL] `src/runtime/shaders/bench.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1830.2.1](T1830.md) [中][WGSL] `src/runtime/shaders/bench.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1830.2.2](T1830.md) [中][WebGPU] `src/runtime/shaders/bench.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1830.3](T1830.md) [低][検証] `src/runtime/shaders/bench.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1830.3.1](T1830.md) [低][テスト] `src/runtime/shaders/bench.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1830.3.2](T1830.md) [低][CI] `src/runtime/shaders/bench.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1831](T1831.md) [中][WebGPU][検証] `src/runtime/shaders/common.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1831.1](T1831.md) [中][WebGPU] `src/runtime/shaders/common.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1831.1.1](T1831.md) [中][WGSL] `src/runtime/shaders/common.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1831.1.2](T1831.md) [中][WebGPU] `src/runtime/shaders/common.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1831.2](T1831.md) [中][WGSL] `src/runtime/shaders/common.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1831.2.1](T1831.md) [中][WGSL] `src/runtime/shaders/common.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1831.2.2](T1831.md) [中][WebGPU] `src/runtime/shaders/common.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1831.3](T1831.md) [低][検証] `src/runtime/shaders/common.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1831.3.1](T1831.md) [低][テスト] `src/runtime/shaders/common.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1831.3.2](T1831.md) [低][CI] `src/runtime/shaders/common.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1832](T1832.md) [中][WebGPU][検証] `src/runtime/shaders/engine.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1832.1](T1832.md) [中][WebGPU] `src/runtime/shaders/engine.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1832.1.1](T1832.md) [中][WGSL] `src/runtime/shaders/engine.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1832.1.2](T1832.md) [中][WebGPU] `src/runtime/shaders/engine.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1832.2](T1832.md) [中][WGSL] `src/runtime/shaders/engine.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1832.2.1](T1832.md) [中][WGSL] `src/runtime/shaders/engine.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1832.2.2](T1832.md) [中][WebGPU] `src/runtime/shaders/engine.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1832.3](T1832.md) [低][検証] `src/runtime/shaders/engine.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1832.3.1](T1832.md) [低][テスト] `src/runtime/shaders/engine.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1832.3.2](T1832.md) [低][CI] `src/runtime/shaders/engine.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1833](T1833.md) [中][WebGPU][検証] `src/runtime/shaders/fused.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1833.1](T1833.md) [中][WebGPU] `src/runtime/shaders/fused.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1833.1.1](T1833.md) [中][WGSL] `src/runtime/shaders/fused.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1833.1.2](T1833.md) [中][WebGPU] `src/runtime/shaders/fused.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1833.2](T1833.md) [中][WGSL] `src/runtime/shaders/fused.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1833.2.1](T1833.md) [中][WGSL] `src/runtime/shaders/fused.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1833.2.2](T1833.md) [中][WebGPU] `src/runtime/shaders/fused.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1833.3](T1833.md) [低][検証] `src/runtime/shaders/fused.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1833.3.1](T1833.md) [低][テスト] `src/runtime/shaders/fused.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1833.3.2](T1833.md) [低][CI] `src/runtime/shaders/fused.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1834](T1834.md) [中][WebGPU][検証] `src/runtime/shaders/fuseddp4a.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1834.1](T1834.md) [中][WebGPU] `src/runtime/shaders/fuseddp4a.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1834.1.1](T1834.md) [中][WGSL] `src/runtime/shaders/fuseddp4a.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1834.1.2](T1834.md) [中][WebGPU] `src/runtime/shaders/fuseddp4a.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1834.2](T1834.md) [中][WGSL] `src/runtime/shaders/fuseddp4a.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1834.2.1](T1834.md) [中][WGSL] `src/runtime/shaders/fuseddp4a.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1834.2.2](T1834.md) [中][WebGPU] `src/runtime/shaders/fuseddp4a.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1834.3](T1834.md) [低][検証] `src/runtime/shaders/fuseddp4a.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1834.3.1](T1834.md) [低][テスト] `src/runtime/shaders/fuseddp4a.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1834.3.2](T1834.md) [低][CI] `src/runtime/shaders/fuseddp4a.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1839](T1839.md) [高][WebGPU][検証] `src/runtime/shaders/matvec.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1839.1](T1839.md) [高][WebGPU] `src/runtime/shaders/matvec.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1839.1.1](T1839.md) [高][WGSL] `src/runtime/shaders/matvec.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6435,6 +9665,36 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1839.3](T1839.md) [中][検証] `src/runtime/shaders/matvec.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1839.3.1](T1839.md) [中][テスト] `src/runtime/shaders/matvec.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1839.3.2](T1839.md) [中][CI] `src/runtime/shaders/matvec.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1843](T1843.md) [中][WebGPU][検証] `src/runtime/shaders/prompt.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1843.1](T1843.md) [中][WebGPU] `src/runtime/shaders/prompt.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1843.1.1](T1843.md) [中][WGSL] `src/runtime/shaders/prompt.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1843.1.2](T1843.md) [中][WebGPU] `src/runtime/shaders/prompt.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1843.2](T1843.md) [中][WGSL] `src/runtime/shaders/prompt.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1843.2.1](T1843.md) [中][WGSL] `src/runtime/shaders/prompt.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1843.2.2](T1843.md) [中][WebGPU] `src/runtime/shaders/prompt.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1843.3](T1843.md) [低][検証] `src/runtime/shaders/prompt.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1843.3.1](T1843.md) [低][テスト] `src/runtime/shaders/prompt.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1843.3.2](T1843.md) [低][CI] `src/runtime/shaders/prompt.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1844](T1844.md) [中][WebGPU][検証] `src/runtime/shaders/prompttiles.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1844.1](T1844.md) [中][WebGPU] `src/runtime/shaders/prompttiles.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1844.1.1](T1844.md) [中][WGSL] `src/runtime/shaders/prompttiles.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1844.1.2](T1844.md) [中][WebGPU] `src/runtime/shaders/prompttiles.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1844.2](T1844.md) [中][WGSL] `src/runtime/shaders/prompttiles.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1844.2.1](T1844.md) [中][WGSL] `src/runtime/shaders/prompttiles.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1844.2.2](T1844.md) [中][WebGPU] `src/runtime/shaders/prompttiles.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1844.3](T1844.md) [低][検証] `src/runtime/shaders/prompttiles.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1844.3.1](T1844.md) [低][テスト] `src/runtime/shaders/prompttiles.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1844.3.2](T1844.md) [低][CI] `src/runtime/shaders/prompttiles.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1846](T1846.md) [中][WebGPU][検証] `src/runtime/shaders/run.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1846.1](T1846.md) [中][WebGPU] `src/runtime/shaders/run.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1846.1.1](T1846.md) [中][WGSL] `src/runtime/shaders/run.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1846.1.2](T1846.md) [中][WebGPU] `src/runtime/shaders/run.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1846.2](T1846.md) [中][WGSL] `src/runtime/shaders/run.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1846.2.1](T1846.md) [中][WGSL] `src/runtime/shaders/run.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1846.2.2](T1846.md) [中][WebGPU] `src/runtime/shaders/run.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1846.3](T1846.md) [低][検証] `src/runtime/shaders/run.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1846.3.1](T1846.md) [低][テスト] `src/runtime/shaders/run.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1846.3.2](T1846.md) [低][CI] `src/runtime/shaders/run.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1847](T1847.md) [高][WebGPU][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1847.1](T1847.md) [高][WebGPU] `src/runtime/shaders/sample.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1847.1.1](T1847.md) [高][WGSL] `src/runtime/shaders/sample.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6445,6 +9705,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1847.3](T1847.md) [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1847.3.1](T1847.md) [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1847.3.2](T1847.md) [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1849](T1849.md) [中][WebGPU][検証] `src/runtime/shaders/stages.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1849.1](T1849.md) [中][WebGPU] `src/runtime/shaders/stages.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1849.1.1](T1849.md) [中][WGSL] `src/runtime/shaders/stages.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1849.1.2](T1849.md) [中][WebGPU] `src/runtime/shaders/stages.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1849.2](T1849.md) [中][WGSL] `src/runtime/shaders/stages.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1849.2.1](T1849.md) [中][WGSL] `src/runtime/shaders/stages.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1849.2.2](T1849.md) [中][WebGPU] `src/runtime/shaders/stages.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1849.3](T1849.md) [低][検証] `src/runtime/shaders/stages.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1849.3.1](T1849.md) [低][テスト] `src/runtime/shaders/stages.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1849.3.2](T1849.md) [低][CI] `src/runtime/shaders/stages.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1850](T1850.md) [中][WebGPU][検証] `src/runtime/shaders/stateful.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1850.1](T1850.md) [中][WebGPU] `src/runtime/shaders/stateful.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1850.1.1](T1850.md) [中][WGSL] `src/runtime/shaders/stateful.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1850.1.2](T1850.md) [中][WebGPU] `src/runtime/shaders/stateful.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1850.2](T1850.md) [中][WGSL] `src/runtime/shaders/stateful.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1850.2.1](T1850.md) [中][WGSL] `src/runtime/shaders/stateful.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1850.2.2](T1850.md) [中][WebGPU] `src/runtime/shaders/stateful.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1850.3](T1850.md) [低][検証] `src/runtime/shaders/stateful.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1850.3.1](T1850.md) [低][テスト] `src/runtime/shaders/stateful.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1850.3.2](T1850.md) [低][CI] `src/runtime/shaders/stateful.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1851](T1851.md) [高][WebGPU][検証] `src/runtime/shaders/steps.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1851.1](T1851.md) [高][WebGPU] `src/runtime/shaders/steps.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1851.1.1](T1851.md) [高][WGSL] `src/runtime/shaders/steps.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
@@ -6535,6 +9815,206 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1882.3](T1882.md) [中][検証] `timestamp-query` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1882.3.1](T1882.md) [中][テスト] `timestamp-query` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1882.3.2](T1882.md) [中][CI] `timestamp-query` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1883](T1883.md) [中][WebGPU][性能] GPU 推論時の `commandEncoder` 1 ステップあたりの submit 回数・パス結合率の自動計測と回帰テスト
+  - [x] [T1883.1](T1883.md) [中][WebGPU] `commandEncoder` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1883.1.1](T1883.md) [中][WGSL] `commandEncoder` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1883.1.2](T1883.md) [中][WebGPU] `commandEncoder` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1883.2](T1883.md) [中][WGSL] `commandEncoder` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1883.2.1](T1883.md) [中][WGSL] `commandEncoder` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1883.2.2](T1883.md) [中][WebGPU] `commandEncoder` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1883.3](T1883.md) [低][検証] `commandEncoder` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1883.3.1](T1883.md) [低][テスト] `commandEncoder` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1883.3.2](T1883.md) [低][CI] `commandEncoder` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1884](T1884.md) [中][WebGPU][性能] ステージングバッファ（`MAP_READ`）のダブルバッファリングによる GPU→CPU 読み戻し待機レイテンシ削減検討
+  - [x] [T1884.1](T1884.md) [中][WebGPU] `MAP_READ` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1884.1.1](T1884.md) [中][WGSL] `MAP_READ` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1884.1.2](T1884.md) [中][WebGPU] `MAP_READ` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1884.2](T1884.md) [中][WGSL] `MAP_READ` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1884.2.1](T1884.md) [中][WGSL] `MAP_READ` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1884.2.2](T1884.md) [中][WebGPU] `MAP_READ` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1884.3](T1884.md) [低][検証] `MAP_READ` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1884.3.1](T1884.md) [低][テスト] `MAP_READ` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1884.3.2](T1884.md) [低][CI] `MAP_READ` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1885](T1885.md) [中][WebGPU][WGSL] WGSL 内の `workgroupBarrier()` が非一様制御フロー（uniformity violation）に置かれないことの `naga` 厳格検査確認
+  - [x] [T1885.1](T1885.md) [中][WebGPU] `workgroupBarrier()` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1885.1.1](T1885.md) [中][WGSL] `workgroupBarrier()` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1885.1.2](T1885.md) [中][WebGPU] `workgroupBarrier()` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1885.2](T1885.md) [中][WGSL] `workgroupBarrier()` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1885.2.1](T1885.md) [中][WGSL] `workgroupBarrier()` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1885.2.2](T1885.md) [中][WebGPU] `workgroupBarrier()` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1885.3](T1885.md) [低][検証] `workgroupBarrier()` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1885.3.1](T1885.md) [低][テスト] `workgroupBarrier()` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1885.3.2](T1885.md) [低][CI] `workgroupBarrier()` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1886](T1886.md) [中][WebGPU][WGSL] WGSL 配列インデックス境界チェック（`arrayLength` 比較）の全カーネル横断監査
+  - [x] [T1886.1](T1886.md) [中][WebGPU] `arrayLength` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1886.1.1](T1886.md) [中][WGSL] `arrayLength` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1886.1.2](T1886.md) [中][WebGPU] `arrayLength` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1886.2](T1886.md) [中][WGSL] `arrayLength` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1886.2.1](T1886.md) [中][WGSL] `arrayLength` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1886.2.2](T1886.md) [中][WebGPU] `arrayLength` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1886.3](T1886.md) [低][検証] `arrayLength` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1886.3.1](T1886.md) [低][テスト] `arrayLength` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1886.3.2](T1886.md) [低][CI] `arrayLength` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1887](T1887.md) [中][WebGPU][WGSL] `subgroupShuffle` / `subgroupAdd` / `subgroupMax` 使用箇所の非アクティブレーン（マスク）処理正当性検証
+  - [x] [T1887.1](T1887.md) [中][WebGPU] `subgroupShuffle` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1887.1.1](T1887.md) [中][WGSL] `subgroupShuffle` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1887.1.2](T1887.md) [中][WebGPU] `subgroupShuffle` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1887.2](T1887.md) [中][WGSL] `subgroupShuffle` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1887.2.1](T1887.md) [中][WGSL] `subgroupShuffle` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1887.2.2](T1887.md) [中][WebGPU] `subgroupShuffle` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1887.3](T1887.md) [低][検証] `subgroupShuffle` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1887.3.1](T1887.md) [低][テスト] `subgroupShuffle` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1887.3.2](T1887.md) [低][CI] `subgroupShuffle` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1888](T1888.md) [中][WebGPU][精度] GPU 側 Softmax / RoPE / RMSNorm における `0.0 / 0.0`・`-inf - (-inf)` NaN 発生経路の網羅テスト
+  - [x] [T1888.1](T1888.md) [中][WebGPU] `0.0 / 0.0` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1888.1.1](T1888.md) [中][WGSL] `0.0 / 0.0` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1888.1.2](T1888.md) [中][WebGPU] `0.0 / 0.0` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1888.2](T1888.md) [中][WGSL] `0.0 / 0.0` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1888.2.1](T1888.md) [中][WGSL] `0.0 / 0.0` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1888.2.2](T1888.md) [中][WebGPU] `0.0 / 0.0` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1888.3](T1888.md) [低][検証] `0.0 / 0.0` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1888.3.1](T1888.md) [低][テスト] `0.0 / 0.0` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1888.3.2](T1888.md) [低][CI] `0.0 / 0.0` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1889](T1889.md) [中][WebGPU][性能] KV キャッシュ GPU バッファの段階的拡張（初期小容量 → 必要時倍増コピー）による短文チャット時 VRAM 節約検討
+  - [x] [T1889.1](T1889.md) [中][WebGPU] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1889.1.1](T1889.md) [中][WGSL] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1889.1.2](T1889.md) [中][WebGPU] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1889.2](T1889.md) [中][WGSL] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1889.2.1](T1889.md) [中][WGSL] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1889.2.2](T1889.md) [中][WebGPU] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1889.3](T1889.md) [低][検証] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1889.3.1](T1889.md) [低][テスト] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1889.3.2](T1889.md) [低][CI] 「### T1889 [中][WebGPU][性能] KV キャッシュ GPU バ…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1890](T1890.md) [中][WebGPU][性能] WebGPU パイプラインキャッシュ（同一デバイス鍵内での `GPUComputePipeline` 再利用）のヒット率計測
+  - [x] [T1890.1](T1890.md) [中][WebGPU] `GPUComputePipeline` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1890.1.1](T1890.md) [中][WGSL] `GPUComputePipeline` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1890.1.2](T1890.md) [中][WebGPU] `GPUComputePipeline` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1890.2](T1890.md) [中][WGSL] `GPUComputePipeline` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1890.2.1](T1890.md) [中][WGSL] `GPUComputePipeline` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1890.2.2](T1890.md) [中][WebGPU] `GPUComputePipeline` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1890.3](T1890.md) [低][検証] `GPUComputePipeline` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1890.3.1](T1890.md) [低][テスト] `GPUComputePipeline` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1890.3.2](T1890.md) [低][CI] `GPUComputePipeline` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1891](T1891.md) [中][WebGPU][安定性] `navigator.gpu.requestAdapter()` が null または低電力アダプタのみ返す環境での安全な判定・案内テスト
+  - [x] [T1891.1](T1891.md) [中][WebGPU] `navigator.gpu.requestAdapter()` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1891.1.1](T1891.md) [中][WGSL] `navigator.gpu.requestAdapter()` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1891.1.2](T1891.md) [中][WebGPU] `navigator.gpu.requestAdapter()` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1891.2](T1891.md) [中][WGSL] `navigator.gpu.requestAdapter()` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1891.2.1](T1891.md) [中][WGSL] `navigator.gpu.requestAdapter()` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1891.2.2](T1891.md) [中][WebGPU] `navigator.gpu.requestAdapter()` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1891.3](T1891.md) [低][検証] `navigator.gpu.requestAdapter()` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1891.3.1](T1891.md) [低][テスト] `navigator.gpu.requestAdapter()` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1891.3.2](T1891.md) [低][CI] `navigator.gpu.requestAdapter()` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1892](T1892.md) [中][WebGPU][安定性] 高負荷 GPU ディスパッチ分割（モバイル watchdog タイムアウト 2 秒回避のためのバッチ上限）検証
+  - [x] [T1892.1](T1892.md) [中][WebGPU] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1892.1.1](T1892.md) [中][WGSL] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1892.1.2](T1892.md) [中][WebGPU] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1892.2](T1892.md) [中][WGSL] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1892.2.1](T1892.md) [中][WGSL] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1892.2.2](T1892.md) [中][WebGPU] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1892.3](T1892.md) [低][検証] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1892.3.1](T1892.md) [低][テスト] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1892.3.2](T1892.md) [低][CI] 「### T1892 [中][WebGPU][安定性] 高負荷 GPU ディスパッ…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1893](T1893.md) [中][WebGPU][テスト] モック `GPUDevice`（`tests/fakes/gpu-model.ts`）にバインドグループ整合・バッファサイズ超過・解放後利用検出を追加
+  - [x] [T1893.1](T1893.md) [中][WebGPU] `GPUDevice` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1893.1.1](T1893.md) [中][WGSL] `GPUDevice` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1893.1.2](T1893.md) [中][WebGPU] `GPUDevice` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1893.2](T1893.md) [中][WGSL] `GPUDevice` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1893.2.1](T1893.md) [中][WGSL] `GPUDevice` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1893.2.2](T1893.md) [中][WebGPU] `GPUDevice` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1893.3](T1893.md) [低][検証] `GPUDevice` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1893.3.1](T1893.md) [低][テスト] `GPUDevice` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1893.3.2](T1893.md) [低][CI] `GPUDevice` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1904](T1904.md) [中][WASM][カーネル] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1904.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1904.1.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1904.1.2](T1904.md) [中][性能] `kernels/blocks/tile.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1904.2](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1904.2.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1904.2.2](T1904.md) [中][性能] `kernels/blocks/tile.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1904.3](T1904.md) [低][検証] `kernels/blocks/tile.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1904.3.1](T1904.md) [低][テスト] `kernels/blocks/tile.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1904.3.2](T1904.md) [低][ベンチマーク] `kernels/blocks/tile.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1907](T1907.md) [中][WASM][カーネル] `kernels/blocks/types.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1907.1](T1907.md) [中][WASM] `kernels/blocks/types.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1907.1.1](T1907.md) [中][WASM] `kernels/blocks/types.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1907.1.2](T1907.md) [中][性能] `kernels/blocks/types.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1907.2](T1907.md) [中][WASM] `kernels/blocks/types.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1907.2.1](T1907.md) [中][WASM] `kernels/blocks/types.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1907.2.2](T1907.md) [中][性能] `kernels/blocks/types.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1907.3](T1907.md) [低][検証] `kernels/blocks/types.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1907.3.1](T1907.md) [低][テスト] `kernels/blocks/types.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1907.3.2](T1907.md) [低][ベンチマーク] `kernels/blocks/types.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1910](T1910.md) [中][WASM][カーネル] `kernels/build.py` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1910.1](T1910.md) [中][WASM] `kernels/build.py` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1910.1.1](T1910.md) [中][WASM] `kernels/build.py` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1910.1.2](T1910.md) [中][性能] `kernels/build.py` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1910.2](T1910.md) [中][WASM] `kernels/build.py` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1910.2.1](T1910.md) [中][WASM] `kernels/build.py` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1910.2.2](T1910.md) [中][性能] `kernels/build.py` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1910.3](T1910.md) [低][検証] `kernels/build.py` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1910.3.1](T1910.md) [低][テスト] `kernels/build.py` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1910.3.2](T1910.md) [低][ベンチマーク] `kernels/build.py` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1913](T1913.md) [中][WASM][カーネル] `kernels/kernel/activations.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1913.1](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1913.1.1](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1913.1.2](T1913.md) [中][性能] `kernels/kernel/activations.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1913.2](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1913.2.1](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1913.2.2](T1913.md) [中][性能] `kernels/kernel/activations.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1913.3](T1913.md) [低][検証] `kernels/kernel/activations.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1913.3.1](T1913.md) [低][テスト] `kernels/kernel/activations.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1913.3.2](T1913.md) [低][ベンチマーク] `kernels/kernel/activations.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1914](T1914.md) [中][WASM][カーネル] `kernels/kernel/attention.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1914.1](T1914.md) [中][WASM] `kernels/kernel/attention.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1914.1.1](T1914.md) [中][WASM] `kernels/kernel/attention.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1914.1.2](T1914.md) [中][性能] `kernels/kernel/attention.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1914.2](T1914.md) [中][WASM] `kernels/kernel/attention.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1914.2.1](T1914.md) [中][WASM] `kernels/kernel/attention.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1914.2.2](T1914.md) [中][性能] `kernels/kernel/attention.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1914.3](T1914.md) [低][検証] `kernels/kernel/attention.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1914.3.1](T1914.md) [低][テスト] `kernels/kernel/attention.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1914.3.2](T1914.md) [低][ベンチマーク] `kernels/kernel/attention.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1917](T1917.md) [中][WASM][カーネル] `kernels/kernel/matmul.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1917.1](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1917.1.1](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1917.1.2](T1917.md) [中][性能] `kernels/kernel/matmul.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1917.2](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1917.2.1](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1917.2.2](T1917.md) [中][性能] `kernels/kernel/matmul.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1917.3](T1917.md) [低][検証] `kernels/kernel/matmul.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1917.3.1](T1917.md) [低][テスト] `kernels/kernel/matmul.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1917.3.2](T1917.md) [低][ベンチマーク] `kernels/kernel/matmul.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1919](T1919.md) [中][WASM][カーネル] `kernels/kernel/quantize.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1919.1](T1919.md) [中][WASM] `kernels/kernel/quantize.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1919.1.1](T1919.md) [中][WASM] `kernels/kernel/quantize.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1919.1.2](T1919.md) [中][性能] `kernels/kernel/quantize.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1919.2](T1919.md) [中][WASM] `kernels/kernel/quantize.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1919.2.1](T1919.md) [中][WASM] `kernels/kernel/quantize.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1919.2.2](T1919.md) [中][性能] `kernels/kernel/quantize.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1919.3](T1919.md) [低][検証] `kernels/kernel/quantize.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1919.3.1](T1919.md) [低][テスト] `kernels/kernel/quantize.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1919.3.2](T1919.md) [低][ベンチマーク] `kernels/kernel/quantize.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1920](T1920.md) [中][WASM][カーネル] `kernels/kernel/sample.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1920.1](T1920.md) [中][WASM] `kernels/kernel/sample.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1920.1.1](T1920.md) [中][WASM] `kernels/kernel/sample.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1920.1.2](T1920.md) [中][性能] `kernels/kernel/sample.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1920.2](T1920.md) [中][WASM] `kernels/kernel/sample.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1920.2.1](T1920.md) [中][WASM] `kernels/kernel/sample.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1920.2.2](T1920.md) [中][性能] `kernels/kernel/sample.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1920.3](T1920.md) [低][検証] `kernels/kernel/sample.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1920.3.1](T1920.md) [低][テスト] `kernels/kernel/sample.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1920.3.2](T1920.md) [低][ベンチマーク] `kernels/kernel/sample.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1921](T1921.md) [中][WASM][カーネル] `kernels/kernel/stateful.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1921.1](T1921.md) [中][WASM] `kernels/kernel/stateful.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1921.1.1](T1921.md) [中][WASM] `kernels/kernel/stateful.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1921.1.2](T1921.md) [中][性能] `kernels/kernel/stateful.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1921.2](T1921.md) [中][WASM] `kernels/kernel/stateful.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1921.2.1](T1921.md) [中][WASM] `kernels/kernel/stateful.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1921.2.2](T1921.md) [中][性能] `kernels/kernel/stateful.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1921.3](T1921.md) [低][検証] `kernels/kernel/stateful.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1921.3.1](T1921.md) [低][テスト] `kernels/kernel/stateful.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1921.3.2](T1921.md) [低][ベンチマーク] `kernels/kernel/stateful.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1922](T1922.md) [高][WASM][カーネル] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1922.1](T1922.md) [高][WASM] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1922.1.1](T1922.md) [高][WASM] `kernels/kernel.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
@@ -6545,6 +10025,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1922.3](T1922.md) [中][検証] `kernels/kernel.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1922.3.1](T1922.md) [中][テスト] `kernels/kernel.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1922.3.2](T1922.md) [中][ベンチマーク] `kernels/kernel.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1923](T1923.md) [中][WASM][カーネル] `kernels/kernel_relaxed.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1923.1](T1923.md) [中][WASM] `kernels/kernel_relaxed.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1923.1.1](T1923.md) [中][WASM] `kernels/kernel_relaxed.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1923.1.2](T1923.md) [中][性能] `kernels/kernel_relaxed.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1923.2](T1923.md) [中][WASM] `kernels/kernel_relaxed.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1923.2.1](T1923.md) [中][WASM] `kernels/kernel_relaxed.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1923.2.2](T1923.md) [中][性能] `kernels/kernel_relaxed.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1923.3](T1923.md) [低][検証] `kernels/kernel_relaxed.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1923.3.1](T1923.md) [低][テスト] `kernels/kernel_relaxed.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1923.3.2](T1923.md) [低][ベンチマーク] `kernels/kernel_relaxed.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1932](T1932.md) [高][WASM][精度] WASM SIMD 量子化行列積（int8 対称）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト
   - [x] [T1932.1](T1932.md) [高][WASM] 「### T1932 [高][WASM][精度] WASM SIMD 量子化行列積…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1932.1.1](T1932.md) [高][WASM] 「### T1932 [高][WASM][精度] WASM SIMD 量子化行列積…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
@@ -6725,6 +10215,86 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1949.3](T1949.md) [中][検証] 「### T1949 [高][WASM][精度] WASM SIMD 量子化行列積…」 の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1949.3.1](T1949.md) [中][テスト] 「### T1949 [高][WASM][精度] WASM SIMD 量子化行列積…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1949.3.2](T1949.md) [中][ベンチマーク] 「### T1949 [高][WASM][精度] WASM SIMD 量子化行列積…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1950](T1950.md) [中][WASM][性能] WASM Relaxed SIMD（`i8x16.relaxed_laneselect`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1950.1](T1950.md) [中][WASM] `i8x16.relaxed_laneselect` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1950.1.1](T1950.md) [中][WASM] `i8x16.relaxed_laneselect` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1950.1.2](T1950.md) [中][性能] `i8x16.relaxed_laneselect` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1950.2](T1950.md) [中][WASM] `i8x16.relaxed_laneselect` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1950.2.1](T1950.md) [中][WASM] `i8x16.relaxed_laneselect` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1950.2.2](T1950.md) [中][性能] `i8x16.relaxed_laneselect` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1950.3](T1950.md) [低][検証] `i8x16.relaxed_laneselect` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1950.3.1](T1950.md) [低][テスト] `i8x16.relaxed_laneselect` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1950.3.2](T1950.md) [低][ベンチマーク] `i8x16.relaxed_laneselect` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1951](T1951.md) [中][WASM][性能] WASM Relaxed SIMD（`f32x4.relaxed_madd`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1951.1](T1951.md) [中][WASM] `f32x4.relaxed_madd` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1951.1.1](T1951.md) [中][WASM] `f32x4.relaxed_madd` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1951.1.2](T1951.md) [中][性能] `f32x4.relaxed_madd` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1951.2](T1951.md) [中][WASM] `f32x4.relaxed_madd` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1951.2.1](T1951.md) [中][WASM] `f32x4.relaxed_madd` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1951.2.2](T1951.md) [中][性能] `f32x4.relaxed_madd` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1951.3](T1951.md) [低][検証] `f32x4.relaxed_madd` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1951.3.1](T1951.md) [低][テスト] `f32x4.relaxed_madd` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1951.3.2](T1951.md) [低][ベンチマーク] `f32x4.relaxed_madd` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1952](T1952.md) [中][WASM][性能] WASM Relaxed SIMD（`i32x4.relaxed_dot_i8x16_i7x16_add`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1952.1](T1952.md) [中][WASM] `i32x4.relaxed_dot_i8x16_i7x16_add` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1952.1.1](T1952.md) [中][WASM] `i32x4.relaxed_dot_i8x16_i7x16_add` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1952.1.2](T1952.md) [中][性能] `i32x4.relaxed_dot_i8x16_i7x16_add` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1952.2](T1952.md) [中][WASM] `i32x4.relaxed_dot_i8x16_i7x16_add` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1952.2.1](T1952.md) [中][WASM] `i32x4.relaxed_dot_i8x16_i7x16_add` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1952.2.2](T1952.md) [中][性能] `i32x4.relaxed_dot_i8x16_i7x16_add` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1952.3](T1952.md) [低][検証] `i32x4.relaxed_dot_i8x16_i7x16_add` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1952.3.1](T1952.md) [低][テスト] `i32x4.relaxed_dot_i8x16_i7x16_add` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1952.3.2](T1952.md) [低][ベンチマーク] `i32x4.relaxed_dot_i8x16_i7x16_add` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1953](T1953.md) [中][WASM][性能] WASM Relaxed SIMD（`i16x8.relaxed_q15mulr_s`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1953.1](T1953.md) [中][WASM] `i16x8.relaxed_q15mulr_s` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1953.1.1](T1953.md) [中][WASM] `i16x8.relaxed_q15mulr_s` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1953.1.2](T1953.md) [中][性能] `i16x8.relaxed_q15mulr_s` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1953.2](T1953.md) [中][WASM] `i16x8.relaxed_q15mulr_s` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1953.2.1](T1953.md) [中][WASM] `i16x8.relaxed_q15mulr_s` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1953.2.2](T1953.md) [中][性能] `i16x8.relaxed_q15mulr_s` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1953.3](T1953.md) [低][検証] `i16x8.relaxed_q15mulr_s` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1953.3.1](T1953.md) [低][テスト] `i16x8.relaxed_q15mulr_s` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1953.3.2](T1953.md) [低][ベンチマーク] `i16x8.relaxed_q15mulr_s` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1954](T1954.md) [中][WASM][性能] WASM Relaxed SIMD（`f32x4.relaxed_min/max`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1954.1](T1954.md) [中][WASM] `f32x4.relaxed_min/max` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1954.1.1](T1954.md) [中][WASM] `f32x4.relaxed_min/max` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1954.1.2](T1954.md) [中][性能] `f32x4.relaxed_min/max` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1954.2](T1954.md) [中][WASM] `f32x4.relaxed_min/max` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1954.2.1](T1954.md) [中][WASM] `f32x4.relaxed_min/max` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1954.2.2](T1954.md) [中][性能] `f32x4.relaxed_min/max` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1954.3](T1954.md) [低][検証] `f32x4.relaxed_min/max` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1954.3.1](T1954.md) [低][テスト] `f32x4.relaxed_min/max` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1954.3.2](T1954.md) [低][ベンチマーク] `f32x4.relaxed_min/max` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1955](T1955.md) [中][WASM][性能] WASM Relaxed SIMD（`i8x16.relaxed_swizzle`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1955.1](T1955.md) [中][WASM] `i8x16.relaxed_swizzle` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1955.1.1](T1955.md) [中][WASM] `i8x16.relaxed_swizzle` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1955.1.2](T1955.md) [中][性能] `i8x16.relaxed_swizzle` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1955.2](T1955.md) [中][WASM] `i8x16.relaxed_swizzle` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1955.2.1](T1955.md) [中][WASM] `i8x16.relaxed_swizzle` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1955.2.2](T1955.md) [中][性能] `i8x16.relaxed_swizzle` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1955.3](T1955.md) [低][検証] `i8x16.relaxed_swizzle` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1955.3.1](T1955.md) [低][テスト] `i8x16.relaxed_swizzle` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1955.3.2](T1955.md) [低][ベンチマーク] `i8x16.relaxed_swizzle` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1956](T1956.md) [中][WASM][性能] WASM Relaxed SIMD（`f32x4.relaxed_trunc`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1956.1](T1956.md) [中][WASM] `f32x4.relaxed_trunc` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1956.1.1](T1956.md) [中][WASM] `f32x4.relaxed_trunc` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1956.1.2](T1956.md) [中][性能] `f32x4.relaxed_trunc` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1956.2](T1956.md) [中][WASM] `f32x4.relaxed_trunc` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1956.2.1](T1956.md) [中][WASM] `f32x4.relaxed_trunc` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1956.2.2](T1956.md) [中][性能] `f32x4.relaxed_trunc` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1956.3](T1956.md) [低][検証] `f32x4.relaxed_trunc` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1956.3.1](T1956.md) [低][テスト] `f32x4.relaxed_trunc` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1956.3.2](T1956.md) [低][ベンチマーク] `f32x4.relaxed_trunc` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1957](T1957.md) [中][WASM][性能] WASM Relaxed SIMD（`i32x4.relaxed_trunc_f32x4_s`）命令と標準 SIMD フォールバックの速度比・最大誤差計測ベンチマーク追加
+  - [x] [T1957.1](T1957.md) [中][WASM] `i32x4.relaxed_trunc_f32x4_s` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1957.1.1](T1957.md) [中][WASM] `i32x4.relaxed_trunc_f32x4_s` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1957.1.2](T1957.md) [中][性能] `i32x4.relaxed_trunc_f32x4_s` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1957.2](T1957.md) [中][WASM] `i32x4.relaxed_trunc_f32x4_s` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1957.2.1](T1957.md) [中][WASM] `i32x4.relaxed_trunc_f32x4_s` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1957.2.2](T1957.md) [中][性能] `i32x4.relaxed_trunc_f32x4_s` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1957.3](T1957.md) [低][検証] `i32x4.relaxed_trunc_f32x4_s` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1957.3.1](T1957.md) [低][テスト] `i32x4.relaxed_trunc_f32x4_s` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1957.3.2](T1957.md) [低][ベンチマーク] `i32x4.relaxed_trunc_f32x4_s` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1958](T1958.md) [高][WASM][WASM64] WASM64 `i64` ポインタ演算での `u32` 暗黙切り詰め（`>> 0` / `i32` キャスト）を静的検出するリントチェック追加
   - [x] [T1958.1](T1958.md) [高][WASM] `i64` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1958.1.1](T1958.md) [高][WASM] `i64` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
@@ -6755,6 +10325,236 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1960.3](T1960.md) [中][検証] `Atomics.waitAsync` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1960.3.1](T1960.md) [中][テスト] `Atomics.waitAsync` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1960.3.2](T1960.md) [中][ベンチマーク] `Atomics.waitAsync` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1961](T1961.md) [中][WASM][性能] WASM 線形メモリの L1 キャッシュブロッキング（MR×NR レジスタタイリング）最適化の ARM64/x86_64 比較検証
+  - [x] [T1961.1](T1961.md) [中][WASM] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1961.1.1](T1961.md) [中][WASM] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1961.1.2](T1961.md) [中][性能] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1961.2](T1961.md) [中][WASM] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1961.2.1](T1961.md) [中][WASM] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1961.2.2](T1961.md) [中][性能] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1961.3](T1961.md) [低][検証] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1961.3.1](T1961.md) [低][テスト] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1961.3.2](T1961.md) [低][ベンチマーク] 「### T1961 [中][WASM][性能] WASM 線形メモリの L1 キ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1962](T1962.md) [中][WASM][性能] WASM KV キャッシュ追記（K/V append + RoPE 適用）の融合カーネル化によるメモリアクセス削減検証
+  - [x] [T1962.1](T1962.md) [中][WASM] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1962.1.1](T1962.md) [中][WASM] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1962.1.2](T1962.md) [中][性能] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1962.2](T1962.md) [中][WASM] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1962.2.1](T1962.md) [中][WASM] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1962.2.2](T1962.md) [中][性能] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1962.3](T1962.md) [低][検証] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1962.3.1](T1962.md) [低][テスト] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1962.3.2](T1962.md) [低][ベンチマーク] 「### T1962 [中][WASM][性能] WASM KV キャッシュ追記（…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1963](T1963.md) [中][WASM][性能] WASM GQA アテンションにおける KV ヘッド再利用（複数 Q ヘッドの同時計算）によるメモリ帯域削減検証
+  - [x] [T1963.1](T1963.md) [中][WASM] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1963.1.1](T1963.md) [中][WASM] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1963.1.2](T1963.md) [中][性能] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1963.2](T1963.md) [中][WASM] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1963.2.1](T1963.md) [中][WASM] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1963.2.2](T1963.md) [中][性能] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1963.3](T1963.md) [低][検証] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1963.3.1](T1963.md) [低][テスト] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1963.3.2](T1963.md) [低][ベンチマーク] 「### T1963 [中][WASM][性能] WASM GQA アテンションに…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1964](T1964.md) [中][WASM][性能] WASM SwiGLU / GeGLU ゲート積＋活性化の 1 パス融合カーネル精度・速度ベンチマーク
+  - [x] [T1964.1](T1964.md) [中][WASM] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1964.1.1](T1964.md) [中][WASM] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1964.1.2](T1964.md) [中][性能] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1964.2](T1964.md) [中][WASM] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1964.2.1](T1964.md) [中][WASM] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1964.2.2](T1964.md) [中][性能] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1964.3](T1964.md) [低][検証] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1964.3.1](T1964.md) [低][テスト] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1964.3.2](T1964.md) [低][ベンチマーク] 「### T1964 [中][WASM][性能] WASM SwiGLU / Ge…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1965](T1965.md) [中][WASM][性能] WASM RMSNorm + 量子化（f32→int8）融合カーネルによる活性量子化オーバーヘッド削減検討
+  - [x] [T1965.1](T1965.md) [中][WASM] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1965.1.1](T1965.md) [中][WASM] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1965.1.2](T1965.md) [中][性能] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1965.2](T1965.md) [中][WASM] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1965.2.1](T1965.md) [中][WASM] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1965.2.2](T1965.md) [中][性能] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1965.3](T1965.md) [低][検証] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1965.3.1](T1965.md) [低][テスト] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1965.3.2](T1965.md) [低][ベンチマーク] 「### T1965 [中][WASM][性能] WASM RMSNorm + 量…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1966](T1966.md) [中][WASM][性能] WASM Embedding ルックアップの int8 / Q4_K / f16 直接デコード高速化
+  - [x] [T1966.1](T1966.md) [中][WASM] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1966.1.1](T1966.md) [中][WASM] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1966.1.2](T1966.md) [中][性能] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1966.2](T1966.md) [中][WASM] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1966.2.1](T1966.md) [中][WASM] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1966.2.2](T1966.md) [中][性能] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1966.3](T1966.md) [低][検証] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1966.3.1](T1966.md) [低][テスト] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1966.3.2](T1966.md) [低][ベンチマーク] 「### T1966 [中][WASM][性能] WASM Embedding ル…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1967](T1967.md) [中][WASM][性能] WASM LM Head 語彙射影（150K〜256K 語彙）のマルチスレッド行分割バランス最適化
+  - [x] [T1967.1](T1967.md) [中][WASM] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1967.1.1](T1967.md) [中][WASM] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1967.1.2](T1967.md) [中][性能] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1967.2](T1967.md) [中][WASM] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1967.2.1](T1967.md) [中][WASM] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1967.2.2](T1967.md) [中][性能] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1967.3](T1967.md) [低][検証] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1967.3.1](T1967.md) [低][テスト] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1967.3.2](T1967.md) [低][ベンチマーク] 「### T1967 [中][WASM][性能] WASM LM Head 語彙射…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1968](T1968.md) [中][WASM][精度] WASM Softmax オンライン 2-pass vs 3-pass の最大誤差と 16K 長文での数値安定性比較
+  - [x] [T1968.1](T1968.md) [中][WASM] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1968.1.1](T1968.md) [中][WASM] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1968.1.2](T1968.md) [中][性能] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1968.2](T1968.md) [中][WASM] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1968.2.1](T1968.md) [中][WASM] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1968.2.2](T1968.md) [中][性能] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1968.3](T1968.md) [低][検証] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1968.3.1](T1968.md) [低][テスト] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1968.3.2](T1968.md) [低][ベンチマーク] 「### T1968 [中][WASM][精度] WASM Softmax オンラ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1969](T1969.md) [中][WASM][精度] WASM LayerNorm（GPT-2 / StableLM 系）の平均・分散計算における Welford / 2-pass 数値安定性検証
+  - [x] [T1969.1](T1969.md) [中][WASM] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1969.1.1](T1969.md) [中][WASM] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1969.1.2](T1969.md) [中][性能] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1969.2](T1969.md) [中][WASM] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1969.2.1](T1969.md) [中][WASM] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1969.2.2](T1969.md) [中][性能] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1969.3](T1969.md) [低][検証] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1969.3.1](T1969.md) [低][テスト] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1969.3.2](T1969.md) [低][ベンチマーク] 「### T1969 [中][WASM][精度] WASM LayerNorm（G…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1970](T1970.md) [中][WASM][精度] WASM Conv1d（LFM2 / Qwen3.5）の状態シフト・パディング境界テスト拡充
+  - [x] [T1970.1](T1970.md) [中][WASM] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1970.1.1](T1970.md) [中][WASM] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1970.1.2](T1970.md) [中][性能] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1970.2](T1970.md) [中][WASM] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1970.2.1](T1970.md) [中][WASM] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1970.2.2](T1970.md) [中][性能] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1970.3](T1970.md) [低][検証] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1970.3.1](T1970.md) [低][テスト] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1970.3.2](T1970.md) [低][ベンチマーク] 「### T1970 [中][WASM][精度] WASM Conv1d（LFM2…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1971](T1971.md) [中][WASM][精度] WASM Gated DeltaNet 状態行列更新の数値発散防止と Python 参照一致テスト
+  - [x] [T1971.1](T1971.md) [中][WASM] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1971.1.1](T1971.md) [中][WASM] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1971.1.2](T1971.md) [中][性能] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1971.2](T1971.md) [中][WASM] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1971.2.1](T1971.md) [中][WASM] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1971.2.2](T1971.md) [中][性能] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1971.3](T1971.md) [低][検証] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1971.3.1](T1971.md) [低][テスト] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1971.3.2](T1971.md) [低][ベンチマーク] 「### T1971 [中][WASM][精度] WASM Gated Delta…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1972](T1972.md) [中][WASM][精度] WASM RWKV-7 WKV 状態更新の減衰係数極端値（0 / 1 近傍）における精度・NaN 防止テスト
+  - [x] [T1972.1](T1972.md) [中][WASM] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1972.1.1](T1972.md) [中][WASM] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1972.1.2](T1972.md) [中][性能] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1972.2](T1972.md) [中][WASM] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1972.2.1](T1972.md) [中][WASM] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1972.2.2](T1972.md) [中][性能] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1972.3](T1972.md) [低][検証] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1972.3.1](T1972.md) [低][テスト] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1972.3.2](T1972.md) [低][ベンチマーク] 「### T1972 [中][WASM][精度] WASM RWKV-7 WKV…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1973](T1973.md) [中][WASM][精度] WASM MoE ルーター Softmax + Top-K 選択のタイブレーク順序と重み再正規化検証
+  - [x] [T1973.1](T1973.md) [中][WASM] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1973.1.1](T1973.md) [中][WASM] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1973.1.2](T1973.md) [中][性能] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1973.2](T1973.md) [中][WASM] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1973.2.1](T1973.md) [中][WASM] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1973.2.2](T1973.md) [中][性能] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1973.3](T1973.md) [低][検証] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1973.3.1](T1973.md) [低][テスト] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1973.3.2](T1973.md) [低][ベンチマーク] 「### T1973 [中][WASM][精度] WASM MoE ルーター So…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1974](T1974.md) [中][WASM][精度] WASM MLA（Multi-head Latent Attention）低ランク射影のワークバッファ境界検証
+  - [x] [T1974.1](T1974.md) [中][WASM] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1974.1.1](T1974.md) [中][WASM] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1974.1.2](T1974.md) [中][性能] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1974.2](T1974.md) [中][WASM] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1974.2.1](T1974.md) [中][WASM] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1974.2.2](T1974.md) [中][性能] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1974.3](T1974.md) [低][検証] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1974.3.1](T1974.md) [低][テスト] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1974.3.2](T1974.md) [低][ベンチマーク] 「### T1974 [中][WASM][精度] WASM MLA（Multi-h…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1975](T1975.md) [中][WASM][精度] WASM iRoPE / Chunked Attention のチャンク境界マスクと位置オフセット検証
+  - [x] [T1975.1](T1975.md) [中][WASM] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1975.1.1](T1975.md) [中][WASM] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1975.1.2](T1975.md) [中][性能] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1975.2](T1975.md) [中][WASM] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1975.2.1](T1975.md) [中][WASM] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1975.2.2](T1975.md) [中][性能] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1975.3](T1975.md) [低][検証] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1975.3.1](T1975.md) [低][テスト] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1975.3.2](T1975.md) [低][ベンチマーク] 「### T1975 [中][WASM][精度] WASM iRoPE / Chu…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1976](T1976.md) [中][WASM][ビルド] AssemblyScript コンパイラ最新化時の生成バイナリサイズ・速度・出力一致自動検証手順整備
+  - [x] [T1976.1](T1976.md) [中][WASM] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1976.1.1](T1976.md) [中][WASM] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1976.1.2](T1976.md) [中][性能] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1976.2](T1976.md) [中][WASM] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1976.2.1](T1976.md) [中][WASM] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1976.2.2](T1976.md) [中][性能] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1976.3](T1976.md) [低][検証] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1976.3.1](T1976.md) [低][テスト] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1976.3.2](T1976.md) [低][ベンチマーク] 「### T1976 [中][WASM][ビルド] AssemblyScript…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1977](T1977.md) [中][WASM][ビルド] `wasm-opt` パス（`--enable-simd`, `--enable-relaxed-simd`, `--enable-memory64`, `--enable-threads`）の機能フラグ整合チェック強化
+  - [x] [T1977.1](T1977.md) [中][WASM] `wasm-opt` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1977.1.1](T1977.md) [中][WASM] `wasm-opt` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1977.1.2](T1977.md) [中][性能] `wasm-opt` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1977.2](T1977.md) [中][WASM] `wasm-opt` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1977.2.1](T1977.md) [中][WASM] `wasm-opt` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1977.2.2](T1977.md) [中][性能] `wasm-opt` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1977.3](T1977.md) [低][検証] `wasm-opt` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1977.3.1](T1977.md) [低][テスト] `wasm-opt` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1977.3.2](T1977.md) [低][ベンチマーク] `wasm-opt` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1978](T1978.md) [中][WASM][ビルド] WASM バイナリのカスタムセクション（name / sourceMappingURL）本番除去確認によるサイズ削減
+  - [x] [T1978.1](T1978.md) [中][WASM] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1978.1.1](T1978.md) [中][WASM] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1978.1.2](T1978.md) [中][性能] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1978.2](T1978.md) [中][WASM] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1978.2.1](T1978.md) [中][WASM] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1978.2.2](T1978.md) [中][性能] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1978.3](T1978.md) [低][検証] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1978.3.1](T1978.md) [低][テスト] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1978.3.2](T1978.md) [低][ベンチマーク] 「### T1978 [中][WASM][ビルド] WASM バイナリのカスタムセ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1979](T1979.md) [中][WASM][テスト] WASM カーネル全エクスポートに対するゼロ長（`n=0`）・1 要素（`n=1`）入力クラッシュ防止ファズテスト
+  - [x] [T1979.1](T1979.md) [中][WASM] `n=0` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1979.1.1](T1979.md) [中][WASM] `n=0` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1979.1.2](T1979.md) [中][性能] `n=0` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1979.2](T1979.md) [中][WASM] `n=0` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1979.2.1](T1979.md) [中][WASM] `n=0` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1979.2.2](T1979.md) [中][性能] `n=0` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1979.3](T1979.md) [低][検証] `n=0` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1979.3.1](T1979.md) [低][テスト] `n=0` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1979.3.2](T1979.md) [低][ベンチマーク] `n=0` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1980](T1980.md) [中][WASM][テスト] WASM カーネルの入力バッファと出力バッファが重複（in-place）する呼び出しの安全性監査
+  - [x] [T1980.1](T1980.md) [中][WASM] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1980.1.1](T1980.md) [中][WASM] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1980.1.2](T1980.md) [中][性能] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1980.2](T1980.md) [中][WASM] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1980.2.1](T1980.md) [中][WASM] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1980.2.2](T1980.md) [中][性能] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1980.3](T1980.md) [低][検証] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1980.3.1](T1980.md) [低][テスト] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1980.3.2](T1980.md) [低][ベンチマーク] 「### T1980 [中][WASM][テスト] WASM カーネルの入力バッフ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T2001](T2001.md) [中][UI][保守] `src/page/address.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2001.1](T2001.md) [中][UI] `src/page/address.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2001.1.1](T2001.md) [中][モバイル] `src/page/address.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2001.1.2](T2001.md) [中][a11y] `src/page/address.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2001.2](T2001.md) [中][UI] `src/page/address.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2001.2.1](T2001.md) [中][実装] `src/page/address.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2001.2.2](T2001.md) [中][i18n] `src/page/address.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2001.3](T2001.md) [低][検証] `src/page/address.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2001.3.1](T2001.md) [低][テスト] `src/page/address.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2001.3.2](T2001.md) [低][ブラウザ] `src/page/address.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2004](T2004.md) [中][UI][保守] `src/page/audio.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2004.1](T2004.md) [中][UI] `src/page/audio.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2004.1.1](T2004.md) [中][モバイル] `src/page/audio.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2004.1.2](T2004.md) [中][a11y] `src/page/audio.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2004.2](T2004.md) [中][UI] `src/page/audio.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2004.2.1](T2004.md) [中][実装] `src/page/audio.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2004.2.2](T2004.md) [中][i18n] `src/page/audio.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2004.3](T2004.md) [低][検証] `src/page/audio.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2004.3.1](T2004.md) [低][テスト] `src/page/audio.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2004.3.2](T2004.md) [低][ブラウザ] `src/page/audio.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2005](T2005.md) [中][UI][保守] `src/page/branches.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2005.1](T2005.md) [中][UI] `src/page/branches.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2005.1.1](T2005.md) [中][モバイル] `src/page/branches.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2005.1.2](T2005.md) [中][a11y] `src/page/branches.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2005.2](T2005.md) [中][UI] `src/page/branches.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2005.2.1](T2005.md) [中][実装] `src/page/branches.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2005.2.2](T2005.md) [中][i18n] `src/page/branches.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2005.3](T2005.md) [低][検証] `src/page/branches.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2005.3.1](T2005.md) [低][テスト] `src/page/branches.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2005.3.2](T2005.md) [低][ブラウザ] `src/page/branches.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2006](T2006.md) [高][UI][保守] `src/page/checkpoint-transfer.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2006.1](T2006.md) [高][UI] `src/page/checkpoint-transfer.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2006.1.1](T2006.md) [高][モバイル] `src/page/checkpoint-transfer.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -6765,6 +10565,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2006.3](T2006.md) [中][検証] `src/page/checkpoint-transfer.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2006.3.1](T2006.md) [中][テスト] `src/page/checkpoint-transfer.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2006.3.2](T2006.md) [中][ブラウザ] `src/page/checkpoint-transfer.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2007](T2007.md) [中][UI][保守] `src/page/choose.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2007.1](T2007.md) [中][UI] `src/page/choose.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2007.1.1](T2007.md) [中][モバイル] `src/page/choose.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2007.1.2](T2007.md) [中][a11y] `src/page/choose.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2007.2](T2007.md) [中][UI] `src/page/choose.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2007.2.1](T2007.md) [中][実装] `src/page/choose.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2007.2.2](T2007.md) [中][i18n] `src/page/choose.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2007.3](T2007.md) [低][検証] `src/page/choose.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2007.3.1](T2007.md) [低][テスト] `src/page/choose.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2007.3.2](T2007.md) [低][ブラウザ] `src/page/choose.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2011](T2011.md) [中][UI][保守] `src/page/components/HistoryDrawer.tsx` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2011.1](T2011.md) [中][UI] `src/page/components/HistoryDrawer.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2011.1.1](T2011.md) [中][モバイル] `src/page/components/HistoryDrawer.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2011.1.2](T2011.md) [中][a11y] `src/page/components/HistoryDrawer.tsx` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2011.2](T2011.md) [中][UI] `src/page/components/HistoryDrawer.tsx` の DOM / CSS / イベント制御実装改修
+    - [x] [T2011.2.1](T2011.md) [中][実装] `src/page/components/HistoryDrawer.tsx` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2011.2.2](T2011.md) [中][i18n] `src/page/components/HistoryDrawer.tsx` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2011.3](T2011.md) [低][検証] `src/page/components/HistoryDrawer.tsx` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2011.3.1](T2011.md) [低][テスト] `src/page/components/HistoryDrawer.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2011.3.2](T2011.md) [低][ブラウザ] `src/page/components/HistoryDrawer.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2014](T2014.md) [高][UI][保守] `src/page/components/ModelPicker.tsx` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2014.1](T2014.md) [高][UI] `src/page/components/ModelPicker.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2014.1.1](T2014.md) [高][モバイル] `src/page/components/ModelPicker.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -6775,6 +10595,96 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2014.3](T2014.md) [中][検証] `src/page/components/ModelPicker.tsx` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2014.3.1](T2014.md) [中][テスト] `src/page/components/ModelPicker.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2014.3.2](T2014.md) [中][ブラウザ] `src/page/components/ModelPicker.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2015](T2015.md) [中][UI][保守] `src/page/components/ModelPickerFilters.tsx` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2015.1](T2015.md) [中][UI] `src/page/components/ModelPickerFilters.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2015.1.1](T2015.md) [中][モバイル] `src/page/components/ModelPickerFilters.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2015.1.2](T2015.md) [中][a11y] `src/page/components/ModelPickerFilters.tsx` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2015.2](T2015.md) [中][UI] `src/page/components/ModelPickerFilters.tsx` の DOM / CSS / イベント制御実装改修
+    - [x] [T2015.2.1](T2015.md) [中][実装] `src/page/components/ModelPickerFilters.tsx` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2015.2.2](T2015.md) [中][i18n] `src/page/components/ModelPickerFilters.tsx` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2015.3](T2015.md) [低][検証] `src/page/components/ModelPickerFilters.tsx` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2015.3.1](T2015.md) [低][テスト] `src/page/components/ModelPickerFilters.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2015.3.2](T2015.md) [低][ブラウザ] `src/page/components/ModelPickerFilters.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2018](T2018.md) [中][UI][保守] `src/page/composer.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2018.1](T2018.md) [中][UI] `src/page/composer.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2018.1.1](T2018.md) [中][モバイル] `src/page/composer.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2018.1.2](T2018.md) [中][a11y] `src/page/composer.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2018.2](T2018.md) [中][UI] `src/page/composer.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2018.2.1](T2018.md) [中][実装] `src/page/composer.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2018.2.2](T2018.md) [中][i18n] `src/page/composer.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2018.3](T2018.md) [低][検証] `src/page/composer.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2018.3.1](T2018.md) [低][テスト] `src/page/composer.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2018.3.2](T2018.md) [低][ブラウザ] `src/page/composer.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2020](T2020.md) [中][UI][保守] `src/page/decide-runtime.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2020.1](T2020.md) [中][UI] `src/page/decide-runtime.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2020.1.1](T2020.md) [中][モバイル] `src/page/decide-runtime.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2020.1.2](T2020.md) [中][a11y] `src/page/decide-runtime.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2020.2](T2020.md) [中][UI] `src/page/decide-runtime.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2020.2.1](T2020.md) [中][実装] `src/page/decide-runtime.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2020.2.2](T2020.md) [中][i18n] `src/page/decide-runtime.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2020.3](T2020.md) [低][検証] `src/page/decide-runtime.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2020.3.1](T2020.md) [低][テスト] `src/page/decide-runtime.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2020.3.2](T2020.md) [低][ブラウザ] `src/page/decide-runtime.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2024](T2024.md) [中][UI][保守] `src/page/draw.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2024.1](T2024.md) [中][UI] `src/page/draw.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2024.1.1](T2024.md) [中][モバイル] `src/page/draw.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2024.1.2](T2024.md) [中][a11y] `src/page/draw.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2024.2](T2024.md) [中][UI] `src/page/draw.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2024.2.1](T2024.md) [中][実装] `src/page/draw.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2024.2.2](T2024.md) [中][i18n] `src/page/draw.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2024.3](T2024.md) [低][検証] `src/page/draw.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2024.3.1](T2024.md) [低][テスト] `src/page/draw.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2024.3.2](T2024.md) [低][ブラウザ] `src/page/draw.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2025](T2025.md) [中][UI][保守] `src/page/embed-bridge.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2025.1](T2025.md) [中][UI] `src/page/embed-bridge.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2025.1.1](T2025.md) [中][モバイル] `src/page/embed-bridge.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2025.1.2](T2025.md) [中][a11y] `src/page/embed-bridge.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2025.2](T2025.md) [中][UI] `src/page/embed-bridge.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2025.2.1](T2025.md) [中][実装] `src/page/embed-bridge.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2025.2.2](T2025.md) [中][i18n] `src/page/embed-bridge.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2025.3](T2025.md) [低][検証] `src/page/embed-bridge.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2025.3.1](T2025.md) [低][テスト] `src/page/embed-bridge.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2025.3.2](T2025.md) [低][ブラウザ] `src/page/embed-bridge.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2026](T2026.md) [中][UI][保守] `src/page/embed-element.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2026.1](T2026.md) [中][UI] `src/page/embed-element.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2026.1.1](T2026.md) [中][モバイル] `src/page/embed-element.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2026.1.2](T2026.md) [中][a11y] `src/page/embed-element.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2026.2](T2026.md) [中][UI] `src/page/embed-element.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2026.2.1](T2026.md) [中][実装] `src/page/embed-element.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2026.2.2](T2026.md) [中][i18n] `src/page/embed-element.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2026.3](T2026.md) [低][検証] `src/page/embed-element.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2026.3.1](T2026.md) [低][テスト] `src/page/embed-element.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2026.3.2](T2026.md) [低][ブラウザ] `src/page/embed-element.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2029](T2029.md) [中][UI][保守] `src/page/folder.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2029.1](T2029.md) [中][UI] `src/page/folder.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2029.1.1](T2029.md) [中][モバイル] `src/page/folder.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2029.1.2](T2029.md) [中][a11y] `src/page/folder.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2029.2](T2029.md) [中][UI] `src/page/folder.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2029.2.1](T2029.md) [中][実装] `src/page/folder.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2029.2.2](T2029.md) [中][i18n] `src/page/folder.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2029.3](T2029.md) [低][検証] `src/page/folder.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2029.3.1](T2029.md) [低][テスト] `src/page/folder.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2029.3.2](T2029.md) [低][ブラウザ] `src/page/folder.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2032](T2032.md) [中][UI][保守] `src/page/history.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2032.1](T2032.md) [中][UI] `src/page/history.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2032.1.1](T2032.md) [中][モバイル] `src/page/history.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2032.1.2](T2032.md) [中][a11y] `src/page/history.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2032.2](T2032.md) [中][UI] `src/page/history.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2032.2.1](T2032.md) [中][実装] `src/page/history.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2032.2.2](T2032.md) [中][i18n] `src/page/history.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2032.3](T2032.md) [低][検証] `src/page/history.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2032.3.1](T2032.md) [低][テスト] `src/page/history.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2032.3.2](T2032.md) [低][ブラウザ] `src/page/history.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2033](T2033.md) [中][UI][保守] `src/page/i18n.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2033.1](T2033.md) [中][UI] `src/page/i18n.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2033.1.1](T2033.md) [中][モバイル] `src/page/i18n.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2033.1.2](T2033.md) [中][a11y] `src/page/i18n.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2033.2](T2033.md) [中][UI] `src/page/i18n.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2033.2.1](T2033.md) [中][実装] `src/page/i18n.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2033.2.2](T2033.md) [中][i18n] `src/page/i18n.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2033.3](T2033.md) [低][検証] `src/page/i18n.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2033.3.1](T2033.md) [低][テスト] `src/page/i18n.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2033.3.2](T2033.md) [低][ブラウザ] `src/page/i18n.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2034](T2034.md) [高][UI][保守] `src/page/image.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2034.1](T2034.md) [高][UI] `src/page/image.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2034.1.1](T2034.md) [高][モバイル] `src/page/image.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -6785,6 +10695,96 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2034.3](T2034.md) [中][検証] `src/page/image.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2034.3.1](T2034.md) [中][テスト] `src/page/image.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2034.3.2](T2034.md) [中][ブラウザ] `src/page/image.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2037](T2037.md) [中][UI][保守] `src/page/list.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2037.1](T2037.md) [中][UI] `src/page/list.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2037.1.1](T2037.md) [中][モバイル] `src/page/list.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2037.1.2](T2037.md) [中][a11y] `src/page/list.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2037.2](T2037.md) [中][UI] `src/page/list.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2037.2.1](T2037.md) [中][実装] `src/page/list.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2037.2.2](T2037.md) [中][i18n] `src/page/list.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2037.3](T2037.md) [低][検証] `src/page/list.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2037.3.1](T2037.md) [低][テスト] `src/page/list.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2037.3.2](T2037.md) [低][ブラウザ] `src/page/list.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2040](T2040.md) [中][UI][保守] `src/page/main.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2040.1](T2040.md) [中][UI] `src/page/main.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2040.1.1](T2040.md) [中][モバイル] `src/page/main.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2040.1.2](T2040.md) [中][a11y] `src/page/main.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2040.2](T2040.md) [中][UI] `src/page/main.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2040.2.1](T2040.md) [中][実装] `src/page/main.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2040.2.2](T2040.md) [中][i18n] `src/page/main.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2040.3](T2040.md) [低][検証] `src/page/main.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2040.3.1](T2040.md) [低][テスト] `src/page/main.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2040.3.2](T2040.md) [低][ブラウザ] `src/page/main.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2043](T2043.md) [中][UI][保守] `src/page/mobile-ui.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2043.1](T2043.md) [中][UI] `src/page/mobile-ui.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2043.1.1](T2043.md) [中][モバイル] `src/page/mobile-ui.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2043.1.2](T2043.md) [中][a11y] `src/page/mobile-ui.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2043.2](T2043.md) [中][UI] `src/page/mobile-ui.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2043.2.1](T2043.md) [中][実装] `src/page/mobile-ui.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2043.2.2](T2043.md) [中][i18n] `src/page/mobile-ui.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2043.3](T2043.md) [低][検証] `src/page/mobile-ui.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2043.3.1](T2043.md) [低][テスト] `src/page/mobile-ui.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2043.3.2](T2043.md) [低][ブラウザ] `src/page/mobile-ui.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2044](T2044.md) [中][UI][保守] `src/page/model.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2044.1](T2044.md) [中][UI] `src/page/model.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2044.1.1](T2044.md) [中][モバイル] `src/page/model.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2044.1.2](T2044.md) [中][a11y] `src/page/model.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2044.2](T2044.md) [中][UI] `src/page/model.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2044.2.1](T2044.md) [中][実装] `src/page/model.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2044.2.2](T2044.md) [中][i18n] `src/page/model.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2044.3](T2044.md) [低][検証] `src/page/model.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2044.3.1](T2044.md) [低][テスト] `src/page/model.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2044.3.2](T2044.md) [低][ブラウザ] `src/page/model.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2046](T2046.md) [中][UI][保守] `src/page/multitab-sync.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2046.1](T2046.md) [中][UI] `src/page/multitab-sync.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2046.1.1](T2046.md) [中][モバイル] `src/page/multitab-sync.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2046.1.2](T2046.md) [中][a11y] `src/page/multitab-sync.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2046.2](T2046.md) [中][UI] `src/page/multitab-sync.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2046.2.1](T2046.md) [中][実装] `src/page/multitab-sync.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2046.2.2](T2046.md) [中][i18n] `src/page/multitab-sync.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2046.3](T2046.md) [低][検証] `src/page/multitab-sync.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2046.3.1](T2046.md) [低][テスト] `src/page/multitab-sync.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2046.3.2](T2046.md) [低][ブラウザ] `src/page/multitab-sync.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2048](T2048.md) [中][UI][保守] `src/page/openai-client.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2048.1](T2048.md) [中][UI] `src/page/openai-client.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2048.1.1](T2048.md) [中][モバイル] `src/page/openai-client.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2048.1.2](T2048.md) [中][a11y] `src/page/openai-client.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2048.2](T2048.md) [中][UI] `src/page/openai-client.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2048.2.1](T2048.md) [中][実装] `src/page/openai-client.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2048.2.2](T2048.md) [中][i18n] `src/page/openai-client.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2048.3](T2048.md) [低][検証] `src/page/openai-client.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2048.3.1](T2048.md) [低][テスト] `src/page/openai-client.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2048.3.2](T2048.md) [低][ブラウザ] `src/page/openai-client.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2050](T2050.md) [中][UI][保守] `src/page/opfs-repair.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2050.1](T2050.md) [中][UI] `src/page/opfs-repair.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2050.1.1](T2050.md) [中][モバイル] `src/page/opfs-repair.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2050.1.2](T2050.md) [中][a11y] `src/page/opfs-repair.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2050.2](T2050.md) [中][UI] `src/page/opfs-repair.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2050.2.1](T2050.md) [中][実装] `src/page/opfs-repair.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2050.2.2](T2050.md) [中][i18n] `src/page/opfs-repair.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2050.3](T2050.md) [低][検証] `src/page/opfs-repair.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2050.3.1](T2050.md) [低][テスト] `src/page/opfs-repair.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2050.3.2](T2050.md) [低][ブラウザ] `src/page/opfs-repair.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2054](T2054.md) [中][UI][保守] `src/page/presets.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2054.1](T2054.md) [中][UI] `src/page/presets.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2054.1.1](T2054.md) [中][モバイル] `src/page/presets.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2054.1.2](T2054.md) [中][a11y] `src/page/presets.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2054.2](T2054.md) [中][UI] `src/page/presets.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2054.2.1](T2054.md) [中][実装] `src/page/presets.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2054.2.2](T2054.md) [中][i18n] `src/page/presets.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2054.3](T2054.md) [低][検証] `src/page/presets.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2054.3.1](T2054.md) [低][テスト] `src/page/presets.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2054.3.2](T2054.md) [低][ブラウザ] `src/page/presets.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2055](T2055.md) [中][UI][保守] `src/page/rag-panel.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2055.1](T2055.md) [中][UI] `src/page/rag-panel.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2055.1.1](T2055.md) [中][モバイル] `src/page/rag-panel.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2055.1.2](T2055.md) [中][a11y] `src/page/rag-panel.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2055.2](T2055.md) [中][UI] `src/page/rag-panel.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2055.2.1](T2055.md) [中][実装] `src/page/rag-panel.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2055.2.2](T2055.md) [中][i18n] `src/page/rag-panel.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2055.3](T2055.md) [低][検証] `src/page/rag-panel.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2055.3.1](T2055.md) [低][テスト] `src/page/rag-panel.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2055.3.2](T2055.md) [低][ブラウザ] `src/page/rag-panel.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2056](T2056.md) [高][UI][保守] `src/page/receiver.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2056.1](T2056.md) [高][UI] `src/page/receiver.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2056.1.1](T2056.md) [高][モバイル] `src/page/receiver.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -6795,6 +10795,86 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2056.3](T2056.md) [中][検証] `src/page/receiver.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2056.3.1](T2056.md) [中][テスト] `src/page/receiver.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2056.3.2](T2056.md) [中][ブラウザ] `src/page/receiver.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2059](T2059.md) [中][UI][保守] `src/page/remembered.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2059.1](T2059.md) [中][UI] `src/page/remembered.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2059.1.1](T2059.md) [中][モバイル] `src/page/remembered.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2059.1.2](T2059.md) [中][a11y] `src/page/remembered.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2059.2](T2059.md) [中][UI] `src/page/remembered.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2059.2.1](T2059.md) [中][実装] `src/page/remembered.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2059.2.2](T2059.md) [中][i18n] `src/page/remembered.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2059.3](T2059.md) [低][検証] `src/page/remembered.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2059.3.1](T2059.md) [低][テスト] `src/page/remembered.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2059.3.2](T2059.md) [低][ブラウザ] `src/page/remembered.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2060](T2060.md) [中][UI][保守] `src/page/repository.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2060.1](T2060.md) [中][UI] `src/page/repository.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2060.1.1](T2060.md) [中][モバイル] `src/page/repository.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2060.1.2](T2060.md) [中][a11y] `src/page/repository.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2060.2](T2060.md) [中][UI] `src/page/repository.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2060.2.1](T2060.md) [中][実装] `src/page/repository.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2060.2.2](T2060.md) [中][i18n] `src/page/repository.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2060.3](T2060.md) [低][検証] `src/page/repository.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2060.3.1](T2060.md) [低][テスト] `src/page/repository.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2060.3.2](T2060.md) [低][ブラウザ] `src/page/repository.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2061](T2061.md) [中][UI][保守] `src/page/settings.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2061.1](T2061.md) [中][UI] `src/page/settings.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2061.1.1](T2061.md) [中][モバイル] `src/page/settings.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2061.1.2](T2061.md) [中][a11y] `src/page/settings.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2061.2](T2061.md) [中][UI] `src/page/settings.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2061.2.1](T2061.md) [中][実装] `src/page/settings.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2061.2.2](T2061.md) [中][i18n] `src/page/settings.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2061.3](T2061.md) [低][検証] `src/page/settings.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2061.3.1](T2061.md) [低][テスト] `src/page/settings.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2061.3.2](T2061.md) [低][ブラウザ] `src/page/settings.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2065](T2065.md) [中][UI][保守] `src/page/structured-doc.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2065.1](T2065.md) [中][UI] `src/page/structured-doc.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2065.1.1](T2065.md) [中][モバイル] `src/page/structured-doc.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2065.1.2](T2065.md) [中][a11y] `src/page/structured-doc.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2065.2](T2065.md) [中][UI] `src/page/structured-doc.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2065.2.1](T2065.md) [中][実装] `src/page/structured-doc.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2065.2.2](T2065.md) [中][i18n] `src/page/structured-doc.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2065.3](T2065.md) [低][検証] `src/page/structured-doc.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2065.3.1](T2065.md) [低][テスト] `src/page/structured-doc.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2065.3.2](T2065.md) [低][ブラウザ] `src/page/structured-doc.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2066](T2066.md) [中][UI][保守] `src/page/support-report.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2066.1](T2066.md) [中][UI] `src/page/support-report.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2066.1.1](T2066.md) [中][モバイル] `src/page/support-report.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2066.1.2](T2066.md) [中][a11y] `src/page/support-report.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2066.2](T2066.md) [中][UI] `src/page/support-report.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2066.2.1](T2066.md) [中][実装] `src/page/support-report.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2066.2.2](T2066.md) [中][i18n] `src/page/support-report.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2066.3](T2066.md) [低][検証] `src/page/support-report.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2066.3.1](T2066.md) [低][テスト] `src/page/support-report.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2066.3.2](T2066.md) [低][ブラウザ] `src/page/support-report.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2072](T2072.md) [中][UI][保守] `src/page/voice.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2072.1](T2072.md) [中][UI] `src/page/voice.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2072.1.1](T2072.md) [中][モバイル] `src/page/voice.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2072.1.2](T2072.md) [中][a11y] `src/page/voice.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2072.2](T2072.md) [中][UI] `src/page/voice.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2072.2.1](T2072.md) [中][実装] `src/page/voice.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2072.2.2](T2072.md) [中][i18n] `src/page/voice.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2072.3](T2072.md) [低][検証] `src/page/voice.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2072.3.1](T2072.md) [低][テスト] `src/page/voice.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2072.3.2](T2072.md) [低][ブラウザ] `src/page/voice.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2074](T2074.md) [中][カタログ][保守] `src/models/builders.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2074.1](T2074.md) [中][カタログ] `src/models/builders.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2074.1.1](T2074.md) [中][検証] `src/models/builders.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2074.1.2](T2074.md) [中][ライセンス] `src/models/builders.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2074.2](T2074.md) [中][カタログ] `src/models/builders.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2074.2.1](T2074.md) [中][Python] `src/models/builders.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2074.2.2](T2074.md) [中][UI] `src/models/builders.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2074.3](T2074.md) [低][検証] `src/models/builders.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2074.3.1](T2074.md) [低][テスト] `src/models/builders.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2074.3.2](T2074.md) [低][CI] `src/models/builders.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2077](T2077.md) [中][カタログ][保守] `src/models/formats.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2077.1](T2077.md) [中][カタログ] `src/models/formats.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2077.1.1](T2077.md) [中][検証] `src/models/formats.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2077.1.2](T2077.md) [中][ライセンス] `src/models/formats.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2077.2](T2077.md) [中][カタログ] `src/models/formats.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2077.2.1](T2077.md) [中][Python] `src/models/formats.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2077.2.2](T2077.md) [中][UI] `src/models/formats.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2077.3](T2077.md) [低][検証] `src/models/formats.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2077.3.1](T2077.md) [低][テスト] `src/models/formats.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2077.3.2](T2077.md) [低][CI] `src/models/formats.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2078](T2078.md) [高][カタログ][保守] `src/models/licenses.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2078.1](T2078.md) [高][カタログ] `src/models/licenses.ts` のメタデータ・URL・ライセンス実態監査
     - [x] [T2078.1.1](T2078.md) [高][検証] `src/models/licenses.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
@@ -6805,6 +10885,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2078.3](T2078.md) [中][検証] `src/models/licenses.ts` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2078.3.1](T2078.md) [中][テスト] `src/models/licenses.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2078.3.2](T2078.md) [中][CI] `src/models/licenses.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2080](T2080.md) [中][カタログ][保守] `src/models/memory.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2080.1](T2080.md) [中][カタログ] `src/models/memory.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2080.1.1](T2080.md) [中][検証] `src/models/memory.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2080.1.2](T2080.md) [中][ライセンス] `src/models/memory.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2080.2](T2080.md) [中][カタログ] `src/models/memory.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2080.2.1](T2080.md) [中][Python] `src/models/memory.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2080.2.2](T2080.md) [中][UI] `src/models/memory.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2080.3](T2080.md) [低][検証] `src/models/memory.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2080.3.1](T2080.md) [低][テスト] `src/models/memory.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2080.3.2](T2080.md) [低][CI] `src/models/memory.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2081](T2081.md) [高][カタログ][保守] `src/models/picker-meta.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2081.1](T2081.md) [高][カタログ] `src/models/picker-meta.ts` のメタデータ・URL・ライセンス実態監査
     - [x] [T2081.1.1](T2081.md) [高][検証] `src/models/picker-meta.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
@@ -6825,6 +10915,36 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2084.3](T2084.md) [中][検証] `src/styles/chat.css` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2084.3.1](T2084.md) [中][テスト] `src/styles/chat.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2084.3.2](T2084.md) [中][ブラウザ] `src/styles/chat.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2086](T2086.md) [中][CSS][保守] `src/styles/picker/cards.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2086.1](T2086.md) [中][UI] `src/styles/picker/cards.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2086.1.1](T2086.md) [中][モバイル] `src/styles/picker/cards.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2086.1.2](T2086.md) [中][a11y] `src/styles/picker/cards.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2086.2](T2086.md) [中][UI] `src/styles/picker/cards.css` の DOM / CSS / イベント制御実装改修
+    - [x] [T2086.2.1](T2086.md) [中][実装] `src/styles/picker/cards.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2086.2.2](T2086.md) [中][i18n] `src/styles/picker/cards.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2086.3](T2086.md) [低][検証] `src/styles/picker/cards.css` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2086.3.1](T2086.md) [低][テスト] `src/styles/picker/cards.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2086.3.2](T2086.md) [低][ブラウザ] `src/styles/picker/cards.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2088](T2088.md) [中][CSS][保守] `src/styles/picker/filters.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2088.1](T2088.md) [中][UI] `src/styles/picker/filters.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2088.1.1](T2088.md) [中][モバイル] `src/styles/picker/filters.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2088.1.2](T2088.md) [中][a11y] `src/styles/picker/filters.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2088.2](T2088.md) [中][UI] `src/styles/picker/filters.css` の DOM / CSS / イベント制御実装改修
+    - [x] [T2088.2.1](T2088.md) [中][実装] `src/styles/picker/filters.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2088.2.2](T2088.md) [中][i18n] `src/styles/picker/filters.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2088.3](T2088.md) [低][検証] `src/styles/picker/filters.css` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2088.3.1](T2088.md) [低][テスト] `src/styles/picker/filters.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2088.3.2](T2088.md) [低][ブラウザ] `src/styles/picker/filters.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2089](T2089.md) [中][CSS][保守] `src/styles/picker/modal.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2089.1](T2089.md) [中][UI] `src/styles/picker/modal.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2089.1.1](T2089.md) [中][モバイル] `src/styles/picker/modal.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2089.1.2](T2089.md) [中][a11y] `src/styles/picker/modal.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2089.2](T2089.md) [中][UI] `src/styles/picker/modal.css` の DOM / CSS / イベント制御実装改修
+    - [x] [T2089.2.1](T2089.md) [中][実装] `src/styles/picker/modal.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2089.2.2](T2089.md) [中][i18n] `src/styles/picker/modal.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2089.3](T2089.md) [低][検証] `src/styles/picker/modal.css` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2089.3.1](T2089.md) [低][テスト] `src/styles/picker/modal.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2089.3.2](T2089.md) [低][ブラウザ] `src/styles/picker/modal.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2092](T2092.md) [高][UI][モバイル] iPhone SE / Android 狭小幅での長文ユーザー入力（10行超ペースト）時における `#prompt` 最大高さキャップと内部スクロール検証
   - [x] [T2092.1](T2092.md) [高][UI] `#prompt` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2092.1.1](T2092.md) [高][モバイル] `#prompt` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -6855,6 +10975,526 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2094.3](T2094.md) [中][検証] 「### T2094 [高][UI][バンドル] 初期ロード時のクリティカルパス…」 のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T2094.3.1](T2094.md) [中][テスト] 「### T2094 [高][UI][バンドル] 初期ロード時のクリティカルパス…」 の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T2094.3.2](T2094.md) [中][CI] 「### T2094 [高][UI][バンドル] 初期ロード時のクリティカルパス…」 の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T2095](T2095.md) [中][UI][UX] 空の送信・空白のみ送信のガードと Shift+Enter 改行 / Cmd+Enter 送信のデスクトップ・モバイル挙動統一テスト
+  - [x] [T2095.1](T2095.md) [中][UI] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2095.1.1](T2095.md) [中][モバイル] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2095.1.2](T2095.md) [中][a11y] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2095.2](T2095.md) [中][UI] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2095.2.1](T2095.md) [中][実装] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2095.2.2](T2095.md) [中][i18n] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2095.3](T2095.md) [低][検証] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2095.3.1](T2095.md) [低][テスト] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2095.3.2](T2095.md) [低][ブラウザ] 「### T2095 [中][UI][UX] 空の送信・空白のみ送信のガードと S…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2096](T2096.md) [中][UI][UX] モデルダウンロード・ロード中に別モデルへ切り替えた際の旧プログレスバー即時破棄と新ロードクリーン開始テスト
+  - [x] [T2096.1](T2096.md) [中][UI] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2096.1.1](T2096.md) [中][モバイル] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2096.1.2](T2096.md) [中][a11y] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2096.2](T2096.md) [中][UI] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2096.2.1](T2096.md) [中][実装] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2096.2.2](T2096.md) [中][i18n] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2096.3](T2096.md) [低][検証] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2096.3.1](T2096.md) [低][テスト] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2096.3.2](T2096.md) [低][ブラウザ] 「### T2096 [中][UI][UX] モデルダウンロード・ロード中に別モデ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2097](T2097.md) [中][UI][UX] チャット応答のコードブロック言語ラベル表示・行番号トグル・長い 1 行の折り返し切替オプション検討
+  - [x] [T2097.1](T2097.md) [中][UI] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2097.1.1](T2097.md) [中][モバイル] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2097.1.2](T2097.md) [中][a11y] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2097.2](T2097.md) [中][UI] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2097.2.1](T2097.md) [中][実装] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2097.2.2](T2097.md) [中][i18n] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2097.3](T2097.md) [低][検証] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2097.3.1](T2097.md) [低][テスト] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2097.3.2](T2097.md) [低][ブラウザ] 「### T2097 [中][UI][UX] チャット応答のコードブロック言語ラベ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2098](T2098.md) [中][UI][a11y] 全アイコン専用ボタン（設定・添付・マイク・送信・履歴・閉じる）の `aria-label` とツールチップの日英整合監査
+  - [x] [T2098.1](T2098.md) [中][UI] `aria-label` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2098.1.1](T2098.md) [中][モバイル] `aria-label` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2098.1.2](T2098.md) [中][a11y] `aria-label` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2098.2](T2098.md) [中][UI] `aria-label` の DOM / CSS / イベント制御実装改修
+    - [x] [T2098.2.1](T2098.md) [中][実装] `aria-label` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2098.2.2](T2098.md) [中][i18n] `aria-label` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2098.3](T2098.md) [低][検証] `aria-label` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2098.3.1](T2098.md) [低][テスト] `aria-label` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2098.3.2](T2098.md) [低][ブラウザ] `aria-label` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2101](T2101.md) [中][品質][例外] `src/benchmark/isolation.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2101.1](T2101.md) [中][監査] `src/benchmark/isolation.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2101.1.1](T2101.md) [中][分析] `src/benchmark/isolation.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2101.1.2](T2101.md) [中][設計] `src/benchmark/isolation.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2101.2](T2101.md) [中][実装] `src/benchmark/isolation.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2101.2.1](T2101.md) [中][実装] `src/benchmark/isolation.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2101.2.2](T2101.md) [中][ゲート] `src/benchmark/isolation.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2101.3](T2101.md) [低][検証] `src/benchmark/isolation.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2101.3.1](T2101.md) [低][テスト] `src/benchmark/isolation.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2101.3.2](T2101.md) [低][ビルド] `src/benchmark/isolation.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2102](T2102.md) [中][品質][例外] `src/benchmark/memory.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2102.1](T2102.md) [中][監査] `src/benchmark/memory.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2102.1.1](T2102.md) [中][分析] `src/benchmark/memory.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2102.1.2](T2102.md) [中][設計] `src/benchmark/memory.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2102.2](T2102.md) [中][実装] `src/benchmark/memory.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2102.2.1](T2102.md) [中][実装] `src/benchmark/memory.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2102.2.2](T2102.md) [中][ゲート] `src/benchmark/memory.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2102.3](T2102.md) [低][検証] `src/benchmark/memory.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2102.3.1](T2102.md) [低][テスト] `src/benchmark/memory.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2102.3.2](T2102.md) [低][ビルド] `src/benchmark/memory.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2103](T2103.md) [中][品質][例外] `src/benchmark/model.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2103.1](T2103.md) [中][監査] `src/benchmark/model.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2103.1.1](T2103.md) [中][分析] `src/benchmark/model.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2103.1.2](T2103.md) [中][設計] `src/benchmark/model.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2103.2](T2103.md) [中][実装] `src/benchmark/model.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2103.2.1](T2103.md) [中][実装] `src/benchmark/model.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2103.2.2](T2103.md) [中][ゲート] `src/benchmark/model.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2103.3](T2103.md) [低][検証] `src/benchmark/model.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2103.3.1](T2103.md) [低][テスト] `src/benchmark/model.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2103.3.2](T2103.md) [低][ビルド] `src/benchmark/model.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2104](T2104.md) [中][品質][例外] `src/benchmark/page-memory.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2104.1](T2104.md) [中][監査] `src/benchmark/page-memory.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2104.1.1](T2104.md) [中][分析] `src/benchmark/page-memory.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2104.1.2](T2104.md) [中][設計] `src/benchmark/page-memory.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2104.2](T2104.md) [中][実装] `src/benchmark/page-memory.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2104.2.1](T2104.md) [中][実装] `src/benchmark/page-memory.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2104.2.2](T2104.md) [中][ゲート] `src/benchmark/page-memory.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2104.3](T2104.md) [低][検証] `src/benchmark/page-memory.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2104.3.1](T2104.md) [低][テスト] `src/benchmark/page-memory.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2104.3.2](T2104.md) [低][ビルド] `src/benchmark/page-memory.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2105](T2105.md) [中][品質][例外] `src/benchmark/run.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2105.1](T2105.md) [中][監査] `src/benchmark/run.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2105.1.1](T2105.md) [中][分析] `src/benchmark/run.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2105.1.2](T2105.md) [中][設計] `src/benchmark/run.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2105.2](T2105.md) [中][実装] `src/benchmark/run.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2105.2.1](T2105.md) [中][実装] `src/benchmark/run.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2105.2.2](T2105.md) [中][ゲート] `src/benchmark/run.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2105.3](T2105.md) [低][検証] `src/benchmark/run.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2105.3.1](T2105.md) [低][テスト] `src/benchmark/run.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2105.3.2](T2105.md) [低][ビルド] `src/benchmark/run.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2106](T2106.md) [中][品質][例外] `src/benchmark/wake.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2106.1](T2106.md) [中][監査] `src/benchmark/wake.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2106.1.1](T2106.md) [中][分析] `src/benchmark/wake.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2106.1.2](T2106.md) [中][設計] `src/benchmark/wake.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2106.2](T2106.md) [中][実装] `src/benchmark/wake.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2106.2.1](T2106.md) [中][実装] `src/benchmark/wake.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2106.2.2](T2106.md) [中][ゲート] `src/benchmark/wake.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2106.3](T2106.md) [低][検証] `src/benchmark/wake.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2106.3.1](T2106.md) [低][テスト] `src/benchmark/wake.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2106.3.2](T2106.md) [低][ビルド] `src/benchmark/wake.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2107](T2107.md) [中][品質][例外] `src/page/draw.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2107.1](T2107.md) [中][監査] `src/page/draw.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2107.1.1](T2107.md) [中][分析] `src/page/draw.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2107.1.2](T2107.md) [中][設計] `src/page/draw.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2107.2](T2107.md) [中][実装] `src/page/draw.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2107.2.1](T2107.md) [中][実装] `src/page/draw.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2107.2.2](T2107.md) [中][ゲート] `src/page/draw.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2107.3](T2107.md) [低][検証] `src/page/draw.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2107.3.1](T2107.md) [低][テスト] `src/page/draw.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2107.3.2](T2107.md) [低][ビルド] `src/page/draw.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2108](T2108.md) [中][品質][例外] `src/page/embed-bridge.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2108.1](T2108.md) [中][監査] `src/page/embed-bridge.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2108.1.1](T2108.md) [中][分析] `src/page/embed-bridge.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2108.1.2](T2108.md) [中][設計] `src/page/embed-bridge.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2108.2](T2108.md) [中][実装] `src/page/embed-bridge.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2108.2.1](T2108.md) [中][実装] `src/page/embed-bridge.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2108.2.2](T2108.md) [中][ゲート] `src/page/embed-bridge.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2108.3](T2108.md) [低][検証] `src/page/embed-bridge.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2108.3.1](T2108.md) [低][テスト] `src/page/embed-bridge.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2108.3.2](T2108.md) [低][ビルド] `src/page/embed-bridge.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2109](T2109.md) [中][品質][例外] `src/page/hf-mirror.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2109.1](T2109.md) [中][監査] `src/page/hf-mirror.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2109.1.1](T2109.md) [中][分析] `src/page/hf-mirror.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2109.1.2](T2109.md) [中][設計] `src/page/hf-mirror.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2109.2](T2109.md) [中][実装] `src/page/hf-mirror.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2109.2.1](T2109.md) [中][実装] `src/page/hf-mirror.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2109.2.2](T2109.md) [中][ゲート] `src/page/hf-mirror.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2109.3](T2109.md) [低][検証] `src/page/hf-mirror.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2109.3.1](T2109.md) [低][テスト] `src/page/hf-mirror.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2109.3.2](T2109.md) [低][ビルド] `src/page/hf-mirror.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2110](T2110.md) [中][品質][例外] `src/page/i18n.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2110.1](T2110.md) [中][監査] `src/page/i18n.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2110.1.1](T2110.md) [中][分析] `src/page/i18n.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2110.1.2](T2110.md) [中][設計] `src/page/i18n.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2110.2](T2110.md) [中][実装] `src/page/i18n.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2110.2.1](T2110.md) [中][実装] `src/page/i18n.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2110.2.2](T2110.md) [中][ゲート] `src/page/i18n.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2110.3](T2110.md) [低][検証] `src/page/i18n.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2110.3.1](T2110.md) [低][テスト] `src/page/i18n.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2110.3.2](T2110.md) [低][ビルド] `src/page/i18n.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2111](T2111.md) [中][品質][例外] `src/page/image.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2111.1](T2111.md) [中][監査] `src/page/image.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2111.1.1](T2111.md) [中][分析] `src/page/image.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2111.1.2](T2111.md) [中][設計] `src/page/image.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2111.2](T2111.md) [中][実装] `src/page/image.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2111.2.1](T2111.md) [中][実装] `src/page/image.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2111.2.2](T2111.md) [中][ゲート] `src/page/image.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2111.3](T2111.md) [低][検証] `src/page/image.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2111.3.1](T2111.md) [低][テスト] `src/page/image.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2111.3.2](T2111.md) [低][ビルド] `src/page/image.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2112](T2112.md) [中][品質][例外] `src/page/isolation.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2112.1](T2112.md) [中][監査] `src/page/isolation.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2112.1.1](T2112.md) [中][分析] `src/page/isolation.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2112.1.2](T2112.md) [中][設計] `src/page/isolation.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2112.2](T2112.md) [中][実装] `src/page/isolation.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2112.2.1](T2112.md) [中][実装] `src/page/isolation.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2112.2.2](T2112.md) [中][ゲート] `src/page/isolation.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2112.3](T2112.md) [低][検証] `src/page/isolation.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2112.3.1](T2112.md) [低][テスト] `src/page/isolation.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2112.3.2](T2112.md) [低][ビルド] `src/page/isolation.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2113](T2113.md) [中][品質][例外] `src/page/list.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2113.1](T2113.md) [中][監査] `src/page/list.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2113.1.1](T2113.md) [中][分析] `src/page/list.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2113.1.2](T2113.md) [中][設計] `src/page/list.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2113.2](T2113.md) [中][実装] `src/page/list.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2113.2.1](T2113.md) [中][実装] `src/page/list.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2113.2.2](T2113.md) [中][ゲート] `src/page/list.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2113.3](T2113.md) [低][検証] `src/page/list.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2113.3.1](T2113.md) [低][テスト] `src/page/list.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2113.3.2](T2113.md) [低][ビルド] `src/page/list.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2114](T2114.md) [中][品質][例外] `src/page/main.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2114.1](T2114.md) [中][監査] `src/page/main.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2114.1.1](T2114.md) [中][分析] `src/page/main.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2114.1.2](T2114.md) [中][設計] `src/page/main.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2114.2](T2114.md) [中][実装] `src/page/main.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2114.2.1](T2114.md) [中][実装] `src/page/main.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2114.2.2](T2114.md) [中][ゲート] `src/page/main.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2114.3](T2114.md) [低][検証] `src/page/main.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2114.3.1](T2114.md) [低][テスト] `src/page/main.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2114.3.2](T2114.md) [低][ビルド] `src/page/main.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2115](T2115.md) [中][品質][例外] `src/page/multitab-sync.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2115.1](T2115.md) [中][監査] `src/page/multitab-sync.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2115.1.1](T2115.md) [中][分析] `src/page/multitab-sync.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2115.1.2](T2115.md) [中][設計] `src/page/multitab-sync.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2115.2](T2115.md) [中][実装] `src/page/multitab-sync.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2115.2.1](T2115.md) [中][実装] `src/page/multitab-sync.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2115.2.2](T2115.md) [中][ゲート] `src/page/multitab-sync.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2115.3](T2115.md) [低][検証] `src/page/multitab-sync.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2115.3.1](T2115.md) [低][テスト] `src/page/multitab-sync.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2115.3.2](T2115.md) [低][ビルド] `src/page/multitab-sync.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2116](T2116.md) [中][品質][例外] `src/page/presets.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2116.1](T2116.md) [中][監査] `src/page/presets.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2116.1.1](T2116.md) [中][分析] `src/page/presets.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2116.1.2](T2116.md) [中][設計] `src/page/presets.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2116.2](T2116.md) [中][実装] `src/page/presets.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2116.2.1](T2116.md) [中][実装] `src/page/presets.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2116.2.2](T2116.md) [中][ゲート] `src/page/presets.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2116.3](T2116.md) [低][検証] `src/page/presets.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2116.3.1](T2116.md) [低][テスト] `src/page/presets.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2116.3.2](T2116.md) [低][ビルド] `src/page/presets.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2117](T2117.md) [中][品質][例外] `src/page/remembered.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2117.1](T2117.md) [中][監査] `src/page/remembered.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2117.1.1](T2117.md) [中][分析] `src/page/remembered.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2117.1.2](T2117.md) [中][設計] `src/page/remembered.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2117.2](T2117.md) [中][実装] `src/page/remembered.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2117.2.1](T2117.md) [中][実装] `src/page/remembered.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2117.2.2](T2117.md) [中][ゲート] `src/page/remembered.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2117.3](T2117.md) [低][検証] `src/page/remembered.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2117.3.1](T2117.md) [低][テスト] `src/page/remembered.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2117.3.2](T2117.md) [低][ビルド] `src/page/remembered.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2118](T2118.md) [中][品質][例外] `src/page/structured-doc.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2118.1](T2118.md) [中][監査] `src/page/structured-doc.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2118.1.1](T2118.md) [中][分析] `src/page/structured-doc.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2118.1.2](T2118.md) [中][設計] `src/page/structured-doc.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2118.2](T2118.md) [中][実装] `src/page/structured-doc.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2118.2.1](T2118.md) [中][実装] `src/page/structured-doc.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2118.2.2](T2118.md) [中][ゲート] `src/page/structured-doc.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2118.3](T2118.md) [低][検証] `src/page/structured-doc.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2118.3.1](T2118.md) [低][テスト] `src/page/structured-doc.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2118.3.2](T2118.md) [低][ビルド] `src/page/structured-doc.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2119](T2119.md) [中][品質][例外] `src/page/support-report.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2119.1](T2119.md) [中][監査] `src/page/support-report.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2119.1.1](T2119.md) [中][分析] `src/page/support-report.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2119.1.2](T2119.md) [中][設計] `src/page/support-report.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2119.2](T2119.md) [中][実装] `src/page/support-report.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2119.2.1](T2119.md) [中][実装] `src/page/support-report.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2119.2.2](T2119.md) [中][ゲート] `src/page/support-report.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2119.3](T2119.md) [低][検証] `src/page/support-report.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2119.3.1](T2119.md) [低][テスト] `src/page/support-report.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2119.3.2](T2119.md) [低][ビルド] `src/page/support-report.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2120](T2120.md) [中][品質][例外] `src/page/tool-card.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2120.1](T2120.md) [中][監査] `src/page/tool-card.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2120.1.1](T2120.md) [中][分析] `src/page/tool-card.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2120.1.2](T2120.md) [中][設計] `src/page/tool-card.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2120.2](T2120.md) [中][実装] `src/page/tool-card.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2120.2.1](T2120.md) [中][実装] `src/page/tool-card.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2120.2.2](T2120.md) [中][ゲート] `src/page/tool-card.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2120.3](T2120.md) [低][検証] `src/page/tool-card.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2120.3.1](T2120.md) [低][テスト] `src/page/tool-card.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2120.3.2](T2120.md) [低][ビルド] `src/page/tool-card.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2121](T2121.md) [中][品質][例外] `src/page/voice.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2121.1](T2121.md) [中][監査] `src/page/voice.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2121.1.1](T2121.md) [中][分析] `src/page/voice.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2121.1.2](T2121.md) [中][設計] `src/page/voice.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2121.2](T2121.md) [中][実装] `src/page/voice.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2121.2.1](T2121.md) [中][実装] `src/page/voice.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2121.2.2](T2121.md) [中][ゲート] `src/page/voice.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2121.3](T2121.md) [低][検証] `src/page/voice.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2121.3.1](T2121.md) [低][テスト] `src/page/voice.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2121.3.2](T2121.md) [低][ビルド] `src/page/voice.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2122](T2122.md) [中][品質][例外] `src/page/wake-guard.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2122.1](T2122.md) [中][監査] `src/page/wake-guard.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2122.1.1](T2122.md) [中][分析] `src/page/wake-guard.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2122.1.2](T2122.md) [中][設計] `src/page/wake-guard.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2122.2](T2122.md) [中][実装] `src/page/wake-guard.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2122.2.1](T2122.md) [中][実装] `src/page/wake-guard.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2122.2.2](T2122.md) [中][ゲート] `src/page/wake-guard.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2122.3](T2122.md) [低][検証] `src/page/wake-guard.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2122.3.1](T2122.md) [低][テスト] `src/page/wake-guard.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2122.3.2](T2122.md) [低][ビルド] `src/page/wake-guard.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2123](T2123.md) [中][品質][例外] `src/runtime/benchmark/gpu/device.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2123.1](T2123.md) [中][監査] `src/runtime/benchmark/gpu/device.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2123.1.1](T2123.md) [中][分析] `src/runtime/benchmark/gpu/device.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2123.1.2](T2123.md) [中][設計] `src/runtime/benchmark/gpu/device.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2123.2](T2123.md) [中][実装] `src/runtime/benchmark/gpu/device.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2123.2.1](T2123.md) [中][実装] `src/runtime/benchmark/gpu/device.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2123.2.2](T2123.md) [中][ゲート] `src/runtime/benchmark/gpu/device.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2123.3](T2123.md) [低][検証] `src/runtime/benchmark/gpu/device.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2123.3.1](T2123.md) [低][テスト] `src/runtime/benchmark/gpu/device.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2123.3.2](T2123.md) [低][ビルド] `src/runtime/benchmark/gpu/device.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2124](T2124.md) [中][品質][例外] `src/runtime/benchmark/memory.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2124.1](T2124.md) [中][監査] `src/runtime/benchmark/memory.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2124.1.1](T2124.md) [中][分析] `src/runtime/benchmark/memory.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2124.1.2](T2124.md) [中][設計] `src/runtime/benchmark/memory.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2124.2](T2124.md) [中][実装] `src/runtime/benchmark/memory.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2124.2.1](T2124.md) [中][実装] `src/runtime/benchmark/memory.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2124.2.2](T2124.md) [中][ゲート] `src/runtime/benchmark/memory.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2124.3](T2124.md) [低][検証] `src/runtime/benchmark/memory.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2124.3.1](T2124.md) [低][テスト] `src/runtime/benchmark/memory.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2124.3.2](T2124.md) [低][ビルド] `src/runtime/benchmark/memory.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2125](T2125.md) [中][品質][例外] `src/runtime/benchmark/sections.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2125.1](T2125.md) [中][監査] `src/runtime/benchmark/sections.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2125.1.1](T2125.md) [中][分析] `src/runtime/benchmark/sections.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2125.1.2](T2125.md) [中][設計] `src/runtime/benchmark/sections.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2125.2](T2125.md) [中][実装] `src/runtime/benchmark/sections.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2125.2.1](T2125.md) [中][実装] `src/runtime/benchmark/sections.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2125.2.2](T2125.md) [中][ゲート] `src/runtime/benchmark/sections.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2125.3](T2125.md) [低][検証] `src/runtime/benchmark/sections.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2125.3.1](T2125.md) [低][テスト] `src/runtime/benchmark/sections.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2125.3.2](T2125.md) [低][ビルド] `src/runtime/benchmark/sections.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2126](T2126.md) [中][品質][例外] `src/runtime/benchmark/storage.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2126.1](T2126.md) [中][監査] `src/runtime/benchmark/storage.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2126.1.1](T2126.md) [中][分析] `src/runtime/benchmark/storage.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2126.1.2](T2126.md) [中][設計] `src/runtime/benchmark/storage.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2126.2](T2126.md) [中][実装] `src/runtime/benchmark/storage.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2126.2.1](T2126.md) [中][実装] `src/runtime/benchmark/storage.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2126.2.2](T2126.md) [中][ゲート] `src/runtime/benchmark/storage.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2126.3](T2126.md) [低][検証] `src/runtime/benchmark/storage.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2126.3.1](T2126.md) [低][テスト] `src/runtime/benchmark/storage.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2126.3.2](T2126.md) [低][ビルド] `src/runtime/benchmark/storage.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2127](T2127.md) [中][品質][例外] `src/runtime/failure.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2127.1](T2127.md) [中][監査] `src/runtime/failure.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2127.1.1](T2127.md) [中][分析] `src/runtime/failure.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2127.1.2](T2127.md) [中][設計] `src/runtime/failure.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2127.2](T2127.md) [中][実装] `src/runtime/failure.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2127.2.1](T2127.md) [中][実装] `src/runtime/failure.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2127.2.2](T2127.md) [中][ゲート] `src/runtime/failure.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2127.3](T2127.md) [低][検証] `src/runtime/failure.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2127.3.1](T2127.md) [低][テスト] `src/runtime/failure.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2127.3.2](T2127.md) [低][ビルド] `src/runtime/failure.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2128](T2128.md) [中][品質][例外] `src/runtime/forward.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2128.1](T2128.md) [中][監査] `src/runtime/forward.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2128.1.1](T2128.md) [中][分析] `src/runtime/forward.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2128.1.2](T2128.md) [中][設計] `src/runtime/forward.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2128.2](T2128.md) [中][実装] `src/runtime/forward.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2128.2.1](T2128.md) [中][実装] `src/runtime/forward.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2128.2.2](T2128.md) [中][ゲート] `src/runtime/forward.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2128.3](T2128.md) [低][検証] `src/runtime/forward.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2128.3.1](T2128.md) [低][テスト] `src/runtime/forward.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2128.3.2](T2128.md) [低][ビルド] `src/runtime/forward.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2129](T2129.md) [中][品質][例外] `src/runtime/forward/memory.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2129.1](T2129.md) [中][監査] `src/runtime/forward/memory.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2129.1.1](T2129.md) [中][分析] `src/runtime/forward/memory.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2129.1.2](T2129.md) [中][設計] `src/runtime/forward/memory.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2129.2](T2129.md) [中][実装] `src/runtime/forward/memory.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2129.2.1](T2129.md) [中][実装] `src/runtime/forward/memory.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2129.2.2](T2129.md) [中][ゲート] `src/runtime/forward/memory.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2129.3](T2129.md) [低][検証] `src/runtime/forward/memory.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2129.3.1](T2129.md) [低][テスト] `src/runtime/forward/memory.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2129.3.2](T2129.md) [低][ビルド] `src/runtime/forward/memory.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2130](T2130.md) [中][品質][例外] `src/runtime/forward/threads.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2130.1](T2130.md) [中][監査] `src/runtime/forward/threads.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2130.1.1](T2130.md) [中][分析] `src/runtime/forward/threads.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2130.1.2](T2130.md) [中][設計] `src/runtime/forward/threads.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2130.2](T2130.md) [中][実装] `src/runtime/forward/threads.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2130.2.1](T2130.md) [中][実装] `src/runtime/forward/threads.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2130.2.2](T2130.md) [中][ゲート] `src/runtime/forward/threads.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2130.3](T2130.md) [低][検証] `src/runtime/forward/threads.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2130.3.1](T2130.md) [低][テスト] `src/runtime/forward/threads.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2130.3.2](T2130.md) [低][ビルド] `src/runtime/forward/threads.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2131](T2131.md) [中][品質][例外] `src/runtime/gpu/pipeline-cache.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2131.1](T2131.md) [中][監査] `src/runtime/gpu/pipeline-cache.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2131.1.1](T2131.md) [中][分析] `src/runtime/gpu/pipeline-cache.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2131.1.2](T2131.md) [中][設計] `src/runtime/gpu/pipeline-cache.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2131.2](T2131.md) [中][実装] `src/runtime/gpu/pipeline-cache.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2131.2.1](T2131.md) [中][実装] `src/runtime/gpu/pipeline-cache.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2131.2.2](T2131.md) [中][ゲート] `src/runtime/gpu/pipeline-cache.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2131.3](T2131.md) [低][検証] `src/runtime/gpu/pipeline-cache.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2131.3.1](T2131.md) [低][テスト] `src/runtime/gpu/pipeline-cache.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2131.3.2](T2131.md) [低][ビルド] `src/runtime/gpu/pipeline-cache.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2132](T2132.md) [中][品質][例外] `src/runtime/kept/cache.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2132.1](T2132.md) [中][監査] `src/runtime/kept/cache.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2132.1.1](T2132.md) [中][分析] `src/runtime/kept/cache.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2132.1.2](T2132.md) [中][設計] `src/runtime/kept/cache.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2132.2](T2132.md) [中][実装] `src/runtime/kept/cache.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2132.2.1](T2132.md) [中][実装] `src/runtime/kept/cache.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2132.2.2](T2132.md) [中][ゲート] `src/runtime/kept/cache.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2132.3](T2132.md) [低][検証] `src/runtime/kept/cache.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2132.3.1](T2132.md) [低][テスト] `src/runtime/kept/cache.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2132.3.2](T2132.md) [低][ビルド] `src/runtime/kept/cache.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2133](T2133.md) [中][品質][例外] `src/runtime/kept/opfs.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2133.1](T2133.md) [中][監査] `src/runtime/kept/opfs.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2133.1.1](T2133.md) [中][分析] `src/runtime/kept/opfs.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2133.1.2](T2133.md) [中][設計] `src/runtime/kept/opfs.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2133.2](T2133.md) [中][実装] `src/runtime/kept/opfs.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2133.2.1](T2133.md) [中][実装] `src/runtime/kept/opfs.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2133.2.2](T2133.md) [中][ゲート] `src/runtime/kept/opfs.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2133.3](T2133.md) [低][検証] `src/runtime/kept/opfs.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2133.3.1](T2133.md) [低][テスト] `src/runtime/kept/opfs.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2133.3.2](T2133.md) [低][ビルド] `src/runtime/kept/opfs.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2134](T2134.md) [中][品質][例外] `src/runtime/schemas.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2134.1](T2134.md) [中][監査] `src/runtime/schemas.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2134.1.1](T2134.md) [中][分析] `src/runtime/schemas.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2134.1.2](T2134.md) [中][設計] `src/runtime/schemas.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2134.2](T2134.md) [中][実装] `src/runtime/schemas.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2134.2.1](T2134.md) [中][実装] `src/runtime/schemas.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2134.2.2](T2134.md) [中][ゲート] `src/runtime/schemas.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2134.3](T2134.md) [低][検証] `src/runtime/schemas.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2134.3.1](T2134.md) [低][テスト] `src/runtime/schemas.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2134.3.2](T2134.md) [低][ビルド] `src/runtime/schemas.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2135](T2135.md) [中][品質][例外] `src/runtime/updated.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2135.1](T2135.md) [中][監査] `src/runtime/updated.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2135.1.1](T2135.md) [中][分析] `src/runtime/updated.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2135.1.2](T2135.md) [中][設計] `src/runtime/updated.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2135.2](T2135.md) [中][実装] `src/runtime/updated.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2135.2.1](T2135.md) [中][実装] `src/runtime/updated.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2135.2.2](T2135.md) [中][ゲート] `src/runtime/updated.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2135.3](T2135.md) [低][検証] `src/runtime/updated.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2135.3.1](T2135.md) [低][テスト] `src/runtime/updated.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2135.3.2](T2135.md) [低][ビルド] `src/runtime/updated.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2136](T2136.md) [中][品質][例外] `src/runtime/worker.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2136.1](T2136.md) [中][監査] `src/runtime/worker.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2136.1.1](T2136.md) [中][分析] `src/runtime/worker.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2136.1.2](T2136.md) [中][設計] `src/runtime/worker.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2136.2](T2136.md) [中][実装] `src/runtime/worker.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2136.2.1](T2136.md) [中][実装] `src/runtime/worker.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2136.2.2](T2136.md) [中][ゲート] `src/runtime/worker.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2136.3](T2136.md) [低][検証] `src/runtime/worker.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2136.3.1](T2136.md) [低][テスト] `src/runtime/worker.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2136.3.2](T2136.md) [低][ビルド] `src/runtime/worker.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2137](T2137.md) [中][品質][例外] `src/runtime/worker/alone.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2137.1](T2137.md) [中][監査] `src/runtime/worker/alone.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2137.1.1](T2137.md) [中][分析] `src/runtime/worker/alone.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2137.1.2](T2137.md) [中][設計] `src/runtime/worker/alone.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2137.2](T2137.md) [中][実装] `src/runtime/worker/alone.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2137.2.1](T2137.md) [中][実装] `src/runtime/worker/alone.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2137.2.2](T2137.md) [中][ゲート] `src/runtime/worker/alone.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2137.3](T2137.md) [低][検証] `src/runtime/worker/alone.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2137.3.1](T2137.md) [低][テスト] `src/runtime/worker/alone.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2137.3.2](T2137.md) [低][ビルド] `src/runtime/worker/alone.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2138](T2138.md) [中][品質][例外] `src/runtime/worker/conduct.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2138.1](T2138.md) [中][監査] `src/runtime/worker/conduct.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2138.1.1](T2138.md) [中][分析] `src/runtime/worker/conduct.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2138.1.2](T2138.md) [中][設計] `src/runtime/worker/conduct.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2138.2](T2138.md) [中][実装] `src/runtime/worker/conduct.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2138.2.1](T2138.md) [中][実装] `src/runtime/worker/conduct.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2138.2.2](T2138.md) [中][ゲート] `src/runtime/worker/conduct.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2138.3](T2138.md) [低][検証] `src/runtime/worker/conduct.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2138.3.1](T2138.md) [低][テスト] `src/runtime/worker/conduct.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2138.3.2](T2138.md) [低][ビルド] `src/runtime/worker/conduct.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2139](T2139.md) [中][品質][例外] `src/runtime/worker/convert.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2139.1](T2139.md) [中][監査] `src/runtime/worker/convert.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2139.1.1](T2139.md) [中][分析] `src/runtime/worker/convert.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2139.1.2](T2139.md) [中][設計] `src/runtime/worker/convert.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2139.2](T2139.md) [中][実装] `src/runtime/worker/convert.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2139.2.1](T2139.md) [中][実装] `src/runtime/worker/convert.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2139.2.2](T2139.md) [中][ゲート] `src/runtime/worker/convert.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2139.3](T2139.md) [低][検証] `src/runtime/worker/convert.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2139.3.1](T2139.md) [低][テスト] `src/runtime/worker/convert.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2139.3.2](T2139.md) [低][ビルド] `src/runtime/worker/convert.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2140](T2140.md) [中][品質][例外] `src/runtime/worker/kv-snapshot.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2140.1](T2140.md) [中][監査] `src/runtime/worker/kv-snapshot.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2140.1.1](T2140.md) [中][分析] `src/runtime/worker/kv-snapshot.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2140.1.2](T2140.md) [中][設計] `src/runtime/worker/kv-snapshot.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2140.2](T2140.md) [中][実装] `src/runtime/worker/kv-snapshot.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2140.2.1](T2140.md) [中][実装] `src/runtime/worker/kv-snapshot.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2140.2.2](T2140.md) [中][ゲート] `src/runtime/worker/kv-snapshot.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2140.3](T2140.md) [低][検証] `src/runtime/worker/kv-snapshot.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2140.3.1](T2140.md) [低][テスト] `src/runtime/worker/kv-snapshot.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2140.3.2](T2140.md) [低][ビルド] `src/runtime/worker/kv-snapshot.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2141](T2141.md) [中][品質][例外] `src/runtime/worker/load.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2141.1](T2141.md) [中][監査] `src/runtime/worker/load.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2141.1.1](T2141.md) [中][分析] `src/runtime/worker/load.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2141.1.2](T2141.md) [中][設計] `src/runtime/worker/load.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2141.2](T2141.md) [中][実装] `src/runtime/worker/load.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2141.2.1](T2141.md) [中][実装] `src/runtime/worker/load.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2141.2.2](T2141.md) [中][ゲート] `src/runtime/worker/load.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2141.3](T2141.md) [低][検証] `src/runtime/worker/load.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2141.3.1](T2141.md) [低][テスト] `src/runtime/worker/load.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2141.3.2](T2141.md) [低][ビルド] `src/runtime/worker/load.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2142](T2142.md) [中][品質][例外] `src/runtime/worker/pool.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2142.1](T2142.md) [中][監査] `src/runtime/worker/pool.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2142.1.1](T2142.md) [中][分析] `src/runtime/worker/pool.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2142.1.2](T2142.md) [中][設計] `src/runtime/worker/pool.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2142.2](T2142.md) [中][実装] `src/runtime/worker/pool.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2142.2.1](T2142.md) [中][実装] `src/runtime/worker/pool.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2142.2.2](T2142.md) [中][ゲート] `src/runtime/worker/pool.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2142.3](T2142.md) [低][検証] `src/runtime/worker/pool.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2142.3.1](T2142.md) [低][テスト] `src/runtime/worker/pool.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2142.3.2](T2142.md) [低][ビルド] `src/runtime/worker/pool.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2143](T2143.md) [中][品質][例外] `src/runtime/worker/pyodide.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2143.1](T2143.md) [中][監査] `src/runtime/worker/pyodide.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2143.1.1](T2143.md) [中][分析] `src/runtime/worker/pyodide.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2143.1.2](T2143.md) [中][設計] `src/runtime/worker/pyodide.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2143.2](T2143.md) [中][実装] `src/runtime/worker/pyodide.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2143.2.1](T2143.md) [中][実装] `src/runtime/worker/pyodide.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2143.2.2](T2143.md) [中][ゲート] `src/runtime/worker/pyodide.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2143.3](T2143.md) [低][検証] `src/runtime/worker/pyodide.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2143.3.1](T2143.md) [低][テスト] `src/runtime/worker/pyodide.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2143.3.2](T2143.md) [低][ビルド] `src/runtime/worker/pyodide.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2144](T2144.md) [中][品質][例外] `src/runtime/worker/ranges.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2144.1](T2144.md) [中][監査] `src/runtime/worker/ranges.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2144.1.1](T2144.md) [中][分析] `src/runtime/worker/ranges.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2144.1.2](T2144.md) [中][設計] `src/runtime/worker/ranges.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2144.2](T2144.md) [中][実装] `src/runtime/worker/ranges.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2144.2.1](T2144.md) [中][実装] `src/runtime/worker/ranges.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2144.2.2](T2144.md) [中][ゲート] `src/runtime/worker/ranges.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2144.3](T2144.md) [低][検証] `src/runtime/worker/ranges.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2144.3.1](T2144.md) [低][テスト] `src/runtime/worker/ranges.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2144.3.2](T2144.md) [低][ビルド] `src/runtime/worker/ranges.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2145](T2145.md) [中][品質][例外] `src/runtime/worker/runtime.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2145.1](T2145.md) [中][監査] `src/runtime/worker/runtime.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2145.1.1](T2145.md) [中][分析] `src/runtime/worker/runtime.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2145.1.2](T2145.md) [中][設計] `src/runtime/worker/runtime.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2145.2](T2145.md) [中][実装] `src/runtime/worker/runtime.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2145.2.1](T2145.md) [中][実装] `src/runtime/worker/runtime.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2145.2.2](T2145.md) [中][ゲート] `src/runtime/worker/runtime.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2145.3](T2145.md) [低][検証] `src/runtime/worker/runtime.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2145.3.1](T2145.md) [低][テスト] `src/runtime/worker/runtime.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2145.3.2](T2145.md) [低][ビルド] `src/runtime/worker/runtime.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2146](T2146.md) [中][品質][例外] `src/runtime/worker/sources.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2146.1](T2146.md) [中][監査] `src/runtime/worker/sources.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2146.1.1](T2146.md) [中][分析] `src/runtime/worker/sources.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2146.1.2](T2146.md) [中][設計] `src/runtime/worker/sources.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2146.2](T2146.md) [中][実装] `src/runtime/worker/sources.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2146.2.1](T2146.md) [中][実装] `src/runtime/worker/sources.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2146.2.2](T2146.md) [中][ゲート] `src/runtime/worker/sources.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2146.3](T2146.md) [低][検証] `src/runtime/worker/sources.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2146.3.1](T2146.md) [低][テスト] `src/runtime/worker/sources.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2146.3.2](T2146.md) [低][ビルド] `src/runtime/worker/sources.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2147](T2147.md) [中][品質][例外] `src/runtime/worker/translate.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2147.1](T2147.md) [中][監査] `src/runtime/worker/translate.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2147.1.1](T2147.md) [中][分析] `src/runtime/worker/translate.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2147.1.2](T2147.md) [中][設計] `src/runtime/worker/translate.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2147.2](T2147.md) [中][実装] `src/runtime/worker/translate.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2147.2.1](T2147.md) [中][実装] `src/runtime/worker/translate.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2147.2.2](T2147.md) [中][ゲート] `src/runtime/worker/translate.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2147.3](T2147.md) [低][検証] `src/runtime/worker/translate.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2147.3.1](T2147.md) [低][テスト] `src/runtime/worker/translate.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2147.3.2](T2147.md) [低][ビルド] `src/runtime/worker/translate.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2148](T2148.md) [中][品質][例外] `src/runtime/worker/vision.ts` の `SILENT` 許容例外ブロック棚卸しと構造化警告（`told(error)`）または明示的エラーハンドリングへの移行
+  - [x] [T2148.1](T2148.md) [中][監査] `src/runtime/worker/vision.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2148.1.1](T2148.md) [中][分析] `src/runtime/worker/vision.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2148.1.2](T2148.md) [中][設計] `src/runtime/worker/vision.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2148.2](T2148.md) [中][実装] `src/runtime/worker/vision.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2148.2.1](T2148.md) [中][実装] `src/runtime/worker/vision.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2148.2.2](T2148.md) [中][ゲート] `src/runtime/worker/vision.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2148.3](T2148.md) [低][検証] `src/runtime/worker/vision.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2148.3.1](T2148.md) [低][テスト] `src/runtime/worker/vision.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2148.3.2](T2148.md) [低][ビルド] `src/runtime/worker/vision.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T2149](T2149.md) [高][品質][型安全] `src/runtime/forward/engine.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換
   - [x] [T2149.1](T2149.md) [高][監査] `src/runtime/forward/engine.ts` の該当箇所全数抽出とリスク分類
     - [x] [T2149.1.1](T2149.md) [高][分析] `src/runtime/forward/engine.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
@@ -7255,6 +11895,1806 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2188.3](T2188.md) [中][検証] `src/models/picker-meta.ts` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T2188.3.1](T2188.md) [中][テスト] `src/models/picker-meta.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T2188.3.2](T2188.md) [中][ビルド] `src/models/picker-meta.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2189](T2189.md) [中][品質][型安全] `tests/types.ts` の `CAST_MOST` しきい値を 59 → 45 → 30 へ段階ラチェット引き下げ
+  - [x] [T2189.1](T2189.md) [中][監査] `tests/types.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2189.1.1](T2189.md) [中][分析] `tests/types.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2189.1.2](T2189.md) [中][設計] `tests/types.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2189.2](T2189.md) [中][実装] `tests/types.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2189.2.1](T2189.md) [中][実装] `tests/types.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2189.2.2](T2189.md) [中][ゲート] `tests/types.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2189.3](T2189.md) [低][検証] `tests/types.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2189.3.1](T2189.md) [低][テスト] `tests/types.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2189.3.2](T2189.md) [低][ビルド] `tests/types.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2190](T2190.md) [中][品質][型安全] `tests/types.ts` の非 null アサーション `!` 上限ラチェット（現在 47）を新設し段階削減
+  - [x] [T2190.1](T2190.md) [中][監査] `tests/types.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2190.1.1](T2190.md) [中][分析] `tests/types.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2190.1.2](T2190.md) [中][設計] `tests/types.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2190.2](T2190.md) [中][実装] `tests/types.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2190.2.1](T2190.md) [中][実装] `tests/types.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2190.2.2](T2190.md) [中][ゲート] `tests/types.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2190.3](T2190.md) [低][検証] `tests/types.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2190.3.1](T2190.md) [低][テスト] `tests/types.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2190.3.2](T2190.md) [低][ビルド] `tests/types.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2191](T2191.md) [中][品質][型安全] `src/runtime/contracts/` の全 Discriminated Union に対する `assertNever` 網羅性チェック導入
+  - [x] [T2191.1](T2191.md) [中][監査] `src/runtime/contracts/` の該当箇所全数抽出とリスク分類
+    - [x] [T2191.1.1](T2191.md) [中][分析] `src/runtime/contracts/` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2191.1.2](T2191.md) [中][設計] `src/runtime/contracts/` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2191.2](T2191.md) [中][実装] `src/runtime/contracts/` のリファクタリング適用とラチェット更新
+    - [x] [T2191.2.1](T2191.md) [中][実装] `src/runtime/contracts/` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2191.2.2](T2191.md) [中][ゲート] `src/runtime/contracts/` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2191.3](T2191.md) [低][検証] `src/runtime/contracts/` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2191.3.1](T2191.md) [低][テスト] `src/runtime/contracts/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2191.3.2](T2191.md) [低][ビルド] `src/runtime/contracts/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2192](T2192.md) [中][品質][型安全] `JSON.parse` 呼び出し全箇所の戻り値を `unknown` として受け構造検証するガード徹底
+  - [x] [T2192.1](T2192.md) [中][監査] `JSON.parse` の該当箇所全数抽出とリスク分類
+    - [x] [T2192.1.1](T2192.md) [中][分析] `JSON.parse` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2192.1.2](T2192.md) [中][設計] `JSON.parse` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2192.2](T2192.md) [中][実装] `JSON.parse` のリファクタリング適用とラチェット更新
+    - [x] [T2192.2.1](T2192.md) [中][実装] `JSON.parse` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2192.2.2](T2192.md) [中][ゲート] `JSON.parse` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2192.3](T2192.md) [低][検証] `JSON.parse` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2192.3.1](T2192.md) [低][テスト] `JSON.parse` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2192.3.2](T2192.md) [低][ビルド] `JSON.parse` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2193](T2193.md) [中][品質][静的解析] Python 側 `src/python/` の全関数における戻り値型・引数型注釈率 100% 達成と `pyright` strict 強化
+  - [x] [T2193.1](T2193.md) [中][監査] `src/python/` の該当箇所全数抽出とリスク分類
+    - [x] [T2193.1.1](T2193.md) [中][分析] `src/python/` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2193.1.2](T2193.md) [中][設計] `src/python/` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2193.2](T2193.md) [中][実装] `src/python/` のリファクタリング適用とラチェット更新
+    - [x] [T2193.2.1](T2193.md) [中][実装] `src/python/` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2193.2.2](T2193.md) [中][ゲート] `src/python/` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2193.3](T2193.md) [低][検証] `src/python/` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2193.3.1](T2193.md) [低][テスト] `src/python/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2193.3.2](T2193.md) [低][ビルド] `src/python/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2194](T2194.md) [中][品質][静的解析] `tests/checks/silent-check.ts` の許容件数上限ラチェット導入（106 件からの段階削減）
+  - [x] [T2194.1](T2194.md) [中][監査] `tests/checks/silent-check.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2194.1.1](T2194.md) [中][分析] `tests/checks/silent-check.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2194.1.2](T2194.md) [中][設計] `tests/checks/silent-check.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2194.2](T2194.md) [中][実装] `tests/checks/silent-check.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2194.2.1](T2194.md) [中][実装] `tests/checks/silent-check.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2194.2.2](T2194.md) [中][ゲート] `tests/checks/silent-check.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2194.3](T2194.md) [低][検証] `tests/checks/silent-check.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2194.3.1](T2194.md) [低][テスト] `tests/checks/silent-check.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2194.3.2](T2194.md) [低][ビルド] `tests/checks/silent-check.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2201](T2201.md) [中][履歴回収][検証] 過去タスク `T101`（[性能] Memory64 で 4GB を超えるモデルを載せる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2201.1](T2201.md) [中][調査] `T101` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2201.1.1](T2201.md) [中][分析] `T101` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2201.1.2](T2201.md) [中][分類] `T101` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2201.2](T2201.md) [中][更新] `T101` のドキュメント最新化または残課題のコード修正
+    - [x] [T2201.2.1](T2201.md) [中][実装] `T101` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2201.2.2](T2201.md) [中][整合] `T101` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2201.3](T2201.md) [低][検証] `T101` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2201.3.1](T2201.md) [低][テスト] `T101` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2201.3.2](T2201.md) [低][完了] `T101` の完了記録と回帰防止状態確認
+- [x] [T2202](T2202.md) [中][履歴回収][検証] 過去タスク `T106`（[追加] Llama 3 系に対応する）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2202.1](T2202.md) [中][調査] `T106` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2202.1.1](T2202.md) [中][分析] `T106` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2202.1.2](T2202.md) [中][分類] `T106` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2202.2](T2202.md) [中][更新] `T106` のドキュメント最新化または残課題のコード修正
+    - [x] [T2202.2.1](T2202.md) [中][実装] `T106` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2202.2.2](T2202.md) [中][整合] `T106` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2202.3](T2202.md) [低][検証] `T106` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2202.3.1](T2202.md) [低][テスト] `T106` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2202.3.2](T2202.md) [低][完了] `T106` の完了記録と回帰防止状態確認
+- [x] [T2203](T2203.md) [中][履歴回収][検証] 過去タスク `T111`（[運用] Pyodide と NumPy を Service Worker で保持して、2 回目以降とオフラインを…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2203.1](T2203.md) [中][調査] `T111` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2203.1.1](T2203.md) [中][分析] `T111` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2203.1.2](T2203.md) [中][分類] `T111` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2203.2](T2203.md) [中][更新] `T111` のドキュメント最新化または残課題のコード修正
+    - [x] [T2203.2.1](T2203.md) [中][実装] `T111` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2203.2.2](T2203.md) [中][整合] `T111` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2203.3](T2203.md) [低][検証] `T111` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2203.3.1](T2203.md) [低][テスト] `T111` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2203.3.2](T2203.md) [低][完了] `T111` の完了記録と回帰防止状態確認
+- [x] [T2204](T2204.md) [中][履歴回収][検証] 過去タスク `T113`（[運用] iOS Safari では Service Worker（隔離）の下で Pyodide の NumPy …）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2204.1](T2204.md) [中][調査] `T113` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2204.1.1](T2204.md) [中][分析] `T113` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2204.1.2](T2204.md) [中][分類] `T113` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2204.2](T2204.md) [中][更新] `T113` のドキュメント最新化または残課題のコード修正
+    - [x] [T2204.2.1](T2204.md) [中][実装] `T113` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2204.2.2](T2204.md) [中][整合] `T113` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2204.3](T2204.md) [低][検証] `T113` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2204.3.1](T2204.md) [低][テスト] `T113` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2204.3.2](T2204.md) [低][完了] `T113` の完了記録と回帰防止状態確認
+- [x] [T2205](T2205.md) [中][履歴回収][検証] 過去タスク `T115`（[性能] 32 ビットのメモリに残すか、使い回すかを、forward が実際に置くものから決める）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2205.1](T2205.md) [中][調査] `T115` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2205.1.1](T2205.md) [中][分析] `T115` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2205.1.2](T2205.md) [中][分類] `T115` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2205.2](T2205.md) [中][更新] `T115` のドキュメント最新化または残課題のコード修正
+    - [x] [T2205.2.1](T2205.md) [中][実装] `T115` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2205.2.2](T2205.md) [中][整合] `T115` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2205.3](T2205.md) [低][検証] `T115` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2205.3.1](T2205.md) [低][テスト] `T115` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2205.3.2](T2205.md) [低][完了] `T115` の完了記録と回帰防止状態確認
+- [x] [T2206](T2206.md) [中][履歴回収][検証] 過去タスク `T116`（[運用] 保存した変換の鍵に、ビット数と変換器の版を入れる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2206.1](T2206.md) [中][調査] `T116` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2206.1.1](T2206.md) [中][分析] `T116` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2206.1.2](T2206.md) [中][分類] `T116` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2206.2](T2206.md) [中][更新] `T116` のドキュメント最新化または残課題のコード修正
+    - [x] [T2206.2.1](T2206.md) [中][実装] `T116` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2206.2.2](T2206.md) [中][整合] `T116` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2206.3](T2206.md) [低][検証] `T116` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2206.3.1](T2206.md) [低][テスト] `T116` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2206.3.2](T2206.md) [低][完了] `T116` の完了記録と回帰防止状態確認
+- [x] [T2207](T2207.md) [中][履歴回収][検証] 過去タスク `T117`（[運用] Service Worker の写しの 3 つの直し）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2207.1](T2207.md) [中][調査] `T117` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2207.1.1](T2207.md) [中][分析] `T117` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2207.1.2](T2207.md) [中][分類] `T117` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2207.2](T2207.md) [中][更新] `T117` のドキュメント最新化または残課題のコード修正
+    - [x] [T2207.2.1](T2207.md) [中][実装] `T117` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2207.2.2](T2207.md) [中][整合] `T117` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2207.3](T2207.md) [低][検証] `T117` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2207.3.1](T2207.md) [低][テスト] `T117` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2207.3.2](T2207.md) [低][完了] `T117` の完了記録と回帰防止状態確認
+- [x] [T2208](T2208.md) [中][履歴回収][検証] 過去タスク `T118`（[運用] Pyodide の読み込みの期限を「進まない時間」で決める）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2208.1](T2208.md) [中][調査] `T118` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2208.1.1](T2208.md) [中][分析] `T118` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2208.1.2](T2208.md) [中][分類] `T118` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2208.2](T2208.md) [中][更新] `T118` のドキュメント最新化または残課題のコード修正
+    - [x] [T2208.2.1](T2208.md) [中][実装] `T118` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2208.2.2](T2208.md) [中][整合] `T118` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2208.3](T2208.md) [低][検証] `T118` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2208.3.1](T2208.md) [低][テスト] `T118` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2208.3.2](T2208.md) [低][完了] `T118` の完了記録と回帰防止状態確認
+- [x] [T2209](T2209.md) [中][履歴回収][検証] 過去タスク `T119`（[描画] レビューで出た画面の小さな直し）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2209.1](T2209.md) [中][調査] `T119` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2209.1.1](T2209.md) [中][分析] `T119` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2209.1.2](T2209.md) [中][分類] `T119` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2209.2](T2209.md) [中][更新] `T119` のドキュメント最新化または残課題のコード修正
+    - [x] [T2209.2.1](T2209.md) [中][実装] `T119` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2209.2.2](T2209.md) [中][整合] `T119` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2209.3](T2209.md) [低][検証] `T119` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2209.3.1](T2209.md) [低][テスト] `T119` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2209.3.2](T2209.md) [低][完了] `T119` の完了記録と回帰防止状態確認
+- [x] [T2210](T2210.md) [中][履歴回収][検証] 過去タスク `T124`（[追加] qwen3 を読む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2210.1](T2210.md) [中][調査] `T124` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2210.1.1](T2210.md) [中][分析] `T124` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2210.1.2](T2210.md) [中][分類] `T124` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2210.2](T2210.md) [中][更新] `T124` のドキュメント最新化または残課題のコード修正
+    - [x] [T2210.2.1](T2210.md) [中][実装] `T124` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2210.2.2](T2210.md) [中][整合] `T124` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2210.3](T2210.md) [低][検証] `T124` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2210.3.1](T2210.md) [低][テスト] `T124` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2210.3.2](T2210.md) [低][完了] `T124` の完了記録と回帰防止状態確認
+- [x] [T2211](T2211.md) [中][履歴回収][検証] 過去タスク `T125`（[追加] mistral を llama の別名として読む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2211.1](T2211.md) [中][調査] `T125` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2211.1.1](T2211.md) [中][分析] `T125` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2211.1.2](T2211.md) [中][分類] `T125` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2211.2](T2211.md) [中][更新] `T125` のドキュメント最新化または残課題のコード修正
+    - [x] [T2211.2.1](T2211.md) [中][実装] `T125` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2211.2.2](T2211.md) [中][整合] `T125` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2211.3](T2211.md) [低][検証] `T125` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2211.3.1](T2211.md) [低][テスト] `T125` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2211.3.2](T2211.md) [低][完了] `T125` の完了記録と回帰防止状態確認
+- [x] [T2212](T2212.md) [中][履歴回収][検証] 過去タスク `T127`（[追加] chat_template.jinja を読む、と selectattr）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2212.1](T2212.md) [中][調査] `T127` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2212.1.1](T2212.md) [中][分析] `T127` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2212.1.2](T2212.md) [中][分類] `T127` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2212.2](T2212.md) [中][更新] `T127` のドキュメント最新化または残課題のコード修正
+    - [x] [T2212.2.1](T2212.md) [中][実装] `T127` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2212.2.2](T2212.md) [中][整合] `T127` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2212.3](T2212.md) [低][検証] `T127` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2212.3.1](T2212.md) [低][テスト] `T127` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2212.3.2](T2212.md) [低][完了] `T127` の完了記録と回帰防止状態確認
+- [x] [T2213](T2213.md) [中][履歴回収][検証] 過去タスク `T129`（[運用][変換] 取得と読み込みの境界の残り（2026-09-26 の Opus xhigh のレビューから））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2213.1](T2213.md) [中][調査] `T129` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2213.1.1](T2213.md) [中][分析] `T129` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2213.1.2](T2213.md) [中][分類] `T129` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2213.2](T2213.md) [中][更新] `T129` のドキュメント最新化または残課題のコード修正
+    - [x] [T2213.2.1](T2213.md) [中][実装] `T129` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2213.2.2](T2213.md) [中][整合] `T129` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2213.3](T2213.md) [低][検証] `T129` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2213.3.1](T2213.md) [低][テスト] `T129` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2213.3.2](T2213.md) [低][完了] `T129` の完了記録と回帰防止状態確認
+- [x] [T2214](T2214.md) [中][履歴回収][検証] 過去タスク `T130`（[性能][CPU] 共有のメモリを断られたときも、KV が文脈の終わりまで入るようにする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2214.1](T2214.md) [中][調査] `T130` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2214.1.1](T2214.md) [中][分析] `T130` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2214.1.2](T2214.md) [中][分類] `T130` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2214.2](T2214.md) [中][更新] `T130` のドキュメント最新化または残課題のコード修正
+    - [x] [T2214.2.1](T2214.md) [中][実装] `T130` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2214.2.2](T2214.md) [中][整合] `T130` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2214.3](T2214.md) [低][検証] `T130` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2214.3.1](T2214.md) [低][テスト] `T130` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2214.3.2](T2214.md) [低][完了] `T130` の完了記録と回帰防止状態確認
+- [x] [T2215](T2215.md) [中][履歴回収][検証] 過去タスク `T132`（[追加] 大きいモデル（3B 級と 7〜8B）を一覧に足す）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2215.1](T2215.md) [中][調査] `T132` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2215.1.1](T2215.md) [中][分析] `T132` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2215.1.2](T2215.md) [中][分類] `T132` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2215.2](T2215.md) [中][更新] `T132` のドキュメント最新化または残課題のコード修正
+    - [x] [T2215.2.1](T2215.md) [中][実装] `T132` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2215.2.2](T2215.md) [中][整合] `T132` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2215.3](T2215.md) [低][検証] `T132` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2215.3.1](T2215.md) [低][テスト] `T132` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2215.3.2](T2215.md) [低][完了] `T132` の完了記録と回帰防止状態確認
+- [x] [T2216](T2216.md) [中][履歴回収][検証] 過去タスク `T133`（[性能] 自動のビット数: 64 ビットのメモリのあるブラウザでは int8 のまま）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2216.1](T2216.md) [中][調査] `T133` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2216.1.1](T2216.md) [中][分析] `T133` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2216.1.2](T2216.md) [中][分類] `T133` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2216.2](T2216.md) [中][更新] `T133` のドキュメント最新化または残課題のコード修正
+    - [x] [T2216.2.1](T2216.md) [中][実装] `T133` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2216.2.2](T2216.md) [中][整合] `T133` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2216.3](T2216.md) [低][検証] `T133` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2216.3.1](T2216.md) [低][テスト] `T133` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2216.3.2](T2216.md) [低][完了] `T133` の完了記録と回帰防止状態確認
+- [x] [T2217](T2217.md) [中][履歴回収][検証] 過去タスク `T134`（[計測][計測実行] 総合的なベンチマーク: CPU の計測と GPU の計測を 1 つに）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2217.1](T2217.md) [中][調査] `T134` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2217.1.1](T2217.md) [中][分析] `T134` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2217.1.2](T2217.md) [中][分類] `T134` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2217.2](T2217.md) [中][更新] `T134` のドキュメント最新化または残課題のコード修正
+    - [x] [T2217.2.1](T2217.md) [中][実装] `T134` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2217.2.2](T2217.md) [中][整合] `T134` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2217.3](T2217.md) [低][検証] `T134` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2217.3.1](T2217.md) [低][テスト] `T134` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2217.3.2](T2217.md) [低][完了] `T134` の完了記録と回帰防止状態確認
+- [x] [T2218](T2218.md) [中][履歴回収][検証] 過去タスク `T136`（[性能][変換] Hugging Face などからの取得を速くする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2218.1](T2218.md) [中][調査] `T136` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2218.1.1](T2218.md) [中][分析] `T136` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2218.1.2](T2218.md) [中][分類] `T136` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2218.2](T2218.md) [中][更新] `T136` のドキュメント最新化または残課題のコード修正
+    - [x] [T2218.2.1](T2218.md) [中][実装] `T136` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2218.2.2](T2218.md) [中][整合] `T136` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2218.3](T2218.md) [低][検証] `T136` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2218.3.1](T2218.md) [低][テスト] `T136` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2218.3.2](T2218.md) [低][完了] `T136` の完了記録と回帰防止状態確認
+- [x] [T2219](T2219.md) [中][履歴回収][検証] 過去タスク `T138`（[追加] 書式を本物に寄せる残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2219.1](T2219.md) [中][調査] `T138` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2219.1.1](T2219.md) [中][分析] `T138` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2219.1.2](T2219.md) [中][分類] `T138` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2219.2](T2219.md) [中][更新] `T138` のドキュメント最新化または残課題のコード修正
+    - [x] [T2219.2.1](T2219.md) [中][実装] `T138` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2219.2.2](T2219.md) [中][整合] `T138` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2219.3](T2219.md) [低][検証] `T138` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2219.3.1](T2219.md) [低][テスト] `T138` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2219.3.2](T2219.md) [低][完了] `T138` の完了記録と回帰防止状態確認
+- [x] [T2220](T2220.md) [中][履歴回収][検証] 過去タスク `T143`（[追加][変換] `?hf=` の書式の特殊トークンと BOS を変換器で合わせる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2220.1](T2220.md) [中][調査] `T143` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2220.1.1](T2220.md) [中][分析] `T143` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2220.1.2](T2220.md) [中][分類] `T143` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2220.2](T2220.md) [中][更新] `T143` のドキュメント最新化または残課題のコード修正
+    - [x] [T2220.2.1](T2220.md) [中][実装] `T143` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2220.2.2](T2220.md) [中][整合] `T143` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2220.3](T2220.md) [低][検証] `T143` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2220.3.1](T2220.md) [低][テスト] `T143` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2220.3.2](T2220.md) [低][完了] `T143` の完了記録と回帰防止状態確認
+- [x] [T2221](T2221.md) [中][履歴回収][検証] 過去タスク `T144`（[運用] T124・T138 のレビューの残り（試験・道具・エラーの文））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2221.1](T2221.md) [中][調査] `T144` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2221.1.1](T2221.md) [中][分析] `T144` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2221.1.2](T2221.md) [中][分類] `T144` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2221.2](T2221.md) [中][更新] `T144` のドキュメント最新化または残課題のコード修正
+    - [x] [T2221.2.1](T2221.md) [中][実装] `T144` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2221.2.2](T2221.md) [中][整合] `T144` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2221.3](T2221.md) [低][検証] `T144` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2221.3.1](T2221.md) [低][テスト] `T144` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2221.3.2](T2221.md) [低][完了] `T144` の完了記録と回帰防止状態確認
+- [x] [T2222](T2222.md) [中][履歴回収][検証] 過去タスク `T152`（[性能][WebGPU] 生成を GPU に置く（端末で測って選ぶ））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2222.1](T2222.md) [中][WebGPU] `T152` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2222.1.1](T2222.md) [中][WGSL] `T152` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2222.1.2](T2222.md) [中][WebGPU] `T152` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2222.2](T2222.md) [中][WGSL] `T152` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2222.2.1](T2222.md) [中][WGSL] `T152` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2222.2.2](T2222.md) [中][WebGPU] `T152` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2222.3](T2222.md) [低][検証] `T152` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2222.3.1](T2222.md) [低][テスト] `T152` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2222.3.2](T2222.md) [低][CI] `T152` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2223](T2223.md) [中][履歴回収][検証] 過去タスク `T164`（[計測][計測実行] Python の側の費用と、本物の logits の sample）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2223.1](T2223.md) [中][調査] `T164` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2223.1.1](T2223.md) [中][分析] `T164` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2223.1.2](T2223.md) [中][分類] `T164` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2223.2](T2223.md) [中][更新] `T164` のドキュメント最新化または残課題のコード修正
+    - [x] [T2223.2.1](T2223.md) [中][実装] `T164` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2223.2.2](T2223.md) [中][整合] `T164` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2223.3](T2223.md) [低][検証] `T164` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2223.3.1](T2223.md) [低][テスト] `T164` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2223.3.2](T2223.md) [低][完了] `T164` の完了記録と回帰防止状態確認
+- [x] [T2224](T2224.md) [中][履歴回収][検証] 過去タスク `T187`（[試験][WebGPU] gpu-check の logits と DP4A の線を、CPU の誤差でなく自分の目盛りで）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2224.1](T2224.md) [中][WebGPU] `T187` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2224.1.1](T2224.md) [中][WGSL] `T187` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2224.1.2](T2224.md) [中][WebGPU] `T187` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2224.2](T2224.md) [中][WGSL] `T187` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2224.2.1](T2224.md) [中][WGSL] `T187` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2224.2.2](T2224.md) [中][WebGPU] `T187` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2224.3](T2224.md) [低][検証] `T187` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2224.3.1](T2224.md) [低][テスト] `T187` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2224.3.2](T2224.md) [低][CI] `T187` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2225](T2225.md) [中][履歴回収][検証] 過去タスク `T210`（[性能][WebGPU] GPU だけのモデルの CPU の側を減らす）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2225.1](T2225.md) [中][WebGPU] `T210` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2225.1.1](T2225.md) [中][WGSL] `T210` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2225.1.2](T2225.md) [中][WebGPU] `T210` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2225.2](T2225.md) [中][WGSL] `T210` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2225.2.1](T2225.md) [中][WGSL] `T210` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2225.2.2](T2225.md) [中][WebGPU] `T210` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2225.3](T2225.md) [低][検証] `T210` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2225.3.1](T2225.md) [低][テスト] `T210` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2225.3.2](T2225.md) [低][CI] `T210` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2226](T2226.md) [中][履歴回収][検証] 過去タスク `T212`（[試験][変換] Qwen3 の safetensors の道の固定値を残す）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2226.1](T2226.md) [中][調査] `T212` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2226.1.1](T2226.md) [中][分析] `T212` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2226.1.2](T2226.md) [中][分類] `T212` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2226.2](T2226.md) [中][更新] `T212` のドキュメント最新化または残課題のコード修正
+    - [x] [T2226.2.1](T2226.md) [中][実装] `T212` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2226.2.2](T2226.md) [中][整合] `T212` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2226.3](T2226.md) [低][検証] `T212` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2226.3.1](T2226.md) [低][テスト] `T212` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2226.3.2](T2226.md) [低][完了] `T212` の完了記録と回帰防止状態確認
+- [x] [T2227](T2227.md) [中][履歴回収][検証] 過去タスク `T215`（[バグ][解析分割] SmolLM2 の語彙に無い 1 バイトの語片で encode が KeyError）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2227.1](T2227.md) [中][調査] `T215` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2227.1.1](T2227.md) [中][分析] `T215` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2227.1.2](T2227.md) [中][分類] `T215` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2227.2](T2227.md) [中][更新] `T215` のドキュメント最新化または残課題のコード修正
+    - [x] [T2227.2.1](T2227.md) [中][実装] `T215` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2227.2.2](T2227.md) [中][整合] `T215` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2227.3](T2227.md) [低][検証] `T215` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2227.3.1](T2227.md) [低][テスト] `T215` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2227.3.2](T2227.md) [低][完了] `T215` の完了記録と回帰防止状態確認
+- [x] [T2228](T2228.md) [中][履歴回収][検証] 過去タスク `T216`（[バグ][解析分割] sentencepiece の正規化の残り 3 つ）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2228.1](T2228.md) [中][調査] `T216` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2228.1.1](T2228.md) [中][分析] `T216` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2228.1.2](T2228.md) [中][分類] `T216` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2228.2](T2228.md) [中][更新] `T216` のドキュメント最新化または残課題のコード修正
+    - [x] [T2228.2.1](T2228.md) [中][実装] `T216` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2228.2.2](T2228.md) [中][整合] `T216` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2228.3](T2228.md) [低][検証] `T216` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2228.3.1](T2228.md) [低][テスト] `T216` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2228.3.2](T2228.md) [低][完了] `T216` の完了記録と回帰防止状態確認
+- [x] [T2229](T2229.md) [中][履歴回収][検証] 過去タスク `T217`（[運用][WebGPU] レビューを付けずに入れた WebGPU の変更をまとめて見る）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2229.1](T2229.md) [中][WebGPU] `T217` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2229.1.1](T2229.md) [中][WGSL] `T217` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2229.1.2](T2229.md) [中][WebGPU] `T217` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2229.2](T2229.md) [中][WGSL] `T217` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2229.2.1](T2229.md) [中][WGSL] `T217` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2229.2.2](T2229.md) [中][WebGPU] `T217` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2229.3](T2229.md) [低][検証] `T217` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2229.3.1](T2229.md) [低][テスト] `T217` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2229.3.2](T2229.md) [低][CI] `T217` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2230](T2230.md) [中][履歴回収][検証] 過去タスク `T219`（[バグ][WebGPU] GPU の生成で有限でない logits を見つける）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2230.1](T2230.md) [中][WebGPU] `T219` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2230.1.1](T2230.md) [中][WGSL] `T219` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2230.1.2](T2230.md) [中][WebGPU] `T219` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2230.2](T2230.md) [中][WGSL] `T219` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2230.2.1](T2230.md) [中][WGSL] `T219` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2230.2.2](T2230.md) [中][WebGPU] `T219` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2230.3](T2230.md) [低][検証] `T219` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2230.3.1](T2230.md) [低][テスト] `T219` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2230.3.2](T2230.md) [低][CI] `T219` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2231](T2231.md) [中][履歴回収][検証] 過去タスク `T225`（[バグ][WebGPU] NVIDIA（Turing）で `/benchmark/` の層の検査が全部 WRONG）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2231.1](T2231.md) [中][WebGPU] `T225` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2231.1.1](T2231.md) [中][WGSL] `T225` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2231.1.2](T2231.md) [中][WebGPU] `T225` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2231.2](T2231.md) [中][WGSL] `T225` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2231.2.1](T2231.md) [中][WGSL] `T225` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2231.2.2](T2231.md) [中][WebGPU] `T225` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2231.3](T2231.md) [低][検証] `T225` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2231.3.1](T2231.md) [低][テスト] `T225` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2231.3.2](T2231.md) [低][CI] `T225` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2232](T2232.md) [中][履歴回収][検証] 過去タスク `T230`（[追加][Bonsai] 3 値の重み（PTQ1_0・PQ2_0）を読む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2232.1](T2232.md) [中][調査] `T230` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2232.1.1](T2232.md) [中][分析] `T230` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2232.1.2](T2232.md) [中][分類] `T230` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2232.2](T2232.md) [中][更新] `T230` のドキュメント最新化または残課題のコード修正
+    - [x] [T2232.2.1](T2232.md) [中][実装] `T230` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2232.2.2](T2232.md) [中][整合] `T230` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2232.3](T2232.md) [低][検証] `T230` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2232.3.1](T2232.md) [低][テスト] `T230` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2232.3.2](T2232.md) [低][完了] `T230` の完了記録と回帰防止状態確認
+- [x] [T2233](T2233.md) [中][履歴回収][検証] 過去タスク `T234`（[文書][Bonsai] Bonsai 2 の結果を docs と gist に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2233.1](T2233.md) [中][調査] `T234` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2233.1.1](T2233.md) [中][分析] `T234` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2233.1.2](T2233.md) [中][分類] `T234` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2233.2](T2233.md) [中][更新] `T234` のドキュメント最新化または残課題のコード修正
+    - [x] [T2233.2.1](T2233.md) [中][実装] `T234` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2233.2.2](T2233.md) [中][整合] `T234` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2233.3](T2233.md) [低][検証] `T234` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2233.3.1](T2233.md) [低][テスト] `T234` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2233.3.2](T2233.md) [低][完了] `T234` の完了記録と回帰防止状態確認
+- [x] [T2234](T2234.md) [中][履歴回収][検証] 過去タスク `T235`（[追加][Bonsai] Ternary-Bonsai-1.7B を一覧に（PQ2_0 を int8 に広げる読み…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2234.1](T2234.md) [中][調査] `T235` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2234.1.1](T2234.md) [中][分析] `T235` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2234.1.2](T2234.md) [中][分類] `T235` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2234.2](T2234.md) [中][更新] `T235` のドキュメント最新化または残課題のコード修正
+    - [x] [T2234.2.1](T2234.md) [中][実装] `T235` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2234.2.2](T2234.md) [中][整合] `T235` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2234.3](T2234.md) [低][検証] `T235` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2234.3.1](T2234.md) [低][テスト] `T235` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2234.3.2](T2234.md) [低][完了] `T235` の完了記録と回帰防止状態確認
+- [x] [T2235](T2235.md) [中][履歴回収][検証] 過去タスク `T243`（[バグ][CPU] CPU の float16 の読みが NaN を有限の数にする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2235.1](T2235.md) [中][調査] `T243` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2235.1.1](T2235.md) [中][分析] `T243` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2235.1.2](T2235.md) [中][分類] `T243` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2235.2](T2235.md) [中][更新] `T243` のドキュメント最新化または残課題のコード修正
+    - [x] [T2235.2.1](T2235.md) [中][実装] `T243` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2235.2.2](T2235.md) [中][整合] `T243` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2235.3](T2235.md) [低][検証] `T243` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2235.3.1](T2235.md) [低][テスト] `T243` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2235.3.2](T2235.md) [低][完了] `T243` の完了記録と回帰防止状態確認
+- [x] [T2236](T2236.md) [中][履歴回収][検証] 過去タスク `T244`（[バグ][CPU] float16 のキャッシュは、CPU が自分で書いた NaN を ±65536 と読み戻す）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2236.1](T2236.md) [中][調査] `T244` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2236.1.1](T2236.md) [中][分析] `T244` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2236.1.2](T2236.md) [中][分類] `T244` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2236.2](T2236.md) [中][更新] `T244` のドキュメント最新化または残課題のコード修正
+    - [x] [T2236.2.1](T2236.md) [中][実装] `T244` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2236.2.2](T2236.md) [中][整合] `T244` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2236.3](T2236.md) [低][検証] `T244` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2236.3.1](T2236.md) [低][テスト] `T244` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2236.3.2](T2236.md) [低][完了] `T244` の完了記録と回帰防止状態確認
+- [x] [T2237](T2237.md) [中][履歴回収][検証] 過去タスク `T247`（[追加][モデル] Qwen3.5 のほかの大きさを一覧に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2237.1](T2237.md) [中][調査] `T247` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2237.1.1](T2237.md) [中][分析] `T247` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2237.1.2](T2237.md) [中][分類] `T247` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2237.2](T2237.md) [中][更新] `T247` のドキュメント最新化または残課題のコード修正
+    - [x] [T2237.2.1](T2237.md) [中][実装] `T247` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2237.2.2](T2237.md) [中][整合] `T247` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2237.3](T2237.md) [低][検証] `T247` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2237.3.1](T2237.md) [低][テスト] `T247` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2237.3.2](T2237.md) [低][完了] `T247` の完了記録と回帰防止状態確認
+- [x] [T2238](T2238.md) [中][履歴回収][検証] 過去タスク `T249`（[追加][モデル] 日本語の軽いモデルと中くらいのモデルを一覧に（rinna GPT-2 xsmall・mediu…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2238.1](T2238.md) [中][調査] `T249` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2238.1.1](T2238.md) [中][分析] `T249` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2238.1.2](T2238.md) [中][分類] `T249` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2238.2](T2238.md) [中][更新] `T249` のドキュメント最新化または残課題のコード修正
+    - [x] [T2238.2.1](T2238.md) [中][実装] `T249` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2238.2.2](T2238.md) [中][整合] `T249` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2238.3](T2238.md) [低][検証] `T249` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2238.3.1](T2238.md) [低][テスト] `T249` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2238.3.2](T2238.md) [低][完了] `T249` の完了記録と回帰防止状態確認
+- [x] [T2239](T2239.md) [中][履歴回収][検証] 過去タスク `T264`（[バグ][変換] 変換器が BOS を決定（`?hf=` の Qwen3 8B 系も `<|im_start|>`…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2239.1](T2239.md) [中][調査] `T264` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2239.1.1](T2239.md) [中][分析] `T264` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2239.1.2](T2239.md) [中][分類] `T264` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2239.2](T2239.md) [中][更新] `T264` のドキュメント最新化または残課題のコード修正
+    - [x] [T2239.2.1](T2239.md) [中][実装] `T264` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2239.2.2](T2239.md) [中][整合] `T264` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2239.3](T2239.md) [低][検証] `T264` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2239.3.1](T2239.md) [低][テスト] `T264` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2239.3.2](T2239.md) [低][完了] `T264` の完了記録と回帰防止状態確認
+- [x] [T2240](T2240.md) [中][履歴回収][検証] 過去タスク `T268`（[バグ][遠隔試験] `preview.yml` の「Offline (T111)」が WebKit で落ちる不具…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2240.1](T2240.md) [中][調査] `T268` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2240.1.1](T2240.md) [中][分析] `T268` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2240.1.2](T2240.md) [中][分類] `T268` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2240.2](T2240.md) [中][更新] `T268` のドキュメント最新化または残課題のコード修正
+    - [x] [T2240.2.1](T2240.md) [中][実装] `T268` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2240.2.2](T2240.md) [中][整合] `T268` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2240.3](T2240.md) [低][検証] `T268` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2240.3.1](T2240.md) [低][テスト] `T268` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2240.3.2](T2240.md) [低][完了] `T268` の完了記録と回帰防止状態確認
+- [x] [T2241](T2241.md) [中][履歴回収][検証] 過去タスク `T271`（[性能][Bonsai][WebGPU] 27B を GPU に載せる（T232 の段 2・Qwen3.5/Del…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2241.1](T2241.md) [中][WebGPU] `T271` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2241.1.1](T2241.md) [中][WGSL] `T271` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2241.1.2](T2241.md) [中][WebGPU] `T271` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2241.2](T2241.md) [中][WGSL] `T271` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2241.2.1](T2241.md) [中][WGSL] `T271` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2241.2.2](T2241.md) [中][WebGPU] `T271` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2241.3](T2241.md) [低][検証] `T271` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2241.3.1](T2241.md) [低][テスト] `T271` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2241.3.2](T2241.md) [低][CI] `T271` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2242](T2242.md) [中][履歴回収][検証] 過去タスク `T279`（[調査][Bonsai] Ternary Bonsai 1.7B をスマホで検証（484 MB））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2242.1](T2242.md) [中][調査] `T279` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2242.1.1](T2242.md) [中][分析] `T279` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2242.1.2](T2242.md) [中][分類] `T279` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2242.2](T2242.md) [中][更新] `T279` のドキュメント最新化または残課題のコード修正
+    - [x] [T2242.2.1](T2242.md) [中][実装] `T279` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2242.2.2](T2242.md) [中][整合] `T279` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2242.3](T2242.md) [低][検証] `T279` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2242.3.1](T2242.md) [低][テスト] `T279` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2242.3.2](T2242.md) [低][完了] `T279` の完了記録と回帰防止状態確認
+- [x] [T2243](T2243.md) [中][履歴回収][検証] 過去タスク `T286`（[追加][Bonsai] 1-bit Bonsai 一族（1.7B・4B・8B・27B）を追加）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2243.1](T2243.md) [中][調査] `T286` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2243.1.1](T2243.md) [中][分析] `T286` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2243.1.2](T2243.md) [中][分類] `T286` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2243.2](T2243.md) [中][更新] `T286` のドキュメント最新化または残課題のコード修正
+    - [x] [T2243.2.1](T2243.md) [中][実装] `T286` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2243.2.2](T2243.md) [中][整合] `T286` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2243.3](T2243.md) [低][検証] `T286` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2243.3.1](T2243.md) [低][テスト] `T286` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2243.3.2](T2243.md) [低][完了] `T286` の完了記録と回帰防止状態確認
+- [x] [T2244](T2244.md) [中][履歴回収][検証] 過去タスク `T291`（[追加][モデル] Qwen3.5 考える形項目の存続判断）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2244.1](T2244.md) [中][調査] `T291` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2244.1.1](T2244.md) [中][分析] `T291` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2244.1.2](T2244.md) [中][分類] `T291` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2244.2](T2244.md) [中][更新] `T291` のドキュメント最新化または残課題のコード修正
+    - [x] [T2244.2.1](T2244.md) [中][実装] `T291` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2244.2.2](T2244.md) [中][整合] `T291` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2244.3](T2244.md) [低][検証] `T291` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2244.3.1](T2244.md) [低][テスト] `T291` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2244.3.2](T2244.md) [低][完了] `T291` の完了記録と回帰防止状態確認
+- [x] [T2245](T2245.md) [中][履歴回収][検証] 過去タスク `T296`（[性能][WebGPU] 1 トークン attention の選択形を記憶）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2245.1](T2245.md) [中][WebGPU] `T296` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2245.1.1](T2245.md) [中][WGSL] `T296` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2245.1.2](T2245.md) [中][WebGPU] `T296` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2245.2](T2245.md) [中][WGSL] `T296` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2245.2.1](T2245.md) [中][WGSL] `T296` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2245.2.2](T2245.md) [中][WebGPU] `T296` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2245.3](T2245.md) [低][検証] `T296` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2245.3.1](T2245.md) [低][テスト] `T296` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2245.3.2](T2245.md) [低][CI] `T296` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2246](T2246.md) [中][履歴回収][検証] 過去タスク `T299`（[バグ][変換] `convert()` 早期失敗時の OPFS 残存確認と `partialByte`/`par…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2246.1](T2246.md) [中][調査] `T299` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2246.1.1](T2246.md) [中][分析] `T299` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2246.1.2](T2246.md) [中][分類] `T299` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2246.2](T2246.md) [中][更新] `T299` のドキュメント最新化または残課題のコード修正
+    - [x] [T2246.2.1](T2246.md) [中][実装] `T299` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2246.2.2](T2246.md) [中][整合] `T299` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2246.3](T2246.md) [低][検証] `T299` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2246.3.1](T2246.md) [低][テスト] `T299` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2246.3.2](T2246.md) [低][完了] `T299` の完了記録と回帰防止状態確認
+- [x] [T2247](T2247.md) [中][履歴回収][検証] 過去タスク `T301`（[描画][計測実行] /benchmark/ の Warnings の文面と残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2247.1](T2247.md) [中][調査] `T301` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2247.1.1](T2247.md) [中][分析] `T301` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2247.1.2](T2247.md) [中][分類] `T301` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2247.2](T2247.md) [中][更新] `T301` のドキュメント最新化または残課題のコード修正
+    - [x] [T2247.2.1](T2247.md) [中][実装] `T301` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2247.2.2](T2247.md) [中][整合] `T301` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2247.3](T2247.md) [低][検証] `T301` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2247.3.1](T2247.md) [低][テスト] `T301` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2247.3.2](T2247.md) [低][完了] `T301` の完了記録と回帰防止状態確認
+- [x] [T2248](T2248.md) [中][履歴回収][検証] 過去タスク `T305`（[追加][解析分割] BOS もダミーの空白も置かないモデル（h2o-danube3 など））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2248.1](T2248.md) [中][調査] `T305` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2248.1.1](T2248.md) [中][分析] `T305` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2248.1.2](T2248.md) [中][分類] `T305` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2248.2](T2248.md) [中][更新] `T305` のドキュメント最新化または残課題のコード修正
+    - [x] [T2248.2.1](T2248.md) [中][実装] `T305` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2248.2.2](T2248.md) [中][整合] `T305` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2248.3](T2248.md) [低][検証] `T305` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2248.3.1](T2248.md) [低][テスト] `T305` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2248.3.2](T2248.md) [低][完了] `T305` の完了記録と回帰防止状態確認
+- [x] [T2249](T2249.md) [中][履歴回収][検証] 過去タスク `T306`（[追加][変換] 古い並びの GPT-NeoX の GGUF を読む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2249.1](T2249.md) [中][調査] `T306` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2249.1.1](T2249.md) [中][分析] `T306` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2249.1.2](T2249.md) [中][分類] `T306` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2249.2](T2249.md) [中][更新] `T306` のドキュメント最新化または残課題のコード修正
+    - [x] [T2249.2.1](T2249.md) [中][実装] `T306` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2249.2.2](T2249.md) [中][整合] `T306` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2249.3](T2249.md) [低][検証] `T306` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2249.3.1](T2249.md) [低][テスト] `T306` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2249.3.2](T2249.md) [低][完了] `T306` の完了記録と回帰防止状態確認
+- [x] [T2250](T2250.md) [中][履歴回収][検証] 過去タスク `T307`（[運用][変換] `gguf_check.py` に「原本は GGUF の bfloat16」の参照）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2250.1](T2250.md) [中][調査] `T307` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2250.1.1](T2250.md) [中][分析] `T307` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2250.1.2](T2250.md) [中][分類] `T307` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2250.2](T2250.md) [中][更新] `T307` のドキュメント最新化または残課題のコード修正
+    - [x] [T2250.2.1](T2250.md) [中][実装] `T307` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2250.2.2](T2250.md) [中][整合] `T307` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2250.3](T2250.md) [低][検証] `T307` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2250.3.1](T2250.md) [低][テスト] `T307` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2250.3.2](T2250.md) [低][完了] `T307` の完了記録と回帰防止状態確認
+- [x] [T2251](T2251.md) [中][履歴回収][検証] 過去タスク `T308`（[整理][変換] 特殊トークンの後の空白を、変換器が normalizer から決める）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2251.1](T2251.md) [中][調査] `T308` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2251.1.1](T2251.md) [中][分析] `T308` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2251.1.2](T2251.md) [中][分類] `T308` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2251.2](T2251.md) [中][更新] `T308` のドキュメント最新化または残課題のコード修正
+    - [x] [T2251.2.1](T2251.md) [中][実装] `T308` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2251.2.2](T2251.md) [中][整合] `T308` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2251.3](T2251.md) [低][検証] `T308` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2251.3.1](T2251.md) [低][テスト] `T308` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2251.3.2](T2251.md) [低][完了] `T308` の完了記録と回帰防止状態確認
+- [x] [T2252](T2252.md) [中][履歴回収][検証] 過去タスク `T309`（[文書][変換] ページの「開けるモデル」の文と README に、足した形を書く）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2252.1](T2252.md) [中][調査] `T309` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2252.1.1](T2252.md) [中][分析] `T309` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2252.1.2](T2252.md) [中][分類] `T309` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2252.2](T2252.md) [中][更新] `T309` のドキュメント最新化または残課題のコード修正
+    - [x] [T2252.2.1](T2252.md) [中][実装] `T309` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2252.2.2](T2252.md) [中][整合] `T309` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2252.3](T2252.md) [低][検証] `T309` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2252.3.1](T2252.md) [低][テスト] `T309` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2252.3.2](T2252.md) [低][完了] `T309` の完了記録と回帰防止状態確認
+- [x] [T2253](T2253.md) [中][履歴回収][検証] 過去タスク `T329`（[追加][Gemma4] 層ごとの埋め込み（per-layer input））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2253.1](T2253.md) [中][調査] `T329` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2253.1.1](T2253.md) [中][分析] `T329` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2253.1.2](T2253.md) [中][分類] `T329` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2253.2](T2253.md) [中][更新] `T329` のドキュメント最新化または残課題のコード修正
+    - [x] [T2253.2.1](T2253.md) [中][実装] `T329` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2253.2.2](T2253.md) [中][整合] `T329` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2253.3](T2253.md) [低][検証] `T329` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2253.3.1](T2253.md) [低][テスト] `T329` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2253.3.2](T2253.md) [低][完了] `T329` の完了記録と回帰防止状態確認
+- [x] [T2254](T2254.md) [中][履歴回収][検証] 過去タスク `T330`（[追加][Gemma4] KV の共有（後ろの層が前の層の K と V を使う））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2254.1](T2254.md) [中][調査] `T330` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2254.1.1](T2254.md) [中][分析] `T330` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2254.1.2](T2254.md) [中][分類] `T330` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2254.2](T2254.md) [中][更新] `T330` のドキュメント最新化または残課題のコード修正
+    - [x] [T2254.2.1](T2254.md) [中][実装] `T330` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2254.2.2](T2254.md) [中][整合] `T330` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2254.3](T2254.md) [低][検証] `T330` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2254.3.1](T2254.md) [低][テスト] `T330` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2254.3.2](T2254.md) [低][完了] `T330` の完了記録と回帰防止状態確認
+- [x] [T2255](T2255.md) [中][履歴回収][検証] 過去タスク `T331`（[追加][Gemma4] 層の残り（v_norm・layer_scale・倍幅 FFN・広 head・propor…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2255.1](T2255.md) [中][調査] `T331` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2255.1.1](T2255.md) [中][分析] `T331` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2255.1.2](T2255.md) [中][分類] `T331` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2255.2](T2255.md) [中][更新] `T331` のドキュメント最新化または残課題のコード修正
+    - [x] [T2255.2.1](T2255.md) [中][実装] `T331` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2255.2.2](T2255.md) [中][整合] `T331` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2255.3](T2255.md) [低][検証] `T331` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2255.3.1](T2255.md) [低][テスト] `T331` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2255.3.2](T2255.md) [低][完了] `T331` の完了記録と回帰防止状態確認
+- [x] [T2256](T2256.md) [中][履歴回収][検証] 過去タスク `T334`（[性能][Gemma4][WebGPU] Gemma 4 を GPU に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2256.1](T2256.md) [中][WebGPU] `T334` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2256.1.1](T2256.md) [中][WGSL] `T334` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2256.1.2](T2256.md) [中][WebGPU] `T334` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2256.2](T2256.md) [中][WGSL] `T334` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2256.2.1](T2256.md) [中][WGSL] `T334` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2256.2.2](T2256.md) [中][WebGPU] `T334` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2256.3](T2256.md) [低][検証] `T334` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2256.3.1](T2256.md) [低][テスト] `T334` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2256.3.2](T2256.md) [低][CI] `T334` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2257](T2257.md) [中][履歴回収][検証] 過去タスク `T336`（[追加][Neohorse][MLX] NeoHorse-Jev-4B（判断のモデル））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2257.1](T2257.md) [中][調査] `T336` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2257.1.1](T2257.md) [中][分析] `T336` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2257.1.2](T2257.md) [中][分類] `T336` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2257.2](T2257.md) [中][更新] `T336` のドキュメント最新化または残課題のコード修正
+    - [x] [T2257.2.1](T2257.md) [中][実装] `T336` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2257.2.2](T2257.md) [中][整合] `T336` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2257.3](T2257.md) [低][検証] `T336` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2257.3.1](T2257.md) [低][テスト] `T336` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2257.3.2](T2257.md) [低][完了] `T336` の完了記録と回帰防止状態確認
+- [x] [T2258](T2258.md) [中][履歴回収][検証] 過去タスク `T345`（[バグ][遠隔試験] SmolLM2 135M Instruct の固定値が今の項目と合わない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2258.1](T2258.md) [中][調査] `T345` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2258.1.1](T2258.md) [中][分析] `T345` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2258.1.2](T2258.md) [中][分類] `T345` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2258.2](T2258.md) [中][更新] `T345` のドキュメント最新化または残課題のコード修正
+    - [x] [T2258.2.1](T2258.md) [中][実装] `T345` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2258.2.2](T2258.md) [中][整合] `T345` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2258.3](T2258.md) [低][検証] `T345` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2258.3.1](T2258.md) [低][テスト] `T345` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2258.3.2](T2258.md) [低][完了] `T345` の完了記録と回帰防止状態確認
+- [x] [T2259](T2259.md) [中][履歴回収][検証] 過去タスク `T357`（[整理][遠隔試験] 試験基盤の共通化と道具の分割（網・作り物・GPU/参照/偽物/取得））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2259.1](T2259.md) [中][調査] `T357` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2259.1.1](T2259.md) [中][分析] `T357` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2259.1.2](T2259.md) [中][分類] `T357` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2259.2](T2259.md) [中][更新] `T357` のドキュメント最新化または残課題のコード修正
+    - [x] [T2259.2.1](T2259.md) [中][実装] `T357` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2259.2.2](T2259.md) [中][整合] `T357` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2259.3](T2259.md) [低][検証] `T357` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2259.3.1](T2259.md) [低][テスト] `T357` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2259.3.2](T2259.md) [低][完了] `T357` の完了記録と回帰防止状態確認
+- [x] [T2260](T2260.md) [中][履歴回収][検証] 過去タスク `T359`（[整理][変換] 変換器・エンジンのアーキテクチャ分岐を 1 つの表に（Strategy / Registry））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2260.1](T2260.md) [中][調査] `T359` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2260.1.1](T2260.md) [中][分析] `T359` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2260.1.2](T2260.md) [中][分類] `T359` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2260.2](T2260.md) [中][更新] `T359` のドキュメント最新化または残課題のコード修正
+    - [x] [T2260.2.1](T2260.md) [中][実装] `T359` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2260.2.2](T2260.md) [中][整合] `T359` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2260.3](T2260.md) [低][検証] `T359` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2260.3.1](T2260.md) [低][テスト] `T359` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2260.3.2](T2260.md) [低][完了] `T359` の完了記録と回帰防止状態確認
+- [x] [T2261](T2261.md) [中][履歴回収][検証] 過去タスク `T362`（[追加][Saluki][変換] K 量子化と i 量子化の読み手（10 種類 → float32））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2261.1](T2261.md) [中][調査] `T362` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2261.1.1](T2261.md) [中][分析] `T362` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2261.1.2](T2261.md) [中][分類] `T362` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2261.2](T2261.md) [中][更新] `T362` のドキュメント最新化または残課題のコード修正
+    - [x] [T2261.2.1](T2261.md) [中][実装] `T362` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2261.2.2](T2261.md) [中][整合] `T362` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2261.3](T2261.md) [低][検証] `T362` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2261.3.1](T2261.md) [低][テスト] `T362` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2261.3.2](T2261.md) [低][完了] `T362` の完了記録と回帰防止状態確認
+- [x] [T2262](T2262.md) [中][履歴回収][検証] 過去タスク `T363`（[追加][Saluki][CPU] 詰め方のまま持つ dtype と、そこから掛けるカーネル）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2262.1](T2262.md) [中][調査] `T363` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2262.1.1](T2262.md) [中][分析] `T363` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2262.1.2](T2262.md) [中][分類] `T363` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2262.2](T2262.md) [中][更新] `T363` のドキュメント最新化または残課題のコード修正
+    - [x] [T2262.2.1](T2262.md) [中][実装] `T363` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2262.2.2](T2262.md) [中][整合] `T363` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2262.3](T2262.md) [低][検証] `T363` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2262.3.1](T2262.md) [低][テスト] `T363` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2262.3.2](T2262.md) [低][完了] `T363` の完了記録と回帰防止状態確認
+- [x] [T2263](T2263.md) [中][履歴回収][検証] 過去タスク `T364`（[追加][Saluki] 一覧に入れて、参照と本番で確かめる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2263.1](T2263.md) [中][調査] `T364` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2263.1.1](T2263.md) [中][分析] `T364` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2263.1.2](T2263.md) [中][分類] `T364` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2263.2](T2263.md) [中][更新] `T364` のドキュメント最新化または残課題のコード修正
+    - [x] [T2263.2.1](T2263.md) [中][実装] `T364` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2263.2.2](T2263.md) [中][整合] `T364` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2263.3](T2263.md) [低][検証] `T364` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2263.3.1](T2263.md) [低][テスト] `T364` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2263.3.2](T2263.md) [低][完了] `T364` の完了記録と回帰防止状態確認
+- [x] [T2264](T2264.md) [中][履歴回収][検証] 過去タスク `T366`（[整理][WebGPU] 端末の鍵を、関数の文でなく出来上がる WGSL の文から作る）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2264.1](T2264.md) [中][WebGPU] `T366` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2264.1.1](T2264.md) [中][WGSL] `T366` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2264.1.2](T2264.md) [中][WebGPU] `T366` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2264.2](T2264.md) [中][WGSL] `T366` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2264.2.1](T2264.md) [中][WGSL] `T366` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2264.2.2](T2264.md) [中][WebGPU] `T366` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2264.3](T2264.md) [低][検証] `T366` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2264.3.1](T2264.md) [低][テスト] `T366` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2264.3.2](T2264.md) [低][CI] `T366` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2265](T2265.md) [中][履歴回収][検証] 過去タスク `T368`（[整理][その他] `.ts` にする（1 ファイルずつ））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2265.1](T2265.md) [中][調査] `T368` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2265.1.1](T2265.md) [中][分析] `T368` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2265.1.2](T2265.md) [中][分類] `T368` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2265.2](T2265.md) [中][更新] `T368` のドキュメント最新化または残課題のコード修正
+    - [x] [T2265.2.1](T2265.md) [中][実装] `T368` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2265.2.2](T2265.md) [中][整合] `T368` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2265.3](T2265.md) [低][検証] `T368` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2265.3.1](T2265.md) [低][テスト] `T368` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2265.3.2](T2265.md) [低][完了] `T368` の完了記録と回帰防止状態確認
+- [x] [T2266](T2266.md) [中][履歴回収][検証] 過去タスク `T369`（[運用][変換] `CONVERTER` を上げる回: 待っている変換器の直しをまとめて）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2266.1](T2266.md) [中][調査] `T369` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2266.1.1](T2266.md) [中][分析] `T369` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2266.1.2](T2266.md) [中][分類] `T369` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2266.2](T2266.md) [中][更新] `T369` のドキュメント最新化または残課題のコード修正
+    - [x] [T2266.2.1](T2266.md) [中][実装] `T369` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2266.2.2](T2266.md) [中][整合] `T369` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2266.3](T2266.md) [低][検証] `T369` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2266.3.1](T2266.md) [低][テスト] `T369` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2266.3.2](T2266.md) [低][完了] `T369` の完了記録と回帰防止状態確認
+- [x] [T2267](T2267.md) [中][履歴回収][検証] 過去タスク `T375`（[整理][その他] 抽象化（TypeScript の側）: エンジンのアーキテクチャごとの分岐を 1 つの表に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2267.1](T2267.md) [中][調査] `T375` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2267.1.1](T2267.md) [中][分析] `T375` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2267.1.2](T2267.md) [中][分類] `T375` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2267.2](T2267.md) [中][更新] `T375` のドキュメント最新化または残課題のコード修正
+    - [x] [T2267.2.1](T2267.md) [中][実装] `T375` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2267.2.2](T2267.md) [中][整合] `T375` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2267.3](T2267.md) [低][検証] `T375` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2267.3.1](T2267.md) [低][テスト] `T375` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2267.3.2](T2267.md) [低][完了] `T375` の完了記録と回帰防止状態確認
+- [x] [T2268](T2268.md) [中][履歴回収][検証] 過去タスク `T378`（[整理][その他] 状態に持ち主を: 共有の入れ物をなくす）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2268.1](T2268.md) [中][調査] `T378` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2268.1.1](T2268.md) [中][分析] `T378` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2268.1.2](T2268.md) [中][分類] `T378` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2268.2](T2268.md) [中][更新] `T378` のドキュメント最新化または残課題のコード修正
+    - [x] [T2268.2.1](T2268.md) [中][実装] `T378` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2268.2.2](T2268.md) [中][整合] `T378` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2268.3](T2268.md) [低][検証] `T378` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2268.3.1](T2268.md) [低][テスト] `T378` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2268.3.2](T2268.md) [低][完了] `T378` の完了記録と回帰防止状態確認
+- [x] [T2269](T2269.md) [中][履歴回収][検証] 過去タスク `T379`（[整理][WebGPU] シェーダの目録を 1 つに（端末の鍵・Worker・網が同じ一覧を読む））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2269.1](T2269.md) [中][WebGPU] `T379` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2269.1.1](T2269.md) [中][WGSL] `T379` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2269.1.2](T2269.md) [中][WebGPU] `T379` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2269.2](T2269.md) [中][WGSL] `T379` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2269.2.1](T2269.md) [中][WGSL] `T379` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2269.2.2](T2269.md) [中][WebGPU] `T379` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2269.3](T2269.md) [低][検証] `T379` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2269.3.1](T2269.md) [低][テスト] `T379` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2269.3.2](T2269.md) [低][CI] `T379` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2270](T2270.md) [中][履歴回収][検証] 過去タスク `T382`（[整理][WebGPU] GPU だけに置けない理由の文が事実と合わない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2270.1](T2270.md) [中][WebGPU] `T382` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2270.1.1](T2270.md) [中][WGSL] `T382` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2270.1.2](T2270.md) [中][WebGPU] `T382` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2270.2](T2270.md) [中][WGSL] `T382` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2270.2.1](T2270.md) [中][WGSL] `T382` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2270.2.2](T2270.md) [中][WebGPU] `T382` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2270.3](T2270.md) [低][検証] `T382` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2270.3.1](T2270.md) [低][テスト] `T382` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2270.3.2](T2270.md) [低][CI] `T382` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2271](T2271.md) [中][履歴回収][検証] 過去タスク `T394`（[速度][CPU] カーネルの標本抽出: 罰を 2 つ使うと直近の語の輪を毎ステップ 2 回写す）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2271.1](T2271.md) [中][調査] `T394` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2271.1.1](T2271.md) [中][分析] `T394` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2271.1.2](T2271.md) [中][分類] `T394` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2271.2](T2271.md) [中][更新] `T394` のドキュメント最新化または残課題のコード修正
+    - [x] [T2271.2.1](T2271.md) [中][実装] `T394` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2271.2.2](T2271.md) [中][整合] `T394` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2271.3](T2271.md) [低][検証] `T394` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2271.3.1](T2271.md) [低][テスト] `T394` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2271.3.2](T2271.md) [低][完了] `T394` の完了記録と回帰防止状態確認
+- [x] [T2272](T2272.md) [中][履歴回収][検証] 過去タスク `T395`（[バグ][CPU] 温度・top-p・繰り返しの罰の値を検査していない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2272.1](T2272.md) [中][調査] `T395` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2272.1.1](T2272.md) [中][分析] `T395` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2272.1.2](T2272.md) [中][分類] `T395` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2272.2](T2272.md) [中][更新] `T395` のドキュメント最新化または残課題のコード修正
+    - [x] [T2272.2.1](T2272.md) [中][実装] `T395` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2272.2.2](T2272.md) [中][整合] `T395` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2272.3](T2272.md) [低][検証] `T395` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2272.3.1](T2272.md) [低][テスト] `T395` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2272.3.2](T2272.md) [低][完了] `T395` の完了記録と回帰防止状態確認
+- [x] [T2273](T2273.md) [中][履歴回収][検証] 過去タスク `T398`（[速度][CPU] GPU がステップを取らない間も、1 トークンごとに `tokenBlock` を読む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2273.1](T2273.md) [中][調査] `T398` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2273.1.1](T2273.md) [中][分析] `T398` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2273.1.2](T2273.md) [中][分類] `T398` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2273.2](T2273.md) [中][更新] `T398` のドキュメント最新化または残課題のコード修正
+    - [x] [T2273.2.1](T2273.md) [中][実装] `T398` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2273.2.2](T2273.md) [中][整合] `T398` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2273.3](T2273.md) [低][検証] `T398` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2273.3.1](T2273.md) [低][テスト] `T398` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2273.3.2](T2273.md) [低][完了] `T398` の完了記録と回帰防止状態確認
+- [x] [T2274](T2274.md) [中][履歴回収][検証] 過去タスク `T400`（[バグ][変換] トークナイザの言うことで、変換器がまだ読んでいないもの）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2274.1](T2274.md) [中][調査] `T400` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2274.1.1](T2274.md) [中][分析] `T400` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2274.1.2](T2274.md) [中][分類] `T400` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2274.2](T2274.md) [中][更新] `T400` のドキュメント最新化または残課題のコード修正
+    - [x] [T2274.2.1](T2274.md) [中][実装] `T400` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2274.2.2](T2274.md) [中][整合] `T400` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2274.3](T2274.md) [低][検証] `T400` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2274.3.1](T2274.md) [低][テスト] `T400` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2274.3.2](T2274.md) [低][完了] `T400` の完了記録と回帰防止状態確認
+- [x] [T2275](T2275.md) [中][履歴回収][検証] 過去タスク `T401`（[試験][変換] 変換の始まりを見る試験と道具が足りない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2275.1](T2275.md) [中][調査] `T401` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2275.1.1](T2275.md) [中][分析] `T401` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2275.1.2](T2275.md) [中][分類] `T401` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2275.2](T2275.md) [中][更新] `T401` のドキュメント最新化または残課題のコード修正
+    - [x] [T2275.2.1](T2275.md) [中][実装] `T401` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2275.2.2](T2275.md) [中][整合] `T401` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2275.3](T2275.md) [低][検証] `T401` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2275.3.1](T2275.md) [低][テスト] `T401` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2275.3.2](T2275.md) [低][完了] `T401` の完了記録と回帰防止状態確認
+- [x] [T2276](T2276.md) [中][履歴回収][検証] 過去タスク `T403`（[バグ][変換] 変換が途中で失敗すると、保存用に開いた OPFS のハンドルが閉じられない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2276.1](T2276.md) [中][調査] `T403` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2276.1.1](T2276.md) [中][分析] `T403` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2276.1.2](T2276.md) [中][分類] `T403` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2276.2](T2276.md) [中][更新] `T403` のドキュメント最新化または残課題のコード修正
+    - [x] [T2276.2.1](T2276.md) [中][実装] `T403` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2276.2.2](T2276.md) [中][整合] `T403` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2276.3](T2276.md) [低][検証] `T403` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2276.3.1](T2276.md) [低][テスト] `T403` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2276.3.2](T2276.md) [低][完了] `T403` の完了記録と回帰防止状態確認
+- [x] [T2277](T2277.md) [中][履歴回収][検証] 過去タスク `T407`（[整理][変換] `convert()` の後始末で `steps.return()` が投げると、後ろの `de…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2277.1](T2277.md) [中][調査] `T407` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2277.1.1](T2277.md) [中][分析] `T407` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2277.1.2](T2277.md) [中][分類] `T407` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2277.2](T2277.md) [中][更新] `T407` のドキュメント最新化または残課題のコード修正
+    - [x] [T2277.2.1](T2277.md) [中][実装] `T407` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2277.2.2](T2277.md) [中][整合] `T407` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2277.3](T2277.md) [低][検証] `T407` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2277.3.1](T2277.md) [低][テスト] `T407` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2277.3.2](T2277.md) [低][完了] `T407` の完了記録と回帰防止状態確認
+- [x] [T2278](T2278.md) [中][履歴回収][検証] 過去タスク `T409`（[計測][遠隔試験] `tests/abba-convert.sh` の「± 標準誤差」は run の中のもので、…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2278.1](T2278.md) [中][調査] `T409` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2278.1.1](T2278.md) [中][分析] `T409` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2278.1.2](T2278.md) [中][分類] `T409` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2278.2](T2278.md) [中][更新] `T409` のドキュメント最新化または残課題のコード修正
+    - [x] [T2278.2.1](T2278.md) [中][実装] `T409` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2278.2.2](T2278.md) [中][整合] `T409` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2278.3](T2278.md) [低][検証] `T409` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2278.3.1](T2278.md) [低][テスト] `T409` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2278.3.2](T2278.md) [低][完了] `T409` の完了記録と回帰防止状態確認
+- [x] [T2279](T2279.md) [中][履歴回収][検証] 過去タスク `T415`（[試験][変換] 段取りの試験に期限が無い）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2279.1](T2279.md) [中][調査] `T415` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2279.1.1](T2279.md) [中][分析] `T415` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2279.1.2](T2279.md) [中][分類] `T415` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2279.2](T2279.md) [中][更新] `T415` のドキュメント最新化または残課題のコード修正
+    - [x] [T2279.2.1](T2279.md) [中][実装] `T415` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2279.2.2](T2279.md) [中][整合] `T415` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2279.3](T2279.md) [低][検証] `T415` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2279.3.1](T2279.md) [低][テスト] `T415` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2279.3.2](T2279.md) [低][完了] `T415` の完了記録と回帰防止状態確認
+- [x] [T2280](T2280.md) [中][履歴回収][検証] 過去タスク `T416`（[整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2280.1](T2280.md) [中][調査] `T416` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2280.1.1](T2280.md) [中][分析] `T416` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2280.1.2](T2280.md) [中][分類] `T416` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2280.2](T2280.md) [中][更新] `T416` のドキュメント最新化または残課題のコード修正
+    - [x] [T2280.2.1](T2280.md) [中][実装] `T416` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2280.2.2](T2280.md) [中][整合] `T416` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2280.3](T2280.md) [低][検証] `T416` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2280.3.1](T2280.md) [低][テスト] `T416` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2280.3.2](T2280.md) [低][完了] `T416` の完了記録と回帰防止状態確認
+- [x] [T2281](T2281.md) [中][履歴回収][検証] 過去タスク `T419`（[整理][変換] 頭と一緒に届いた分でまだ使っていないもの・数えていないもの）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2281.1](T2281.md) [中][調査] `T419` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2281.1.1](T2281.md) [中][分析] `T419` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2281.1.2](T2281.md) [中][分類] `T419` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2281.2](T2281.md) [中][更新] `T419` のドキュメント最新化または残課題のコード修正
+    - [x] [T2281.2.1](T2281.md) [中][実装] `T419` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2281.2.2](T2281.md) [中][整合] `T419` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2281.3](T2281.md) [低][検証] `T419` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2281.3.1](T2281.md) [低][テスト] `T419` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2281.3.2](T2281.md) [低][完了] `T419` の完了記録と回帰防止状態確認
+- [x] [T2282](T2282.md) [中][履歴回収][検証] 過去タスク `T42`（ブラウザの中で Hugging Face 形式を変換して動かす）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2282.1](T2282.md) [中][調査] `T42` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2282.1.1](T2282.md) [中][分析] `T42` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2282.1.2](T2282.md) [中][分類] `T42` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2282.2](T2282.md) [中][更新] `T42` のドキュメント最新化または残課題のコード修正
+    - [x] [T2282.2.1](T2282.md) [中][実装] `T42` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2282.2.2](T2282.md) [中][整合] `T42` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2282.3](T2282.md) [低][検証] `T42` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2282.3.1](T2282.md) [低][テスト] `T42` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2282.3.2](T2282.md) [低][完了] `T42` の完了記録と回帰防止状態確認
+- [x] [T2283](T2283.md) [中][履歴回収][検証] 過去タスク `T422`（[整理][遠隔試験] `tests/conducting.mjs` の `converted()` がジェネレータ…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2283.1](T2283.md) [中][調査] `T422` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2283.1.1](T2283.md) [中][分析] `T422` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2283.1.2](T2283.md) [中][分類] `T422` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2283.2](T2283.md) [中][更新] `T422` のドキュメント最新化または残課題のコード修正
+    - [x] [T2283.2.1](T2283.md) [中][実装] `T422` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2283.2.2](T2283.md) [中][整合] `T422` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2283.3](T2283.md) [低][検証] `T422` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2283.3.1](T2283.md) [低][テスト] `T422` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2283.3.2](T2283.md) [低][完了] `T422` の完了記録と回帰防止状態確認
+- [x] [T2284](T2284.md) [中][履歴回収][検証] 過去タスク `T423`（[整理][遠隔試験] `page_27b.py --broken tiled` と `reference_qwen…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2284.1](T2284.md) [中][調査] `T423` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2284.1.1](T2284.md) [中][分析] `T423` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2284.1.2](T2284.md) [中][分類] `T423` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2284.2](T2284.md) [中][更新] `T423` のドキュメント最新化または残課題のコード修正
+    - [x] [T2284.2.1](T2284.md) [中][実装] `T423` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2284.2.2](T2284.md) [中][整合] `T423` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2284.3](T2284.md) [低][検証] `T423` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2284.3.1](T2284.md) [低][テスト] `T423` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2284.3.2](T2284.md) [低][完了] `T423` の完了記録と回帰防止状態確認
+- [x] [T2285](T2285.md) [中][履歴回収][検証] 過去タスク `T425`（[整理][遠隔試験] `tests/ci.mjs run A + B` は `--ref` を 1 つしか取らない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2285.1](T2285.md) [中][調査] `T425` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2285.1.1](T2285.md) [中][分析] `T425` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2285.1.2](T2285.md) [中][分類] `T425` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2285.2](T2285.md) [中][更新] `T425` のドキュメント最新化または残課題のコード修正
+    - [x] [T2285.2.1](T2285.md) [中][実装] `T425` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2285.2.2](T2285.md) [中][整合] `T425` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2285.3](T2285.md) [低][検証] `T425` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2285.3.1](T2285.md) [低][テスト] `T425` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2285.3.2](T2285.md) [低][完了] `T425` の完了記録と回帰防止状態確認
+- [x] [T2286](T2286.md) [中][履歴回収][検証] 過去タスク `T427`（[整理][変換] フォルダの「ファイルが無い」の文をフォルダの言葉に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2286.1](T2286.md) [中][調査] `T427` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2286.1.1](T2286.md) [中][分析] `T427` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2286.1.2](T2286.md) [中][分類] `T427` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2286.2](T2286.md) [中][更新] `T427` のドキュメント最新化または残課題のコード修正
+    - [x] [T2286.2.1](T2286.md) [中][実装] `T427` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2286.2.2](T2286.md) [中][整合] `T427` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2286.3](T2286.md) [低][検証] `T427` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2286.3.1](T2286.md) [低][テスト] `T427` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2286.3.2](T2286.md) [低][完了] `T427` の完了記録と回帰防止状態確認
+- [x] [T2287](T2287.md) [中][履歴回収][検証] 過去タスク `T433`（[整理][その他] 開発中の `npm run dev` は zip を始めに 1 回しか作らない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2287.1](T2287.md) [中][調査] `T433` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2287.1.1](T2287.md) [中][分析] `T433` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2287.1.2](T2287.md) [中][分類] `T433` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2287.2](T2287.md) [中][更新] `T433` のドキュメント最新化または残課題のコード修正
+    - [x] [T2287.2.1](T2287.md) [中][実装] `T433` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2287.2.2](T2287.md) [中][整合] `T433` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2287.3](T2287.md) [低][検証] `T433` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2287.3.1](T2287.md) [低][テスト] `T433` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2287.3.2](T2287.md) [低][完了] `T433` の完了記録と回帰防止状態確認
+- [x] [T2288](T2288.md) [中][履歴回収][検証] 過去タスク `T439`（[整理][その他] 更新の後、古いページのモデルが黙って遅い道で動き続ける）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2288.1](T2288.md) [中][調査] `T439` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2288.1.1](T2288.md) [中][分析] `T439` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2288.1.2](T2288.md) [中][分類] `T439` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2288.2](T2288.md) [中][更新] `T439` のドキュメント最新化または残課題のコード修正
+    - [x] [T2288.2.1](T2288.md) [中][実装] `T439` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2288.2.2](T2288.md) [中][整合] `T439` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2288.3](T2288.md) [低][検証] `T439` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2288.3.1](T2288.md) [低][テスト] `T439` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2288.3.2](T2288.md) [低][完了] `T439` の完了記録と回帰防止状態確認
+- [x] [T2289](T2289.md) [中][履歴回収][検証] 過去タスク `T441`（[整理][遠隔試験] Firefox のオフラインの試験が何も見ていない見込み、と `updated-in-bro…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2289.1](T2289.md) [中][調査] `T441` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2289.1.1](T2289.md) [中][分析] `T441` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2289.1.2](T2289.md) [中][分類] `T441` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2289.2](T2289.md) [中][更新] `T441` のドキュメント最新化または残課題のコード修正
+    - [x] [T2289.2.1](T2289.md) [中][実装] `T441` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2289.2.2](T2289.md) [中][整合] `T441` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2289.3](T2289.md) [低][検証] `T441` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2289.3.1](T2289.md) [低][テスト] `T441` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2289.3.2](T2289.md) [低][完了] `T441` の完了記録と回帰防止状態確認
+- [x] [T2290](T2290.md) [中][履歴回収][検証] 過去タスク `T442`（[整理][その他] T367.4 の小さな気づき）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2290.1](T2290.md) [中][調査] `T442` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2290.1.1](T2290.md) [中][分析] `T442` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2290.1.2](T2290.md) [中][分類] `T442` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2290.2](T2290.md) [中][更新] `T442` のドキュメント最新化または残課題のコード修正
+    - [x] [T2290.2.1](T2290.md) [中][実装] `T442` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2290.2.2](T2290.md) [中][整合] `T442` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2290.3](T2290.md) [低][検証] `T442` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2290.3.1](T2290.md) [低][テスト] `T442` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2290.3.2](T2290.md) [低][完了] `T442` の完了記録と回帰防止状態確認
+- [x] [T2291](T2291.md) [中][履歴回収][検証] 過去タスク `T446`（[バグ][計測実行] `/benchmark/` の Storage の節が Windows の Playwrig…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2291.1](T2291.md) [中][調査] `T446` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2291.1.1](T2291.md) [中][分析] `T446` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2291.1.2](T2291.md) [中][分類] `T446` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2291.2](T2291.md) [中][更新] `T446` のドキュメント最新化または残課題のコード修正
+    - [x] [T2291.2.1](T2291.md) [中][実装] `T446` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2291.2.2](T2291.md) [中][整合] `T446` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2291.3](T2291.md) [低][検証] `T446` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2291.3.1](T2291.md) [低][テスト] `T446` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2291.3.2](T2291.md) [低][完了] `T446` の完了記録と回帰防止状態確認
+- [x] [T2292](T2292.md) [中][履歴回収][検証] 過去タスク `T447`（[整理][遠隔試験] `compare-engines` の側の偏りと、束ねた `helper` の速さの前後）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2292.1](T2292.md) [中][調査] `T447` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2292.1.1](T2292.md) [中][分析] `T447` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2292.1.2](T2292.md) [中][分類] `T447` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2292.2](T2292.md) [中][更新] `T447` のドキュメント最新化または残課題のコード修正
+    - [x] [T2292.2.1](T2292.md) [中][実装] `T447` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2292.2.2](T2292.md) [中][整合] `T447` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2292.3](T2292.md) [低][検証] `T447` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2292.3.1](T2292.md) [低][テスト] `T447` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2292.3.2](T2292.md) [低][完了] `T447` の完了記録と回帰防止状態確認
+- [x] [T2293](T2293.md) [中][履歴回収][検証] 過去タスク `T449`（[整理][その他] T367.6 の気づき（`coi.js` の名残りと、見る CI の無さ））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2293.1](T2293.md) [中][調査] `T449` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2293.1.1](T2293.md) [中][分析] `T449` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2293.1.2](T2293.md) [中][分類] `T449` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2293.2](T2293.md) [中][更新] `T449` のドキュメント最新化または残課題のコード修正
+    - [x] [T2293.2.1](T2293.md) [中][実装] `T449` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2293.2.2](T2293.md) [中][整合] `T449` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2293.3](T2293.md) [低][検証] `T449` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2293.3.1](T2293.md) [低][テスト] `T449` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2293.3.2](T2293.md) [低][完了] `T449` の完了記録と回帰防止状態確認
+- [x] [T2294](T2294.md) [中][履歴回収][検証] 過去タスク `T452`（[バグ][遠隔試験] `tests/page_ternary.sh` が項目の options なしで測る）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2294.1](T2294.md) [中][調査] `T452` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2294.1.1](T2294.md) [中][分析] `T452` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2294.1.2](T2294.md) [中][分類] `T452` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2294.2](T2294.md) [中][更新] `T452` のドキュメント最新化または残課題のコード修正
+    - [x] [T2294.2.1](T2294.md) [中][実装] `T452` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2294.2.2](T2294.md) [中][整合] `T452` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2294.3](T2294.md) [低][検証] `T452` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2294.3.1](T2294.md) [低][テスト] `T452` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2294.3.2](T2294.md) [低][完了] `T452` の完了記録と回帰防止状態確認
+- [x] [T2295](T2295.md) [中][履歴回収][検証] 過去タスク `T453`（[バグ][遠隔試験] `tests/write.mjs` が dtype に依らず「int8 N GB」と書く）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2295.1](T2295.md) [中][調査] `T453` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2295.1.1](T2295.md) [中][分析] `T453` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2295.1.2](T2295.md) [中][分類] `T453` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2295.2](T2295.md) [中][更新] `T453` のドキュメント最新化または残課題のコード修正
+    - [x] [T2295.2.1](T2295.md) [中][実装] `T453` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2295.2.2](T2295.md) [中][整合] `T453` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2295.3](T2295.md) [低][検証] `T453` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2295.3.1](T2295.md) [低][テスト] `T453` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2295.3.2](T2295.md) [低][完了] `T453` の完了記録と回帰防止状態確認
+- [x] [T2296](T2296.md) [中][履歴回収][検証] 過去タスク `T454`（[整理][CPU] float32 の `Llama` は `rope_scaling` を黙って読まない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2296.1](T2296.md) [中][調査] `T454` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2296.1.1](T2296.md) [中][分析] `T454` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2296.1.2](T2296.md) [中][分類] `T454` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2296.2](T2296.md) [中][更新] `T454` のドキュメント最新化または残課題のコード修正
+    - [x] [T2296.2.1](T2296.md) [中][実装] `T454` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2296.2.2](T2296.md) [中][整合] `T454` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2296.3](T2296.md) [低][検証] `T454` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2296.3.1](T2296.md) [低][テスト] `T454` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2296.3.2](T2296.md) [低][完了] `T454` の完了記録と回帰防止状態確認
+- [x] [T2297](T2297.md) [中][履歴回収][検証] 過去タスク `T455`（[整理][WebGPU] GPU の側に時計が 2 つある）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2297.1](T2297.md) [中][WebGPU] `T455` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2297.1.1](T2297.md) [中][WGSL] `T455` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2297.1.2](T2297.md) [中][WebGPU] `T455` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2297.2](T2297.md) [中][WGSL] `T455` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2297.2.1](T2297.md) [中][WGSL] `T455` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2297.2.2](T2297.md) [中][WebGPU] `T455` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2297.3](T2297.md) [低][検証] `T455` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2297.3.1](T2297.md) [低][テスト] `T455` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2297.3.2](T2297.md) [低][CI] `T455` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2298](T2298.md) [中][履歴回収][検証] 過去タスク `T456`（[整理][WebGPU] `cpuStepEnded()` は始まりの無い終わりも時間を書く）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2298.1](T2298.md) [中][WebGPU] `T456` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2298.1.1](T2298.md) [中][WGSL] `T456` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2298.1.2](T2298.md) [中][WebGPU] `T456` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2298.2](T2298.md) [中][WGSL] `T456` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2298.2.1](T2298.md) [中][WGSL] `T456` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2298.2.2](T2298.md) [中][WebGPU] `T456` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2298.3](T2298.md) [低][検証] `T456` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2298.3.1](T2298.md) [低][テスト] `T456` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2298.3.2](T2298.md) [低][CI] `T456` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2299](T2299.md) [中][履歴回収][検証] 過去タスク `T458`（[整理][遠隔試験] エンジンが GPU の側に言い忘れる壊し方は全部の組でしか落ちない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2299.1](T2299.md) [中][調査] `T458` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2299.1.1](T2299.md) [中][分析] `T458` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2299.1.2](T2299.md) [中][分類] `T458` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2299.2](T2299.md) [中][更新] `T458` のドキュメント最新化または残課題のコード修正
+    - [x] [T2299.2.1](T2299.md) [中][実装] `T458` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2299.2.2](T2299.md) [中][整合] `T458` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2299.3](T2299.md) [低][検証] `T458` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2299.3.1](T2299.md) [低][テスト] `T458` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2299.3.2](T2299.md) [低][完了] `T458` の完了記録と回帰防止状態確認
+- [x] [T2300](T2300.md) [中][履歴回収][検証] 過去タスク `T461`（[バグ][その他] 組み立ての途中で投げた `Llama` が forward.js のエンジンを手放さない）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2300.1](T2300.md) [中][調査] `T461` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2300.1.1](T2300.md) [中][分析] `T461` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2300.1.2](T2300.md) [中][分類] `T461` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2300.2](T2300.md) [中][更新] `T461` のドキュメント最新化または残課題のコード修正
+    - [x] [T2300.2.1](T2300.md) [中][実装] `T461` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2300.2.2](T2300.md) [中][整合] `T461` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2300.3](T2300.md) [低][検証] `T461` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2300.3.1](T2300.md) [低][テスト] `T461` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2300.3.2](T2300.md) [低][完了] `T461` の完了記録と回帰防止状態確認
+- [x] [T2301](T2301.md) [中][履歴回収][検証] 過去タスク `T474`（[整理][遠隔試験] 境目の型の残り: 読み手が読めない形の一覧、試験の計画、`index.astro` の `i…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2301.1](T2301.md) [中][調査] `T474` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2301.1.1](T2301.md) [中][分析] `T474` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2301.1.2](T2301.md) [中][分類] `T474` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2301.2](T2301.md) [中][更新] `T474` のドキュメント最新化または残課題のコード修正
+    - [x] [T2301.2.1](T2301.md) [中][実装] `T474` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2301.2.2](T2301.md) [中][整合] `T474` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2301.3](T2301.md) [低][検証] `T474` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2301.3.1](T2301.md) [低][テスト] `T474` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2301.3.2](T2301.md) [低][完了] `T474` の完了記録と回帰防止状態確認
+- [x] [T2302](T2302.md) [中][履歴回収][検証] 過去タスク `T476`（[整理][その他] worker の `!` 106 個: 当てにしている状態を引数で受ける）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2302.1](T2302.md) [中][調査] `T476` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2302.1.1](T2302.md) [中][分析] `T476` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2302.1.2](T2302.md) [中][分類] `T476` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2302.2](T2302.md) [中][更新] `T476` のドキュメント最新化または残課題のコード修正
+    - [x] [T2302.2.1](T2302.md) [中][実装] `T476` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2302.2.2](T2302.md) [中][整合] `T476` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2302.3](T2302.md) [低][検証] `T476` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2302.3.1](T2302.md) [低][テスト] `T476` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2302.3.2](T2302.md) [低][完了] `T476` の完了記録と回帰防止状態確認
+- [x] [T2303](T2303.md) [中][履歴回収][検証] 過去タスク `T477`（[整理][その他] forward の型の残り: `gpuStatus` の null、カーネルの署名、`!` 1…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2303.1](T2303.md) [中][調査] `T477` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2303.1.1](T2303.md) [中][分析] `T477` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2303.1.2](T2303.md) [中][分類] `T477` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2303.2](T2303.md) [中][更新] `T477` のドキュメント最新化または残課題のコード修正
+    - [x] [T2303.2.1](T2303.md) [中][実装] `T477` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2303.2.2](T2303.md) [中][整合] `T477` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2303.3](T2303.md) [低][検証] `T477` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2303.3.1](T2303.md) [低][テスト] `T477` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2303.3.2](T2303.md) [低][完了] `T477` の完了記録と回帰防止状態確認
+- [x] [T2304](T2304.md) [中][履歴回収][検証] 過去タスク `T478`（[整理][WebGPU] シェーダの型の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2304.1](T2304.md) [中][WebGPU] `T478` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2304.1.1](T2304.md) [中][WGSL] `T478` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2304.1.2](T2304.md) [中][WebGPU] `T478` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2304.2](T2304.md) [中][WGSL] `T478` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2304.2.1](T2304.md) [中][WGSL] `T478` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2304.2.2](T2304.md) [中][WebGPU] `T478` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2304.3](T2304.md) [低][検証] `T478` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2304.3.1](T2304.md) [低][テスト] `T478` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2304.3.2](T2304.md) [低][CI] `T478` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2305](T2305.md) [中][履歴回収][検証] 過去タスク `T479`（[整理][WebGPU] GPU の Worker の型の残り: 嘘を言う型 2 つ、`!` 153 個）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2305.1](T2305.md) [中][WebGPU] `T479` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2305.1.1](T2305.md) [中][WGSL] `T479` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2305.1.2](T2305.md) [中][WebGPU] `T479` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2305.2](T2305.md) [中][WGSL] `T479` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2305.2.1](T2305.md) [中][WGSL] `T479` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2305.2.2](T2305.md) [中][WebGPU] `T479` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2305.3](T2305.md) [低][検証] `T479` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2305.3.1](T2305.md) [低][テスト] `T479` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2305.3.2](T2305.md) [低][CI] `T479` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2306](T2306.md) [中][履歴回収][検証] 過去タスク `T481`（[整理][遠隔試験] 構文木の比べを `tests/` に: 束の比べが通す違いを見る）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2306.1](T2306.md) [中][調査] `T481` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2306.1.1](T2306.md) [中][分析] `T481` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2306.1.2](T2306.md) [中][分類] `T481` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2306.2](T2306.md) [中][更新] `T481` のドキュメント最新化または残課題のコード修正
+    - [x] [T2306.2.1](T2306.md) [中][実装] `T481` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2306.2.2](T2306.md) [中][整合] `T481` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2306.3](T2306.md) [低][検証] `T481` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2306.3.1](T2306.md) [低][テスト] `T481` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2306.3.2](T2306.md) [低][完了] `T481` の完了記録と回帰防止状態確認
+- [x] [T2307](T2307.md) [中][履歴回収][検証] 過去タスク `T487`（[整理][その他] T375.5 の後の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2307.1](T2307.md) [中][調査] `T487` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2307.1.1](T2307.md) [中][分析] `T487` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2307.1.2](T2307.md) [中][分類] `T487` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2307.2](T2307.md) [中][更新] `T487` のドキュメント最新化または残課題のコード修正
+    - [x] [T2307.2.1](T2307.md) [中][実装] `T487` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2307.2.2](T2307.md) [中][整合] `T487` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2307.3](T2307.md) [低][検証] `T487` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2307.3.1](T2307.md) [低][テスト] `T487` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2307.3.2](T2307.md) [低][完了] `T487` の完了記録と回帰防止状態確認
+- [x] [T2308](T2308.md) [中][履歴回収][検証] 過去タスク `T488`（[整理][WebGPU] T379 の後の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2308.1](T2308.md) [中][WebGPU] `T488` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2308.1.1](T2308.md) [中][WGSL] `T488` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2308.1.2](T2308.md) [中][WebGPU] `T488` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2308.2](T2308.md) [中][WGSL] `T488` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2308.2.1](T2308.md) [中][WGSL] `T488` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2308.2.2](T2308.md) [中][WebGPU] `T488` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2308.3](T2308.md) [低][検証] `T488` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2308.3.1](T2308.md) [低][テスト] `T488` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2308.3.2](T2308.md) [低][CI] `T488` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2309](T2309.md) [中][履歴回収][検証] 過去タスク `T489`（[整理][その他] T380.1 の後の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2309.1](T2309.md) [中][調査] `T489` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2309.1.1](T2309.md) [中][分析] `T489` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2309.1.2](T2309.md) [中][分類] `T489` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2309.2](T2309.md) [中][更新] `T489` のドキュメント最新化または残課題のコード修正
+    - [x] [T2309.2.1](T2309.md) [中][実装] `T489` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2309.2.2](T2309.md) [中][整合] `T489` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2309.3](T2309.md) [低][検証] `T489` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2309.3.1](T2309.md) [低][テスト] `T489` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2309.3.2](T2309.md) [低][完了] `T489` の完了記録と回帰防止状態確認
+- [x] [T2310](T2310.md) [中][履歴回収][検証] 過去タスク `T491`（[整理][WebGPU] T380.3 の後の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2310.1](T2310.md) [中][WebGPU] `T491` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2310.1.1](T2310.md) [中][WGSL] `T491` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2310.1.2](T2310.md) [中][WebGPU] `T491` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2310.2](T2310.md) [中][WGSL] `T491` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2310.2.1](T2310.md) [中][WGSL] `T491` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2310.2.2](T2310.md) [中][WebGPU] `T491` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2310.3](T2310.md) [低][検証] `T491` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2310.3.1](T2310.md) [低][テスト] `T491` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2310.3.2](T2310.md) [低][CI] `T491` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2311](T2311.md) [中][履歴回収][検証] 過去タスク `T499`（[整理][WebGPU] T391.4 の後の残り）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2311.1](T2311.md) [中][WebGPU] `T499` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2311.1.1](T2311.md) [中][WGSL] `T499` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2311.1.2](T2311.md) [中][WebGPU] `T499` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2311.2](T2311.md) [中][WGSL] `T499` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2311.2.1](T2311.md) [中][WGSL] `T499` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2311.2.2](T2311.md) [中][WebGPU] `T499` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2311.3](T2311.md) [低][検証] `T499` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2311.3.1](T2311.md) [低][テスト] `T499` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2311.3.2](T2311.md) [低][CI] `T499` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2312](T2312.md) [中][履歴回収][検証] 過去タスク `T501`（[整理][変換] GGUF の読めない型の断り文を一覧非表示に簡素化）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2312.1](T2312.md) [中][調査] `T501` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2312.1.1](T2312.md) [中][分析] `T501` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2312.1.2](T2312.md) [中][分類] `T501` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2312.2](T2312.md) [中][更新] `T501` のドキュメント最新化または残課題のコード修正
+    - [x] [T2312.2.1](T2312.md) [中][実装] `T501` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2312.2.2](T2312.md) [中][整合] `T501` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2312.3](T2312.md) [低][検証] `T501` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2312.3.1](T2312.md) [低][テスト] `T501` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2312.3.2](T2312.md) [低][完了] `T501` の完了記録と回帰防止状態確認
+- [x] [T2313](T2313.md) [中][履歴回収][検証] 過去タスク `T502`（[整理][その他] T363（Saluki エンジン）以降の残課題整理）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2313.1](T2313.md) [中][調査] `T502` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2313.1.1](T2313.md) [中][分析] `T502` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2313.1.2](T2313.md) [中][分類] `T502` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2313.2](T2313.md) [中][更新] `T502` のドキュメント最新化または残課題のコード修正
+    - [x] [T2313.2.1](T2313.md) [中][実装] `T502` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2313.2.2](T2313.md) [中][整合] `T502` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2313.3](T2313.md) [低][検証] `T502` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2313.3.1](T2313.md) [低][テスト] `T502` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2313.3.2](T2313.md) [低][完了] `T502` の完了記録と回帰防止状態確認
+- [x] [T2314](T2314.md) [中][履歴回収][検証] 過去タスク `T503`（[整理][Saluki] 塊のモデルの文面整理と SIMD 非対応時の拒否実装）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2314.1](T2314.md) [中][調査] `T503` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2314.1.1](T2314.md) [中][分析] `T503` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2314.1.2](T2314.md) [中][分類] `T503` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2314.2](T2314.md) [中][更新] `T503` のドキュメント最新化または残課題のコード修正
+    - [x] [T2314.2.1](T2314.md) [中][実装] `T503` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2314.2.2](T2314.md) [中][整合] `T503` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2314.3](T2314.md) [低][検証] `T503` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2314.3.1](T2314.md) [低][テスト] `T503` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2314.3.2](T2314.md) [低][完了] `T503` の完了記録と回帰防止状態確認
+- [x] [T2315](T2315.md) [中][履歴回収][検証] 過去タスク `T504`（[調査][変換] llama.cpp との機能差調査と取り込み方針決定）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2315.1](T2315.md) [中][調査] `T504` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2315.1.1](T2315.md) [中][分析] `T504` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2315.1.2](T2315.md) [中][分類] `T504` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2315.2](T2315.md) [中][更新] `T504` のドキュメント最新化または残課題のコード修正
+    - [x] [T2315.2.1](T2315.md) [中][実装] `T504` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2315.2.2](T2315.md) [中][整合] `T504` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2315.3](T2315.md) [低][検証] `T504` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2315.3.1](T2315.md) [低][テスト] `T504` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2315.3.2](T2315.md) [低][完了] `T504` の完了記録と回帰防止状態確認
+- [x] [T2316](T2316.md) [中][履歴回収][検証] 過去タスク `T505`（[追加][変換] GGUF を URL とフォルダからそのまま開く）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2316.1](T2316.md) [中][調査] `T505` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2316.1.1](T2316.md) [中][分析] `T505` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2316.1.2](T2316.md) [中][分類] `T505` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2316.2](T2316.md) [中][更新] `T505` のドキュメント最新化または残課題のコード修正
+    - [x] [T2316.2.1](T2316.md) [中][実装] `T505` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2316.2.2](T2316.md) [中][整合] `T505` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2316.3](T2316.md) [低][検証] `T505` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2316.3.1](T2316.md) [低][テスト] `T505` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2316.3.2](T2316.md) [低][完了] `T505` の完了記録と回帰防止状態確認
+- [x] [T2317](T2317.md) [中][履歴回収][検証] 過去タスク `T508`（[整理][変換] T505.3（GGUF 入口）以降の残課題と文面反映）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2317.1](T2317.md) [中][調査] `T508` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2317.1.1](T2317.md) [中][分析] `T508` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2317.1.2](T2317.md) [中][分類] `T508` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2317.2](T2317.md) [中][更新] `T508` のドキュメント最新化または残課題のコード修正
+    - [x] [T2317.2.1](T2317.md) [中][実装] `T508` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2317.2.2](T2317.md) [中][整合] `T508` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2317.3](T2317.md) [低][検証] `T508` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2317.3.1](T2317.md) [低][テスト] `T508` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2317.3.2](T2317.md) [低][完了] `T508` の完了記録と回帰防止状態確認
+- [x] [T2318](T2318.md) [中][履歴回収][検証] 過去タスク `T509`（[整理][解析分割] T257（トークナイザ変換）以降の残課題修正）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2318.1](T2318.md) [中][調査] `T509` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2318.1.1](T2318.md) [中][分析] `T509` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2318.1.2](T2318.md) [中][分類] `T509` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2318.2](T2318.md) [中][更新] `T509` のドキュメント最新化または残課題のコード修正
+    - [x] [T2318.2.1](T2318.md) [中][実装] `T509` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2318.2.2](T2318.md) [中][整合] `T509` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2318.3](T2318.md) [低][検証] `T509` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2318.3.1](T2318.md) [低][テスト] `T509` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2318.3.2](T2318.md) [低][完了] `T509` の完了記録と回帰防止状態確認
+- [x] [T2319](T2319.md) [中][履歴回収][検証] 過去タスク `T510`（[整理][Gemma4] T261.1・T261.2 の残り（窓 KV リング化・計画検査・文面））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2319.1](T2319.md) [中][調査] `T510` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2319.1.1](T2319.md) [中][分析] `T510` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2319.1.2](T2319.md) [中][分類] `T510` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2319.2](T2319.md) [中][更新] `T510` のドキュメント最新化または残課題のコード修正
+    - [x] [T2319.2.1](T2319.md) [中][実装] `T510` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2319.2.2](T2319.md) [中][整合] `T510` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2319.3](T2319.md) [低][検証] `T510` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2319.3.1](T2319.md) [低][テスト] `T510` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2319.3.2](T2319.md) [低][完了] `T510` の完了記録と回帰防止状態確認
+- [x] [T2320](T2320.md) [中][履歴回収][検証] 過去タスク `T513`（[性能][モデル] スマホ向け量子化組み合わせの比較調査と既定 int8 維持決定）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2320.1](T2320.md) [中][調査] `T513` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2320.1.1](T2320.md) [中][分析] `T513` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2320.1.2](T2320.md) [中][分類] `T513` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2320.2](T2320.md) [中][更新] `T513` のドキュメント最新化または残課題のコード修正
+    - [x] [T2320.2.1](T2320.md) [中][実装] `T513` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2320.2.2](T2320.md) [中][整合] `T513` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2320.3](T2320.md) [低][検証] `T513` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2320.3.1](T2320.md) [低][テスト] `T513` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2320.3.2](T2320.md) [低][完了] `T513` の完了記録と回帰防止状態確認
+- [x] [T2321](T2321.md) [中][履歴回収][検証] 過去タスク `T517`（[追加][モデル] LINE（LY）日本語モデル 3 種の一覧追加）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2321.1](T2321.md) [中][調査] `T517` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2321.1.1](T2321.md) [中][分析] `T517` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2321.1.2](T2321.md) [中][分類] `T517` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2321.2](T2321.md) [中][更新] `T517` のドキュメント最新化または残課題のコード修正
+    - [x] [T2321.2.1](T2321.md) [中][実装] `T517` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2321.2.2](T2321.md) [中][整合] `T517` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2321.3](T2321.md) [低][検証] `T517` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2321.3.1](T2321.md) [低][テスト] `T517` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2321.3.2](T2321.md) [低][完了] `T517` の完了記録と回帰防止状態確認
+- [x] [T2322](T2322.md) [中][履歴回収][検証] 過去タスク `T518`（[整理][Gemma4] T331.2・T330.2 残課題（共有層の窓一致検査））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2322.1](T2322.md) [中][調査] `T518` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2322.1.1](T2322.md) [中][分析] `T518` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2322.1.2](T2322.md) [中][分類] `T518` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2322.2](T2322.md) [中][更新] `T518` のドキュメント最新化または残課題のコード修正
+    - [x] [T2322.2.1](T2322.md) [中][実装] `T518` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2322.2.2](T2322.md) [中][整合] `T518` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2322.3](T2322.md) [低][検証] `T518` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2322.3.1](T2322.md) [低][テスト] `T518` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2322.3.2](T2322.md) [低][完了] `T518` の完了記録と回帰防止状態確認
+- [x] [T2323](T2323.md) [中][履歴回収][検証] 過去タスク `T519`（[調査][変換] wllama の設計調査と同一 GGUF 速度比較）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2323.1](T2323.md) [中][調査] `T519` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2323.1.1](T2323.md) [中][分析] `T519` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2323.1.2](T2323.md) [中][分類] `T519` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2323.2](T2323.md) [中][更新] `T519` のドキュメント最新化または残課題のコード修正
+    - [x] [T2323.2.1](T2323.md) [中][実装] `T519` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2323.2.2](T2323.md) [中][整合] `T519` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2323.3](T2323.md) [低][検証] `T519` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2323.3.1](T2323.md) [低][テスト] `T519` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2323.3.2](T2323.md) [低][完了] `T519` の完了記録と回帰防止状態確認
+- [x] [T2324](T2324.md) [中][履歴回収][検証] 過去タスク `T521`（[整理][Gemma4] T329.2.2 レビュー残課題（表スキップ試験・警告文・`holding()` 修正））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2324.1](T2324.md) [中][調査] `T521` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2324.1.1](T2324.md) [中][分析] `T521` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2324.1.2](T2324.md) [中][分類] `T521` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2324.2](T2324.md) [中][更新] `T521` のドキュメント最新化または残課題のコード修正
+    - [x] [T2324.2.1](T2324.md) [中][実装] `T521` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2324.2.2](T2324.md) [中][整合] `T521` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2324.3](T2324.md) [低][検証] `T521` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2324.3.1](T2324.md) [低][テスト] `T521` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2324.3.2](T2324.md) [低][完了] `T521` の完了記録と回帰防止状態確認
+- [x] [T2325](T2325.md) [中][履歴回収][検証] 過去タスク `T525`（[整理][Gemma4] OPFS 不可訪問での Gemma 4 メモリ警告サイズ補正）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2325.1](T2325.md) [中][調査] `T525` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2325.1.1](T2325.md) [中][分析] `T525` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2325.1.2](T2325.md) [中][分類] `T525` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2325.2](T2325.md) [中][更新] `T525` のドキュメント最新化または残課題のコード修正
+    - [x] [T2325.2.1](T2325.md) [中][実装] `T525` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2325.2.2](T2325.md) [中][整合] `T525` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2325.3](T2325.md) [低][検証] `T525` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2325.3.1](T2325.md) [低][テスト] `T525` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2325.3.2](T2325.md) [低][完了] `T525` の完了記録と回帰防止状態確認
+- [x] [T2326](T2326.md) [中][履歴回収][検証] 過去タスク `T530`（[試験][CPU] `geglu_erf` 両経路同時ずれの smoke 検出力確認）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2326.1](T2326.md) [中][調査] `T530` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2326.1.1](T2326.md) [中][分析] `T530` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2326.1.2](T2326.md) [中][分類] `T530` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2326.2](T2326.md) [中][更新] `T530` のドキュメント最新化または残課題のコード修正
+    - [x] [T2326.2.1](T2326.md) [中][実装] `T530` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2326.2.2](T2326.md) [中][整合] `T530` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2326.3](T2326.md) [低][検証] `T530` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2326.3.1](T2326.md) [低][テスト] `T530` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2326.3.2](T2326.md) [低][完了] `T530` の完了記録と回帰防止状態確認
+- [x] [T2327](T2327.md) [中][履歴回収][検証] 過去タスク `T531`（[調査][その他] ssig33 氏フォークからの取り込み候補調査）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2327.1](T2327.md) [中][調査] `T531` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2327.1.1](T2327.md) [中][分析] `T531` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2327.1.2](T2327.md) [中][分類] `T531` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2327.2](T2327.md) [中][更新] `T531` のドキュメント最新化または残課題のコード修正
+    - [x] [T2327.2.1](T2327.md) [中][実装] `T531` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2327.2.2](T2327.md) [中][整合] `T531` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2327.3](T2327.md) [低][検証] `T531` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2327.3.1](T2327.md) [低][テスト] `T531` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2327.3.2](T2327.md) [低][完了] `T531` の完了記録と回帰防止状態確認
+- [x] [T2328](T2328.md) [中][履歴回収][検証] 過去タスク `T532`（[追加][変換] yarn RoPE 残り設定鍵の読込対応）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2328.1](T2328.md) [中][調査] `T532` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2328.1.1](T2328.md) [中][分析] `T532` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2328.1.2](T2328.md) [中][分類] `T532` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2328.2](T2328.md) [中][更新] `T532` のドキュメント最新化または残課題のコード修正
+    - [x] [T2328.2.1](T2328.md) [中][実装] `T532` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2328.2.2](T2328.md) [中][整合] `T532` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2328.3](T2328.md) [低][検証] `T532` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2328.3.1](T2328.md) [低][テスト] `T532` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2328.3.2](T2328.md) [低][完了] `T532` の完了記録と回帰防止状態確認
+- [x] [T2329](T2329.md) [中][履歴回収][検証] 過去タスク `T538`（[性能][その他] 遅い回線でのモデル取得バイトによる Pyodide 生存判定検証（不採用））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2329.1](T2329.md) [中][調査] `T538` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2329.1.1](T2329.md) [中][分析] `T538` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2329.1.2](T2329.md) [中][分類] `T538` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2329.2](T2329.md) [中][更新] `T538` のドキュメント最新化または残課題のコード修正
+    - [x] [T2329.2.1](T2329.md) [中][実装] `T538` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2329.2.2](T2329.md) [中][整合] `T538` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2329.3](T2329.md) [低][検証] `T538` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2329.3.1](T2329.md) [低][テスト] `T538` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2329.3.2](T2329.md) [低][完了] `T538` の完了記録と回帰防止状態確認
+- [x] [T2330](T2330.md) [中][履歴回収][検証] 過去タスク `T554`（[性能][その他] 回答テキスト描画のバッチ化（8 トークン / 32 ms））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2330.1](T2330.md) [中][調査] `T554` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2330.1.1](T2330.md) [中][分析] `T554` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2330.1.2](T2330.md) [中][分類] `T554` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2330.2](T2330.md) [中][更新] `T554` のドキュメント最新化または残課題のコード修正
+    - [x] [T2330.2.1](T2330.md) [中][実装] `T554` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2330.2.2](T2330.md) [中][整合] `T554` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2330.3](T2330.md) [低][検証] `T554` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2330.3.1](T2330.md) [低][テスト] `T554` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2330.3.2](T2330.md) [低][完了] `T554` の完了記録と回帰防止状態確認
+- [x] [T2331](T2331.md) [中][履歴回収][検証] 過去タスク `T557`（[描画][その他] モデル取得・変換中の Screen Wake Lock 保持）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2331.1](T2331.md) [中][調査] `T557` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2331.1.1](T2331.md) [中][分析] `T557` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2331.1.2](T2331.md) [中][分類] `T557` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2331.2](T2331.md) [中][更新] `T557` のドキュメント最新化または残課題のコード修正
+    - [x] [T2331.2.1](T2331.md) [中][実装] `T557` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2331.2.2](T2331.md) [中][整合] `T557` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2331.3](T2331.md) [低][検証] `T557` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2331.3.1](T2331.md) [低][テスト] `T557` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2331.3.2](T2331.md) [低][完了] `T557` の完了記録と回帰防止状態確認
+- [x] [T2332](T2332.md) [中][履歴回収][検証] 過去タスク `T561`（[整理][CPU] CPU カーネルの top-k・nucleus 同点順を添字昇順へ安定化）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2332.1](T2332.md) [中][調査] `T561` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2332.1.1](T2332.md) [中][分析] `T561` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2332.1.2](T2332.md) [中][分類] `T561` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2332.2](T2332.md) [中][更新] `T561` のドキュメント最新化または残課題のコード修正
+    - [x] [T2332.2.1](T2332.md) [中][実装] `T561` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2332.2.2](T2332.md) [中][整合] `T561` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2332.3](T2332.md) [低][検証] `T561` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2332.3.1](T2332.md) [低][テスト] `T561` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2332.3.2](T2332.md) [低][完了] `T561` の完了記録と回帰防止状態確認
+- [x] [T2333](T2333.md) [中][履歴回収][検証] 過去タスク `T564`（[運用][遠隔試験] `gpu-prompt.yml` への Dawn 単独実行入力 `engines=dawn` 追加）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2333.1](T2333.md) [中][調査] `T564` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2333.1.1](T2333.md) [中][分析] `T564` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2333.1.2](T2333.md) [中][分類] `T564` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2333.2](T2333.md) [中][更新] `T564` のドキュメント最新化または残課題のコード修正
+    - [x] [T2333.2.1](T2333.md) [中][実装] `T564` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2333.2.2](T2333.md) [中][整合] `T564` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2333.3](T2333.md) [低][検証] `T564` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2333.3.1](T2333.md) [低][テスト] `T564` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2333.3.2](T2333.md) [低][完了] `T564` の完了記録と回帰防止状態確認
+- [x] [T2334](T2334.md) [中][履歴回収][検証] 過去タスク `T565`（[設計][Bonsai][WebGPU] 27B linear 層状態（144 MiB）の 128 MiB 束縛上限対応）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2334.1](T2334.md) [中][WebGPU] `T565` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2334.1.1](T2334.md) [中][WGSL] `T565` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2334.1.2](T2334.md) [中][WebGPU] `T565` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2334.2](T2334.md) [中][WGSL] `T565` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2334.2.1](T2334.md) [中][WGSL] `T565` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2334.2.2](T2334.md) [中][WebGPU] `T565` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2334.3](T2334.md) [低][検証] `T565` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2334.3.1](T2334.md) [低][テスト] `T565` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2334.3.2](T2334.md) [低][CI] `T565` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2335](T2335.md) [中][履歴回収][検証] 過去タスク `T609`（[追加][モデル] Fugaku-LLM 13B と weblab-10b（取り込み元の問題））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2335.1](T2335.md) [中][調査] `T609` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2335.1.1](T2335.md) [中][分析] `T609` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2335.1.2](T2335.md) [中][分類] `T609` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2335.2](T2335.md) [中][更新] `T609` のドキュメント最新化または残課題のコード修正
+    - [x] [T2335.2.1](T2335.md) [中][実装] `T609` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2335.2.2](T2335.md) [中][整合] `T609` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2335.3](T2335.md) [低][検証] `T609` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2335.3.1](T2335.md) [低][テスト] `T609` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2335.3.2](T2335.md) [低][完了] `T609` の完了記録と回帰防止状態確認
+- [x] [T2336](T2336.md) [中][履歴回収][検証] 過去タスク `T620`（[性能][CPU] プロンプトの仕事の切り方: int6 の 1 行のバイト数と `quad`）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2336.1](T2336.md) [中][調査] `T620` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2336.1.1](T2336.md) [中][分析] `T620` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2336.1.2](T2336.md) [中][分類] `T620` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2336.2](T2336.md) [中][更新] `T620` のドキュメント最新化または残課題のコード修正
+    - [x] [T2336.2.1](T2336.md) [中][実装] `T620` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2336.2.2](T2336.md) [中][整合] `T620` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2336.3](T2336.md) [低][検証] `T620` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2336.3.1](T2336.md) [低][テスト] `T620` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2336.3.2](T2336.md) [低][完了] `T620` の完了記録と回帰防止状態確認
+- [x] [T2337](T2337.md) [中][履歴回収][検証] 過去タスク `T621`（[整理][CPU] 仕事を位置の並びでなく `WORK` の記録の関数で組む）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2337.1](T2337.md) [中][調査] `T621` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2337.1.1](T2337.md) [中][分析] `T621` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2337.1.2](T2337.md) [中][分類] `T621` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2337.2](T2337.md) [中][更新] `T621` のドキュメント最新化または残課題のコード修正
+    - [x] [T2337.2.1](T2337.md) [中][実装] `T621` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2337.2.2](T2337.md) [中][整合] `T621` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2337.3](T2337.md) [低][検証] `T621` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2337.3.1](T2337.md) [低][テスト] `T621` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2337.3.2](T2337.md) [低][完了] `T621` の完了記録と回帰防止状態確認
+- [x] [T2338](T2338.md) [中][履歴回収][検証] 過去タスク `T622`（[試験][CPU] `footprint()` の枠を数十バイトで見る試験と、壊し方の道具の段）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2338.1](T2338.md) [中][調査] `T622` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2338.1.1](T2338.md) [中][分析] `T622` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2338.1.2](T2338.md) [中][分類] `T622` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2338.2](T2338.md) [中][更新] `T622` のドキュメント最新化または残課題のコード修正
+    - [x] [T2338.2.1](T2338.md) [中][実装] `T622` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2338.2.2](T2338.md) [中][整合] `T622` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2338.3](T2338.md) [低][検証] `T622` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2338.3.1](T2338.md) [低][テスト] `T622` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2338.3.2](T2338.md) [低][完了] `T622` の完了記録と回帰防止状態確認
+- [x] [T2339](T2339.md) [中][履歴回収][検証] 過去タスク `T626`（[整理][WebGPU] GPU だけのモデルが開いている間の計画の型）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2339.1](T2339.md) [中][WebGPU] `T626` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2339.1.1](T2339.md) [中][WGSL] `T626` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2339.1.2](T2339.md) [中][WebGPU] `T626` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2339.2](T2339.md) [中][WGSL] `T626` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2339.2.1](T2339.md) [中][WGSL] `T626` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2339.2.2](T2339.md) [中][WebGPU] `T626` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2339.3](T2339.md) [低][検証] `T626` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2339.3.1](T2339.md) [低][テスト] `T626` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2339.3.2](T2339.md) [低][CI] `T626` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2340](T2340.md) [中][履歴回収][検証] 過去タスク `T635`（[バグ][解析分割] 「▁」をどこにも足さない tokenizer.json で、エンジンが最初の文にダミーの空白…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2340.1](T2340.md) [中][調査] `T635` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2340.1.1](T2340.md) [中][分析] `T635` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2340.1.2](T2340.md) [中][分類] `T635` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2340.2](T2340.md) [中][更新] `T635` のドキュメント最新化または残課題のコード修正
+    - [x] [T2340.2.1](T2340.md) [中][実装] `T635` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2340.2.2](T2340.md) [中][整合] `T635` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2340.3](T2340.md) [低][検証] `T635` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2340.3.1](T2340.md) [低][テスト] `T635` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2340.3.2](T2340.md) [低][完了] `T635` の完了記録と回帰防止状態確認
+- [x] [T2341](T2341.md) [中][履歴回収][検証] 過去タスク `T638`（[調査][その他] リファクタリングの前のレビュー: 本線のコードを領域ごとに Fable max で）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2341.1](T2341.md) [中][調査] `T638` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2341.1.1](T2341.md) [中][分析] `T638` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2341.1.2](T2341.md) [中][分類] `T638` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2341.2](T2341.md) [中][更新] `T638` のドキュメント最新化または残課題のコード修正
+    - [x] [T2341.2.1](T2341.md) [中][実装] `T638` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2341.2.2](T2341.md) [中][整合] `T638` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2341.3](T2341.md) [低][検証] `T638` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2341.3.1](T2341.md) [低][テスト] `T638` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2341.3.2](T2341.md) [低][完了] `T638` の完了記録と回帰防止状態確認
+- [x] [T2342](T2342.md) [中][履歴回収][検証] 過去タスク `T655`（[改善][モデル] モデルが自分で開く複数トークンの考えの印を追う（PLaMo 3 の考える形の上限））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2342.1](T2342.md) [中][調査] `T655` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2342.1.1](T2342.md) [中][分析] `T655` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2342.1.2](T2342.md) [中][分類] `T655` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2342.2](T2342.md) [中][更新] `T655` のドキュメント最新化または残課題のコード修正
+    - [x] [T2342.2.1](T2342.md) [中][実装] `T655` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2342.2.2](T2342.md) [中][整合] `T655` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2342.3](T2342.md) [低][検証] `T655` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2342.3.1](T2342.md) [低][テスト] `T655` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2342.3.2](T2342.md) [低][完了] `T655` の完了記録と回帰防止状態確認
+- [x] [T2343](T2343.md) [中][履歴回収][検証] 過去タスク `T661`（[整理][CPU] `?threads=N` に N 本届かなかったときに言う）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2343.1](T2343.md) [中][調査] `T661` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2343.1.1](T2343.md) [中][分析] `T661` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2343.1.2](T2343.md) [中][分類] `T661` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2343.2](T2343.md) [中][更新] `T661` のドキュメント最新化または残課題のコード修正
+    - [x] [T2343.2.1](T2343.md) [中][実装] `T661` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2343.2.2](T2343.md) [中][整合] `T661` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2343.3](T2343.md) [低][検証] `T661` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2343.3.1](T2343.md) [低][テスト] `T661` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2343.3.2](T2343.md) [低][完了] `T661` の完了記録と回帰防止状態確認
+- [x] [T2344](T2344.md) [中][履歴回収][検証] 過去タスク `T673`（[性能][Gemma4][CPU] プロンプトの CPU の道も、自分の鍵と値を持つ最後の層で止める）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2344.1](T2344.md) [中][調査] `T673` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2344.1.1](T2344.md) [中][分析] `T673` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2344.1.2](T2344.md) [中][分類] `T673` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2344.2](T2344.md) [中][更新] `T673` のドキュメント最新化または残課題のコード修正
+    - [x] [T2344.2.1](T2344.md) [中][実装] `T673` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2344.2.2](T2344.md) [中][整合] `T673` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2344.3](T2344.md) [低][検証] `T673` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2344.3.1](T2344.md) [低][テスト] `T673` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2344.3.2](T2344.md) [低][完了] `T673` の完了記録と回帰防止状態確認
+- [x] [T2345](T2345.md) [中][履歴回収][検証] 過去タスク `T674`（[試験][WebGPU] gpu-check の層ごとの線の土台を、1 つの標本でなく揺れを含む値に）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2345.1](T2345.md) [中][WebGPU] `T674` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2345.1.1](T2345.md) [中][WGSL] `T674` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2345.1.2](T2345.md) [中][WebGPU] `T674` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2345.2](T2345.md) [中][WGSL] `T674` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2345.2.1](T2345.md) [中][WGSL] `T674` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2345.2.2](T2345.md) [中][WebGPU] `T674` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2345.3](T2345.md) [低][検証] `T674` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2345.3.1](T2345.md) [低][テスト] `T674` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2345.3.2](T2345.md) [低][CI] `T674` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2346](T2346.md) [中][履歴回収][検証] 過去タスク `T675`（[試験][Gemma4] 網の `calls` に、鍵と値を共有する層のある Gemma 4 を足す）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2346.1](T2346.md) [中][調査] `T675` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2346.1.1](T2346.md) [中][分析] `T675` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2346.1.2](T2346.md) [中][分類] `T675` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2346.2](T2346.md) [中][更新] `T675` のドキュメント最新化または残課題のコード修正
+    - [x] [T2346.2.1](T2346.md) [中][実装] `T675` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2346.2.2](T2346.md) [中][整合] `T675` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2346.3](T2346.md) [低][検証] `T675` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2346.3.1](T2346.md) [低][テスト] `T675` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2346.3.2](T2346.md) [低][完了] `T675` の完了記録と回帰防止状態確認
+- [x] [T2347](T2347.md) [中][履歴回収][検証] 過去タスク `T677`（[運用][遠隔試験] デプロイの Pages の段の「Fetching artifact metadata fai…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2347.1](T2347.md) [中][調査] `T677` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2347.1.1](T2347.md) [中][分析] `T677` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2347.1.2](T2347.md) [中][分類] `T677` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2347.2](T2347.md) [中][更新] `T677` のドキュメント最新化または残課題のコード修正
+    - [x] [T2347.2.1](T2347.md) [中][実装] `T677` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2347.2.2](T2347.md) [中][整合] `T677` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2347.3](T2347.md) [低][検証] `T677` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2347.3.1](T2347.md) [低][テスト] `T677` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2347.3.2](T2347.md) [低][完了] `T677` の完了記録と回帰防止状態確認
+- [x] [T2348](T2348.md) [中][履歴回収][検証] 過去タスク `T678`（[試験][解析分割] Pyodide の Python の Unicode が 16.0.0 から動いたら毎晩で言う）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2348.1](T2348.md) [中][調査] `T678` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2348.1.1](T2348.md) [中][分析] `T678` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2348.1.2](T2348.md) [中][分類] `T678` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2348.2](T2348.md) [中][更新] `T678` のドキュメント最新化または残課題のコード修正
+    - [x] [T2348.2.1](T2348.md) [中][実装] `T678` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2348.2.2](T2348.md) [中][整合] `T678` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2348.3](T2348.md) [低][検証] `T678` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2348.3.1](T2348.md) [低][テスト] `T678` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2348.3.2](T2348.md) [低][完了] `T678` の完了記録と回帰防止状態確認
+- [x] [T2349](T2349.md) [中][履歴回収][検証] 過去タスク `T692`（[バグ][その他] Pyodide の段の中の回線の失敗（import の TypeError）もフォールバックに入れる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2349.1](T2349.md) [中][調査] `T692` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2349.1.1](T2349.md) [中][分析] `T692` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2349.1.2](T2349.md) [中][分類] `T692` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2349.2](T2349.md) [中][更新] `T692` のドキュメント最新化または残課題のコード修正
+    - [x] [T2349.2.1](T2349.md) [中][実装] `T692` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2349.2.2](T2349.md) [中][整合] `T692` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2349.3](T2349.md) [低][検証] `T692` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2349.3.1](T2349.md) [低][テスト] `T692` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2349.3.2](T2349.md) [低][完了] `T692` の完了記録と回帰防止状態確認
+- [x] [T2350](T2350.md) [中][履歴回収][検証] 過去タスク `T696`（[描画][モデル] 翻訳の用語集が長いときの控えめな警告）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2350.1](T2350.md) [中][調査] `T696` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2350.1.1](T2350.md) [中][分析] `T696` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2350.1.2](T2350.md) [中][分類] `T696` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2350.2](T2350.md) [中][更新] `T696` のドキュメント最新化または残課題のコード修正
+    - [x] [T2350.2.1](T2350.md) [中][実装] `T696` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2350.2.2](T2350.md) [中][整合] `T696` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2350.3](T2350.md) [低][検証] `T696` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2350.3.1](T2350.md) [低][テスト] `T696` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2350.3.2](T2350.md) [低][完了] `T696` の完了記録と回帰防止状態確認
+- [x] [T2351](T2351.md) [中][履歴回収][検証] 過去タスク `T719`（[運用] `src/python/` の `pyright` 抑止ルール段階有効化と型注釈整備）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2351.1](T2351.md) [中][調査] `T719` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2351.1.1](T2351.md) [中][分析] `T719` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2351.1.2](T2351.md) [中][分類] `T719` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2351.2](T2351.md) [中][更新] `T719` のドキュメント最新化または残課題のコード修正
+    - [x] [T2351.2.1](T2351.md) [中][実装] `T719` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2351.2.2](T2351.md) [中][整合] `T719` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2351.3](T2351.md) [低][検証] `T719` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2351.3.1](T2351.md) [低][テスト] `T719` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2351.3.2](T2351.md) [低][完了] `T719` の完了記録と回帰防止状態確認
+- [x] [T2352](T2352.md) [中][履歴回収][検証] 過去タスク `T75`（[描画] 最適化のスイッチを画面から切り替えられるようにする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2352.1](T2352.md) [中][調査] `T75` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2352.1.1](T2352.md) [中][分析] `T75` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2352.1.2](T2352.md) [中][分類] `T75` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2352.2](T2352.md) [中][更新] `T75` のドキュメント最新化または残課題のコード修正
+    - [x] [T2352.2.1](T2352.md) [中][実装] `T75` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2352.2.2](T2352.md) [中][整合] `T75` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2352.3](T2352.md) [低][検証] `T75` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2352.3.1](T2352.md) [低][テスト] `T75` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2352.3.2](T2352.md) [低][完了] `T75` の完了記録と回帰防止状態確認
+- [x] [T2353](T2353.md) [中][履歴回収][検証] 過去タスク `T809`（[文書][整理] 全ドキュメントの今後の作業向け蒸留）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2353.1](T2353.md) [中][調査] `T809` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2353.1.1](T2353.md) [中][分析] `T809` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2353.1.2](T2353.md) [中][分類] `T809` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2353.2](T2353.md) [中][更新] `T809` のドキュメント最新化または残課題のコード修正
+    - [x] [T2353.2.1](T2353.md) [中][実装] `T809` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2353.2.2](T2353.md) [中][整合] `T809` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2353.3](T2353.md) [低][検証] `T809` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2353.3.1](T2353.md) [低][テスト] `T809` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2353.3.2](T2353.md) [低][完了] `T809` の完了記録と回帰防止状態確認
+- [x] [T2354](T2354.md) [中][履歴回収][検証] 過去タスク `T81`（[追加] 足せるモデルを調べ直して、一覧に足す（調査と追加））の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2354.1](T2354.md) [中][調査] `T81` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2354.1.1](T2354.md) [中][分析] `T81` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2354.1.2](T2354.md) [中][分類] `T81` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2354.2](T2354.md) [中][更新] `T81` のドキュメント最新化または残課題のコード修正
+    - [x] [T2354.2.1](T2354.md) [中][実装] `T81` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2354.2.2](T2354.md) [中][整合] `T81` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2354.3](T2354.md) [低][検証] `T81` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2354.3.1](T2354.md) [低][テスト] `T81` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2354.3.2](T2354.md) [低][完了] `T81` の完了記録と回帰防止状態確認
+- [x] [T2355](T2355.md) [中][履歴回収][検証] 過去タスク `T815`（[UI][ModelPicker] モデル選択 UI の視認性復旧・コマンドパレット標準化・3周並列洗練）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2355.1](T2355.md) [中][UI] `T815` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2355.1.1](T2355.md) [中][モバイル] `T815` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2355.1.2](T2355.md) [中][a11y] `T815` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2355.2](T2355.md) [中][UI] `T815` の DOM / CSS / イベント制御実装改修
+    - [x] [T2355.2.1](T2355.md) [中][実装] `T815` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2355.2.2](T2355.md) [中][i18n] `T815` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2355.3](T2355.md) [低][検証] `T815` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2355.3.1](T2355.md) [低][テスト] `T815` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2355.3.2](T2355.md) [低][ブラウザ] `T815` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2356](T2356.md) [中][履歴回収][検証] 過去タスク `T88`（[描画] 任意の Hugging Face のリポジトリを画面から開けるようにする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2356.1](T2356.md) [中][調査] `T88` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2356.1.1](T2356.md) [中][分析] `T88` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2356.1.2](T2356.md) [中][分類] `T88` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2356.2](T2356.md) [中][更新] `T88` のドキュメント最新化または残課題のコード修正
+    - [x] [T2356.2.1](T2356.md) [中][実装] `T88` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2356.2.2](T2356.md) [中][整合] `T88` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2356.3](T2356.md) [低][検証] `T88` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2356.3.1](T2356.md) [低][テスト] `T88` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2356.3.2](T2356.md) [低][完了] `T88` の完了記録と回帰防止状態確認
+- [x] [T2357](T2357.md) [中][履歴回収][検証] 過去タスク `T887`（[中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGP…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2357.1](T2357.md) [中][WebGPU] `T887` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2357.1.1](T2357.md) [中][WGSL] `T887` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2357.1.2](T2357.md) [中][WebGPU] `T887` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2357.2](T2357.md) [中][WGSL] `T887` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2357.2.1](T2357.md) [中][WGSL] `T887` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2357.2.2](T2357.md) [中][WebGPU] `T887` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2357.3](T2357.md) [低][検証] `T887` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2357.3.1](T2357.md) [低][テスト] `T887` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2357.3.2](T2357.md) [低][CI] `T887` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2358](T2358.md) [中][履歴回収][検証] 過去タスク `T888`（[中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2358.1](T2358.md) [中][調査] `T888` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2358.1.1](T2358.md) [中][分析] `T888` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2358.1.2](T2358.md) [中][分類] `T888` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2358.2](T2358.md) [中][更新] `T888` のドキュメント最新化または残課題のコード修正
+    - [x] [T2358.2.1](T2358.md) [中][実装] `T888` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2358.2.2](T2358.md) [中][整合] `T888` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2358.3](T2358.md) [低][検証] `T888` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2358.3.1](T2358.md) [低][テスト] `T888` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2358.3.2](T2358.md) [低][完了] `T888` の完了記録と回帰防止状態確認
+- [x] [T2359](T2359.md) [中][履歴回収][検証] 過去タスク `T898`（[最優先][CI] 全 14 GitHub Actions ワークフローの完全グリーン化と CI 回帰修正）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2359.1](T2359.md) [中][CI] `T898` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2359.1.1](T2359.md) [中][分析] `T898` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2359.1.2](T2359.md) [中][設計] `T898` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2359.2](T2359.md) [中][実装] `T898` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2359.2.1](T2359.md) [中][実装] `T898` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2359.2.2](T2359.md) [中][検証] `T898` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2359.3](T2359.md) [低][CI] `T898` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2359.3.1](T2359.md) [低][CI] `T898` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2359.3.2](T2359.md) [低][記録] `T898` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2360](T2360.md) [中][履歴回収][検証] 過去タスク `T911`（[中][WebGPU][推論] WebGPU 全位置ロジット一括出力（`forward_many_logits`）…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2360.1](T2360.md) [中][WebGPU] `T911` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2360.1.1](T2360.md) [中][WGSL] `T911` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2360.1.2](T2360.md) [中][WebGPU] `T911` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2360.2](T2360.md) [中][WGSL] `T911` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2360.2.1](T2360.md) [中][WGSL] `T911` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2360.2.2](T2360.md) [中][WebGPU] `T911` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2360.3](T2360.md) [低][検証] `T911` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2360.3.1](T2360.md) [低][テスト] `T911` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2360.3.2](T2360.md) [低][CI] `T911` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2361](T2361.md) [中][履歴回収][検証] 過去タスク `T913`（[中][CI][WGSL] `naga-cli` の `enable subgroups;` 対応追従と `val…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2361.1](T2361.md) [中][WebGPU] `T913` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2361.1.1](T2361.md) [中][WGSL] `T913` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2361.1.2](T2361.md) [中][WebGPU] `T913` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2361.2](T2361.md) [中][WGSL] `T913` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2361.2.1](T2361.md) [中][WGSL] `T913` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2361.2.2](T2361.md) [中][WebGPU] `T913` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2361.3](T2361.md) [低][検証] `T913` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2361.3.1](T2361.md) [低][テスト] `T913` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2361.3.2](T2361.md) [低][CI] `T913` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2362](T2362.md) [中][履歴回収][検証] 過去タスク `T920`（[低][カタログ][UX] 大型・3 値モデルのメモリ警告閾値統一（`T691` 残課題）と `maxBuffer…）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2362.1](T2362.md) [中][UI] `T920` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2362.1.1](T2362.md) [中][モバイル] `T920` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2362.1.2](T2362.md) [中][a11y] `T920` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2362.2](T2362.md) [中][UI] `T920` の DOM / CSS / イベント制御実装改修
+    - [x] [T2362.2.1](T2362.md) [中][実装] `T920` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2362.2.2](T2362.md) [中][i18n] `T920` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2362.3](T2362.md) [低][検証] `T920` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2362.3.1](T2362.md) [低][テスト] `T920` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2362.3.2](T2362.md) [低][ブラウザ] `T920` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2363](T2363.md) [中][履歴回収][検証] 過去タスク `T93`（[性能] `SharedArrayBuffer` を使えるようにして、複数コアで計算する）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2363.1](T2363.md) [中][調査] `T93` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2363.1.1](T2363.md) [中][分析] `T93` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2363.1.2](T2363.md) [中][分類] `T93` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2363.2](T2363.md) [中][更新] `T93` のドキュメント最新化または残課題のコード修正
+    - [x] [T2363.2.1](T2363.md) [中][実装] `T93` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2363.2.2](T2363.md) [中][整合] `T93` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2363.3](T2363.md) [低][検証] `T93` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2363.3.1](T2363.md) [低][テスト] `T93` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2363.3.2](T2363.md) [低][完了] `T93` の完了記録と回帰防止状態確認
+- [x] [T2364](T2364.md) [中][履歴回収][検証] 過去タスク `T96`（[運用] `?bench=1` が CI で失敗し続ける原因を調べる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2364.1](T2364.md) [中][調査] `T96` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2364.1.1](T2364.md) [中][分析] `T96` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2364.1.2](T2364.md) [中][分類] `T96` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2364.2](T2364.md) [中][更新] `T96` のドキュメント最新化または残課題のコード修正
+    - [x] [T2364.2.1](T2364.md) [中][実装] `T96` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2364.2.2](T2364.md) [中][整合] `T96` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2364.3](T2364.md) [低][検証] `T96` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2364.3.1](T2364.md) [低][テスト] `T96` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2364.3.2](T2364.md) [低][完了] `T96` の完了記録と回帰防止状態確認
+- [x] [T2365](T2365.md) [中][履歴回収][検証] 過去タスク `T97`（[運用] Windows の Firefox の「Error in input stream」を調べる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2365.1](T2365.md) [中][調査] `T97` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2365.1.1](T2365.md) [中][分析] `T97` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2365.1.2](T2365.md) [中][分類] `T97` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2365.2](T2365.md) [中][更新] `T97` のドキュメント最新化または残課題のコード修正
+    - [x] [T2365.2.1](T2365.md) [中][実装] `T97` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2365.2.2](T2365.md) [中][整合] `T97` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2365.3](T2365.md) [低][検証] `T97` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2365.3.1](T2365.md) [低][テスト] `T97` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2365.3.2](T2365.md) [低][完了] `T97` の完了記録と回帰防止状態確認
+- [x] [T2366](T2366.md) [中][履歴回収][検証] 過去タスク `T98`（[性能] int4 の重みで、読む量と取得を半分にする）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
+  - [x] [T2366.1](T2366.md) [中][調査] `T98` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2366.1.1](T2366.md) [中][分析] `T98` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2366.1.2](T2366.md) [中][分類] `T98` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2366.2](T2366.md) [中][更新] `T98` のドキュメント最新化または残課題のコード修正
+    - [x] [T2366.2.1](T2366.md) [中][実装] `T98` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2366.2.2](T2366.md) [中][整合] `T98` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2366.3](T2366.md) [低][検証] `T98` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2366.3.1](T2366.md) [低][テスト] `T98` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2366.3.2](T2366.md) [低][完了] `T98` の完了記録と回帰防止状態確認
+- [x] [T2368](T2368.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/check.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2368.1](T2368.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/check.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2368.1.1](T2368.md) [中][分析] `src/runtime/benchmark/gpu/check.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2368.1.2](T2368.md) [中][設計] `src/runtime/benchmark/gpu/check.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2368.2](T2368.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/check.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2368.2.1](T2368.md) [中][実装] `src/runtime/benchmark/gpu/check.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2368.2.2](T2368.md) [中][整合] `src/runtime/benchmark/gpu/check.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2368.3](T2368.md) [低][検証] `src/runtime/benchmark/gpu/check.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2368.3.1](T2368.md) [低][テスト] `src/runtime/benchmark/gpu/check.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2368.3.2](T2368.md) [低][CI] `src/runtime/benchmark/gpu/check.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2369](T2369.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/device.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2369.1](T2369.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/device.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2369.1.1](T2369.md) [中][分析] `src/runtime/benchmark/gpu/device.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2369.1.2](T2369.md) [中][設計] `src/runtime/benchmark/gpu/device.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2369.2](T2369.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/device.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2369.2.1](T2369.md) [中][実装] `src/runtime/benchmark/gpu/device.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2369.2.2](T2369.md) [中][整合] `src/runtime/benchmark/gpu/device.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2369.3](T2369.md) [低][検証] `src/runtime/benchmark/gpu/device.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2369.3.1](T2369.md) [低][テスト] `src/runtime/benchmark/gpu/device.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2369.3.2](T2369.md) [低][CI] `src/runtime/benchmark/gpu/device.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2370](T2370.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/generate.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2370.1](T2370.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/generate.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2370.1.1](T2370.md) [中][分析] `src/runtime/benchmark/gpu/generate.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2370.1.2](T2370.md) [中][設計] `src/runtime/benchmark/gpu/generate.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2370.2](T2370.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/generate.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2370.2.1](T2370.md) [中][実装] `src/runtime/benchmark/gpu/generate.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2370.2.2](T2370.md) [中][整合] `src/runtime/benchmark/gpu/generate.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2370.3](T2370.md) [低][検証] `src/runtime/benchmark/gpu/generate.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2370.3.1](T2370.md) [低][テスト] `src/runtime/benchmark/gpu/generate.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2370.3.2](T2370.md) [低][CI] `src/runtime/benchmark/gpu/generate.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2371](T2371.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/generatecheck.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2371.1](T2371.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/generatecheck.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2371.1.1](T2371.md) [中][分析] `src/runtime/benchmark/gpu/generatecheck.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2371.1.2](T2371.md) [中][設計] `src/runtime/benchmark/gpu/generatecheck.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2371.2](T2371.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/generatecheck.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2371.2.1](T2371.md) [中][実装] `src/runtime/benchmark/gpu/generatecheck.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2371.2.2](T2371.md) [中][整合] `src/runtime/benchmark/gpu/generatecheck.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2371.3](T2371.md) [低][検証] `src/runtime/benchmark/gpu/generatecheck.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2371.3.1](T2371.md) [低][テスト] `src/runtime/benchmark/gpu/generatecheck.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2371.3.2](T2371.md) [低][CI] `src/runtime/benchmark/gpu/generatecheck.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2373](T2373.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/layer.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2373.1](T2373.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layer.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2373.1.1](T2373.md) [中][分析] `src/runtime/benchmark/gpu/layer.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2373.1.2](T2373.md) [中][設計] `src/runtime/benchmark/gpu/layer.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2373.2](T2373.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layer.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2373.2.1](T2373.md) [中][実装] `src/runtime/benchmark/gpu/layer.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2373.2.2](T2373.md) [中][整合] `src/runtime/benchmark/gpu/layer.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2373.3](T2373.md) [低][検証] `src/runtime/benchmark/gpu/layer.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2373.3.1](T2373.md) [低][テスト] `src/runtime/benchmark/gpu/layer.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2373.3.2](T2373.md) [低][CI] `src/runtime/benchmark/gpu/layer.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2374](T2374.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/layercheck.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2374.1](T2374.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layercheck.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2374.1.1](T2374.md) [中][分析] `src/runtime/benchmark/gpu/layercheck.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2374.1.2](T2374.md) [中][設計] `src/runtime/benchmark/gpu/layercheck.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2374.2](T2374.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layercheck.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2374.2.1](T2374.md) [中][実装] `src/runtime/benchmark/gpu/layercheck.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2374.2.2](T2374.md) [中][整合] `src/runtime/benchmark/gpu/layercheck.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2374.3](T2374.md) [低][検証] `src/runtime/benchmark/gpu/layercheck.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2374.3.1](T2374.md) [低][テスト] `src/runtime/benchmark/gpu/layercheck.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2374.3.2](T2374.md) [低][CI] `src/runtime/benchmark/gpu/layercheck.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2376](T2376.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/layerparts.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2376.1](T2376.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layerparts.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2376.1.1](T2376.md) [中][分析] `src/runtime/benchmark/gpu/layerparts.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2376.1.2](T2376.md) [中][設計] `src/runtime/benchmark/gpu/layerparts.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2376.2](T2376.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/layerparts.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2376.2.1](T2376.md) [中][実装] `src/runtime/benchmark/gpu/layerparts.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2376.2.2](T2376.md) [中][整合] `src/runtime/benchmark/gpu/layerparts.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2376.3](T2376.md) [低][検証] `src/runtime/benchmark/gpu/layerparts.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2376.3.1](T2376.md) [低][テスト] `src/runtime/benchmark/gpu/layerparts.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2376.3.2](T2376.md) [低][CI] `src/runtime/benchmark/gpu/layerparts.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2381](T2381.md) [中][ベンチマーク][保守] `src/runtime/benchmark/gpu/ternary.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2381.1](T2381.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/ternary.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2381.1.1](T2381.md) [中][分析] `src/runtime/benchmark/gpu/ternary.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2381.1.2](T2381.md) [中][設計] `src/runtime/benchmark/gpu/ternary.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2381.2](T2381.md) [中][ベンチマーク] `src/runtime/benchmark/gpu/ternary.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2381.2.1](T2381.md) [中][実装] `src/runtime/benchmark/gpu/ternary.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2381.2.2](T2381.md) [中][整合] `src/runtime/benchmark/gpu/ternary.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2381.3](T2381.md) [低][検証] `src/runtime/benchmark/gpu/ternary.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2381.3.1](T2381.md) [低][テスト] `src/runtime/benchmark/gpu/ternary.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2381.3.2](T2381.md) [低][CI] `src/runtime/benchmark/gpu/ternary.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2385](T2385.md) [高][ベンチマーク][保守] `src/runtime/benchmark/nextgen.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
   - [x] [T2385.1](T2385.md) [高][ベンチマーク] `src/runtime/benchmark/nextgen.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2385.1.1](T2385.md) [高][分析] `src/runtime/benchmark/nextgen.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -7275,6 +13715,56 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2387.3](T2387.md) [中][検証] `src/runtime/benchmark/sections.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2387.3.1](T2387.md) [中][テスト] `src/runtime/benchmark/sections.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2387.3.2](T2387.md) [中][CI] `src/runtime/benchmark/sections.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2390](T2390.md) [中][ベンチマーク][自動化] 全アーカイブ済み実測 JSON（`docs/notes/benchmarks/*.json`）のスキーマ検証を `pytest` / CI へ追加
+  - [x] [T2390.1](T2390.md) [中][ベンチマーク] `docs/notes/benchmarks/*.json` の現状分析・境界条件洗い出しと設計
+    - [x] [T2390.1.1](T2390.md) [中][分析] `docs/notes/benchmarks/*.json` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2390.1.2](T2390.md) [中][設計] `docs/notes/benchmarks/*.json` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2390.2](T2390.md) [中][ベンチマーク] `docs/notes/benchmarks/*.json` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2390.2.1](T2390.md) [中][実装] `docs/notes/benchmarks/*.json` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2390.2.2](T2390.md) [中][整合] `docs/notes/benchmarks/*.json` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2390.3](T2390.md) [低][検証] `docs/notes/benchmarks/*.json` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2390.3.1](T2390.md) [低][テスト] `docs/notes/benchmarks/*.json` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2390.3.2](T2390.md) [低][CI] `docs/notes/benchmarks/*.json` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2391](T2391.md) [中][ベンチマーク][比較] iPhone Safari（Apple GPU 4c）2026-12-03 vs 2026-12-10 以降の性能推移グラフ自動生成スクリプト整備
+  - [x] [T2391.1](T2391.md) [中][ベンチマーク] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2391.1.1](T2391.md) [中][分析] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2391.1.2](T2391.md) [中][設計] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2391.2](T2391.md) [中][ベンチマーク] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2391.2.1](T2391.md) [中][実装] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2391.2.2](T2391.md) [中][整合] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2391.3](T2391.md) [低][検証] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2391.3.1](T2391.md) [低][テスト] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2391.3.2](T2391.md) [低][CI] 「### T2391 [中][ベンチマーク][比較] iPhone Safari（…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2392](T2392.md) [中][ベンチマーク][検証] ベンチマーク実行中の WebGPU バッファ未解放リーク検査（セクション前後 VRAM/メモリ差分確認）
+  - [x] [T2392.1](T2392.md) [中][ベンチマーク] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2392.1.1](T2392.md) [中][分析] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2392.1.2](T2392.md) [中][設計] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2392.2](T2392.md) [中][ベンチマーク] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2392.2.1](T2392.md) [中][実装] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2392.2.2](T2392.md) [中][整合] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2392.3](T2392.md) [低][検証] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2392.3.1](T2392.md) [低][テスト] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2392.3.2](T2392.md) [低][CI] 「### T2392 [中][ベンチマーク][検証] ベンチマーク実行中の Web…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2393](T2393.md) [中][ベンチマーク][検証] CPU スレッド数別（1 / 2 / 4 / 8）スケーリング効率の自動計測と飽和点レポート出力
+  - [x] [T2393.1](T2393.md) [中][ベンチマーク] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2393.1.1](T2393.md) [中][分析] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2393.1.2](T2393.md) [中][設計] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2393.2](T2393.md) [中][ベンチマーク] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2393.2.1](T2393.md) [中][実装] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2393.2.2](T2393.md) [中][整合] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2393.3](T2393.md) [低][検証] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2393.3.1](T2393.md) [低][テスト] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2393.3.2](T2393.md) [低][CI] 「### T2393 [中][ベンチマーク][検証] CPU スレッド数別（1 /…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2394](T2394.md) [中][ベンチマーク][検証] プリフィル長別（32 / 128 / 512 / 2048 トークン）CPU vs WebGPU クロスオーバー点自動計測
+  - [x] [T2394.1](T2394.md) [中][ベンチマーク] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2394.1.1](T2394.md) [中][分析] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2394.1.2](T2394.md) [中][設計] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2394.2](T2394.md) [中][ベンチマーク] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2394.2.1](T2394.md) [中][実装] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2394.2.2](T2394.md) [中][整合] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2394.3](T2394.md) [低][検証] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2394.3.1](T2394.md) [低][テスト] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2394.3.2](T2394.md) [低][CI] 「### T2394 [中][ベンチマーク][検証] プリフィル長別（32 / 1…」 の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
@@ -7295,6 +13785,136 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2582.3](T2582.md) [中][検証] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の自動検証ゲート・リンクチェック通過確認
     - [x] [T2582.3.1](T2582.md) [中][テスト] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2582.3.2](T2582.md) [中][CI] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2583](T2583.md) [中][カタログ][UI] モデルピッカーでのタスク別タグ（日本語特化・コード・推論/Thinking・Vision・音声・翻訳・超軽量）フィルタ精度検証
+  - [x] [T2583.1](T2583.md) [中][UI] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2583.1.1](T2583.md) [中][モバイル] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2583.1.2](T2583.md) [中][a11y] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2583.2](T2583.md) [中][UI] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2583.2.1](T2583.md) [中][実装] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2583.2.2](T2583.md) [中][i18n] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2583.3](T2583.md) [低][検証] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2583.3.1](T2583.md) [低][テスト] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2583.3.2](T2583.md) [低][ブラウザ] 「### T2583 [中][カタログ][UI] モデルピッカーでのタスク別タグ（…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2584](T2584.md) [中][カタログ][Python] カタログ生成物 `catalog/generated/index.json` と `recipes.json` の差分ドリフト検知テスト強化
+  - [x] [T2584.1](T2584.md) [中][カタログ] `catalog/generated/index.json` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2584.1.1](T2584.md) [中][検証] `catalog/generated/index.json` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2584.1.2](T2584.md) [中][ライセンス] `catalog/generated/index.json` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2584.2](T2584.md) [中][カタログ] `catalog/generated/index.json` のカタログ定義修正と生成物再ビルド
+    - [x] [T2584.2.1](T2584.md) [中][Python] `catalog/generated/index.json` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2584.2.2](T2584.md) [中][UI] `catalog/generated/index.json` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2584.3](T2584.md) [低][検証] `catalog/generated/index.json` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2584.3.1](T2584.md) [低][テスト] `catalog/generated/index.json` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2584.3.2](T2584.md) [低][CI] `catalog/generated/index.json` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2585](T2585.md) [中][カタログ][検証] 各モデルエントリの `bytes` 値と実ダウンロード合計サイズ（8 MiB 分割パーツ合計）の誤差 ±5% 以内自動チェック
+  - [x] [T2585.1](T2585.md) [中][カタログ] `bytes` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2585.1.1](T2585.md) [中][検証] `bytes` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2585.1.2](T2585.md) [中][ライセンス] `bytes` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2585.2](T2585.md) [中][カタログ] `bytes` のカタログ定義修正と生成物再ビルド
+    - [x] [T2585.2.1](T2585.md) [中][Python] `bytes` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2585.2.2](T2585.md) [中][UI] `bytes` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2585.3](T2585.md) [低][検証] `bytes` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2585.3.1](T2585.md) [低][テスト] `bytes` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2585.3.2](T2585.md) [低][CI] `bytes` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2586](T2586.md) [中][カタログ][検証] 日本語モデル（`japanese: true`）全件の日本語プロンプト応答スモークおよび既定テンプレート妥当性点検
+  - [x] [T2586.1](T2586.md) [中][カタログ] `japanese: true` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2586.1.1](T2586.md) [中][検証] `japanese: true` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2586.1.2](T2586.md) [中][ライセンス] `japanese: true` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2586.2](T2586.md) [中][カタログ] `japanese: true` のカタログ定義修正と生成物再ビルド
+    - [x] [T2586.2.1](T2586.md) [中][Python] `japanese: true` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2586.2.2](T2586.md) [中][UI] `japanese: true` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2586.3](T2586.md) [低][検証] `japanese: true` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2586.3.1](T2586.md) [低][テスト] `japanese: true` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2586.3.2](T2586.md) [低][CI] `japanese: true` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2587](T2587.md) [中][カタログ][検証] Vision 対応モデル全件の `mmproj` URL・解像度プリセット・トークン予算設定の整合チェック
+  - [x] [T2587.1](T2587.md) [中][カタログ] `mmproj` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2587.1.1](T2587.md) [中][検証] `mmproj` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2587.1.2](T2587.md) [中][ライセンス] `mmproj` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2587.2](T2587.md) [中][カタログ] `mmproj` のカタログ定義修正と生成物再ビルド
+    - [x] [T2587.2.1](T2587.md) [中][Python] `mmproj` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2587.2.2](T2587.md) [中][UI] `mmproj` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2587.3](T2587.md) [低][検証] `mmproj` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2587.3.1](T2587.md) [低][テスト] `mmproj` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2587.3.2](T2587.md) [低][CI] `mmproj` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2588](T2588.md) [中][カタログ][検証] Reasoning / Thinking モデル全件の思考タグ定義と既定 `max_tokens`（思考切れ防止）妥当性チェック
+  - [x] [T2588.1](T2588.md) [中][カタログ] `max_tokens` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2588.1.1](T2588.md) [中][検証] `max_tokens` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2588.1.2](T2588.md) [中][ライセンス] `max_tokens` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2588.2](T2588.md) [中][カタログ] `max_tokens` のカタログ定義修正と生成物再ビルド
+    - [x] [T2588.2.1](T2588.md) [中][Python] `max_tokens` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2588.2.2](T2588.md) [中][UI] `max_tokens` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2588.3](T2588.md) [低][検証] `max_tokens` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2588.3.1](T2588.md) [低][テスト] `max_tokens` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2588.3.2](T2588.md) [低][CI] `max_tokens` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2589](T2589.md) [中][カタログ][検証] 超小型モデル（< 500 MB）群の iPhone SE / モバイル回線即時体験向けおすすめセット選定と順序最適化
+  - [x] [T2589.1](T2589.md) [中][カタログ] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 のメタデータ・URL・ライセンス実態監査
+    - [x] [T2589.1.1](T2589.md) [中][検証] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2589.1.2](T2589.md) [中][ライセンス] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2589.2](T2589.md) [中][カタログ] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 のカタログ定義修正と生成物再ビルド
+    - [x] [T2589.2.1](T2589.md) [中][Python] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2589.2.2](T2589.md) [中][UI] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2589.3](T2589.md) [低][検証] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2589.3.1](T2589.md) [低][テスト] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2589.3.2](T2589.md) [低][CI] 「### T2589 [中][カタログ][検証] 超小型モデル（< 500 MB）…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2590](T2590.md) [中][カタログ][検証] 大型モデル（7B〜27B）群の必要 VRAM/RAM・WASM64 必須フラグ・警告メッセージ表示整合チェック
+  - [x] [T2590.1](T2590.md) [中][カタログ] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 のメタデータ・URL・ライセンス実態監査
+    - [x] [T2590.1.1](T2590.md) [中][検証] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2590.1.2](T2590.md) [中][ライセンス] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2590.2](T2590.md) [中][カタログ] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 のカタログ定義修正と生成物再ビルド
+    - [x] [T2590.2.1](T2590.md) [中][Python] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2590.2.2](T2590.md) [中][UI] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2590.3](T2590.md) [低][検証] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2590.3.1](T2590.md) [低][テスト] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2590.3.2](T2590.md) [低][CI] 「### T2590 [中][カタログ][検証] 大型モデル（7B〜27B）群の必…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2591](T2591.md) [中][カタログ][自動化] HF リポジトリ更新（新量子化版・Gated 化・削除）を週次検知し修正案 JSON を出力する Python レポート整備
+  - [x] [T2591.1](T2591.md) [中][カタログ] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 のメタデータ・URL・ライセンス実態監査
+    - [x] [T2591.1.1](T2591.md) [中][検証] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2591.1.2](T2591.md) [中][ライセンス] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2591.2](T2591.md) [中][カタログ] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 のカタログ定義修正と生成物再ビルド
+    - [x] [T2591.2.1](T2591.md) [中][Python] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2591.2.2](T2591.md) [中][UI] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2591.3](T2591.md) [低][検証] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2591.3.1](T2591.md) [低][テスト] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2591.3.2](T2591.md) [低][CI] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2602](T2602.md) [中][ツール][スクリプト] `scripts/build_catalog_split.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2602.1](T2602.md) [中][CI] `scripts/build_catalog_split.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2602.1.1](T2602.md) [中][分析] `scripts/build_catalog_split.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2602.1.2](T2602.md) [中][設計] `scripts/build_catalog_split.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2602.2](T2602.md) [中][実装] `scripts/build_catalog_split.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2602.2.1](T2602.md) [中][実装] `scripts/build_catalog_split.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2602.2.2](T2602.md) [中][検証] `scripts/build_catalog_split.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2602.3](T2602.md) [低][CI] `scripts/build_catalog_split.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2602.3.1](T2602.md) [低][CI] `scripts/build_catalog_split.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2602.3.2](T2602.md) [低][記録] `scripts/build_catalog_split.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2603](T2603.md) [中][ツール][スクリプト] `scripts/build_catalog_split.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2603.1](T2603.md) [中][CI] `scripts/build_catalog_split.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2603.1.1](T2603.md) [中][分析] `scripts/build_catalog_split.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2603.1.2](T2603.md) [中][設計] `scripts/build_catalog_split.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2603.2](T2603.md) [中][実装] `scripts/build_catalog_split.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2603.2.1](T2603.md) [中][実装] `scripts/build_catalog_split.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2603.2.2](T2603.md) [中][検証] `scripts/build_catalog_split.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2603.3](T2603.md) [低][CI] `scripts/build_catalog_split.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2603.3.1](T2603.md) [低][CI] `scripts/build_catalog_split.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2603.3.2](T2603.md) [低][記録] `scripts/build_catalog_split.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2610](T2610.md) [中][ツール][スクリプト] `scripts/check_hf_links.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2610.1](T2610.md) [中][CI] `scripts/check_hf_links.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2610.1.1](T2610.md) [中][分析] `scripts/check_hf_links.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2610.1.2](T2610.md) [中][設計] `scripts/check_hf_links.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2610.2](T2610.md) [中][実装] `scripts/check_hf_links.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2610.2.1](T2610.md) [中][実装] `scripts/check_hf_links.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2610.2.2](T2610.md) [中][検証] `scripts/check_hf_links.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2610.3](T2610.md) [低][CI] `scripts/check_hf_links.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2610.3.1](T2610.md) [低][CI] `scripts/check_hf_links.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2610.3.2](T2610.md) [低][記録] `scripts/check_hf_links.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2616](T2616.md) [中][ツール][スクリプト] `scripts/gen_changelog.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2616.1](T2616.md) [中][CI] `scripts/gen_changelog.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2616.1.1](T2616.md) [中][分析] `scripts/gen_changelog.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2616.1.2](T2616.md) [中][設計] `scripts/gen_changelog.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2616.2](T2616.md) [中][実装] `scripts/gen_changelog.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2616.2.1](T2616.md) [中][実装] `scripts/gen_changelog.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2616.2.2](T2616.md) [中][検証] `scripts/gen_changelog.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2616.3](T2616.md) [低][CI] `scripts/gen_changelog.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2616.3.1](T2616.md) [低][CI] `scripts/gen_changelog.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2616.3.2](T2616.md) [低][記録] `scripts/gen_changelog.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2617](T2617.md) [高][ツール][スクリプト] `scripts/gen_schema.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2617.1](T2617.md) [高][CI] `scripts/gen_schema.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2617.1.1](T2617.md) [高][分析] `scripts/gen_schema.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -7305,6 +13925,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2617.3](T2617.md) [中][CI] `scripts/gen_schema.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2617.3.1](T2617.md) [中][CI] `scripts/gen_schema.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2617.3.2](T2617.md) [中][記録] `scripts/gen_schema.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2622](T2622.md) [中][ツール][スクリプト] `scripts/summarize_benchmarks.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2622.1](T2622.md) [中][CI] `scripts/summarize_benchmarks.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2622.1.1](T2622.md) [中][分析] `scripts/summarize_benchmarks.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2622.1.2](T2622.md) [中][設計] `scripts/summarize_benchmarks.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2622.2](T2622.md) [中][実装] `scripts/summarize_benchmarks.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2622.2.1](T2622.md) [中][実装] `scripts/summarize_benchmarks.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2622.2.2](T2622.md) [中][検証] `scripts/summarize_benchmarks.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2622.3](T2622.md) [低][CI] `scripts/summarize_benchmarks.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2622.3.1](T2622.md) [低][CI] `scripts/summarize_benchmarks.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2622.3.2](T2622.md) [低][記録] `scripts/summarize_benchmarks.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2624](T2624.md) [高][ツール][スクリプト] `scripts/validate_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2624.1](T2624.md) [高][CI] `scripts/validate_wgsl.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2624.1.1](T2624.md) [高][分析] `scripts/validate_wgsl.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -7315,6 +13945,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2624.3](T2624.md) [中][CI] `scripts/validate_wgsl.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2624.3.1](T2624.md) [中][CI] `scripts/validate_wgsl.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2624.3.2](T2624.md) [中][記録] `scripts/validate_wgsl.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2626](T2626.md) [中][ツール][スクリプト] `scripts/verify_catalog.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2626.1](T2626.md) [中][CI] `scripts/verify_catalog.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2626.1.1](T2626.md) [中][分析] `scripts/verify_catalog.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2626.1.2](T2626.md) [中][設計] `scripts/verify_catalog.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2626.2](T2626.md) [中][実装] `scripts/verify_catalog.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2626.2.1](T2626.md) [中][実装] `scripts/verify_catalog.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2626.2.2](T2626.md) [中][検証] `scripts/verify_catalog.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2626.3](T2626.md) [低][CI] `scripts/verify_catalog.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2626.3.1](T2626.md) [低][CI] `scripts/verify_catalog.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2626.3.2](T2626.md) [低][記録] `scripts/verify_catalog.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2627](T2627.md) [中][CI][ワークフロー] `.github/workflows/bench.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2627.1](T2627.md) [中][CI] `.github/workflows/bench.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2627.1.1](T2627.md) [中][分析] `.github/workflows/bench.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2627.1.2](T2627.md) [中][設計] `.github/workflows/bench.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2627.2](T2627.md) [中][実装] `.github/workflows/bench.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2627.2.1](T2627.md) [中][実装] `.github/workflows/bench.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2627.2.2](T2627.md) [中][検証] `.github/workflows/bench.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2627.3](T2627.md) [低][CI] `.github/workflows/bench.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2627.3.1](T2627.md) [低][CI] `.github/workflows/bench.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2627.3.2](T2627.md) [低][記録] `.github/workflows/bench.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2628](T2628.md) [高][CI][ワークフロー] `.github/workflows/browsers.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
   - [x] [T2628.1](T2628.md) [高][CI] `.github/workflows/browsers.yml` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2628.1.1](T2628.md) [高][分析] `.github/workflows/browsers.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -7335,6 +13985,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2631.3](T2631.md) [中][CI] `.github/workflows/deploy.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2631.3.1](T2631.md) [中][CI] `.github/workflows/deploy.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2631.3.2](T2631.md) [中][記録] `.github/workflows/deploy.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2634](T2634.md) [中][CI][ワークフロー] `.github/workflows/gguf.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2634.1](T2634.md) [中][CI] `.github/workflows/gguf.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2634.1.1](T2634.md) [中][分析] `.github/workflows/gguf.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2634.1.2](T2634.md) [中][設計] `.github/workflows/gguf.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2634.2](T2634.md) [中][実装] `.github/workflows/gguf.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2634.2.1](T2634.md) [中][実装] `.github/workflows/gguf.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2634.2.2](T2634.md) [中][検証] `.github/workflows/gguf.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2634.3](T2634.md) [低][CI] `.github/workflows/gguf.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2634.3.1](T2634.md) [低][CI] `.github/workflows/gguf.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2634.3.2](T2634.md) [低][記録] `.github/workflows/gguf.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2635](T2635.md) [高][CI][ワークフロー] `.github/workflows/gpu-prompt.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
   - [x] [T2635.1](T2635.md) [高][CI] `.github/workflows/gpu-prompt.yml` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2635.1.1](T2635.md) [高][分析] `.github/workflows/gpu-prompt.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -7345,6 +14005,26 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2635.3](T2635.md) [中][CI] `.github/workflows/gpu-prompt.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2635.3.1](T2635.md) [中][CI] `.github/workflows/gpu-prompt.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2635.3.2](T2635.md) [中][記録] `.github/workflows/gpu-prompt.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2636](T2636.md) [中][CI][ワークフロー] `.github/workflows/models.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2636.1](T2636.md) [中][CI] `.github/workflows/models.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2636.1.1](T2636.md) [中][分析] `.github/workflows/models.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2636.1.2](T2636.md) [中][設計] `.github/workflows/models.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2636.2](T2636.md) [中][実装] `.github/workflows/models.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2636.2.1](T2636.md) [中][実装] `.github/workflows/models.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2636.2.2](T2636.md) [中][検証] `.github/workflows/models.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2636.3](T2636.md) [低][CI] `.github/workflows/models.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2636.3.1](T2636.md) [低][CI] `.github/workflows/models.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2636.3.2](T2636.md) [低][記録] `.github/workflows/models.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2637](T2637.md) [中][CI][ワークフロー] `.github/workflows/preview.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2637.1](T2637.md) [中][CI] `.github/workflows/preview.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2637.1.1](T2637.md) [中][分析] `.github/workflows/preview.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2637.1.2](T2637.md) [中][設計] `.github/workflows/preview.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2637.2](T2637.md) [中][実装] `.github/workflows/preview.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2637.2.1](T2637.md) [中][実装] `.github/workflows/preview.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2637.2.2](T2637.md) [中][検証] `.github/workflows/preview.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2637.3](T2637.md) [低][CI] `.github/workflows/preview.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2637.3.1](T2637.md) [低][CI] `.github/workflows/preview.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2637.3.2](T2637.md) [低][記録] `.github/workflows/preview.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2640](T2640.md) [高][CI][ワークフロー] `.github/workflows/tests.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
   - [x] [T2640.1](T2640.md) [高][CI] `.github/workflows/tests.yml` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2640.1.1](T2640.md) [高][分析] `.github/workflows/tests.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -7665,6 +14345,806 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2672.3](T2672.md) [中][CI] `tsc -b` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2672.3.1](T2672.md) [中][CI] `tsc -b` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2672.3.2](T2672.md) [中][記録] `tsc -b` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2673](T2673.md) [中][CI][性能] `deploy.yml` の `pip install` 依存パッケージキャッシュ（`actions/cache` for pip）導入によるセットアップ時間短縮
+  - [x] [T2673.1](T2673.md) [中][CI] `deploy.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2673.1.1](T2673.md) [中][分析] `deploy.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2673.1.2](T2673.md) [中][設計] `deploy.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2673.2](T2673.md) [中][実装] `deploy.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2673.2.1](T2673.md) [中][実装] `deploy.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2673.2.2](T2673.md) [中][検証] `deploy.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2673.3](T2673.md) [低][CI] `deploy.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2673.3.1](T2673.md) [低][CI] `deploy.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2673.3.2](T2673.md) [低][記録] `deploy.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2674](T2674.md) [中][CI][性能] `deploy.yml` の `npm ci` キャッシュ（`setup-node cache: npm`）ヒット率確認と高速化
+  - [x] [T2674.1](T2674.md) [中][CI] `deploy.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2674.1.1](T2674.md) [中][分析] `deploy.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2674.1.2](T2674.md) [中][設計] `deploy.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2674.2](T2674.md) [中][実装] `deploy.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2674.2.1](T2674.md) [中][実装] `deploy.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2674.2.2](T2674.md) [中][検証] `deploy.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2674.3](T2674.md) [低][CI] `deploy.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2674.3.1](T2674.md) [低][CI] `deploy.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2674.3.2](T2674.md) [低][記録] `deploy.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2675](T2675.md) [中][CI][性能] `tests.yml` の `pytest` 並列実行（`pytest-xdist` またはテスト分割）による実行時間短縮評価
+  - [x] [T2675.1](T2675.md) [中][CI] `tests.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2675.1.1](T2675.md) [中][分析] `tests.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2675.1.2](T2675.md) [中][設計] `tests.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2675.2](T2675.md) [中][実装] `tests.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2675.2.1](T2675.md) [中][実装] `tests.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2675.2.2](T2675.md) [中][検証] `tests.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2675.3](T2675.md) [低][CI] `tests.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2675.3.1](T2675.md) [低][CI] `tests.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2675.3.2](T2675.md) [低][記録] `tests.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2676](T2676.md) [中][CI][安定性] GitHub Actions の `concurrency` グループ設計見直し（同一 PR/ブランチの古い実行キャンセル・`main` デプロイは非キャンセル保護）
+  - [x] [T2676.1](T2676.md) [中][CI] `concurrency` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2676.1.1](T2676.md) [中][分析] `concurrency` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2676.1.2](T2676.md) [中][設計] `concurrency` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2676.2](T2676.md) [中][実装] `concurrency` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2676.2.1](T2676.md) [中][実装] `concurrency` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2676.2.2](T2676.md) [中][検証] `concurrency` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2676.3](T2676.md) [低][CI] `concurrency` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2676.3.1](T2676.md) [低][CI] `concurrency` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2676.3.2](T2676.md) [低][記録] `concurrency` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2677](T2677.md) [中][CI][品質] 全テストスクリプトの終了コード・`set -euo pipefail` 遵守チェックを `workflows-check` へ追加
+  - [x] [T2677.1](T2677.md) [中][CI] `set -euo pipefail` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2677.1.1](T2677.md) [中][分析] `set -euo pipefail` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2677.1.2](T2677.md) [中][設計] `set -euo pipefail` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2677.2](T2677.md) [中][実装] `set -euo pipefail` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2677.2.1](T2677.md) [中][実装] `set -euo pipefail` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2677.2.2](T2677.md) [中][検証] `set -euo pipefail` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2677.3](T2677.md) [低][CI] `set -euo pipefail` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2677.3.1](T2677.md) [低][CI] `set -euo pipefail` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2677.3.2](T2677.md) [低][記録] `set -euo pipefail` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2678](T2678.md) [中][CI][品質] テストフィクスチャのハードコードポート番号衝突防止（OS エフェメラルポート `0` 割当統一）
+  - [x] [T2678.1](T2678.md) [中][CI] `0` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2678.1.1](T2678.md) [中][分析] `0` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2678.1.2](T2678.md) [中][設計] `0` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2678.2](T2678.md) [中][実装] `0` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2678.2.1](T2678.md) [中][実装] `0` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2678.2.2](T2678.md) [中][検証] `0` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2678.3](T2678.md) [低][CI] `0` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2678.3.1](T2678.md) [低][CI] `0` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2678.3.2](T2678.md) [低][記録] `0` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2679](T2679.md) [中][CI][テスト] Playwright ブラウザテストでの `console.error` / `pageerror` ゼロアサーション全ファイル徹底
+  - [x] [T2679.1](T2679.md) [中][CI] `console.error` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2679.1.1](T2679.md) [中][分析] `console.error` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2679.1.2](T2679.md) [中][設計] `console.error` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2679.2](T2679.md) [中][実装] `console.error` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2679.2.1](T2679.md) [中][実装] `console.error` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2679.2.2](T2679.md) [中][検証] `console.error` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2679.3](T2679.md) [低][CI] `console.error` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2679.3.1](T2679.md) [低][CI] `console.error` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2679.3.2](T2679.md) [低][記録] `console.error` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2680](T2680.md) [中][CI][テスト] Playwright ブラウザテストでの未解決ネットワーク 404 / 500 レスポンスゼロアサーション全ファイル徹底
+  - [x] [T2680.1](T2680.md) [中][CI] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2680.1.1](T2680.md) [中][分析] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2680.1.2](T2680.md) [中][設計] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2680.2](T2680.md) [中][実装] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2680.2.1](T2680.md) [中][実装] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2680.2.2](T2680.md) [中][検証] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2680.3](T2680.md) [低][CI] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2680.3.1](T2680.md) [低][CI] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2680.3.2](T2680.md) [低][記録] 「### T2680 [中][CI][テスト] Playwright ブラウザテス…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2681](T2681.md) [中][CI][テスト] `tests/eval/` 配下の評価テスト（生成品質・パープレキシティ・タスク正答率）のベースライン記録と回帰しきい値設定
+  - [x] [T2681.1](T2681.md) [中][CI] `tests/eval/` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2681.1.1](T2681.md) [中][分析] `tests/eval/` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2681.1.2](T2681.md) [中][設計] `tests/eval/` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2681.2](T2681.md) [中][実装] `tests/eval/` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2681.2.1](T2681.md) [中][実装] `tests/eval/` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2681.2.2](T2681.md) [中][検証] `tests/eval/` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2681.3](T2681.md) [低][CI] `tests/eval/` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2681.3.1](T2681.md) [低][CI] `tests/eval/` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2681.3.2](T2681.md) [低][記録] `tests/eval/` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2682](T2682.md) [中][CI][テスト] `tests/reference/` の PyTorch なしドライ検証（`reference_dry`）実行時間（現在 67s）の並列化による 20s 以内短縮
+  - [x] [T2682.1](T2682.md) [中][CI] `tests/reference/` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2682.1.1](T2682.md) [中][分析] `tests/reference/` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2682.1.2](T2682.md) [中][設計] `tests/reference/` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2682.2](T2682.md) [中][実装] `tests/reference/` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2682.2.1](T2682.md) [中][実装] `tests/reference/` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2682.2.2](T2682.md) [中][検証] `tests/reference/` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2682.3](T2682.md) [低][CI] `tests/reference/` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2682.3.1](T2682.md) [低][CI] `tests/reference/` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2682.3.2](T2682.md) [低][記録] `tests/reference/` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2683](T2683.md) [中][CI][テスト] カバレッジレポート（`scripts/coverage_report.py`）のモジュール別差分を GitHub Actions Step Summary に表出力
+  - [x] [T2683.1](T2683.md) [中][CI] `scripts/coverage_report.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2683.1.1](T2683.md) [中][分析] `scripts/coverage_report.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2683.1.2](T2683.md) [中][設計] `scripts/coverage_report.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2683.2](T2683.md) [中][実装] `scripts/coverage_report.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2683.2.1](T2683.md) [中][実装] `scripts/coverage_report.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2683.2.2](T2683.md) [中][検証] `scripts/coverage_report.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2683.3](T2683.md) [低][CI] `scripts/coverage_report.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2683.3.1](T2683.md) [低][CI] `scripts/coverage_report.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2683.3.2](T2683.md) [低][記録] `scripts/coverage_report.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2684](T2684.md) [中][CI][セキュリティ] GitHub Actions 内のサードパーティ Action 参照監査と `GITHUB_TOKEN` 最小権限維持チェック
+  - [x] [T2684.1](T2684.md) [中][CI] `GITHUB_TOKEN` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2684.1.1](T2684.md) [中][分析] `GITHUB_TOKEN` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2684.1.2](T2684.md) [中][設計] `GITHUB_TOKEN` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2684.2](T2684.md) [中][実装] `GITHUB_TOKEN` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2684.2.1](T2684.md) [中][実装] `GITHUB_TOKEN` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2684.2.2](T2684.md) [中][検証] `GITHUB_TOKEN` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2684.3](T2684.md) [低][CI] `GITHUB_TOKEN` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2684.3.1](T2684.md) [低][CI] `GITHUB_TOKEN` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2684.3.2](T2684.md) [低][記録] `GITHUB_TOKEN` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2701](T2701.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 初回訪問〜モデルロード〜日本語チャット完走 E2E
+  - [x] [T2701.1](T2701.md) [中][準備] 「### T2701 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2701.1.1](T2701.md) [中][設計] 「### T2701 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2701.1.2](T2701.md) [中][環境] 「### T2701 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2701.2](T2701.md) [中][検証] 「### T2701 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2701.2.1](T2701.md) [中][実機] 「### T2701 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2701.2.2](T2701.md) [中][修正] 「### T2701 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2701.3](T2701.md) [低][記録] 「### T2701 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2701.3.1](T2701.md) [低][記録] 「### T2701 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2701.3.2](T2701.md) [低][テスト] 「### T2701 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2702](T2702.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): WebGPU（Arm Mali）推論と CPU 8スレッド推論の出力一致検証
+  - [x] [T2702.1](T2702.md) [中][準備] 「### T2702 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2702.1.1](T2702.md) [中][設計] 「### T2702 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2702.1.2](T2702.md) [中][環境] 「### T2702 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2702.2](T2702.md) [中][検証] 「### T2702 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2702.2.1](T2702.md) [中][実機] 「### T2702 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2702.2.2](T2702.md) [中][修正] 「### T2702 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2702.3](T2702.md) [低][記録] 「### T2702 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2702.3.1](T2702.md) [低][記録] 「### T2702 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2702.3.2](T2702.md) [低][テスト] 「### T2702 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2703](T2703.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 2B 2重配置 vs 3B+ GPU 単独配置（6.5 GiB 閾値）の実測検証
+  - [x] [T2703.1](T2703.md) [中][準備] 「### T2703 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2703.1.1](T2703.md) [中][設計] 「### T2703 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2703.1.2](T2703.md) [中][環境] 「### T2703 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2703.2](T2703.md) [中][検証] 「### T2703 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2703.2.1](T2703.md) [中][実機] 「### T2703 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2703.2.2](T2703.md) [中][修正] 「### T2703 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2703.3](T2703.md) [低][記録] 「### T2703 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2703.3.1](T2703.md) [低][記録] 「### T2703 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2703.3.2](T2703.md) [低][テスト] 「### T2703 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2704](T2704.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): Gboard 日本語フリック入力・IME 確定時の誤送信ゼロ検証
+  - [x] [T2704.1](T2704.md) [中][準備] 「### T2704 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2704.1.1](T2704.md) [中][設計] 「### T2704 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2704.1.2](T2704.md) [中][環境] 「### T2704 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2704.2](T2704.md) [中][検証] 「### T2704 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2704.2.1](T2704.md) [中][実機] 「### T2704 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2704.2.2](T2704.md) [中][修正] 「### T2704 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2704.3](T2704.md) [低][記録] 「### T2704 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2704.3.1](T2704.md) [低][記録] 「### T2704 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2704.3.2](T2704.md) [低][テスト] 「### T2704 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2705](T2705.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): ソフトキーボード展開・収納時の `visualViewport` とチャット領域視認性検証
+  - [x] [T2705.1](T2705.md) [中][準備] `visualViewport` の検証手順・テストケース・計測条件確定
+    - [x] [T2705.1.1](T2705.md) [中][設計] `visualViewport` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2705.1.2](T2705.md) [中][環境] `visualViewport` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2705.2](T2705.md) [中][検証] `visualViewport` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2705.2.1](T2705.md) [中][実機] `visualViewport` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2705.2.2](T2705.md) [中][修正] `visualViewport` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2705.3](T2705.md) [低][記録] `visualViewport` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2705.3.1](T2705.md) [低][記録] `visualViewport` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2705.3.2](T2705.md) [低][テスト] `visualViewport` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2706](T2706.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 統合 `+` 添付シートからの写真・音声・ドキュメント添付動作検証
+  - [x] [T2706.1](T2706.md) [中][準備] `+` の検証手順・テストケース・計測条件確定
+    - [x] [T2706.1.1](T2706.md) [中][設計] `+` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2706.1.2](T2706.md) [中][環境] `+` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2706.2](T2706.md) [中][検証] `+` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2706.2.1](T2706.md) [中][実機] `+` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2706.2.2](T2706.md) [中][修正] `+` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2706.3](T2706.md) [低][記録] `+` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2706.3.1](T2706.md) [低][記録] `+` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2706.3.2](T2706.md) [低][テスト] `+` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2707](T2707.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): カメラ写真（12MP+）添付時のダウンサンプリングと VRAM/RAM ピーク検証
+  - [x] [T2707.1](T2707.md) [中][準備] 「### T2707 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2707.1.1](T2707.md) [中][設計] 「### T2707 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2707.1.2](T2707.md) [中][環境] 「### T2707 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2707.2](T2707.md) [中][検証] 「### T2707 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2707.2.1](T2707.md) [中][実機] 「### T2707 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2707.2.2](T2707.md) [中][修正] 「### T2707 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2707.3](T2707.md) [低][記録] 「### T2707 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2707.3.1](T2707.md) [低][記録] 「### T2707 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2707.3.2](T2707.md) [低][テスト] 「### T2707 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2708](T2708.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): バックグラウンドタブ 5 分放置後の復帰・WebGPU デバイス復旧検証
+  - [x] [T2708.1](T2708.md) [中][準備] 「### T2708 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2708.1.1](T2708.md) [中][設計] 「### T2708 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2708.1.2](T2708.md) [中][環境] 「### T2708 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2708.2](T2708.md) [中][検証] 「### T2708 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2708.2.1](T2708.md) [中][実機] 「### T2708 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2708.2.2](T2708.md) [中][修正] 「### T2708 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2708.3](T2708.md) [低][記録] 「### T2708 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2708.3.1](T2708.md) [低][記録] 「### T2708 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2708.3.2](T2708.md) [低][テスト] 「### T2708 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2709](T2709.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 画面回転（縦↔横）および分割画面（Split Screen）表示レイアウト検証
+  - [x] [T2709.1](T2709.md) [中][準備] 「### T2709 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2709.1.1](T2709.md) [中][設計] 「### T2709 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2709.1.2](T2709.md) [中][環境] 「### T2709 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2709.2](T2709.md) [中][検証] 「### T2709 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2709.2.1](T2709.md) [中][実機] 「### T2709 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2709.2.2](T2709.md) [中][修正] 「### T2709 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2709.3](T2709.md) [低][記録] 「### T2709 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2709.3.1](T2709.md) [低][記録] 「### T2709 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2709.3.2](T2709.md) [低][テスト] 「### T2709 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2710](T2710.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 長文生成（1000 トークン連続）時のサーマルスロットリング挙動検証
+  - [x] [T2710.1](T2710.md) [中][準備] 「### T2710 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2710.1.1](T2710.md) [中][設計] 「### T2710 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2710.1.2](T2710.md) [中][環境] 「### T2710 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2710.2](T2710.md) [中][検証] 「### T2710 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2710.2.1](T2710.md) [中][実機] 「### T2710 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2710.2.2](T2710.md) [中][修正] 「### T2710 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2710.3](T2710.md) [低][記録] 「### T2710 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2710.3.1](T2710.md) [低][記録] 「### T2710 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2710.3.2](T2710.md) [低][テスト] 「### T2710 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2711](T2711.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): OPFS 大容量モデル保存・削除・クォータ表示・修復機能検証
+  - [x] [T2711.1](T2711.md) [中][準備] 「### T2711 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2711.1.1](T2711.md) [中][設計] 「### T2711 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2711.1.2](T2711.md) [中][環境] 「### T2711 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2711.2](T2711.md) [中][検証] 「### T2711 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2711.2.1](T2711.md) [中][実機] 「### T2711 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2711.2.2](T2711.md) [中][修正] 「### T2711 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2711.3](T2711.md) [低][記録] 「### T2711 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2711.3.1](T2711.md) [低][記録] 「### T2711 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2711.3.2](T2711.md) [低][テスト] 「### T2711 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2712](T2712.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 複数タブ同時オープン時の Web Locks 排他・BroadcastChannel 同期検証
+  - [x] [T2712.1](T2712.md) [中][準備] 「### T2712 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2712.1.1](T2712.md) [中][設計] 「### T2712 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2712.1.2](T2712.md) [中][環境] 「### T2712 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2712.2](T2712.md) [中][検証] 「### T2712 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2712.2.1](T2712.md) [中][実機] 「### T2712 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2712.2.2](T2712.md) [中][修正] 「### T2712 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2712.3](T2712.md) [低][記録] 「### T2712 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2712.3.1](T2712.md) [低][記録] 「### T2712 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2712.3.2](T2712.md) [低][テスト] 「### T2712 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2713](T2713.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): オフライン（機内モード）時のキャッシュ済みモデル起動・推論完走検証
+  - [x] [T2713.1](T2713.md) [中][準備] 「### T2713 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2713.1.1](T2713.md) [中][設計] 「### T2713 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2713.1.2](T2713.md) [中][環境] 「### T2713 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2713.2](T2713.md) [中][検証] 「### T2713 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2713.2.1](T2713.md) [中][実機] 「### T2713 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2713.2.2](T2713.md) [中][修正] 「### T2713 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2713.3](T2713.md) [低][記録] 「### T2713 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2713.3.1](T2713.md) [低][記録] 「### T2713 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2713.3.2](T2713.md) [低][テスト] 「### T2713 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2714](T2714.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): Firefox Translations 英日・日英オフライン翻訳の実機速度・品質検証
+  - [x] [T2714.1](T2714.md) [中][準備] 「### T2714 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2714.1.1](T2714.md) [中][設計] 「### T2714 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2714.1.2](T2714.md) [中][環境] 「### T2714 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2714.2](T2714.md) [中][検証] 「### T2714 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2714.2.1](T2714.md) [中][実機] 「### T2714 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2714.2.2](T2714.md) [中][修正] 「### T2714 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2714.3](T2714.md) [低][記録] 「### T2714 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2714.3.1](T2714.md) [低][記録] 「### T2714 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2714.3.2](T2714.md) [低][テスト] 「### T2714 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2715](T2715.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): Whisper/Moonshine マイク録音→文字起こし→チャット送信フロー検証
+  - [x] [T2715.1](T2715.md) [中][準備] 「### T2715 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2715.1.1](T2715.md) [中][設計] 「### T2715 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2715.1.2](T2715.md) [中][環境] 「### T2715 [中][実機][Android] Android Chrom…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2715.2](T2715.md) [中][検証] 「### T2715 [中][実機][Android] Android Chrom…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2715.2.1](T2715.md) [中][実機] 「### T2715 [中][実機][Android] Android Chrom…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2715.2.2](T2715.md) [中][修正] 「### T2715 [中][実機][Android] Android Chrom…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2715.3](T2715.md) [低][記録] 「### T2715 [中][実機][Android] Android Chrom…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2715.3.1](T2715.md) [低][記録] 「### T2715 [中][実機][Android] Android Chrom…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2715.3.2](T2715.md) [低][テスト] 「### T2715 [中][実機][Android] Android Chrom…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2716](T2716.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): `/benchmark/?run=quick` および `?run=standard` の完走と JSON アーカイブ
+  - [x] [T2716.1](T2716.md) [中][準備] `/benchmark/?run=quick` の検証手順・テストケース・計測条件確定
+    - [x] [T2716.1.1](T2716.md) [中][設計] `/benchmark/?run=quick` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2716.1.2](T2716.md) [中][環境] `/benchmark/?run=quick` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2716.2](T2716.md) [中][検証] `/benchmark/?run=quick` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2716.2.1](T2716.md) [中][実機] `/benchmark/?run=quick` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2716.2.2](T2716.md) [中][修正] `/benchmark/?run=quick` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2716.3](T2716.md) [低][記録] `/benchmark/?run=quick` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2716.3.1](T2716.md) [低][記録] `/benchmark/?run=quick` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2716.3.2](T2716.md) [低][テスト] `/benchmark/?run=quick` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2717](T2717.md) [中][実機][iOS] iPhone SE Safari (375×667pt): 初回訪問時のヘッダー <= 88px・フッター <= 110px・チャット >= 60% 実機計測
+  - [x] [T2717.1](T2717.md) [中][準備] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2717.1.1](T2717.md) [中][設計] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2717.1.2](T2717.md) [中][環境] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2717.2](T2717.md) [中][検証] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2717.2.1](T2717.md) [中][実機] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2717.2.2](T2717.md) [中][修正] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2717.3](T2717.md) [低][記録] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2717.3.1](T2717.md) [低][記録] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2717.3.2](T2717.md) [低][テスト] 「### T2717 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2718](T2718.md) [中][実機][iOS] iPhone SE Safari (375×667pt): 日本語ソフトウェアキーボード展開時のステータスバー重なりゼロ実機確認
+  - [x] [T2718.1](T2718.md) [中][準備] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2718.1.1](T2718.md) [中][設計] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2718.1.2](T2718.md) [中][環境] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2718.2](T2718.md) [中][検証] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2718.2.1](T2718.md) [中][実機] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2718.2.2](T2718.md) [中][修正] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2718.3](T2718.md) [低][記録] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2718.3.1](T2718.md) [低][記録] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2718.3.2](T2718.md) [低][テスト] 「### T2718 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2719](T2719.md) [中][実機][iOS] iPhone SE Safari (375×667pt): Popover API / `#attach-sheet` 開閉・外側タップ閉鎖・フォーカス復帰実機確認
+  - [x] [T2719.1](T2719.md) [中][準備] `#attach-sheet` の検証手順・テストケース・計測条件確定
+    - [x] [T2719.1.1](T2719.md) [中][設計] `#attach-sheet` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2719.1.2](T2719.md) [中][環境] `#attach-sheet` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2719.2](T2719.md) [中][検証] `#attach-sheet` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2719.2.1](T2719.md) [中][実機] `#attach-sheet` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2719.2.2](T2719.md) [中][修正] `#attach-sheet` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2719.3](T2719.md) [低][記録] `#attach-sheet` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2719.3.1](T2719.md) [低][記録] `#attach-sheet` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2719.3.2](T2719.md) [低][テスト] `#attach-sheet` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2720](T2720.md) [中][実機][iOS] iPhone SE Safari (375×667pt): iOS Safari 下部アドレスバー伸縮と `100dvh` / `safe-area-inset-bottom` 追従確認
+  - [x] [T2720.1](T2720.md) [中][準備] `100dvh` の検証手順・テストケース・計測条件確定
+    - [x] [T2720.1.1](T2720.md) [中][設計] `100dvh` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2720.1.2](T2720.md) [中][環境] `100dvh` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2720.2](T2720.md) [中][検証] `100dvh` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2720.2.1](T2720.md) [中][実機] `100dvh` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2720.2.2](T2720.md) [中][修正] `100dvh` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2720.3](T2720.md) [低][記録] `100dvh` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2720.3.1](T2720.md) [低][記録] `100dvh` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2720.3.2](T2720.md) [低][テスト] `100dvh` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2721](T2721.md) [中][実機][iOS] iPhone SE Safari (375×667pt): Apple GPU WebGPU（`subgroups: none`）と 4 スレッド CPU ハイブリッド推論確認
+  - [x] [T2721.1](T2721.md) [中][準備] `subgroups: none` の検証手順・テストケース・計測条件確定
+    - [x] [T2721.1.1](T2721.md) [中][設計] `subgroups: none` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2721.1.2](T2721.md) [中][環境] `subgroups: none` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2721.2](T2721.md) [中][検証] `subgroups: none` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2721.2.1](T2721.md) [中][実機] `subgroups: none` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2721.2.2](T2721.md) [中][修正] `subgroups: none` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2721.3](T2721.md) [低][記録] `subgroups: none` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2721.3.1](T2721.md) [低][記録] `subgroups: none` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2721.3.2](T2721.md) [低][テスト] `subgroups: none` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2722](T2722.md) [中][実機][iOS] iPhone SE Safari (375×667pt): iOS Safari `MediaRecorder`（`audio/mp4`）録音と音声添付プレビュー動作確認
+  - [x] [T2722.1](T2722.md) [中][準備] `MediaRecorder` の検証手順・テストケース・計測条件確定
+    - [x] [T2722.1.1](T2722.md) [中][設計] `MediaRecorder` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2722.1.2](T2722.md) [中][環境] `MediaRecorder` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2722.2](T2722.md) [中][検証] `MediaRecorder` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2722.2.1](T2722.md) [中][実機] `MediaRecorder` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2722.2.2](T2722.md) [中][修正] `MediaRecorder` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2722.3](T2722.md) [低][記録] `MediaRecorder` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2722.3.1](T2722.md) [低][記録] `MediaRecorder` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2722.3.2](T2722.md) [低][テスト] `MediaRecorder` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2723](T2723.md) [中][実機][iOS] iPhone SE Safari (375×667pt): iPhone 写真ライブラリ（HEIC / Live Photo）選択時の画像デコード動作確認
+  - [x] [T2723.1](T2723.md) [中][準備] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2723.1.1](T2723.md) [中][設計] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2723.1.2](T2723.md) [中][環境] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2723.2](T2723.md) [中][検証] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2723.2.1](T2723.md) [中][実機] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2723.2.2](T2723.md) [中][修正] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2723.3](T2723.md) [低][記録] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2723.3.1](T2723.md) [低][記録] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2723.3.2](T2723.md) [低][テスト] 「### T2723 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2724](T2724.md) [中][実機][iOS] iPhone SE Safari (375×667pt): 低電力モード有効時の推論速度・フレームレート・メモリ安定性確認
+  - [x] [T2724.1](T2724.md) [中][準備] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2724.1.1](T2724.md) [中][設計] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2724.1.2](T2724.md) [中][環境] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2724.2](T2724.md) [中][検証] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2724.2.1](T2724.md) [中][実機] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2724.2.2](T2724.md) [中][修正] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2724.3](T2724.md) [低][記録] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2724.3.1](T2724.md) [低][記録] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2724.3.2](T2724.md) [低][テスト] 「### T2724 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2725](T2725.md) [中][実機][iOS] iPhone SE Safari (375×667pt): 設定シート・履歴ドロワー・モデルピッカー展開時の背面スクロールロック確認
+  - [x] [T2725.1](T2725.md) [中][準備] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2725.1.1](T2725.md) [中][設計] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2725.1.2](T2725.md) [中][環境] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2725.2](T2725.md) [中][検証] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2725.2.1](T2725.md) [中][実機] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2725.2.2](T2725.md) [中][修正] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2725.3](T2725.md) [低][記録] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2725.3.1](T2725.md) [低][記録] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2725.3.2](T2725.md) [低][テスト] 「### T2725 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2726](T2726.md) [中][実機][iOS] iPhone SE Safari (375×667pt): iOS Safari プライベートブラウジング時の OPFS/Web Locks フォールバック確認
+  - [x] [T2726.1](T2726.md) [中][準備] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2726.1.1](T2726.md) [中][設計] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2726.1.2](T2726.md) [中][環境] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2726.2](T2726.md) [中][検証] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2726.2.1](T2726.md) [中][実機] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2726.2.2](T2726.md) [中][修正] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2726.3](T2726.md) [低][記録] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2726.3.1](T2726.md) [低][記録] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2726.3.2](T2726.md) [低][テスト] 「### T2726 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2727](T2727.md) [中][実機][iOS] iPhone SE Safari (375×667pt): 長文コードブロック・KaTeX 数式・Markdown テーブルの横溢れゼロ実機確認
+  - [x] [T2727.1](T2727.md) [中][準備] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2727.1.1](T2727.md) [中][設計] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2727.1.2](T2727.md) [中][環境] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2727.2](T2727.md) [中][検証] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2727.2.1](T2727.md) [中][実機] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2727.2.2](T2727.md) [中][修正] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2727.3](T2727.md) [低][記録] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2727.3.1](T2727.md) [低][記録] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2727.3.2](T2727.md) [低][テスト] 「### T2727 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2728](T2728.md) [中][実機][iOS] iPhone SE Safari (375×667pt): ブランチ切替・再生成・コピー操作の 36px 以上タップ領域操作性確認
+  - [x] [T2728.1](T2728.md) [中][準備] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2728.1.1](T2728.md) [中][設計] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2728.1.2](T2728.md) [中][環境] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2728.2](T2728.md) [中][検証] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2728.2.1](T2728.md) [中][実機] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2728.2.2](T2728.md) [中][修正] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2728.3](T2728.md) [低][記録] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2728.3.1](T2728.md) [低][記録] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2728.3.2](T2728.md) [低][テスト] 「### T2728 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2729](T2729.md) [中][実機][iOS] iPhone SE Safari (375×667pt): `/benchmark/?run=quick` 実測と既存 2026-12-10 計測との差分比較記録
+  - [x] [T2729.1](T2729.md) [中][準備] `/benchmark/?run=quick` の検証手順・テストケース・計測条件確定
+    - [x] [T2729.1.1](T2729.md) [中][設計] `/benchmark/?run=quick` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2729.1.2](T2729.md) [中][環境] `/benchmark/?run=quick` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2729.2](T2729.md) [中][検証] `/benchmark/?run=quick` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2729.2.1](T2729.md) [中][実機] `/benchmark/?run=quick` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2729.2.2](T2729.md) [中][修正] `/benchmark/?run=quick` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2729.3](T2729.md) [低][記録] `/benchmark/?run=quick` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2729.3.1](T2729.md) [低][記録] `/benchmark/?run=quick` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2729.3.2](T2729.md) [低][テスト] `/benchmark/?run=quick` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2730](T2730.md) [中][実機][iOS] iPhone SE Safari (375×667pt): メモリ上限手前での大型モデル選択時警告と安全な拒否動作実機確認
+  - [x] [T2730.1](T2730.md) [中][準備] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2730.1.1](T2730.md) [中][設計] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2730.1.2](T2730.md) [中][環境] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2730.2](T2730.md) [中][検証] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2730.2.1](T2730.md) [中][実機] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2730.2.2](T2730.md) [中][修正] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2730.3](T2730.md) [低][記録] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2730.3.1](T2730.md) [低][記録] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2730.3.2](T2730.md) [低][テスト] 「### T2730 [中][実機][iOS] iPhone SE Safari…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2731](T2731.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: 7B〜27B 級大型モデル（Qwen3.5 / Saluki 27B / Gemma 4）の WebGPU 完走検証
+  - [x] [T2731.1](T2731.md) [中][準備] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2731.1.1](T2731.md) [中][設計] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2731.1.2](T2731.md) [中][環境] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2731.2](T2731.md) [中][検証] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2731.2.1](T2731.md) [中][実機] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2731.2.2](T2731.md) [中][修正] 「### T2731 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2731.3](T2731.md) [低][記録] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2731.3.1](T2731.md) [低][記録] 「### T2731 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2731.3.2](T2731.md) [低][テスト] 「### T2731 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2732](T2732.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: Direct3D 12 f32→f16 0方向丸め精度と CPU 参照値誤差上限検証
+  - [x] [T2732.1](T2732.md) [中][準備] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2732.1.1](T2732.md) [中][設計] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2732.1.2](T2732.md) [中][環境] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2732.2](T2732.md) [中][検証] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2732.2.1](T2732.md) [中][実機] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2732.2.2](T2732.md) [中][修正] 「### T2732 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2732.3](T2732.md) [低][記録] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2732.3.1](T2732.md) [低][記録] 「### T2732 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2732.3.2](T2732.md) [低][テスト] 「### T2732 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2733](T2733.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: `timestamp-query` 65.5 µs 粒度プロファイルと層別ボトルネック記録
+  - [x] [T2733.1](T2733.md) [中][準備] `timestamp-query` の検証手順・テストケース・計測条件確定
+    - [x] [T2733.1.1](T2733.md) [中][設計] `timestamp-query` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2733.1.2](T2733.md) [中][環境] `timestamp-query` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2733.2](T2733.md) [中][検証] `timestamp-query` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2733.2.1](T2733.md) [中][実機] `timestamp-query` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2733.2.2](T2733.md) [中][修正] `timestamp-query` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2733.3](T2733.md) [低][記録] `timestamp-query` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2733.3.1](T2733.md) [低][記録] `timestamp-query` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2733.3.2](T2733.md) [低][テスト] `timestamp-query` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2734](T2734.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: Edge での 64-bit WASM・OPFS 独立保存・COOP/COEP 動作回帰検証
+  - [x] [T2734.1](T2734.md) [中][準備] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2734.1.1](T2734.md) [中][設計] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2734.1.2](T2734.md) [中][環境] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2734.2](T2734.md) [中][検証] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2734.2.1](T2734.md) [中][実機] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2734.2.2](T2734.md) [中][修正] 「### T2734 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2734.3](T2734.md) [低][記録] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2734.3.1](T2734.md) [低][記録] 「### T2734 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2734.3.2](T2734.md) [低][テスト] 「### T2734 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2735](T2735.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: マルチモニタ・DPI スケーリング（125%/150%/200%）時の UI レイアウト検証
+  - [x] [T2735.1](T2735.md) [中][準備] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2735.1.1](T2735.md) [中][設計] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2735.1.2](T2735.md) [中][環境] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2735.2](T2735.md) [中][検証] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2735.2.1](T2735.md) [中][実機] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2735.2.2](T2735.md) [中][修正] 「### T2735 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2735.3](T2735.md) [低][記録] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2735.3.1](T2735.md) [低][記録] 「### T2735 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2735.3.2](T2735.md) [低][テスト] 「### T2735 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2736](T2736.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: キーボードショートカット全操作・高コントラストモード視認性検証
+  - [x] [T2736.1](T2736.md) [中][準備] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2736.1.1](T2736.md) [中][設計] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2736.1.2](T2736.md) [中][環境] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2736.2](T2736.md) [中][検証] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2736.2.1](T2736.md) [中][実機] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2736.2.2](T2736.md) [中][修正] 「### T2736 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2736.3](T2736.md) [低][記録] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2736.3.1](T2736.md) [低][記録] 「### T2736 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2736.3.2](T2736.md) [低][テスト] 「### T2736 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2737](T2737.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: 大容量 GGUF（10 GiB+）ローカルフォルダ読込・変換・推論完走検証
+  - [x] [T2737.1](T2737.md) [中][準備] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2737.1.1](T2737.md) [中][設計] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2737.1.2](T2737.md) [中][環境] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2737.2](T2737.md) [中][検証] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2737.2.1](T2737.md) [中][実機] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2737.2.2](T2737.md) [中][修正] 「### T2737 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2737.3](T2737.md) [低][記録] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2737.3.1](T2737.md) [低][記録] 「### T2737 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2737.3.2](T2737.md) [低][テスト] 「### T2737 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2738](T2738.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: GPU ドライバ TDR 回避・長時間生成（4K コンテキスト）安定性検証
+  - [x] [T2738.1](T2738.md) [中][準備] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2738.1.1](T2738.md) [中][設計] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2738.1.2](T2738.md) [中][環境] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2738.2](T2738.md) [中][検証] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2738.2.1](T2738.md) [中][実機] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2738.2.2](T2738.md) [中][修正] 「### T2738 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2738.3](T2738.md) [低][記録] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2738.3.1](T2738.md) [低][記録] 「### T2738 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2738.3.2](T2738.md) [低][テスト] 「### T2738 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2739](T2739.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: RAG 大量ソースコード添付（50+ ファイル）時のハイブリッド検索速度検証
+  - [x] [T2739.1](T2739.md) [中][準備] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2739.1.1](T2739.md) [中][設計] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2739.1.2](T2739.md) [中][環境] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2739.2](T2739.md) [中][検証] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2739.2.1](T2739.md) [中][実機] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2739.2.2](T2739.md) [中][修正] 「### T2739 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2739.3](T2739.md) [低][記録] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2739.3.1](T2739.md) [低][記録] 「### T2739 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2739.3.2](T2739.md) [低][テスト] 「### T2739 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2740](T2740.md) [中][実機][Windows] Windows NVIDIA Chrome / Edge: OpenAI 互換クライアント接続・ローカル MCP サーバ連携 E2E 検証
+  - [x] [T2740.1](T2740.md) [中][準備] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2740.1.1](T2740.md) [中][設計] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2740.1.2](T2740.md) [中][環境] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2740.2](T2740.md) [中][検証] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2740.2.1](T2740.md) [中][実機] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2740.2.2](T2740.md) [中][修正] 「### T2740 [中][実機][Windows] Windows NVIDI…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2740.3](T2740.md) [低][記録] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2740.3.1](T2740.md) [低][記録] 「### T2740 [中][実機][Windows] Windows NVIDI…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2740.3.2](T2740.md) [低][テスト] 「### T2740 [中][実機][Windows] Windows NVIDI…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2741](T2741.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): 64-bit WASM（memory64）+ `SharedArrayBuffer` + `Atomics.wait` 並列推論検証
+  - [x] [T2741.1](T2741.md) [中][準備] `SharedArrayBuffer` の検証手順・テストケース・計測条件確定
+    - [x] [T2741.1.1](T2741.md) [中][設計] `SharedArrayBuffer` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2741.1.2](T2741.md) [中][環境] `SharedArrayBuffer` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2741.2](T2741.md) [中][検証] `SharedArrayBuffer` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2741.2.1](T2741.md) [中][実機] `SharedArrayBuffer` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2741.2.2](T2741.md) [中][修正] `SharedArrayBuffer` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2741.3](T2741.md) [低][記録] `SharedArrayBuffer` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2741.3.1](T2741.md) [低][記録] `SharedArrayBuffer` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2741.3.2](T2741.md) [低][テスト] `SharedArrayBuffer` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2742](T2742.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): Firefox WebGPU（wgpu/naga バックエンド）での全シェーダコンパイル通過検証
+  - [x] [T2742.1](T2742.md) [中][準備] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2742.1.1](T2742.md) [中][設計] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2742.1.2](T2742.md) [中][環境] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2742.2](T2742.md) [中][検証] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2742.2.1](T2742.md) [中][実機] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2742.2.2](T2742.md) [中][修正] 「### T2742 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2742.3](T2742.md) [低][記録] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2742.3.1](T2742.md) [低][記録] 「### T2742 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2742.3.2](T2742.md) [低][テスト] 「### T2742 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2743](T2743.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): OPFS `createSyncAccessHandle` 排他制御とワーカー終了時クローズ整合検証
+  - [x] [T2743.1](T2743.md) [中][準備] `createSyncAccessHandle` の検証手順・テストケース・計測条件確定
+    - [x] [T2743.1.1](T2743.md) [中][設計] `createSyncAccessHandle` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2743.1.2](T2743.md) [中][環境] `createSyncAccessHandle` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2743.2](T2743.md) [中][検証] `createSyncAccessHandle` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2743.2.1](T2743.md) [中][実機] `createSyncAccessHandle` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2743.2.2](T2743.md) [中][修正] `createSyncAccessHandle` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2743.3](T2743.md) [低][記録] `createSyncAccessHandle` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2743.3.1](T2743.md) [低][記録] `createSyncAccessHandle` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2743.3.2](T2743.md) [低][テスト] `createSyncAccessHandle` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2744](T2744.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): Web Speech API 非対応環境でのオフライン ASR 代替導線動作確認
+  - [x] [T2744.1](T2744.md) [中][準備] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2744.1.1](T2744.md) [中][設計] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2744.1.2](T2744.md) [中][環境] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2744.2](T2744.md) [中][検証] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2744.2.1](T2744.md) [中][実機] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2744.2.2](T2744.md) [中][修正] 「### T2744 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2744.3](T2744.md) [低][記録] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2744.3.1](T2744.md) [低][記録] 「### T2744 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2744.3.2](T2744.md) [低][テスト] 「### T2744 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2745](T2745.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): PDF / 音声 / 画像添付・履歴エクスポート・チェックポイント転送 E2E 検証
+  - [x] [T2745.1](T2745.md) [中][準備] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2745.1.1](T2745.md) [中][設計] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2745.1.2](T2745.md) [中][環境] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2745.2](T2745.md) [中][検証] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2745.2.1](T2745.md) [中][実機] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2745.2.2](T2745.md) [中][修正] 「### T2745 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2745.3](T2745.md) [低][記録] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2745.3.1](T2745.md) [低][記録] 「### T2745 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2745.3.2](T2745.md) [低][テスト] 「### T2745 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2746](T2746.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): Firefox 厳格トラッキング防止（ETP）有効時の CDN / HF 取得動作確認
+  - [x] [T2746.1](T2746.md) [中][準備] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2746.1.1](T2746.md) [中][設計] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2746.1.2](T2746.md) [中][環境] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2746.2](T2746.md) [中][検証] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2746.2.1](T2746.md) [中][実機] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2746.2.2](T2746.md) [中][修正] 「### T2746 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2746.3](T2746.md) [低][記録] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2746.3.1](T2746.md) [低][記録] 「### T2746 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2746.3.2](T2746.md) [低][テスト] 「### T2746 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2747](T2747.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): 日本語 IME（Mozc / MS-IME）変換確定時 Enter 誤送信防止確認
+  - [x] [T2747.1](T2747.md) [中][準備] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2747.1.1](T2747.md) [中][設計] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2747.1.2](T2747.md) [中][環境] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2747.2](T2747.md) [中][検証] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2747.2.1](T2747.md) [中][実機] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2747.2.2](T2747.md) [中][修正] 「### T2747 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2747.3](T2747.md) [低][記録] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2747.3.1](T2747.md) [低][記録] 「### T2747 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2747.3.2](T2747.md) [低][テスト] 「### T2747 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2748](T2748.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): ダーク/ライトテーマ・`forced-colors`・ズーム 200% 表示崩れゼロ確認
+  - [x] [T2748.1](T2748.md) [中][準備] `forced-colors` の検証手順・テストケース・計測条件確定
+    - [x] [T2748.1.1](T2748.md) [中][設計] `forced-colors` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2748.1.2](T2748.md) [中][環境] `forced-colors` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2748.2](T2748.md) [中][検証] `forced-colors` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2748.2.1](T2748.md) [中][実機] `forced-colors` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2748.2.2](T2748.md) [中][修正] `forced-colors` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2748.3](T2748.md) [低][記録] `forced-colors` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2748.3.1](T2748.md) [低][記録] `forced-colors` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2748.3.2](T2748.md) [低][テスト] `forced-colors` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2749](T2749.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): マルチタブ排他ロックとタブ強制閉鎖時のロック解放確認
+  - [x] [T2749.1](T2749.md) [中][準備] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2749.1.1](T2749.md) [中][設計] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2749.1.2](T2749.md) [中][環境] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2749.2](T2749.md) [中][検証] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2749.2.1](T2749.md) [中][実機] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2749.2.2](T2749.md) [中][修正] 「### T2749 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2749.3](T2749.md) [低][記録] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2749.3.1](T2749.md) [低][記録] 「### T2749 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2749.3.2](T2749.md) [低][テスト] 「### T2749 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2750](T2750.md) [中][実機][Firefox] Desktop Firefox (Linux / Windows): Firefox Translations 内蔵モデルとの速度・品質ベンチ比較記録
+  - [x] [T2750.1](T2750.md) [中][準備] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2750.1.1](T2750.md) [中][設計] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2750.1.2](T2750.md) [中][環境] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2750.2](T2750.md) [中][検証] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2750.2.1](T2750.md) [中][実機] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2750.2.2](T2750.md) [中][修正] 「### T2750 [中][実機][Firefox] Desktop Firef…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2750.3](T2750.md) [低][記録] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2750.3.1](T2750.md) [低][記録] 「### T2750 [中][実機][Firefox] Desktop Firef…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2750.3.2](T2750.md) [低][テスト] 「### T2750 [中][実機][Firefox] Desktop Firef…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2751](T2751.md) [中][実機][macOS] macOS Safari / Apple Silicon: 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM + WebGPU 完走検証
+  - [x] [T2751.1](T2751.md) [中][準備] 「### T2751 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2751.1.1](T2751.md) [中][設計] 「### T2751 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2751.1.2](T2751.md) [中][環境] 「### T2751 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2751.2](T2751.md) [中][検証] 「### T2751 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2751.2.1](T2751.md) [中][実機] 「### T2751 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2751.2.2](T2751.md) [中][修正] 「### T2751 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2751.3](T2751.md) [低][記録] 「### T2751 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2751.3.1](T2751.md) [低][記録] 「### T2751 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2751.3.2](T2751.md) [低][テスト] 「### T2751 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2752](T2752.md) [中][実機][macOS] macOS Safari / Apple Silicon: Metal バックエンド WebGPU での f16 / パイプライン共有コールドスタート短縮計測
+  - [x] [T2752.1](T2752.md) [中][準備] 「### T2752 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2752.1.1](T2752.md) [中][設計] 「### T2752 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2752.1.2](T2752.md) [中][環境] 「### T2752 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2752.2](T2752.md) [中][検証] 「### T2752 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2752.2.1](T2752.md) [中][実機] 「### T2752 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2752.2.2](T2752.md) [中][修正] 「### T2752 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2752.3](T2752.md) [低][記録] 「### T2752 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2752.3.1](T2752.md) [低][記録] 「### T2752 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2752.3.2](T2752.md) [低][テスト] 「### T2752 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2753](T2753.md) [中][実機][macOS] macOS Safari / Apple Silicon: Safari `MemoryPressureHandler`（`T506`）上限手前の安全警告しきい値検証
+  - [x] [T2753.1](T2753.md) [中][準備] `MemoryPressureHandler` の検証手順・テストケース・計測条件確定
+    - [x] [T2753.1.1](T2753.md) [中][設計] `MemoryPressureHandler` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2753.1.2](T2753.md) [中][環境] `MemoryPressureHandler` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2753.2](T2753.md) [中][検証] `MemoryPressureHandler` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2753.2.1](T2753.md) [中][実機] `MemoryPressureHandler` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2753.2.2](T2753.md) [中][修正] `MemoryPressureHandler` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2753.3](T2753.md) [低][記録] `MemoryPressureHandler` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2753.3.1](T2753.md) [低][記録] `MemoryPressureHandler` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2753.3.2](T2753.md) [低][テスト] `MemoryPressureHandler` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2754](T2754.md) [中][実機][macOS] macOS Safari / Apple Silicon: VoiceOver スクリーンリーダーでのチャット操作・ライブリージョン読み上げ確認
+  - [x] [T2754.1](T2754.md) [中][準備] 「### T2754 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2754.1.1](T2754.md) [中][設計] 「### T2754 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2754.1.2](T2754.md) [中][環境] 「### T2754 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2754.2](T2754.md) [中][検証] 「### T2754 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2754.2.1](T2754.md) [中][実機] 「### T2754 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2754.2.2](T2754.md) [中][修正] 「### T2754 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2754.3](T2754.md) [低][記録] 「### T2754 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2754.3.1](T2754.md) [低][記録] 「### T2754 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2754.3.2](T2754.md) [低][テスト] 「### T2754 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2755](T2755.md) [中][実機][macOS] macOS Safari / Apple Silicon: macOS Safari での OPFS 永続性・7 日間 ITP 対策リカバリ確認
+  - [x] [T2755.1](T2755.md) [中][準備] 「### T2755 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2755.1.1](T2755.md) [中][設計] 「### T2755 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2755.1.2](T2755.md) [中][環境] 「### T2755 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2755.2](T2755.md) [中][検証] 「### T2755 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2755.2.1](T2755.md) [中][実機] 「### T2755 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2755.2.2](T2755.md) [中][修正] 「### T2755 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2755.3](T2755.md) [低][記録] 「### T2755 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2755.3.1](T2755.md) [低][記録] 「### T2755 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2755.3.2](T2755.md) [低][テスト] 「### T2755 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2756](T2756.md) [中][実機][macOS] macOS Safari / Apple Silicon: トラックパッド横スワイプによる意図しない履歴戻り誤発火防止確認
+  - [x] [T2756.1](T2756.md) [中][準備] 「### T2756 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2756.1.1](T2756.md) [中][設計] 「### T2756 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2756.1.2](T2756.md) [中][環境] 「### T2756 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2756.2](T2756.md) [中][検証] 「### T2756 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2756.2.1](T2756.md) [中][実機] 「### T2756 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2756.2.2](T2756.md) [中][修正] 「### T2756 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2756.3](T2756.md) [低][記録] 「### T2756 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2756.3.1](T2756.md) [低][記録] 「### T2756 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2756.3.2](T2756.md) [低][テスト] 「### T2756 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2757](T2757.md) [中][実機][macOS] macOS Safari / Apple Silicon: Retina ディスプレイでの SVG / KaTeX / コードハイライト描画品質確認
+  - [x] [T2757.1](T2757.md) [中][準備] 「### T2757 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2757.1.1](T2757.md) [中][設計] 「### T2757 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2757.1.2](T2757.md) [中][環境] 「### T2757 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2757.2](T2757.md) [中][検証] 「### T2757 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2757.2.1](T2757.md) [中][実機] 「### T2757 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2757.2.2](T2757.md) [中][修正] 「### T2757 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2757.3](T2757.md) [低][記録] 「### T2757 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2757.3.1](T2757.md) [低][記録] 「### T2757 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2757.3.2](T2757.md) [低][テスト] 「### T2757 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2758](T2758.md) [中][実機][macOS] macOS Safari / Apple Silicon: ローカルディレクトリ読込非対応時の代替ファイル選択導線確認
+  - [x] [T2758.1](T2758.md) [中][準備] 「### T2758 [中][実機][macOS] macOS Safari /…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2758.1.1](T2758.md) [中][設計] 「### T2758 [中][実機][macOS] macOS Safari /…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2758.1.2](T2758.md) [中][環境] 「### T2758 [中][実機][macOS] macOS Safari /…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2758.2](T2758.md) [中][検証] 「### T2758 [中][実機][macOS] macOS Safari /…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2758.2.1](T2758.md) [中][実機] 「### T2758 [中][実機][macOS] macOS Safari /…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2758.2.2](T2758.md) [中][修正] 「### T2758 [中][実機][macOS] macOS Safari /…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2758.3](T2758.md) [低][記録] 「### T2758 [中][実機][macOS] macOS Safari /…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2758.3.1](T2758.md) [低][記録] 「### T2758 [中][実機][macOS] macOS Safari /…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2758.3.2](T2758.md) [低][テスト] 「### T2758 [中][実機][macOS] macOS Safari /…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2759](T2759.md) [中][実機][macOS] macOS Safari / Apple Silicon: 埋め込み `<pyodide-llm>` コンポーネントの Safari Shadow DOM 隔離確認
+  - [x] [T2759.1](T2759.md) [中][準備] `<pyodide-llm>` の検証手順・テストケース・計測条件確定
+    - [x] [T2759.1.1](T2759.md) [中][設計] `<pyodide-llm>` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2759.1.2](T2759.md) [中][環境] `<pyodide-llm>` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2759.2](T2759.md) [中][検証] `<pyodide-llm>` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2759.2.1](T2759.md) [中][実機] `<pyodide-llm>` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2759.2.2](T2759.md) [中][修正] `<pyodide-llm>` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2759.3](T2759.md) [低][記録] `<pyodide-llm>` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2759.3.1](T2759.md) [低][記録] `<pyodide-llm>` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2759.3.2](T2759.md) [低][テスト] `<pyodide-llm>` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2760](T2760.md) [中][実機][macOS] macOS Safari / Apple Silicon: `/decide/` 判定ページの Apple Silicon 推奨モデル精度確認
+  - [x] [T2760.1](T2760.md) [中][準備] `/decide/` の検証手順・テストケース・計測条件確定
+    - [x] [T2760.1.1](T2760.md) [中][設計] `/decide/` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2760.1.2](T2760.md) [中][環境] `/decide/` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2760.2](T2760.md) [中][検証] `/decide/` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2760.2.1](T2760.md) [中][実機] `/decide/` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2760.2.2](T2760.md) [中][修正] `/decide/` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2760.3](T2760.md) [低][記録] `/decide/` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2760.3.1](T2760.md) [低][記録] `/decide/` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2760.3.2](T2760.md) [低][テスト] `/decide/` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2761](T2761.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): `deviceMemory=4` 検知による int6 自動選択と GPU 単独配置遷移確認
+  - [x] [T2761.1](T2761.md) [中][準備] `deviceMemory=4` の検証手順・テストケース・計測条件確定
+    - [x] [T2761.1.1](T2761.md) [中][設計] `deviceMemory=4` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2761.1.2](T2761.md) [中][環境] `deviceMemory=4` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2761.2](T2761.md) [中][検証] `deviceMemory=4` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2761.2.1](T2761.md) [中][実機] `deviceMemory=4` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2761.2.2](T2761.md) [中][修正] `deviceMemory=4` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2761.3](T2761.md) [低][記録] `deviceMemory=4` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2761.3.1](T2761.md) [低][記録] `deviceMemory=4` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2761.3.2](T2761.md) [低][テスト] `deviceMemory=4` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2762](T2762.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): 1B〜2B モデルの CPU Relaxed SIMD 並列推論とメモリピーク <= 2.5 GiB 確認
+  - [x] [T2762.1](T2762.md) [中][準備] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2762.1.1](T2762.md) [中][設計] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2762.1.2](T2762.md) [中][環境] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2762.2](T2762.md) [中][検証] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2762.2.1](T2762.md) [中][実機] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2762.2.2](T2762.md) [中][修正] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2762.3](T2762.md) [低][記録] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2762.3.1](T2762.md) [低][記録] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2762.3.2](T2762.md) [低][テスト] 「### T2762 [中][実機][Chromebook] ARM Chrome…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2763](T2763.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): 3B+ モデル選択時のメモリ警告・安全なフォールバック動作検証
+  - [x] [T2763.1](T2763.md) [中][準備] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2763.1.1](T2763.md) [中][設計] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2763.1.2](T2763.md) [中][環境] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2763.2](T2763.md) [中][検証] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2763.2.1](T2763.md) [中][実機] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2763.2.2](T2763.md) [中][修正] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2763.3](T2763.md) [低][記録] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2763.3.1](T2763.md) [低][記録] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2763.3.2](T2763.md) [低][テスト] 「### T2763 [中][実機][Chromebook] ARM Chrome…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2764](T2764.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): タッチ画面＋物理キーボード併用時の `keyboard-open` 誤発動防止確認
+  - [x] [T2764.1](T2764.md) [中][準備] `keyboard-open` の検証手順・テストケース・計測条件確定
+    - [x] [T2764.1.1](T2764.md) [中][設計] `keyboard-open` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2764.1.2](T2764.md) [中][環境] `keyboard-open` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2764.2](T2764.md) [中][検証] `keyboard-open` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2764.2.1](T2764.md) [中][実機] `keyboard-open` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2764.2.2](T2764.md) [中][修正] `keyboard-open` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2764.3](T2764.md) [低][記録] `keyboard-open` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2764.3.1](T2764.md) [低][記録] `keyboard-open` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2764.3.2](T2764.md) [低][テスト] `keyboard-open` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2765](T2765.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): 狭い eMMC ストレージ環境での OPFS クォータ警告とキャッシュ掃除確認
+  - [x] [T2765.1](T2765.md) [中][準備] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2765.1.1](T2765.md) [中][設計] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2765.1.2](T2765.md) [中][環境] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2765.2](T2765.md) [中][検証] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2765.2.1](T2765.md) [中][実機] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2765.2.2](T2765.md) [中][修正] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2765.3](T2765.md) [低][記録] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2765.3.1](T2765.md) [低][記録] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2765.3.2](T2765.md) [低][テスト] 「### T2765 [中][実機][Chromebook] ARM Chrome…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2766](T2766.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): オフライン学習・翻訳ユースケースでの 30 分連続利用安定性確認
+  - [x] [T2766.1](T2766.md) [中][準備] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2766.1.1](T2766.md) [中][設計] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2766.1.2](T2766.md) [中][環境] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2766.2](T2766.md) [中][検証] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2766.2.1](T2766.md) [中][実機] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2766.2.2](T2766.md) [中][修正] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2766.3](T2766.md) [低][記録] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2766.3.1](T2766.md) [低][記録] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2766.3.2](T2766.md) [低][テスト] 「### T2766 [中][実機][Chromebook] ARM Chrome…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2767](T2767.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): 低帯域 Wi-Fi 環境での 8 MiB 分割レジュームダウンロード動作確認
+  - [x] [T2767.1](T2767.md) [中][準備] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の検証手順・テストケース・計測条件確定
+    - [x] [T2767.1.1](T2767.md) [中][設計] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2767.1.2](T2767.md) [中][環境] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2767.2](T2767.md) [中][検証] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2767.2.1](T2767.md) [中][実機] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2767.2.2](T2767.md) [中][修正] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2767.3](T2767.md) [低][記録] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2767.3.1](T2767.md) [低][記録] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2767.3.2](T2767.md) [低][テスト] 「### T2767 [中][実機][Chromebook] ARM Chrome…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2768](T2768.md) [中][実機][Chromebook] ARM Chromebook (deviceMemory=4): `/benchmark/?run=quick` 実測 JSON 採取と `docs/notes/benchmarks/` 記録
+  - [x] [T2768.1](T2768.md) [中][準備] `/benchmark/?run=quick` の検証手順・テストケース・計測条件確定
+    - [x] [T2768.1.1](T2768.md) [中][設計] `/benchmark/?run=quick` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2768.1.2](T2768.md) [中][環境] `/benchmark/?run=quick` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2768.2](T2768.md) [中][検証] `/benchmark/?run=quick` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2768.2.1](T2768.md) [中][実機] `/benchmark/?run=quick` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2768.2.2](T2768.md) [中][修正] `/benchmark/?run=quick` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2768.3](T2768.md) [低][記録] `/benchmark/?run=quick` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2768.3.1](T2768.md) [低][記録] `/benchmark/?run=quick` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2768.3.2](T2768.md) [低][テスト] `/benchmark/?run=quick` で得た境界条件を契約テスト・ブラウザ E2E へ還元
 - [x] [T2769](T2769.md) [高][互換][ブラウザ] クロスブラウザ互換テスト: Popover API (`popover="auto"` / `:popover-open` / `beforetoggle` / `toggle`)
   - [x] [T2769.1](T2769.md) [高][準備] `popover="auto"` の検証手順・テストケース・計測条件確定
     - [x] [T2769.1.1](T2769.md) [高][設計] `popover="auto"` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
@@ -8055,6 +15535,526 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2807.3](T2807.md) [中][テスト] `<pyodide-llm>` のセキュリティ回帰テスト固定と CI 組み込み
     - [x] [T2807.3.1](T2807.md) [中][テスト] `<pyodide-llm>` の攻撃ペイロード自動テスト追加および全通過確認
     - [x] [T2807.3.2](T2807.md) [中][記録] `<pyodide-llm>` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2808](T2808.md) [中][セキュリティ] RAG 添付ドキュメント内のプロンプトインジェクション文字列をシステム指示から分離するデリミタ・エスケープ設計検証
+  - [x] [T2808.1](T2808.md) [中][セキュリティ] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2808.1.1](T2808.md) [中][分析] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2808.1.2](T2808.md) [中][設計] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2808.2](T2808.md) [中][セキュリティ] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の防御実装強化と最小権限徹底
+    - [x] [T2808.2.1](T2808.md) [中][実装] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2808.2.2](T2808.md) [中][検証] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2808.3](T2808.md) [低][テスト] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2808.3.1](T2808.md) [低][テスト] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2808.3.2](T2808.md) [低][記録] 「### T2808 [中][セキュリティ] RAG 添付ドキュメント内のプロンプ…」 のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2809](T2809.md) [中][セキュリティ] ZIP / TAR / 破損画像 / 破損 PDF（Zip Bomb / Decompression Bomb）添付時の展開サイズ上限ガード検証
+  - [x] [T2809.1](T2809.md) [中][セキュリティ] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2809.1.1](T2809.md) [中][分析] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2809.1.2](T2809.md) [中][設計] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2809.2](T2809.md) [中][セキュリティ] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の防御実装強化と最小権限徹底
+    - [x] [T2809.2.1](T2809.md) [中][実装] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2809.2.2](T2809.md) [中][検証] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2809.3](T2809.md) [低][テスト] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2809.3.1](T2809.md) [低][テスト] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2809.3.2](T2809.md) [低][記録] 「### T2809 [中][セキュリティ] ZIP / TAR / 破損画像 /…」 のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2810](T2810.md) [中][セキュリティ] Jinja2 チャットテンプレートサンドボックスでの属性アクセス（`__class__`, `__subclasses__`, `__globals__`）遮断テスト
+  - [x] [T2810.1](T2810.md) [中][セキュリティ] `__class__` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2810.1.1](T2810.md) [中][分析] `__class__` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2810.1.2](T2810.md) [中][設計] `__class__` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2810.2](T2810.md) [中][セキュリティ] `__class__` の防御実装強化と最小権限徹底
+    - [x] [T2810.2.1](T2810.md) [中][実装] `__class__` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2810.2.2](T2810.md) [中][検証] `__class__` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2810.3](T2810.md) [低][テスト] `__class__` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2810.3.1](T2810.md) [低][テスト] `__class__` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2810.3.2](T2810.md) [低][記録] `__class__` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2811](T2811.md) [中][セキュリティ] ローカル保存済み履歴 JSON インポート時のプロトタイプ汚染・巨大ネスト JSON によるスタックオーバーフロー防御
+  - [x] [T2811.1](T2811.md) [中][セキュリティ] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2811.1.1](T2811.md) [中][分析] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2811.1.2](T2811.md) [中][設計] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2811.2](T2811.md) [中][セキュリティ] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の防御実装強化と最小権限徹底
+    - [x] [T2811.2.1](T2811.md) [中][実装] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2811.2.2](T2811.md) [中][検証] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2811.3](T2811.md) [低][テスト] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2811.3.1](T2811.md) [低][テスト] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2811.3.2](T2811.md) [低][記録] 「### T2811 [中][セキュリティ] ローカル保存済み履歴 JSON イン…」 のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2812](T2812.md) [中][セキュリティ] OPFS / IndexedDB データ完全消去（「全データリセット」）後に残存キャッシュ・履歴・設定がゼロであることの検証
+  - [x] [T2812.1](T2812.md) [中][セキュリティ] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2812.1.1](T2812.md) [中][分析] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2812.1.2](T2812.md) [中][設計] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2812.2](T2812.md) [中][セキュリティ] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の防御実装強化と最小権限徹底
+    - [x] [T2812.2.1](T2812.md) [中][実装] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2812.2.2](T2812.md) [中][検証] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2812.3](T2812.md) [低][テスト] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2812.3.1](T2812.md) [低][テスト] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2812.3.2](T2812.md) [低][記録] 「### T2812 [中][セキュリティ] OPFS / IndexedDB デ…」 のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2813](T2813.md) [中][セキュリティ] サブオリジン・iframe `sandbox` 属性下での安全なエラー表示と権限不足フォールバック検証
+  - [x] [T2813.1](T2813.md) [中][セキュリティ] `sandbox` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2813.1.1](T2813.md) [中][分析] `sandbox` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2813.1.2](T2813.md) [中][設計] `sandbox` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2813.2](T2813.md) [中][セキュリティ] `sandbox` の防御実装強化と最小権限徹底
+    - [x] [T2813.2.1](T2813.md) [中][実装] `sandbox` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2813.2.2](T2813.md) [中][検証] `sandbox` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2813.3](T2813.md) [低][テスト] `sandbox` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2813.3.1](T2813.md) [低][テスト] `sandbox` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2813.3.2](T2813.md) [低][記録] `sandbox` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2814](T2814.md) [中][セキュリティ] 診断レポート（`support_report.py`）のユーザー名・ホスト名・ファイルパス・プロンプト本文自動マスキング網羅テスト
+  - [x] [T2814.1](T2814.md) [中][セキュリティ] `support_report.py` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2814.1.1](T2814.md) [中][分析] `support_report.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2814.1.2](T2814.md) [中][設計] `support_report.py` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2814.2](T2814.md) [中][セキュリティ] `support_report.py` の防御実装強化と最小権限徹底
+    - [x] [T2814.2.1](T2814.md) [中][実装] `support_report.py` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2814.2.2](T2814.md) [中][検証] `support_report.py` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2814.3](T2814.md) [低][テスト] `support_report.py` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2814.3.1](T2814.md) [低][テスト] `support_report.py` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2814.3.2](T2814.md) [低][記録] `support_report.py` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2815](T2815.md) [中][セキュリティ] 依存 CDN（Pyodide / HF）障害や改ざんリスクに対するチェックサム・SRI 検証可能範囲の調査と設計記録
+  - [x] [T2815.1](T2815.md) [中][セキュリティ] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2815.1.1](T2815.md) [中][分析] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2815.1.2](T2815.md) [中][設計] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2815.2](T2815.md) [中][セキュリティ] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の防御実装強化と最小権限徹底
+    - [x] [T2815.2.1](T2815.md) [中][実装] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2815.2.2](T2815.md) [中][検証] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2815.3](T2815.md) [低][テスト] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2815.3.1](T2815.md) [低][テスト] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2815.3.2](T2815.md) [低][記録] 「### T2815 [中][セキュリティ] 依存 CDN（Pyodide / H…」 のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T2816](T2816.md) [中][RAG] RAG ハイブリッド検索での英語・日本語・ソースコード混在文書スコア正規化（min-max vs z-score vs RRF）比較テスト
+  - [x] [T2816.1](T2816.md) [中][RAG] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2816.1.1](T2816.md) [中][分析] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2816.1.2](T2816.md) [中][設計] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2816.2](T2816.md) [中][RAG] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2816.2.1](T2816.md) [中][実装] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2816.2.2](T2816.md) [中][整合] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2816.3](T2816.md) [低][検証] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2816.3.1](T2816.md) [低][テスト] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2816.3.2](T2816.md) [低][CI] 「### T2816 [中][RAG] RAG ハイブリッド検索での英語・日本語…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2817](T2817.md) [中][RAG] RAG チャンクサイズ（256/512/1024 トークン）とオーバーラップ比率の回答品質・速度トレードオフ評価
+  - [x] [T2817.1](T2817.md) [中][RAG] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2817.1.1](T2817.md) [中][分析] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2817.1.2](T2817.md) [中][設計] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2817.2](T2817.md) [中][RAG] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2817.2.1](T2817.md) [中][実装] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2817.2.2](T2817.md) [中][整合] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2817.3](T2817.md) [低][検証] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2817.3.1](T2817.md) [低][テスト] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2817.3.2](T2817.md) [低][CI] 「### T2817 [中][RAG] RAG チャンクサイズ（256/512/1…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2818](T2818.md) [中][RAG] RAG 引用番号（`[1]`, `[2]`）と実チャンク配列の 1 対 1 整合・存在しない番号参照時の安全表示テスト
+  - [x] [T2818.1](T2818.md) [中][RAG] `[1]` の現状分析・境界条件洗い出しと設計
+    - [x] [T2818.1.1](T2818.md) [中][分析] `[1]` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2818.1.2](T2818.md) [中][設計] `[1]` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2818.2](T2818.md) [中][RAG] `[1]` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2818.2.1](T2818.md) [中][実装] `[1]` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2818.2.2](T2818.md) [中][整合] `[1]` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2818.3](T2818.md) [低][検証] `[1]` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2818.3.1](T2818.md) [低][テスト] `[1]` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2818.3.2](T2818.md) [低][CI] `[1]` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2819](T2819.md) [中][RAG] Markdown 表・見出し階層（H1〜H3）をメタデータとして各チャンクに引き継ぐコンテキスト強化テスト
+  - [x] [T2819.1](T2819.md) [中][RAG] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2819.1.1](T2819.md) [中][分析] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2819.1.2](T2819.md) [中][設計] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2819.2](T2819.md) [中][RAG] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2819.2.1](T2819.md) [中][実装] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2819.2.2](T2819.md) [中][整合] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2819.3](T2819.md) [低][検証] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2819.3.1](T2819.md) [低][テスト] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2819.3.2](T2819.md) [低][CI] 「### T2819 [中][RAG] Markdown 表・見出し階層（H1〜H…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2820](T2820.md) [中][RAG] 同一ファイル名で内容が異なる複数ドキュメント添付時の内部 ID 衝突防止テスト
+  - [x] [T2820.1](T2820.md) [中][RAG] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2820.1.1](T2820.md) [中][分析] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2820.1.2](T2820.md) [中][設計] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2820.2](T2820.md) [中][RAG] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2820.2.1](T2820.md) [中][実装] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2820.2.2](T2820.md) [中][整合] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2820.3](T2820.md) [低][検証] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2820.3.1](T2820.md) [低][テスト] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2820.3.2](T2820.md) [低][CI] 「### T2820 [中][RAG] 同一ファイル名で内容が異なる複数ドキュメン…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2821](T2821.md) [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明確なエラー表示とインデックス非汚染テスト
+  - [x] [T2821.1](T2821.md) [中][RAG] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2821.1.1](T2821.md) [中][分析] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2821.1.2](T2821.md) [中][設計] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2821.2](T2821.md) [中][RAG] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2821.2.1](T2821.md) [中][実装] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2821.2.2](T2821.md) [中][整合] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2821.3](T2821.md) [低][検証] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2821.3.1](T2821.md) [低][テスト] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2821.3.2](T2821.md) [低][CI] 「### T2821 [中][RAG] 空白・バイナリ・暗号化 PDF 添付時の明…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2822](T2822.md) [中][RAG] RAG 有効状態でのブランチ切替・再生成時の検索結果スナップショット再現性テスト
+  - [x] [T2822.1](T2822.md) [中][RAG] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2822.1.1](T2822.md) [中][分析] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2822.1.2](T2822.md) [中][設計] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2822.2](T2822.md) [中][RAG] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2822.2.1](T2822.md) [中][実装] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2822.2.2](T2822.md) [中][整合] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2822.3](T2822.md) [低][検証] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2822.3.1](T2822.md) [低][テスト] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2822.3.2](T2822.md) [低][CI] 「### T2822 [中][RAG] RAG 有効状態でのブランチ切替・再生成時…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2831](T2831.md) [中][構造化出力] JSON Schema `enum` / `const` / `integer` / `number`（負数・指数表記）制約の厳密準拠テスト
+  - [x] [T2831.1](T2831.md) [中][構造化出力] `enum` の現状分析・境界条件洗い出しと設計
+    - [x] [T2831.1.1](T2831.md) [中][分析] `enum` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2831.1.2](T2831.md) [中][設計] `enum` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2831.2](T2831.md) [中][構造化出力] `enum` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2831.2.1](T2831.md) [中][実装] `enum` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2831.2.2](T2831.md) [中][整合] `enum` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2831.3](T2831.md) [低][検証] `enum` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2831.3.1](T2831.md) [低][テスト] `enum` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2831.3.2](T2831.md) [低][CI] `enum` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2832](T2832.md) [中][構造化出力] JSON Schema `minItems` / `maxItems` / `uniqueItems` 配列制約の検証テスト拡充
+  - [x] [T2832.1](T2832.md) [中][構造化出力] `minItems` の現状分析・境界条件洗い出しと設計
+    - [x] [T2832.1.1](T2832.md) [中][分析] `minItems` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2832.1.2](T2832.md) [中][設計] `minItems` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2832.2](T2832.md) [中][構造化出力] `minItems` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2832.2.1](T2832.md) [中][実装] `minItems` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2832.2.2](T2832.md) [中][整合] `minItems` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2832.3](T2832.md) [低][検証] `minItems` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2832.3.1](T2832.md) [低][テスト] `minItems` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2832.3.2](T2832.md) [低][CI] `minItems` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2833](T2833.md) [中][構造化出力] JSON Schema `required` / `additionalProperties: false` による余分キー抑止テスト
+  - [x] [T2833.1](T2833.md) [中][構造化出力] `required` の現状分析・境界条件洗い出しと設計
+    - [x] [T2833.1.1](T2833.md) [中][分析] `required` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2833.1.2](T2833.md) [中][設計] `required` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2833.2](T2833.md) [中][構造化出力] `required` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2833.2.1](T2833.md) [中][実装] `required` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2833.2.2](T2833.md) [中][整合] `required` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2833.3](T2833.md) [低][検証] `required` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2833.3.1](T2833.md) [低][テスト] `required` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2833.3.2](T2833.md) [低][CI] `required` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2834](T2834.md) [中][構造化出力] JSON Schema 文字列内エスケープ（`"`, `\`, `\n`, `\uXXXX`, 日本語 UTF-8）の文法受理テスト
+  - [x] [T2834.1](T2834.md) [中][構造化出力] `"` の現状分析・境界条件洗い出しと設計
+    - [x] [T2834.1.1](T2834.md) [中][分析] `"` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2834.1.2](T2834.md) [中][設計] `"` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2834.2](T2834.md) [中][構造化出力] `"` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2834.2.1](T2834.md) [中][実装] `"` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2834.2.2](T2834.md) [中][整合] `"` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2834.3](T2834.md) [低][検証] `"` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2834.3.1](T2834.md) [低][テスト] `"` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2834.3.2](T2834.md) [低][CI] `"` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2835](T2835.md) [中][構造化出力] GBNF 文法エラー時の行番号・列番号付き分かりやすい構文エラー表示テスト
+  - [x] [T2835.1](T2835.md) [中][構造化出力] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2835.1.1](T2835.md) [中][分析] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2835.1.2](T2835.md) [中][設計] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2835.2](T2835.md) [中][構造化出力] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2835.2.1](T2835.md) [中][実装] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2835.2.2](T2835.md) [中][整合] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2835.3](T2835.md) [低][検証] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2835.3.1](T2835.md) [低][テスト] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2835.3.2](T2835.md) [低][CI] 「### T2835 [中][構造化出力] GBNF 文法エラー時の行番号・列番号…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2836](T2836.md) [中][構造化出力] 文法制約有効時の Speculative Decoding 整合（ドラフトトークンの文法検証・棄却）テスト
+  - [x] [T2836.1](T2836.md) [中][構造化出力] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2836.1.1](T2836.md) [中][分析] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2836.1.2](T2836.md) [中][設計] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2836.2](T2836.md) [中][構造化出力] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2836.2.1](T2836.md) [中][実装] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2836.2.2](T2836.md) [中][整合] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2836.3](T2836.md) [低][検証] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2836.3.1](T2836.md) [低][テスト] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2836.3.2](T2836.md) [低][CI] 「### T2836 [中][構造化出力] 文法制約有効時の Speculativ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2837](T2837.md) [中][構造化出力] Thinking モデル（`<think>...</think>`）＋ JSON Schema 制約併用時の思考部分自由生成→回答部分厳格制約テスト
+  - [x] [T2837.1](T2837.md) [中][構造化出力] `<think>...</think>` の現状分析・境界条件洗い出しと設計
+    - [x] [T2837.1.1](T2837.md) [中][分析] `<think>...</think>` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2837.1.2](T2837.md) [中][設計] `<think>...</think>` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2837.2](T2837.md) [中][構造化出力] `<think>...</think>` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2837.2.1](T2837.md) [中][実装] `<think>...</think>` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2837.2.2](T2837.md) [中][整合] `<think>...</think>` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2837.3](T2837.md) [低][検証] `<think>...</think>` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2837.3.1](T2837.md) [低][テスト] `<think>...</think>` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2837.3.2](T2837.md) [低][CI] `<think>...</think>` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2846](T2846.md) [中][ツール] 並列ツール呼び出し（1 ターンで複数 `tool_calls` 出力）のパース・順次実行・結果マージテスト
+  - [x] [T2846.1](T2846.md) [中][CI] `tool_calls` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2846.1.1](T2846.md) [中][分析] `tool_calls` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2846.1.2](T2846.md) [中][設計] `tool_calls` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2846.2](T2846.md) [中][実装] `tool_calls` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2846.2.1](T2846.md) [中][実装] `tool_calls` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2846.2.2](T2846.md) [中][検証] `tool_calls` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2846.3](T2846.md) [低][CI] `tool_calls` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2846.3.1](T2846.md) [低][CI] `tool_calls` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2846.3.2](T2846.md) [低][記録] `tool_calls` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2847](T2847.md) [中][ツール] ツール実行タイムアウト時のモデルへの構造化タイムアウト結果返却と会話継続テスト
+  - [x] [T2847.1](T2847.md) [中][CI] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2847.1.1](T2847.md) [中][分析] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2847.1.2](T2847.md) [中][設計] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2847.2](T2847.md) [中][実装] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2847.2.1](T2847.md) [中][実装] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2847.2.2](T2847.md) [中][検証] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2847.3](T2847.md) [低][CI] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2847.3.1](T2847.md) [低][CI] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2847.3.2](T2847.md) [低][記録] 「### T2847 [中][ツール] ツール実行タイムアウト時のモデルへの構造化…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2848](T2848.md) [中][ツール] ツール実行結果が巨大（100 KB 超）な場合のトークン予算内自動トランケート＋省略注記テスト
+  - [x] [T2848.1](T2848.md) [中][CI] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2848.1.1](T2848.md) [中][分析] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2848.1.2](T2848.md) [中][設計] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2848.2](T2848.md) [中][実装] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2848.2.1](T2848.md) [中][実装] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2848.2.2](T2848.md) [中][検証] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2848.3](T2848.md) [低][CI] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2848.3.1](T2848.md) [低][CI] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2848.3.2](T2848.md) [低][記録] 「### T2848 [中][ツール] ツール実行結果が巨大（100 KB 超）な…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2849](T2849.md) [中][ツール] ツールスキーマの省略可能パラメータ（default 値・null 許容）補完テスト
+  - [x] [T2849.1](T2849.md) [中][CI] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2849.1.1](T2849.md) [中][分析] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2849.1.2](T2849.md) [中][設計] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2849.2](T2849.md) [中][実装] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2849.2.1](T2849.md) [中][実装] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2849.2.2](T2849.md) [中][検証] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2849.3](T2849.md) [低][CI] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2849.3.1](T2849.md) [低][CI] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2849.3.2](T2849.md) [低][記録] 「### T2849 [中][ツール] ツールスキーマの省略可能パラメータ（def…」 の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2850](T2850.md) [中][MCP] MCP SSE / Streamable HTTP トランスポート再接続・ハートビート・セッション終了クリーンアップテスト
+  - [x] [T2850.1](T2850.md) [中][MCP] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2850.1.1](T2850.md) [中][分析] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2850.1.2](T2850.md) [中][設計] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2850.2](T2850.md) [中][MCP] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2850.2.1](T2850.md) [中][実装] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2850.2.2](T2850.md) [中][整合] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2850.3](T2850.md) [低][検証] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2850.3.1](T2850.md) [低][テスト] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2850.3.2](T2850.md) [低][CI] 「### T2850 [中][MCP] MCP SSE / Streamable…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2851](T2851.md) [中][MCP] MCP サーバから取得したツール定義の名称衝突（内蔵ツールと同名）解決ルールテスト
+  - [x] [T2851.1](T2851.md) [中][MCP] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2851.1.1](T2851.md) [中][分析] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2851.1.2](T2851.md) [中][設計] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2851.2](T2851.md) [中][MCP] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2851.2.1](T2851.md) [中][実装] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2851.2.2](T2851.md) [中][整合] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2851.3](T2851.md) [低][検証] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2851.3.1](T2851.md) [低][テスト] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2851.3.2](T2851.md) [低][CI] 「### T2851 [中][MCP] MCP サーバから取得したツール定義の名称…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2852](T2852.md) [中][MCP] MCP ツール実行前のユーザー承認ダイアログ（引数プレビュー・拒否時フィードバック）UI テスト
+  - [x] [T2852.1](T2852.md) [中][MCP] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2852.1.1](T2852.md) [中][分析] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2852.1.2](T2852.md) [中][設計] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2852.2](T2852.md) [中][MCP] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2852.2.1](T2852.md) [中][実装] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2852.2.2](T2852.md) [中][整合] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2852.3](T2852.md) [低][検証] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2852.3.1](T2852.md) [低][テスト] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2852.3.2](T2852.md) [低][CI] 「### T2852 [中][MCP] MCP ツール実行前のユーザー承認ダイアロ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2853](T2853.md) [中][コード実行] Python サンドボックスの `matplotlib` 非対話バックエンド（Agg）PNG 生成とメモリ解放テスト
+  - [x] [T2853.1](T2853.md) [中][コード実行] `matplotlib` の現状分析・境界条件洗い出しと設計
+    - [x] [T2853.1.1](T2853.md) [中][分析] `matplotlib` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2853.1.2](T2853.md) [中][設計] `matplotlib` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2853.2](T2853.md) [中][コード実行] `matplotlib` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2853.2.1](T2853.md) [中][実装] `matplotlib` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2853.2.2](T2853.md) [中][整合] `matplotlib` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2853.3](T2853.md) [低][検証] `matplotlib` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2853.3.1](T2853.md) [低][テスト] `matplotlib` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2853.3.2](T2853.md) [低][CI] `matplotlib` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2854](T2854.md) [中][コード実行] Python サンドボックスの `stdout` / `stderr` 出力バイト上限（例: 64 KB）打ち切りテスト
+  - [x] [T2854.1](T2854.md) [中][コード実行] `stdout` の現状分析・境界条件洗い出しと設計
+    - [x] [T2854.1.1](T2854.md) [中][分析] `stdout` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2854.1.2](T2854.md) [中][設計] `stdout` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2854.2](T2854.md) [中][コード実行] `stdout` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2854.2.1](T2854.md) [中][実装] `stdout` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2854.2.2](T2854.md) [中][整合] `stdout` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2854.3](T2854.md) [低][検証] `stdout` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2854.3.1](T2854.md) [低][テスト] `stdout` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2854.3.2](T2854.md) [低][CI] `stdout` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2855](T2855.md) [中][コード実行] Python サンドボックスの実行時間計測・キャンセルボタン即時停止テスト
+  - [x] [T2855.1](T2855.md) [中][コード実行] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2855.1.1](T2855.md) [中][分析] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2855.1.2](T2855.md) [中][設計] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2855.2](T2855.md) [中][コード実行] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2855.2.1](T2855.md) [中][実装] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2855.2.2](T2855.md) [中][整合] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2855.3](T2855.md) [低][検証] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2855.3.1](T2855.md) [低][テスト] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2855.3.2](T2855.md) [低][CI] 「### T2855 [中][コード実行] Python サンドボックスの実行時間…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2861](T2861.md) [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時のプロンプトトークン配置順とモデル別比較応答テスト
+  - [x] [T2861.1](T2861.md) [中][マルチモーダル] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2861.1.1](T2861.md) [中][分析] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2861.1.2](T2861.md) [中][設計] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2861.2](T2861.md) [中][マルチモーダル] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2861.2.1](T2861.md) [中][実装] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2861.2.2](T2861.md) [中][整合] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2861.3](T2861.md) [低][検証] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2861.3.1](T2861.md) [低][テスト] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2861.3.2](T2861.md) [低][CI] 「### T2861 [中][マルチモーダル] 複数画像（2〜4 枚）同時添付時…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2862](T2862.md) [中][マルチモーダル] 極端なアスペクト比画像（パノラマ 10:1 / 縦長スクリーンショット 1:10）の安全なタイル分割・リサイズ検証
+  - [x] [T2862.1](T2862.md) [中][マルチモーダル] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2862.1.1](T2862.md) [中][分析] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2862.1.2](T2862.md) [中][設計] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2862.2](T2862.md) [中][マルチモーダル] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2862.2.1](T2862.md) [中][実装] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2862.2.2](T2862.md) [中][整合] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2862.3](T2862.md) [低][検証] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2862.3.1](T2862.md) [低][テスト] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2862.3.2](T2862.md) [低][CI] 「### T2862 [中][マルチモーダル] 極端なアスペクト比画像（パノラマ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2863](T2863.md) [中][マルチモーダル] モノクロ・グレースケール・CMYK・16-bit PNG 画像の RGB 3 チャネル正規化変換テスト
+  - [x] [T2863.1](T2863.md) [中][マルチモーダル] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2863.1.1](T2863.md) [中][分析] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2863.1.2](T2863.md) [中][設計] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2863.2](T2863.md) [中][マルチモーダル] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2863.2.1](T2863.md) [中][実装] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2863.2.2](T2863.md) [中][整合] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2863.3](T2863.md) [低][検証] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2863.3.1](T2863.md) [低][テスト] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2863.3.2](T2863.md) [低][CI] 「### T2863 [中][マルチモーダル] モノクロ・グレースケール・CMYK…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2864](T2864.md) [中][マルチモーダル] 音声ファイル（WAV 8kHz/44.1kHz/48kHz・ステレオ/モノラル・MP3・OGG・M4A）の 16kHz モノラル変換精度テスト
+  - [x] [T2864.1](T2864.md) [中][マルチモーダル] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2864.1.1](T2864.md) [中][分析] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2864.1.2](T2864.md) [中][設計] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2864.2](T2864.md) [中][マルチモーダル] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2864.2.1](T2864.md) [中][実装] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2864.2.2](T2864.md) [中][整合] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2864.3](T2864.md) [低][検証] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2864.3.1](T2864.md) [低][テスト] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2864.3.2](T2864.md) [低][CI] 「### T2864 [中][マルチモーダル] 音声ファイル（WAV 8kHz/4…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2865](T2865.md) [中][マルチモーダル] ASR 言語自動検出（日英切替）と手動言語指定オーバーライドの結合テスト
+  - [x] [T2865.1](T2865.md) [中][マルチモーダル] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2865.1.1](T2865.md) [中][分析] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2865.1.2](T2865.md) [中][設計] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2865.2](T2865.md) [中][マルチモーダル] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2865.2.1](T2865.md) [中][実装] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2865.2.2](T2865.md) [中][整合] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2865.3](T2865.md) [低][検証] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2865.3.1](T2865.md) [低][テスト] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2865.3.2](T2865.md) [低][CI] 「### T2865 [中][マルチモーダル] ASR 言語自動検出（日英切替）と…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2866](T2866.md) [中][マルチモーダル] ASR タイムスタンプ付き文字起こし結果のクリック位置からの音声頭出し再生 UI 検討
+  - [x] [T2866.1](T2866.md) [中][マルチモーダル] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2866.1.1](T2866.md) [中][分析] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2866.1.2](T2866.md) [中][設計] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2866.2](T2866.md) [中][マルチモーダル] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2866.2.1](T2866.md) [中][実装] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2866.2.2](T2866.md) [中][整合] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2866.3](T2866.md) [低][検証] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2866.3.1](T2866.md) [低][テスト] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2866.3.2](T2866.md) [低][CI] 「### T2866 [中][マルチモーダル] ASR タイムスタンプ付き文字起こ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2867](T2867.md) [中][マルチモーダル] 動画添付時の音声トラック（ASR）＋キーフレーム（Vision）複合抽出パイプラインのメモリ上限検証
+  - [x] [T2867.1](T2867.md) [中][マルチモーダル] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2867.1.1](T2867.md) [中][分析] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2867.1.2](T2867.md) [中][設計] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2867.2](T2867.md) [中][マルチモーダル] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2867.2.1](T2867.md) [中][実装] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2867.2.2](T2867.md) [中][整合] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2867.3](T2867.md) [低][検証] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2867.3.1](T2867.md) [低][テスト] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2867.3.2](T2867.md) [低][CI] 「### T2867 [中][マルチモーダル] 動画添付時の音声トラック（ASR）…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2868](T2868.md) [中][マルチモーダル] Vision 非対応モデルへ切替時に添付済み画像がある場合の明確な警告・退避 UX テスト
+  - [x] [T2868.1](T2868.md) [中][マルチモーダル] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2868.1.1](T2868.md) [中][分析] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2868.1.2](T2868.md) [中][設計] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2868.2](T2868.md) [中][マルチモーダル] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2868.2.1](T2868.md) [中][実装] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2868.2.2](T2868.md) [中][整合] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2868.3](T2868.md) [低][検証] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2868.3.1](T2868.md) [低][テスト] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2868.3.2](T2868.md) [低][CI] 「### T2868 [中][マルチモーダル] Vision 非対応モデルへ切替時…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2869](T2869.md) [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符・括弧対応）と数値・単位保持テスト
+  - [x] [T2869.1](T2869.md) [中][翻訳] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2869.1.1](T2869.md) [中][分析] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2869.1.2](T2869.md) [中][設計] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2869.2](T2869.md) [中][翻訳] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2869.2.1](T2869.md) [中][実装] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2869.2.2](T2869.md) [中][整合] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2869.3](T2869.md) [低][検証] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2869.3.1](T2869.md) [低][テスト] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2869.3.2](T2869.md) [低][CI] 「### T2869 [中][翻訳] 翻訳モデルの句読点正規化（全角/半角・引用符…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2870](T2870.md) [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワンタップ再呼出検討
+  - [x] [T2870.1](T2870.md) [中][翻訳] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2870.1.1](T2870.md) [中][分析] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2870.1.2](T2870.md) [中][設計] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2870.2](T2870.md) [中][翻訳] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2870.2.1](T2870.md) [中][実装] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2870.2.2](T2870.md) [中][整合] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2870.3](T2870.md) [低][検証] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2870.3.1](T2870.md) [低][テスト] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2870.3.2](T2870.md) [低][CI] 「### T2870 [中][翻訳] 翻訳履歴の軽量ローカル保存と直近翻訳ペアのワ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2871](T2871.md) [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミングと途中キャンセル即応テスト
+  - [x] [T2871.1](T2871.md) [中][翻訳] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2871.1.1](T2871.md) [中][分析] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2871.1.2](T2871.md) [中][設計] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2871.2](T2871.md) [中][翻訳] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2871.2.1](T2871.md) [中][実装] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2871.2.2](T2871.md) [中][整合] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2871.3](T2871.md) [低][検証] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2871.3.1](T2871.md) [低][テスト] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2871.3.2](T2871.md) [低][CI] 「### T2871 [中][翻訳] 長文翻訳時の段落単位並列/逐次ストリーミング…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2872](T2872.md) [中][翻訳] 日英翻訳モデル `ja-en-3.0` vs `ja-en-3.1` の品質・速度比較ベンチと既定選択基準記録
+  - [x] [T2872.1](T2872.md) [中][翻訳] `ja-en-3.0` の現状分析・境界条件洗い出しと設計
+    - [x] [T2872.1.1](T2872.md) [中][分析] `ja-en-3.0` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2872.1.2](T2872.md) [中][設計] `ja-en-3.0` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2872.2](T2872.md) [中][翻訳] `ja-en-3.0` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2872.2.1](T2872.md) [中][実装] `ja-en-3.0` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2872.2.2](T2872.md) [中][整合] `ja-en-3.0` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2872.3](T2872.md) [低][検証] `ja-en-3.0` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2872.3.1](T2872.md) [低][テスト] `ja-en-3.0` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2872.3.2](T2872.md) [低][CI] `ja-en-3.0` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2873](T2873.md) [中][UX] 会話履歴のエクスポート形式（Markdown / JSON / Plain Text）それぞれの整形品質と文字コード（UTF-8）テスト
+  - [x] [T2873.1](T2873.md) [中][UI] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2873.1.1](T2873.md) [中][モバイル] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2873.1.2](T2873.md) [中][a11y] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2873.2](T2873.md) [中][UI] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2873.2.1](T2873.md) [中][実装] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2873.2.2](T2873.md) [中][i18n] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2873.3](T2873.md) [低][検証] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2873.3.1](T2873.md) [低][テスト] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2873.3.2](T2873.md) [低][ブラウザ] 「### T2873 [中][UX] 会話履歴のエクスポート形式（Markdown…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2874](T2874.md) [中][UX] メッセージ単位の「編集して再送信」「ここから分岐」「コピー」「削除」操作の状態整合テスト
+  - [x] [T2874.1](T2874.md) [中][UI] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2874.1.1](T2874.md) [中][モバイル] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2874.1.2](T2874.md) [中][a11y] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2874.2](T2874.md) [中][UI] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2874.2.1](T2874.md) [中][実装] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2874.2.2](T2874.md) [中][i18n] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2874.3](T2874.md) [低][検証] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2874.3.1](T2874.md) [低][テスト] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2874.3.2](T2874.md) [低][ブラウザ] 「### T2874 [中][UX] メッセージ単位の「編集して再送信」「ここから…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2875](T2875.md) [中][UX] システムプロンプトプリセットのカスタム保存・編集・削除とローカル永続化テスト
+  - [x] [T2875.1](T2875.md) [中][UI] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2875.1.1](T2875.md) [中][モバイル] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2875.1.2](T2875.md) [中][a11y] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2875.2](T2875.md) [中][UI] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2875.2.1](T2875.md) [中][実装] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2875.2.2](T2875.md) [中][i18n] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2875.3](T2875.md) [低][検証] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2875.3.1](T2875.md) [低][テスト] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2875.3.2](T2875.md) [低][ブラウザ] 「### T2875 [中][UX] システムプロンプトプリセットのカスタム保存…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2876](T2876.md) [中][UX] コンテキスト使用率（`#context-meter`）80% / 95% / 100% 到達時の段階的視覚警告と自動圧縮案内テスト
+  - [x] [T2876.1](T2876.md) [中][UI] `#context-meter` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2876.1.1](T2876.md) [中][モバイル] `#context-meter` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2876.1.2](T2876.md) [中][a11y] `#context-meter` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2876.2](T2876.md) [中][UI] `#context-meter` の DOM / CSS / イベント制御実装改修
+    - [x] [T2876.2.1](T2876.md) [中][実装] `#context-meter` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2876.2.2](T2876.md) [中][i18n] `#context-meter` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2876.3](T2876.md) [低][検証] `#context-meter` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2876.3.1](T2876.md) [低][テスト] `#context-meter` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2876.3.2](T2876.md) [低][ブラウザ] `#context-meter` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2877](T2877.md) [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミラー切替」「別モデル選択」ワンタップ復旧 UI テスト
+  - [x] [T2877.1](T2877.md) [中][UI] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2877.1.1](T2877.md) [中][モバイル] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2877.1.2](T2877.md) [中][a11y] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2877.2](T2877.md) [中][UI] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2877.2.1](T2877.md) [中][実装] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2877.2.2](T2877.md) [中][i18n] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2877.3](T2877.md) [低][検証] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2877.3.1](T2877.md) [低][テスト] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2877.3.2](T2877.md) [低][ブラウザ] 「### T2877 [中][UX] 初回モデルダウンロード失敗時の「再試行」「ミ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2878](T2878.md) [中][UX] 生成速度表示（tok/s）の極短応答（1〜3 トークン）時におけるゼロ除算・異常値表示防止テスト
+  - [x] [T2878.1](T2878.md) [中][UI] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2878.1.1](T2878.md) [中][モバイル] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2878.1.2](T2878.md) [中][a11y] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2878.2](T2878.md) [中][UI] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2878.2.1](T2878.md) [中][実装] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2878.2.2](T2878.md) [中][i18n] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2878.3](T2878.md) [低][検証] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2878.3.1](T2878.md) [低][テスト] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2878.3.2](T2878.md) [低][ブラウザ] 「### T2878 [中][UX] 生成速度表示（tok/s）の極短応答（1〜3…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2879](T2879.md) [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤リロード時一時保持と送信後クリア検討
+  - [x] [T2879.1](T2879.md) [中][UI] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2879.1.1](T2879.md) [中][モバイル] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2879.1.2](T2879.md) [中][a11y] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2879.2](T2879.md) [中][UI] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2879.2.1](T2879.md) [中][実装] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2879.2.2](T2879.md) [中][i18n] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2879.3](T2879.md) [低][検証] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2879.3.1](T2879.md) [低][テスト] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2879.3.2](T2879.md) [低][ブラウザ] 「### T2879 [中][UX] チャット入力欄ドラフト（未送信テキスト）の誤…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2880](T2880.md) [中][UX] 設定変更（量子化・バックエンド優先・スレッド数）反映タイミングの明示（即時反映 vs 再ロード必要）
+  - [x] [T2880.1](T2880.md) [中][UI] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2880.1.1](T2880.md) [中][モバイル] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2880.1.2](T2880.md) [中][a11y] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2880.2](T2880.md) [中][UI] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2880.2.1](T2880.md) [中][実装] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2880.2.2](T2880.md) [中][i18n] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2880.3](T2880.md) [低][検証] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2880.3.1](T2880.md) [低][テスト] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2880.3.2](T2880.md) [低][ブラウザ] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2928](T2928.md) [高][Python優先][境界] Python/TS 境界監査（Layer 2）: `src/page/choose.ts / choosing.ts / picker-state.ts` の責務配置と不要 TS ロジックの Python 移行可否精査
   - [x] [T2928.1](T2928.md) [高][Python優先] `src/page/choose.ts / choosing.ts / picker-state.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2928.1.1](T2928.md) [高][分析] `src/page/choose.ts / choosing.ts / picker-state.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
@@ -8205,6 +16205,336 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2942.3](T2942.md) [中][検証] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2942.3.1](T2942.md) [中][テスト] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2942.3.2](T2942.md) [中][CI] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2943](T2943.md) [中][保守][整理] テスト資産リファクタリング: `モデル変換・GGUF テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2943.1](T2943.md) [中][保守] `モデル変換・GGUF テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2943.1.1](T2943.md) [中][分析] `モデル変換・GGUF テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2943.1.2](T2943.md) [中][設計] `モデル変換・GGUF テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2943.2](T2943.md) [中][保守] `モデル変換・GGUF テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2943.2.1](T2943.md) [中][実装] `モデル変換・GGUF テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2943.2.2](T2943.md) [中][整合] `モデル変換・GGUF テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2943.3](T2943.md) [低][検証] `モデル変換・GGUF テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2943.3.1](T2943.md) [低][テスト] `モデル変換・GGUF テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2943.3.2](T2943.md) [低][CI] `モデル変換・GGUF テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2944](T2944.md) [中][保守][整理] テスト資産リファクタリング: `量子化・スーパーブロックテスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2944.1](T2944.md) [中][保守] `量子化・スーパーブロックテスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2944.1.1](T2944.md) [中][分析] `量子化・スーパーブロックテスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2944.1.2](T2944.md) [中][設計] `量子化・スーパーブロックテスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2944.2](T2944.md) [中][保守] `量子化・スーパーブロックテスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2944.2.1](T2944.md) [中][実装] `量子化・スーパーブロックテスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2944.2.2](T2944.md) [中][整合] `量子化・スーパーブロックテスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2944.3](T2944.md) [低][検証] `量子化・スーパーブロックテスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2944.3.1](T2944.md) [低][テスト] `量子化・スーパーブロックテスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2944.3.2](T2944.md) [低][CI] `量子化・スーパーブロックテスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2945](T2945.md) [中][保守][整理] テスト資産リファクタリング: `トークナイザ・テンプレートテスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2945.1](T2945.md) [中][保守] `トークナイザ・テンプレートテスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2945.1.1](T2945.md) [中][分析] `トークナイザ・テンプレートテスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2945.1.2](T2945.md) [中][設計] `トークナイザ・テンプレートテスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2945.2](T2945.md) [中][保守] `トークナイザ・テンプレートテスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2945.2.1](T2945.md) [中][実装] `トークナイザ・テンプレートテスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2945.2.2](T2945.md) [中][整合] `トークナイザ・テンプレートテスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2945.3](T2945.md) [低][検証] `トークナイザ・テンプレートテスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2945.3.1](T2945.md) [低][テスト] `トークナイザ・テンプレートテスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2945.3.2](T2945.md) [低][CI] `トークナイザ・テンプレートテスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2946](T2946.md) [中][保守][整理] テスト資産リファクタリング: `サンプラ・文法制約テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2946.1](T2946.md) [中][保守] `サンプラ・文法制約テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2946.1.1](T2946.md) [中][分析] `サンプラ・文法制約テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2946.1.2](T2946.md) [中][設計] `サンプラ・文法制約テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2946.2](T2946.md) [中][保守] `サンプラ・文法制約テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2946.2.1](T2946.md) [中][実装] `サンプラ・文法制約テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2946.2.2](T2946.md) [中][整合] `サンプラ・文法制約テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2946.3](T2946.md) [低][検証] `サンプラ・文法制約テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2946.3.1](T2946.md) [低][テスト] `サンプラ・文法制約テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2946.3.2](T2946.md) [低][CI] `サンプラ・文法制約テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2947](T2947.md) [中][保守][整理] テスト資産リファクタリング: `RAG・ハイブリッド検索テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2947.1](T2947.md) [中][保守] `RAG・ハイブリッド検索テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2947.1.1](T2947.md) [中][分析] `RAG・ハイブリッド検索テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2947.1.2](T2947.md) [中][設計] `RAG・ハイブリッド検索テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2947.2](T2947.md) [中][保守] `RAG・ハイブリッド検索テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2947.2.1](T2947.md) [中][実装] `RAG・ハイブリッド検索テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2947.2.2](T2947.md) [中][整合] `RAG・ハイブリッド検索テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2947.3](T2947.md) [低][検証] `RAG・ハイブリッド検索テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2947.3.1](T2947.md) [低][テスト] `RAG・ハイブリッド検索テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2947.3.2](T2947.md) [低][CI] `RAG・ハイブリッド検索テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2948](T2948.md) [中][保守][整理] テスト資産リファクタリング: `ツール呼び出し・MCP・サンドボックステスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2948.1](T2948.md) [中][保守] `ツール呼び出し・MCP・サンドボックステスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2948.1.1](T2948.md) [中][分析] `ツール呼び出し・MCP・サンドボックステスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2948.1.2](T2948.md) [中][設計] `ツール呼び出し・MCP・サンドボックステスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2948.2](T2948.md) [中][保守] `ツール呼び出し・MCP・サンドボックステスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2948.2.1](T2948.md) [中][実装] `ツール呼び出し・MCP・サンドボックステスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2948.2.2](T2948.md) [中][整合] `ツール呼び出し・MCP・サンドボックステスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2948.3](T2948.md) [低][検証] `ツール呼び出し・MCP・サンドボックステスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2948.3.1](T2948.md) [低][テスト] `ツール呼び出し・MCP・サンドボックステスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2948.3.2](T2948.md) [低][CI] `ツール呼び出し・MCP・サンドボックステスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2949](T2949.md) [中][保守][整理] テスト資産リファクタリング: `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2949.1](T2949.md) [中][保守] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2949.1.1](T2949.md) [中][分析] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2949.1.2](T2949.md) [中][設計] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2949.2](T2949.md) [中][保守] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2949.2.1](T2949.md) [中][実装] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2949.2.2](T2949.md) [中][整合] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2949.3](T2949.md) [低][検証] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2949.3.1](T2949.md) [低][テスト] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2949.3.2](T2949.md) [低][CI] `マルチモーダル（Vision/Audio/ASR/TTS/Video）テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2950](T2950.md) [中][保守][整理] テスト資産リファクタリング: `翻訳（Marian）テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2950.1](T2950.md) [中][保守] `翻訳（Marian）テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2950.1.1](T2950.md) [中][分析] `翻訳（Marian）テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2950.1.2](T2950.md) [中][設計] `翻訳（Marian）テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2950.2](T2950.md) [中][保守] `翻訳（Marian）テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2950.2.1](T2950.md) [中][実装] `翻訳（Marian）テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2950.2.2](T2950.md) [中][整合] `翻訳（Marian）テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2950.3](T2950.md) [低][検証] `翻訳（Marian）テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2950.3.1](T2950.md) [低][テスト] `翻訳（Marian）テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2950.3.2](T2950.md) [低][CI] `翻訳（Marian）テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2951](T2951.md) [中][保守][整理] テスト資産リファクタリング: `WebGPU・WGSL・Dawn テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2951.1](T2951.md) [中][保守] `WebGPU・WGSL・Dawn テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2951.1.1](T2951.md) [中][分析] `WebGPU・WGSL・Dawn テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2951.1.2](T2951.md) [中][設計] `WebGPU・WGSL・Dawn テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2951.2](T2951.md) [中][保守] `WebGPU・WGSL・Dawn テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2951.2.1](T2951.md) [中][実装] `WebGPU・WGSL・Dawn テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2951.2.2](T2951.md) [中][整合] `WebGPU・WGSL・Dawn テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2951.3](T2951.md) [低][検証] `WebGPU・WGSL・Dawn テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2951.3.1](T2951.md) [低][テスト] `WebGPU・WGSL・Dawn テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2951.3.2](T2951.md) [低][CI] `WebGPU・WGSL・Dawn テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2952](T2952.md) [中][保守][整理] テスト資産リファクタリング: `WASM SIMD・Relaxed・WASM64 テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2952.1](T2952.md) [中][保守] `WASM SIMD・Relaxed・WASM64 テスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2952.1.1](T2952.md) [中][分析] `WASM SIMD・Relaxed・WASM64 テスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2952.1.2](T2952.md) [中][設計] `WASM SIMD・Relaxed・WASM64 テスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2952.2](T2952.md) [中][保守] `WASM SIMD・Relaxed・WASM64 テスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2952.2.1](T2952.md) [中][実装] `WASM SIMD・Relaxed・WASM64 テスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2952.2.2](T2952.md) [中][整合] `WASM SIMD・Relaxed・WASM64 テスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2952.3](T2952.md) [低][検証] `WASM SIMD・Relaxed・WASM64 テスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2952.3.1](T2952.md) [低][テスト] `WASM SIMD・Relaxed・WASM64 テスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2952.3.2](T2952.md) [低][CI] `WASM SIMD・Relaxed・WASM64 テスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2953](T2953.md) [中][保守][整理] テスト資産リファクタリング: `Worker・OPFS・マルチタブテスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2953.1](T2953.md) [中][保守] `Worker・OPFS・マルチタブテスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2953.1.1](T2953.md) [中][分析] `Worker・OPFS・マルチタブテスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2953.1.2](T2953.md) [中][設計] `Worker・OPFS・マルチタブテスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2953.2](T2953.md) [中][保守] `Worker・OPFS・マルチタブテスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2953.2.1](T2953.md) [中][実装] `Worker・OPFS・マルチタブテスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2953.2.2](T2953.md) [中][整合] `Worker・OPFS・マルチタブテスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2953.3](T2953.md) [低][検証] `Worker・OPFS・マルチタブテスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2953.3.1](T2953.md) [低][テスト] `Worker・OPFS・マルチタブテスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2953.3.2](T2953.md) [低][CI] `Worker・OPFS・マルチタブテスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2954](T2954.md) [中][保守][整理] テスト資産リファクタリング: `UI・モバイル・a11y・i18n ブラウザテスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2954.1](T2954.md) [中][保守] `UI・モバイル・a11y・i18n ブラウザテスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2954.1.1](T2954.md) [中][分析] `UI・モバイル・a11y・i18n ブラウザテスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2954.1.2](T2954.md) [中][設計] `UI・モバイル・a11y・i18n ブラウザテスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2954.2](T2954.md) [中][保守] `UI・モバイル・a11y・i18n ブラウザテスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2954.2.1](T2954.md) [中][実装] `UI・モバイル・a11y・i18n ブラウザテスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2954.2.2](T2954.md) [中][整合] `UI・モバイル・a11y・i18n ブラウザテスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2954.3](T2954.md) [低][検証] `UI・モバイル・a11y・i18n ブラウザテスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2954.3.1](T2954.md) [低][テスト] `UI・モバイル・a11y・i18n ブラウザテスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2954.3.2](T2954.md) [低][CI] `UI・モバイル・a11y・i18n ブラウザテスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2955](T2955.md) [中][保守][整理] テスト資産リファクタリング: `ベンチマーク・`/decide/` テスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2955.1](T2955.md) [中][保守] `ベンチマーク・` の現状分析・境界条件洗い出しと設計
+    - [x] [T2955.1.1](T2955.md) [中][分析] `ベンチマーク・` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2955.1.2](T2955.md) [中][設計] `ベンチマーク・` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2955.2](T2955.md) [中][保守] `ベンチマーク・` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2955.2.1](T2955.md) [中][実装] `ベンチマーク・` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2955.2.2](T2955.md) [中][整合] `ベンチマーク・` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2955.3](T2955.md) [低][検証] `ベンチマーク・` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2955.3.1](T2955.md) [低][テスト] `ベンチマーク・` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2955.3.2](T2955.md) [低][CI] `ベンチマーク・` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2956](T2956.md) [中][保守][整理] テスト資産リファクタリング: `埋め込み・CLI・ライセンス・ドキュメントテスト群` の重複ヘルパ統合・高速化・フレーク要因排除
+  - [x] [T2956.1](T2956.md) [中][保守] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の現状分析・境界条件洗い出しと設計
+    - [x] [T2956.1.1](T2956.md) [中][分析] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2956.1.2](T2956.md) [中][設計] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2956.2](T2956.md) [中][保守] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2956.2.1](T2956.md) [中][実装] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2956.2.2](T2956.md) [中][整合] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2956.3](T2956.md) [低][検証] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2956.3.1](T2956.md) [低][テスト] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2956.3.2](T2956.md) [低][CI] `埋め込み・CLI・ライセンス・ドキュメントテスト群` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2957](T2957.md) [中][保守][指標] 品質ダッシュボード指標自動算出: Python 単体テストカバレッジ推移（モジュール別・全体）
+  - [x] [T2957.1](T2957.md) [中][保守] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2957.1.1](T2957.md) [中][分析] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2957.1.2](T2957.md) [中][設計] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2957.2](T2957.md) [中][保守] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2957.2.1](T2957.md) [中][実装] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2957.2.2](T2957.md) [中][整合] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2957.3](T2957.md) [低][検証] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2957.3.1](T2957.md) [低][テスト] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2957.3.2](T2957.md) [低][CI] 「### T2957 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2958](T2958.md) [中][保守][指標] 品質ダッシュボード指標自動算出: TS `as T` キャスト数・`!` 非 null 数・`SILENT` 例外数推移
+  - [x] [T2958.1](T2958.md) [中][保守] `as T` の現状分析・境界条件洗い出しと設計
+    - [x] [T2958.1.1](T2958.md) [中][分析] `as T` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2958.1.2](T2958.md) [中][設計] `as T` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2958.2](T2958.md) [中][保守] `as T` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2958.2.1](T2958.md) [中][実装] `as T` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2958.2.2](T2958.md) [中][整合] `as T` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2958.3](T2958.md) [低][検証] `as T` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2958.3.1](T2958.md) [低][テスト] `as T` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2958.3.2](T2958.md) [低][CI] `as T` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2959](T2959.md) [中][保守][指標] 品質ダッシュボード指標自動算出: Vite 本番バンドルサイズ（`main.js` / `i18n.js` / `core.js` / `gpu.js` / `index.html`）推移
+  - [x] [T2959.1](T2959.md) [中][保守] `main.js` の現状分析・境界条件洗い出しと設計
+    - [x] [T2959.1.1](T2959.md) [中][分析] `main.js` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2959.1.2](T2959.md) [中][設計] `main.js` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2959.2](T2959.md) [中][保守] `main.js` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2959.2.1](T2959.md) [中][実装] `main.js` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2959.2.2](T2959.md) [中][整合] `main.js` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2959.3](T2959.md) [低][検証] `main.js` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2959.3.1](T2959.md) [低][テスト] `main.js` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2959.3.2](T2959.md) [低][CI] `main.js` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2960](T2960.md) [中][保守][指標] 品質ダッシュボード指標自動算出: WASM 21 バイナリ総サイズおよび個別サイズ予算消化率
+  - [x] [T2960.1](T2960.md) [中][保守] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2960.1.1](T2960.md) [中][分析] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2960.1.2](T2960.md) [中][設計] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2960.2](T2960.md) [中][保守] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2960.2.1](T2960.md) [中][実装] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2960.2.2](T2960.md) [中][整合] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2960.3](T2960.md) [低][検証] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2960.3.1](T2960.md) [低][テスト] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2960.3.2](T2960.md) [低][CI] 「### T2960 [中][保守][指標] 品質ダッシュボード指標自動算出: W…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2961](T2961.md) [中][保守][指標] 品質ダッシュボード指標自動算出: Python 5 分割 ZIP アーカイブサイズ推移
+  - [x] [T2961.1](T2961.md) [中][保守] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2961.1.1](T2961.md) [中][分析] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2961.1.2](T2961.md) [中][設計] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2961.2](T2961.md) [中][保守] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2961.2.1](T2961.md) [中][実装] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2961.2.2](T2961.md) [中][整合] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2961.3](T2961.md) [低][検証] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2961.3.1](T2961.md) [低][テスト] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2961.3.2](T2961.md) [低][CI] 「### T2961 [中][保守][指標] 品質ダッシュボード指標自動算出: P…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2962](T2962.md) [中][保守][指標] 品質ダッシュボード指標自動算出: WGSL 355+ 生成シェーダ・21+ `.wgsl` モジュールの `naga` 通過率（100% 維持）
+  - [x] [T2962.1](T2962.md) [中][保守] `.wgsl` の現状分析・境界条件洗い出しと設計
+    - [x] [T2962.1.1](T2962.md) [中][分析] `.wgsl` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2962.1.2](T2962.md) [中][設計] `.wgsl` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2962.2](T2962.md) [中][保守] `.wgsl` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2962.2.1](T2962.md) [中][実装] `.wgsl` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2962.2.2](T2962.md) [中][整合] `.wgsl` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2962.3](T2962.md) [低][検証] `.wgsl` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2962.3.1](T2962.md) [低][テスト] `.wgsl` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2962.3.2](T2962.md) [低][CI] `.wgsl` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2963](T2963.md) [中][保守][指標] 品質ダッシュボード指標自動算出: カタログ 237+ モデルのリンク生存率・メタデータ完備率
+  - [x] [T2963.1](T2963.md) [中][保守] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2963.1.1](T2963.md) [中][分析] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2963.1.2](T2963.md) [中][設計] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2963.2](T2963.md) [中][保守] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2963.2.1](T2963.md) [中][実装] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2963.2.2](T2963.md) [中][整合] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2963.3](T2963.md) [低][検証] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2963.3.1](T2963.md) [低][テスト] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2963.3.2](T2963.md) [低][CI] 「### T2963 [中][保守][指標] 品質ダッシュボード指標自動算出: カ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2964](T2964.md) [中][保守][指標] 品質ダッシュボード指標自動算出: 全 16 GitHub Actions ワークフロー成功率・平均所要時間推移
+  - [x] [T2964.1](T2964.md) [中][保守] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2964.1.1](T2964.md) [中][分析] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2964.1.2](T2964.md) [中][設計] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2964.2](T2964.md) [中][保守] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2964.2.1](T2964.md) [中][実装] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2964.2.2](T2964.md) [中][整合] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2964.3](T2964.md) [低][検証] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2964.3.1](T2964.md) [低][テスト] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2964.3.2](T2964.md) [低][CI] 「### T2964 [中][保守][指標] 品質ダッシュボード指標自動算出: 全…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2965](T2965.md) [中][保守][指標] 品質ダッシュボード指標自動算出: ターゲット 6 実機環境（Android / iPhone / Windows / Linux / macOS / Chromebook）の tok/s・コールドスタート推移
+  - [x] [T2965.1](T2965.md) [中][保守] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2965.1.1](T2965.md) [中][分析] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2965.1.2](T2965.md) [中][設計] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2965.2](T2965.md) [中][保守] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2965.2.1](T2965.md) [中][実装] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2965.2.2](T2965.md) [中][整合] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2965.3](T2965.md) [低][検証] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2965.3.1](T2965.md) [低][テスト] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2965.3.2](T2965.md) [低][CI] 「### T2965 [中][保守][指標] 品質ダッシュボード指標自動算出: タ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2966](T2966.md) [中][保守][指標] 品質ダッシュボード指標自動算出: 変更集中ホットスポット TOP 20 ファイルのチャーン抑制効果
+  - [x] [T2966.1](T2966.md) [中][保守] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2966.1.1](T2966.md) [中][分析] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2966.1.2](T2966.md) [中][設計] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2966.2](T2966.md) [中][保守] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2966.2.1](T2966.md) [中][実装] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2966.2.2](T2966.md) [中][整合] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2966.3](T2966.md) [低][検証] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2966.3.1](T2966.md) [低][テスト] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2966.3.2](T2966.md) [低][CI] 「### T2966 [中][保守][指標] 品質ダッシュボード指標自動算出: 変…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2977](T2977.md) [中][WebGPU][性能] WebGPU パイプラインコンパイル結果のセッション内キャッシュ再利用と再モデル選択時ウォームスタート検証
+  - [x] [T2977.1](T2977.md) [中][WebGPU] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T2977.1.1](T2977.md) [中][WGSL] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T2977.1.2](T2977.md) [中][WebGPU] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T2977.2](T2977.md) [中][WGSL] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T2977.2.1](T2977.md) [中][WGSL] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T2977.2.2](T2977.md) [中][WebGPU] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T2977.3](T2977.md) [低][検証] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T2977.3.1](T2977.md) [低][テスト] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T2977.3.2](T2977.md) [低][CI] 「### T2977 [中][WebGPU][性能] WebGPU パイプラインコ…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T2978](T2978.md) [中][Python][ビルド] Pyodide 配布ホイール・純 Python 依存パッケージのインポート整合と Python 3.14 互換性継続検証
+  - [x] [T2978.1](T2978.md) [中][Python] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2978.1.1](T2978.md) [中][分析] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2978.1.2](T2978.md) [中][設計] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2978.2](T2978.md) [中][Python] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2978.2.1](T2978.md) [中][実装] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2978.2.2](T2978.md) [中][整合] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2978.3](T2978.md) [低][検証] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2978.3.1](T2978.md) [低][テスト] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2978.3.2](T2978.md) [低][CI] 「### T2978 [中][Python][ビルド] Pyodide 配布ホイー…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2979](T2979.md) [中][メモリ][長文] 32K〜64K 長文コンテキスト投入時の KV キャッシュ（FP16 vs Q8_0）ピークメモリ比較と上限ガードテスト
+  - [x] [T2979.1](T2979.md) [中][メモリ] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2979.1.1](T2979.md) [中][分析] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2979.1.2](T2979.md) [中][設計] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2979.2](T2979.md) [中][メモリ] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2979.2.1](T2979.md) [中][実装] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2979.2.2](T2979.md) [中][整合] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2979.3](T2979.md) [低][検証] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2979.3.1](T2979.md) [低][テスト] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2979.3.2](T2979.md) [低][CI] 「### T2979 [中][メモリ][長文] 32K〜64K 長文コンテキスト投…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2980](T2980.md) [中][a11y][E2E] マウス不使用・キーボード操作のみ（Tab / Enter / Escape / 矢印）でのモデル選択→添付→送信→停止→履歴切替フル E2E 検証
+  - [x] [T2980.1](T2980.md) [中][UI] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2980.1.1](T2980.md) [中][モバイル] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2980.1.2](T2980.md) [中][a11y] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2980.2](T2980.md) [中][UI] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2980.2.1](T2980.md) [中][実装] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2980.2.2](T2980.md) [中][i18n] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2980.3](T2980.md) [低][検証] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2980.3.1](T2980.md) [低][テスト] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2980.3.2](T2980.md) [低][ブラウザ] 「### T2980 [中][a11y][E2E] マウス不使用・キーボード操作…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2981](T2981.md) [中][UI][モバイル] タブレット・折りたたみ端末（768px / 600px 中間幅・分割画面）での 2 ペイン／1 ペイン切替ブレークポイント最適化
+  - [x] [T2981.1](T2981.md) [中][UI] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2981.1.1](T2981.md) [中][モバイル] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2981.1.2](T2981.md) [中][a11y] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2981.2](T2981.md) [中][UI] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の DOM / CSS / イベント制御実装改修
+    - [x] [T2981.2.1](T2981.md) [中][実装] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2981.2.2](T2981.md) [中][i18n] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2981.3](T2981.md) [低][検証] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2981.3.1](T2981.md) [低][テスト] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2981.3.2](T2981.md) [低][ブラウザ] 「### T2981 [中][UI][モバイル] タブレット・折りたたみ端末（76…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2982](T2982.md) [中][音声][精度] 44.1 kHz / 48 kHz 録音デバイスの 16 kHz リサンプリングにおける位相・長尺ドリフト検証テスト
+  - [x] [T2982.1](T2982.md) [中][音声] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2982.1.1](T2982.md) [中][分析] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2982.1.2](T2982.md) [中][設計] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2982.2](T2982.md) [中][音声] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2982.2.1](T2982.md) [中][実装] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2982.2.2](T2982.md) [中][整合] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2982.3](T2982.md) [低][検証] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2982.3.1](T2982.md) [低][テスト] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2982.3.2](T2982.md) [低][CI] 「### T2982 [中][音声][精度] 44.1 kHz / 48 kHz…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2983](T2983.md) [中][変換][GGUF] 非標準トークナイザ埋め込み GGUF（BPE マージ欠損・カスタム語彙）の安全なフォールバックと警告テスト
+  - [x] [T2983.1](T2983.md) [中][変換] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2983.1.1](T2983.md) [中][分析] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2983.1.2](T2983.md) [中][設計] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2983.2](T2983.md) [中][変換] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2983.2.1](T2983.md) [中][実装] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2983.2.2](T2983.md) [中][整合] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2983.3](T2983.md) [低][検証] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2983.3.1](T2983.md) [低][テスト] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2983.3.2](T2983.md) [低][CI] 「### T2983 [中][変換][GGUF] 非標準トークナイザ埋め込み GG…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2984](T2984.md) [中][ストレージ][並行] OPFS 同時書き込み・読み込み競合（モデル保存中に別タブから一覧参照）のストレステスト追加
+  - [x] [T2984.1](T2984.md) [中][ストレージ] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2984.1.1](T2984.md) [中][分析] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2984.1.2](T2984.md) [中][設計] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2984.2](T2984.md) [中][ストレージ] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2984.2.1](T2984.md) [中][実装] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2984.2.2](T2984.md) [中][整合] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2984.3](T2984.md) [低][検証] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2984.3.1](T2984.md) [低][テスト] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2984.3.2](T2984.md) [低][CI] 「### T2984 [中][ストレージ][並行] OPFS 同時書き込み・読み込…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2985](T2985.md) [中][ビルド][再現性] Vite 8 本番ビルドの連続 2 回実行におけるチャンクハッシュ完全一致（決定論的ビルド）検証
+  - [x] [T2985.1](T2985.md) [中][ビルド] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T2985.1.1](T2985.md) [中][分析] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2985.1.2](T2985.md) [中][設計] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2985.2](T2985.md) [中][ビルド] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2985.2.1](T2985.md) [中][実装] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2985.2.2](T2985.md) [中][整合] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2985.3](T2985.md) [低][検証] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2985.3.1](T2985.md) [低][テスト] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2985.3.2](T2985.md) [低][CI] 「### T2985 [中][ビルド][再現性] Vite 8 本番ビルドの連続…」 の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2987](T2987.md) [高][終盤][統合] T1501〜T2990 完了後の全バンドル予算（`main.js <= 45 kB gzip`・WASM 予算・Python ZIP 予算）一斉達成検証
   - [x] [T2987.1](T2987.md) [高][監査] `main.js <= 45 kB gzip` の達成基準チェックリスト策定と現状メトリクス集計
     - [x] [T2987.1.1](T2987.md) [高][指標] `main.js <= 45 kB gzip` の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集
