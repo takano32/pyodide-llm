@@ -2,6 +2,7 @@
 # header and read(offset, length).
 import json
 import math
+import re
 import struct
 
 from convert.readers import source_of
@@ -173,14 +174,68 @@ class BlobStreamSource:
             offset += len(data)
 
 
+_SHARD_RE = re.compile(r"^(.*)-(\d{5})-of-(\d{5})\.safetensors$")
+
+
+def validate_local_shards(
+    st_files: list[str],
+    index_bytes: bytes | bytearray | None = None,
+) -> tuple[list[str], dict[str, str] | None]:
+    """T1139: Validate sharded .safetensors completeness and optional model.safetensors.index.json consistency."""
+    by_basename: dict[str, str] = {}
+    for path in st_files:
+        base = path.rsplit("/", 1)[-1]
+        by_basename[base] = path
+
+    weight_map: dict[str, str] | None = None
+    if index_bytes is not None:
+        try:
+            parsed = json.loads(bytes(index_bytes).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Invalid model.safetensors.index.json: {exc}") from exc
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("weight_map"), dict) or not parsed["weight_map"]:
+            raise ValueError("Invalid model.safetensors.index.json: missing non-empty weight_map object")
+        wm = parsed["weight_map"]
+        if not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in wm.items()):
+            raise ValueError("Invalid model.safetensors.index.json: weight_map entries must be non-empty strings")
+        weight_map = {k: v.rsplit("/", 1)[-1] for k, v in wm.items()}
+        referenced = sorted(set(weight_map.values()))
+        missing = [shard for shard in referenced if shard not in by_basename]
+        if missing:
+            raise ValueError(
+                f"Missing safetensors shard(s) referenced by model.safetensors.index.json: {', '.join(missing)}"
+            )
+        ordered = [by_basename[shard] for shard in referenced]
+        return ordered, weight_map
+
+    # No index.json: still detect missing shards from *-00001-of-0000N.safetensors naming
+    groups: dict[tuple[str, int], set[int]] = {}
+    for base in by_basename:
+        m = _SHARD_RE.match(base)
+        if m:
+            prefix, idx_s, total_s = m.group(1), int(m.group(2)), int(m.group(3))
+            if total_s <= 0 or idx_s <= 0 or idx_s > total_s:
+                raise ValueError(f"Invalid safetensors shard numbering in {base!r}")
+            groups.setdefault((prefix, total_s), set()).add(idx_s)
+    for (prefix, total_s), present in groups.items():
+        missing_nums = [i for i in range(1, total_s + 1) if i not in present]
+        if missing_nums:
+            missing_names = [f"{prefix}-{i:05d}-of-{total_s:05d}.safetensors" for i in missing_nums]
+            raise ValueError(f"Missing safetensors shard(s) in local folder: {', '.join(missing_names)}")
+
+    return sorted(st_files), None
+
+
 class LocalFolderSource:
-    """T948.1.2: Classifies a local .gguf file or HF model folder into a streamable conversion source."""
+    """T948.1.2 / T1139: Classifies a local .gguf file or HF model folder into a streamable conversion source."""
 
     def __init__(self, files_by_name: dict[str, BlobStreamSource]):
         self.files = dict(files_by_name)
         names = sorted(self.files.keys())
         gguf_files = [n for n in names if n.lower().endswith(".gguf")]
         st_files = [n for n in names if n.lower().endswith(".safetensors")]
+        self.index_file: str | None = None
+        self.weight_map: dict[str, str] | None = None
 
         if gguf_files:
             self.mode = "gguf"
@@ -189,11 +244,13 @@ class LocalFolderSource:
             self.tokenizer_file = None
         elif st_files:
             self.mode = "hf_safetensors"
-            self.primary_files = st_files
             self.config_file = next((n for n in names if n.endswith("config.json")), None)
             self.tokenizer_file = next((n for n in names if n.endswith("tokenizer.json")), None)
+            self.index_file = next((n for n in names if n.endswith(".safetensors.index.json")), None)
             if self.config_file is None:
                 raise ValueError("HF model folder is missing config.json")
+            index_bytes = self.files[self.index_file].read(0, self.files[self.index_file].size) if self.index_file else None
+            self.primary_files, self.weight_map = validate_local_shards(st_files, index_bytes)
         else:
             raise ValueError("No .gguf or .safetensors model files found in local selection")
 
@@ -205,5 +262,20 @@ class LocalFolderSource:
         if self.mode != "hf_safetensors":
             raise ValueError("open_safetensors() is only valid for HF safetensors folders")
         if len(self.primary_files) == 1:
-            return Safetensors(self.files[self.primary_files[0]].read)
-        return Shards([Safetensors(self.files[name].read) for name in self.primary_files])
+            st = Safetensors(self.files[self.primary_files[0]].read)
+            if self.weight_map is not None:
+                missing_tensors = sorted(k for k in self.weight_map if k not in st.tensors)
+                if missing_tensors:
+                    raise ValueError(
+                        f"model.safetensors.index.json references tensor(s) absent from shard: {', '.join(missing_tensors[:5])}"
+                    )
+            return st
+        shard_objs = {name.rsplit("/", 1)[-1]: Safetensors(self.files[name].read) for name in self.primary_files}
+        if self.weight_map is not None:
+            for tensor_name, shard_base in self.weight_map.items():
+                st_obj = shard_objs.get(shard_base)
+                if st_obj is None or tensor_name not in st_obj.tensors:
+                    raise ValueError(
+                        f"model.safetensors.index.json mismatch: tensor {tensor_name!r} not found in shard {shard_base!r}"
+                    )
+        return Shards([shard_objs[name.rsplit("/", 1)[-1]] for name in self.primary_files])

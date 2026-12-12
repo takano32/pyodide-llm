@@ -54,6 +54,10 @@ export function classifyLocalSelection(files: ReadonlyArray<LocalFileEntry>): Lo
     if (!configFile) {
       throw new Error("HF model folder is missing config.json");
     }
+    const missingShards = detectMissingShards(stFiles.map((f) => f.name));
+    if (missingShards.length > 0) {
+      throw new Error(`HF model folder is missing safetensors shard(s): ${missingShards.join(", ")}`);
+    }
     const tokenizerFile = sorted.find((f) => f.name.endsWith("tokenizer.json")) ?? null;
     const firstDir = stFiles[0].name.includes("/") ? stFiles[0].name.split("/")[0] : "local-hf-model";
     const totalBytes = stFiles.reduce((acc, f) => acc + Math.max(0, f.size), 0);
@@ -237,4 +241,83 @@ export function mountLocalLoaderUI(
       });
     }
   }
+}
+
+
+const SHARD_NAME_RE = /^(.*)-(\d{5})-of-(\d{5})\.safetensors$/i;
+
+/** T1139: Detect missing numbered safetensors shards (e.g. model-00002-of-00003.safetensors). */
+export function detectMissingShards(fileNames: ReadonlyArray<string>): string[] {
+  const groups = new Map<string, { prefix: string; total: number; present: Set<number> }>();
+  for (const rawName of fileNames) {
+    const base = rawName.split("/").pop() ?? rawName;
+    const m = SHARD_NAME_RE.exec(base);
+    if (!m) continue;
+    const prefix = m[1];
+    const index = Number(m[2]);
+    const total = Number(m[3]);
+    if (!Number.isInteger(index) || !Number.isInteger(total) || total <= 0 || index <= 0 || index > total) {
+      return [base];
+    }
+    const key = `${prefix}::${total}`;
+    const entry = groups.get(key) ?? { prefix, total, present: new Set<number>() };
+    entry.present.add(index);
+    groups.set(key, entry);
+  }
+  const missing: string[] = [];
+  for (const { prefix, total, present } of groups.values()) {
+    for (let i = 1; i <= total; i++) {
+      if (!present.has(i)) {
+        missing.push(`${prefix}-${String(i).padStart(5, "0")}-of-${String(total).padStart(5, "0")}.safetensors`);
+      }
+    }
+  }
+  return missing;
+}
+
+/** T1139: Validate model.safetensors.index.json weight_map against the local file selection. */
+export function validateLocalIndexJson(
+  indexJsonText: string,
+  fileNames: ReadonlyArray<string>,
+): { ok: true; shards: string[] } | { ok: false; error: string; missingShards: string[] } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(indexJsonText);
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Invalid model.safetensors.index.json: ${err instanceof Error ? err.message : String(err)}`,
+      missingShards: [],
+    };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, error: "Invalid model.safetensors.index.json: missing weight_map", missingShards: [] };
+  }
+  const wmPair = Object.entries(parsed).find(([k]) => k === "weight_map");
+  const wm = wmPair?.[1];
+  if (!wm || typeof wm !== "object" || Array.isArray(wm)) {
+    return { ok: false, error: "Invalid model.safetensors.index.json: weight_map must be an object", missingShards: [] };
+  }
+  const entries = Object.entries(wm);
+  if (entries.length === 0) {
+    return { ok: false, error: "Invalid model.safetensors.index.json: weight_map is empty", missingShards: [] };
+  }
+  const presentBasenames = new Set(fileNames.map((n) => n.split("/").pop() ?? n));
+  const referenced = new Set<string>();
+  for (const [, target] of entries) {
+    if (typeof target !== "string" || !target.trim()) {
+      return { ok: false, error: "Invalid model.safetensors.index.json: non-string shard filename in weight_map", missingShards: [] };
+    }
+    referenced.add(target.split("/").pop() ?? target);
+  }
+  const shards = [...referenced].sort();
+  const missingShards = shards.filter((s) => !presentBasenames.has(s));
+  if (missingShards.length > 0) {
+    return {
+      ok: false,
+      error: `Missing safetensors shard(s) referenced by model.safetensors.index.json: ${missingShards.join(", ")}`,
+      missingShards,
+    };
+  }
+  return { ok: true, shards };
 }
