@@ -7295,6 +7295,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1310.3](T1310.md) [低][検証] 「### T1310 [低][ストレージ][マルチタブ] タブクラッシュ・強制リロ…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1310.3.1](T1310.md) [低][テスト] 「### T1310 [低][ストレージ][マルチタブ] タブクラッシュ・強制リロ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1310.3.2](T1310.md) [低][CI] 「### T1310 [低][ストレージ][マルチタブ] タブクラッシュ・強制リロ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1311](T1311.md) [低][ストレージ][UI] オフライン状態（`navigator.onLine === false` / `OfflineBanner.tsx`）時のキャッシュ済みモデルのみフィルタ表示切替
+  - [x] [T1311.1](T1311.md) [低][UI] `navigator.onLine === false` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1311.1.1](T1311.md) [低][モバイル] `navigator.onLine === false` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1311.1.2](T1311.md) [低][a11y] `navigator.onLine === false` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1311.2](T1311.md) [低][UI] `navigator.onLine === false` の DOM / CSS / イベント制御実装改修
+    - [x] [T1311.2.1](T1311.md) [低][実装] `navigator.onLine === false` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1311.2.2](T1311.md) [低][i18n] `navigator.onLine === false` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1311.3](T1311.md) [低][検証] `navigator.onLine === false` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1311.3.1](T1311.md) [低][テスト] `navigator.onLine === false` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1311.3.2](T1311.md) [低][ブラウザ] `navigator.onLine === false` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1321](T1321.md) [最優先][ランタイム][保守] 86 コミット・583 行の最頻変更ファイル `src/runtime/forward/engine.ts` のライフサイクル・状態遷移・推論ループを明確に責務分離
   - [x] [T1321.1](T1321.md) [最優先][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1321.1.1](T1321.md) [最優先][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

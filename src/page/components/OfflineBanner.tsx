@@ -2,7 +2,7 @@
 // navigator.onLine is false, showing cached model count and a shortcut to open the model picker.
 import { render } from "preact";
 import { useEffect } from "preact/hooks";
-import { attachOfflineListener } from "../offline.ts";
+import { OFFLINE_KEPT_FILTER_EVENT, attachOfflineListener } from "../offline.ts";
 import { isOffline, keptModelIds } from "../store.ts";
 
 export function OfflineBanner() {
@@ -12,6 +12,7 @@ export function OfflineBanner() {
 
   const keptCount = keptModelIds.value.size;
   const openSavedPicker = () => {
+    window.dispatchEvent(new Event(OFFLINE_KEPT_FILTER_EVENT));
     const trigger = document.getElementById("model-picker-trigger");
     if (trigger instanceof HTMLButtonElement && !trigger.disabled) {
       trigger.click();
@@ -35,7 +36,7 @@ export function OfflineBanner() {
       {keptCount > 0 && (
         <button
           type="button"
-          class="offline-banner-action"
+          class="offline-banner-action" data-offline-filter-btn="1"
           onClick={openSavedPicker}
         >
           保存済みモデルを選ぶ

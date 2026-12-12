@@ -25,6 +25,7 @@ import {
   recordRecentModel,
   togglePinnedModel,
 } from "../picker-state.ts";
+import { OFFLINE_KEPT_FILTER_EVENT, resolveOfflineKeptOnlyFilter } from "../offline.ts";
 import { activeModelId, activeModelName, isGenerating, isOffline, keptModelIds } from "../store.ts";
 import { ModelFamilyList, optionIdFor } from "./ModelCard.tsx";
 import { ModelDetails } from "./ModelDetails.tsx";
@@ -125,11 +126,29 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   useEffect(() => onLocaleChange(setLocaleState), []);
 
+  const autoEnabledByOfflineRef = useRef(false);
+
   useEffect(() => {
-    if (offline && keptIds.size > 0) setKeptOnly(true);
-    else if (!offline && keptOnly && keptIds.size === 0) setKeptOnly(false);
-    else if (keptOnly && keptIds.size === 0) setKeptOnly(false);
-  }, [offline, keptOnly, keptIds.size]);
+    setKeptOnly((prevKeptOnly) => {
+      const next = resolveOfflineKeptOnlyFilter(
+        { keptOnly: prevKeptOnly, autoEnabledByOffline: autoEnabledByOfflineRef.current },
+        { offline, keptCount: keptIds.size },
+      );
+      autoEnabledByOfflineRef.current = next.autoEnabledByOffline;
+      return next.keptOnly;
+    });
+  }, [offline, keptIds.size]);
+
+  useEffect(() => {
+    const onOfflineFilter = () => {
+      if (keptModelIds.value.size > 0) {
+        autoEnabledByOfflineRef.current = true;
+        setKeptOnly(true);
+      }
+    };
+    window.addEventListener(OFFLINE_KEPT_FILTER_EVENT, onOfflineFilter);
+    return () => window.removeEventListener(OFFLINE_KEPT_FILTER_EVENT, onOfflineFilter);
+  }, []);
 
   useEffect(() => {
     setPreviewScrolled(false);

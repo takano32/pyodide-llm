@@ -478,3 +478,16 @@
     border-width: 2px;
   }
 }
+
+/* T1311: Mobile-safe offline banner cached-model filter button */
+@media (max-width: 640px) {
+  .offline-banner-action {
+    min-height: 44px;
+    padding: 0.4rem 0.75rem;
+  }
+}
+@media (prefers-contrast: more) {
+  .offline-banner-action {
+    border-width: 2px;
+  }
+}

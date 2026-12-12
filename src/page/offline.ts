@@ -61,3 +61,33 @@ export function offlineUncachedMessage(modelName: string, keptCount: number): st
     `一度オンラインでモデルを読み込んで保存してからオフラインで起動してください。`
   );
 }
+
+export const OFFLINE_KEPT_FILTER_EVENT = "pyodide-llm:filter-kept-only";
+
+export interface OfflineFilterState {
+  readonly keptOnly: boolean;
+  readonly autoEnabledByOffline: boolean;
+}
+
+/**
+ * T1311: Deterministic state transition for auto-enabling the "Saved only" model filter
+ * when entering offline mode (`navigator.onLine === false`) without overriding manual user toggles.
+ */
+export function resolveOfflineKeptOnlyFilter(
+  prev: OfflineFilterState,
+  input: { readonly offline: boolean; readonly keptCount: number },
+): OfflineFilterState {
+  if (input.keptCount <= 0) {
+    return { keptOnly: false, autoEnabledByOffline: false };
+  }
+  if (input.offline) {
+    if (!prev.keptOnly && !prev.autoEnabledByOffline) {
+      return { keptOnly: true, autoEnabledByOffline: true };
+    }
+    return prev;
+  }
+  if (prev.autoEnabledByOffline) {
+    return { keptOnly: false, autoEnabledByOffline: false };
+  }
+  return prev;
+}

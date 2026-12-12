@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1311 [低][ストレージ][UI] オフライン状態（`navigator.onLine === false` / `OfflineBanner.tsx`）時のキャッシュ済みモデルのみフィルタ表示切替 — 未着手
-  - [ ] T1311.1 [低][UI] `navigator.onLine === false` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T1311.1.1 [低][モバイル] `navigator.onLine === false` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T1311.1.2 [低][a11y] `navigator.onLine === false` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T1311.2 [低][UI] `navigator.onLine === false` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T1311.2.1 [低][実装] `navigator.onLine === false` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T1311.2.2 [低][i18n] `navigator.onLine === false` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T1311.3 [低][検証] `navigator.onLine === false` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T1311.3.1 [低][テスト] `navigator.onLine === false` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T1311.3.2 [低][ブラウザ] `navigator.onLine === false` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1312 [低][ストレージ][Python] `src/python/engine/multitab.py` の調停プロトコル状態機械に対する網羅的単体テスト拡充 — 未着手
   - [ ] T1312.1 [低][ストレージ] `src/python/engine/multitab.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1312.1.1 [低][分析] `src/python/engine/multitab.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -7198,21 +7188,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1311 [低][ストレージ][UI] オフライン状態（`navigator.onLine === false` / `OfflineBanner.tsx`）時のキャッシュ済みモデルのみフィルタ表示切替 — 状態: **未着手**
-- 背景: 機内モード・オフライン環境で実行可能なモデルだけを即座に選べるようにする。
-
-#### T1311.1 [低][UI] `navigator.onLine === false` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T1311.1.1 [低][モバイル] `navigator.onLine === false` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T1311.1.2 [低][a11y] `navigator.onLine === false` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T1311.2 [低][UI] `navigator.onLine === false` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T1311.2.1 [低][実装] `navigator.onLine === false` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T1311.2.2 [低][i18n] `navigator.onLine === false` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T1311.3 [低][検証] `navigator.onLine === false` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T1311.3.1 [低][テスト] `navigator.onLine === false` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T1311.3.2 [低][ブラウザ] `navigator.onLine === false` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1312 [低][ストレージ][Python] `src/python/engine/multitab.py` の調停プロトコル状態機械に対する網羅的単体テスト拡充 — 状態: **未着手**
 - 背景: タブ間メッセージ順序逆転や重複受信時の冪等性を保証する。
