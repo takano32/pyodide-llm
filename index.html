@@ -163,11 +163,11 @@
             </div>
             <div id="preset-status" class="transfer-status" role="status" aria-live="polite"></div>
             <div class="transfer-row">
-              <button id="opfs-export-btn" type="button">Export OPFS checkpoint (.pllmx)</button>
-              <label class="transfer-import-label">Import .pllmx<input id="opfs-import-file" type="file" accept=".pllmx,application/octet-stream" hidden /></label>
-              <button id="opfs-transfer-cancel" type="button" hidden>Cancel</button>
+              <button id="opfs-export-btn" type="button" data-i18n="transfer.exportBtn">Export OPFS checkpoint (.pllmx)</button>
+              <label class="transfer-import-label" for="opfs-import-file"><span data-i18n="transfer.importLabel">Import .pllmx</span><input id="opfs-import-file" class="transfer-file-input" type="file" accept=".pllmx,application/octet-stream" /></label>
+              <button id="opfs-transfer-cancel" type="button" data-i18n="transfer.cancel" hidden>Cancel</button>
             </div>
-            <progress id="opfs-transfer-progress" value="0" max="100" hidden></progress>
+            <progress id="opfs-transfer-progress" value="0" max="100" aria-label="Checkpoint transfer progress" data-i18n-aria="transfer.progressAria" hidden></progress>
             <div id="opfs-transfer-status" class="transfer-status" role="status" aria-live="polite"></div>
             <div class="transfer-row">
               <label class="transfer-import-label">LoRA adapter (.safetensors)<input id="lora-file" type="file" accept=".safetensors" hidden /></label>

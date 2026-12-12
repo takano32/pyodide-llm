@@ -476,8 +476,17 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   flex-wrap: wrap;
   gap: 0.4rem;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.transfer-row > button,
+.transfer-import-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .transfer-import-label {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding: 0.25rem 0.6rem;
@@ -486,9 +495,51 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   cursor: pointer;
   font-size: 0.85em;
 }
+.transfer-import-label:focus-within {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+.transfer-import-label[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.transfer-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+#opfs-transfer-progress {
+  width: 100%;
+  max-width: 100%;
+}
 .transfer-status {
   font-size: 0.82em;
-  opacity: 0.85;
+  color: var(--muted, inherit);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .transfer-row > button,
+  .transfer-import-label {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+  }
+}
+@media (prefers-contrast: more) {
+  .transfer-status {
+    opacity: 1;
+    color: CanvasText;
+  }
+  .transfer-import-label {
+    border-width: 2px;
+  }
 }
 
 /* T922: Multimodal attachment previews, patch budget, error alert, drop highlight */

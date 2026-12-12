@@ -41,7 +41,20 @@ export const en = {
   "shortcuts.stop": "Stop generation / close dialog",
   "shortcuts.searchModel": "Open model selector",
   "shortcuts.newChat": "Start new conversation",
-  "shortcuts.help": "Show keyboard shortcuts",
+    "shortcuts.help": "Show keyboard shortcuts",
+  "transfer.exportBtn": "Export OPFS checkpoint (.pllmx)",
+  "transfer.importLabel": "Import .pllmx",
+  "transfer.cancel": "Cancel",
+  "transfer.progressAria": "Checkpoint transfer progress",
+  "transfer.cancelled": "Transfer cancelled.",
+  "transfer.selectModel": "Select a model to export.",
+  "transfer.busy": "Another transfer is already in progress.",
+  "transfer.exporting": "Exporting {model}...",
+  "transfer.exported": "Exported {model}.pllmx ({bytes} B).",
+  "transfer.exportFailed": "Export failed: {error}",
+  "transfer.importing": "Importing {file}...",
+  "transfer.imported": "Imported {model} ({files} files, {bytes} B).",
+  "transfer.importRejected": "Import rejected: {error}",
 };
 
 export type MessageKey = keyof typeof en;

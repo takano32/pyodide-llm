@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 import {
   ARCHIVE_MAGIC,
   CheckpointTransferError,
@@ -173,6 +174,46 @@ async function run(): Promise<void> {
     "done: 100%",
   );
   assert.throws(() => parseManifest(null), /Manifest must be a JSON object/);
+
+  // T2006: i18n EN/JA parity, a11y hooks, narrow-mobile CSS, and lazy-load boundary
+  await loadLocaleCatalog("ja");
+  const transferKeys = [
+    "transfer.exportBtn",
+    "transfer.importLabel",
+    "transfer.cancel",
+    "transfer.progressAria",
+    "transfer.cancelled",
+    "transfer.selectModel",
+    "transfer.busy",
+    "transfer.exporting",
+    "transfer.exported",
+    "transfer.exportFailed",
+    "transfer.importing",
+    "transfer.imported",
+    "transfer.importRejected",
+  ] as const;
+  for (const key of transferKeys) {
+    const enVal = t(key, { model: "m", file: "f.pllmx", files: 2, bytes: 10, error: "e" }, "en");
+    const jaVal = t(key, { model: "m", file: "f.pllmx", files: 2, bytes: 10, error: "e" }, "ja");
+    assert.ok(enVal.length > 0 && jaVal.length > 0, `Empty transfer i18n string for ${key}`);
+    assert.notEqual(enVal, jaVal, `Untranslated Japanese transfer string for ${key}`);
+    assert.ok(!enVal.includes("{") && !jaVal.includes("{"), `Uninterpolated placeholder for ${key}`);
+  }
+  assert.ok(html.includes('data-i18n="transfer.exportBtn"'), "Missing data-i18n on #opfs-export-btn");
+  assert.ok(html.includes('data-i18n="transfer.importLabel"'), "Missing data-i18n on #opfs-import-file label");
+  assert.ok(html.includes('data-i18n="transfer.cancel"'), "Missing data-i18n on #opfs-transfer-cancel");
+  assert.ok(html.includes('data-i18n-aria="transfer.progressAria"'), "Missing data-i18n-aria on #opfs-transfer-progress");
+  assert.ok(html.includes('id="opfs-import-file" class="transfer-file-input"'), "File input should use keyboard-focusable .transfer-file-input");
+
+  const chatCss = readFileSync("src/styles/chat.css", "utf-8");
+  assert.ok(chatCss.includes(".transfer-import-label:focus-within"), "Missing focus-within ring for .transfer-import-label");
+  assert.ok(chatCss.includes(".transfer-file-input"), "Missing .transfer-file-input visually-hidden class");
+  assert.ok(chatCss.includes("overflow-wrap: anywhere"), "Missing overflow-wrap: anywhere for narrow-mobile transfer UI");
+  assert.ok(chatCss.includes("min-height: 44px"), "Missing 44px touch target for mobile transfer controls");
+
+  const mainTs = readFileSync("src/page/main.ts", "utf-8");
+  assert.ok(mainTs.includes('import("./checkpoint-transfer.ts")'), "checkpoint-transfer must remain dynamically imported");
+  assert.ok(!/^import\s+.*from\s+["']\.\/checkpoint-transfer\.ts["']/m.test(mainTs), "checkpoint-transfer must not be statically imported in main.ts");
 
   console.log("checkpoint-transfer-check: ok");
 }
