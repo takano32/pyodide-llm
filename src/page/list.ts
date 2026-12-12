@@ -1,5 +1,5 @@
 import { errorMessage } from "../runtime/failure.ts";
-import { inspectStorage } from "./persistence.ts";
+import { buildCacheClearConfirmation, inspectStorage } from "./persistence.ts";
 // src/page/list.ts (T355): the list of models in the select, and what this browser kept of them.
 import { GROUPS, MODELS, asksBefore, type Remote } from "../models.ts";
 import { $, select } from "./dom.ts";
@@ -130,6 +130,20 @@ export async function clearAllKept(): Promise<number> {
   return removed;
 }
 
+/** T1318: Remove only incomplete/temporary partial downloads and immediately refresh quota. */
+export async function clearPartialKept(): Promise<number> {
+  const partials = await listPartials().catch((error) => {
+    console.warn(`listPartials() failed (${errorMessage(error)})`);
+    return [];
+  });
+  let removed = 0;
+  for (const one of partials) {
+    if (await forgotten({ name: one.name, where: one.where })) removed += 1;
+  }
+  await showKept();
+  return removed;
+}
+
 const LOW_SPACE_BYTES = 512 * 1024 * 1024;
 let retryStorageHandler: (() => void) | undefined;
 
@@ -157,7 +171,18 @@ export async function updateStorageBanner(
 }
 
 $("kept-clear-all").onclick = async () => {
-  if (!globalThis.confirm?.("保存済みのモデルをすべて削除しますか？")) return;
+  const models = await listed();
+  const partials = await listPartials().catch((error) => {
+    console.warn(`listPartials() failed (${errorMessage(error)})`);
+    return [];
+  });
+  const dialog = buildCacheClearConfirmation("all", {
+    modelCount: models.length,
+    tempCount: partials.length,
+    modelBytes: models.reduce((sum, m) => sum + m.manifest.bytes, 0),
+    tempBytes: partials.reduce((sum, p) => sum + p.progress.bytes, 0),
+  });
+  if (!globalThis.confirm?.(dialog.message)) return;
   await clearAllKept();
 };
 $("storage-banner-clear").onclick = async () => {

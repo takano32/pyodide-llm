@@ -390,3 +390,146 @@ export function migrateLegacyStorageKeys(
   }
   return result;
 }
+
+// T1318: Scoped bulk cache cleanup ("all" vs "temp-only") with confirmation dialog model
+// and immediate post-deletion storage quota refresh.
+export type CacheClearScope = "all" | "temp-only";
+
+export interface CacheClearStats {
+  modelCount: number;
+  tempCount: number;
+  modelBytes: number;
+  tempBytes: number;
+}
+
+export interface CacheClearConfirmation {
+  scope: CacheClearScope;
+  modelCount: number;
+  tempCount: number;
+  bytesToFree: number;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+}
+
+export function buildCacheClearConfirmation(
+  scope: CacheClearScope,
+  stats: CacheClearStats,
+  locale: "ja" | "en" = "ja",
+): CacheClearConfirmation {
+  const bytesToFree = scope === "all" ? stats.modelBytes + stats.tempBytes : stats.tempBytes;
+  const sizeText = formatStorageBytesCompact(bytesToFree);
+  if (scope === "temp-only") {
+    return {
+      scope,
+      modelCount: 0,
+      tempCount: stats.tempCount,
+      bytesToFree,
+      title: locale === "en" ? "Clear temporary cache files?" : "一時キャッシュを削除しますか？",
+      message:
+        locale === "en"
+          ? `Delete ${stats.tempCount} incomplete/temporary file(s) (${sizeText})? Saved models will be kept.`
+          : `未完了・一時ファイル ${stats.tempCount} 件（約 ${sizeText}）を削除しますか？保存済みモデルは保持されます。`,
+      confirmLabel: locale === "en" ? "Delete temp files" : "一時ファイルを削除",
+      cancelLabel: locale === "en" ? "Cancel" : "キャンセル",
+    };
+  }
+  return {
+    scope,
+    modelCount: stats.modelCount,
+    tempCount: stats.tempCount,
+    bytesToFree,
+    title: locale === "en" ? "Clear all cached models?" : "保存済みキャッシュをすべて削除しますか？",
+    message:
+      locale === "en"
+        ? `Delete ${stats.modelCount} saved model(s) and ${stats.tempCount} temporary file(s) (${sizeText})?`
+        : `保存済みモデル ${stats.modelCount} 件と一時ファイル ${stats.tempCount} 件（合計約 ${sizeText}）をすべて削除しますか？`,
+    confirmLabel: locale === "en" ? "Delete all" : "すべて削除",
+    cancelLabel: locale === "en" ? "Cancel" : "キャンセル",
+  };
+}
+
+export interface BulkCacheClearDeps {
+  listModels: () => Promise<Array<{ name: string; bytes: number }>>;
+  listTempFiles: () => Promise<Array<{ name: string; bytes: number }>>;
+  deleteModel: (name: string) => Promise<boolean>;
+  deleteTempFile: (name: string) => Promise<boolean>;
+  confirm: (dialog: CacheClearConfirmation) => Promise<boolean> | boolean;
+  storage?: StorageLike;
+  onRefreshQuota?: (summary: StorageSummary) => void | Promise<void>;
+  locale?: "ja" | "en";
+}
+
+export interface BulkCacheClearOutcome {
+  cancelled: boolean;
+  scope: CacheClearScope;
+  removedModels: number;
+  removedTempFiles: number;
+  freedBytes: number;
+  afterStorage: StorageSummary | null;
+}
+
+/**
+ * Execute scoped bulk cache deletion ("all" or "temp-only") gated by a confirmation callback,
+ * then immediately re-inspect storage quota and invoke `onRefreshQuota`.
+ */
+export async function executeBulkCacheClear(
+  scope: CacheClearScope,
+  deps: BulkCacheClearDeps,
+): Promise<BulkCacheClearOutcome> {
+  const models = await deps.listModels();
+  const temps = await deps.listTempFiles();
+  const modelBytes = models.reduce((sum, m) => sum + Math.max(0, m.bytes), 0);
+  const tempBytes = temps.reduce((sum, t) => sum + Math.max(0, t.bytes), 0);
+
+  const dialog = buildCacheClearConfirmation(
+    scope,
+    { modelCount: models.length, tempCount: temps.length, modelBytes, tempBytes },
+    deps.locale ?? "ja",
+  );
+  const approved = await deps.confirm(dialog);
+  if (!approved) {
+    return {
+      cancelled: true,
+      scope,
+      removedModels: 0,
+      removedTempFiles: 0,
+      freedBytes: 0,
+      afterStorage: null,
+    };
+  }
+
+  let removedModels = 0;
+  let removedTempFiles = 0;
+  let freedBytes = 0;
+
+  if (scope === "all") {
+    for (const m of models) {
+      if (await deps.deleteModel(m.name)) {
+        removedModels += 1;
+        freedBytes += Math.max(0, m.bytes);
+      }
+    }
+  }
+  for (const t of temps) {
+    if (await deps.deleteTempFile(t.name)) {
+      removedTempFiles += 1;
+      freedBytes += Math.max(0, t.bytes);
+    }
+  }
+
+  const remainingBytes = Math.max(0, modelBytes + tempBytes - freedBytes);
+  const afterStorage = await inspectStorage(remainingBytes, deps.storage);
+  if (deps.onRefreshQuota) {
+    await deps.onRefreshQuota(afterStorage);
+  }
+  return {
+    cancelled: false,
+    scope,
+    removedModels,
+    removedTempFiles,
+    freedBytes,
+    afterStorage,
+  };
+}
