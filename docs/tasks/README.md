@@ -4615,6 +4615,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1063.3](T1063.md) [低][検証] `moe.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1063.3.1](T1063.md) [低][テスト] `moe.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1063.3.2](T1063.md) [低][CI] `moe.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1064](T1064.md) [中][WebGPU][WGSL] `mxfp4.wgsl` / `mxfp4_matmul.wgsl` の E2M1 ブロック復号テーブル定数とサブノーマル値の CPU/GPU 誤差監査
+  - [x] [T1064.1](T1064.md) [中][WebGPU] `mxfp4.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1064.1.1](T1064.md) [中][WGSL] `mxfp4.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1064.1.2](T1064.md) [中][WebGPU] `mxfp4.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1064.2](T1064.md) [中][WGSL] `mxfp4.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1064.2.1](T1064.md) [中][WGSL] `mxfp4.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1064.2.2](T1064.md) [中][WebGPU] `mxfp4.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1064.3](T1064.md) [低][検証] `mxfp4.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1064.3.1](T1064.md) [低][テスト] `mxfp4.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1064.3.2](T1064.md) [低][CI] `mxfp4.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1086](T1086.md) [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化
   - [x] [T1086.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1086.1.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
