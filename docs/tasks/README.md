@@ -8435,6 +8435,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1425.3](T1425.md) [低][検証] `src/page/repository.ts` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1425.3.1](T1425.md) [低][テスト] `src/page/repository.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1425.3.2](T1425.md) [低][ビルド] `src/page/repository.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1426](T1426.md) [低][品質][型安全] `tsconfig.*.json` 4 設定（`page`, `worker`, `sw`, `tests`）の共通厳格オプション（`noUncheckedIndexedAccess` 等）の段階的有効化検討
+  - [x] [T1426.1](T1426.md) [低][監査] `tsconfig.*.json` の該当箇所全数抽出とリスク分類
+    - [x] [T1426.1.1](T1426.md) [低][分析] `tsconfig.*.json` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1426.1.2](T1426.md) [低][設計] `tsconfig.*.json` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1426.2](T1426.md) [低][実装] `tsconfig.*.json` のリファクタリング適用とラチェット更新
+    - [x] [T1426.2.1](T1426.md) [低][実装] `tsconfig.*.json` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1426.2.2](T1426.md) [低][ゲート] `tsconfig.*.json` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1426.3](T1426.md) [低][検証] `tsconfig.*.json` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1426.3.1](T1426.md) [低][テスト] `tsconfig.*.json` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1426.3.2](T1426.md) [低][ビルド] `tsconfig.*.json` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1436](T1436.md) [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割
   - [x] [T1436.1](T1436.md) [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1436.1.1](T1436.md) [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
