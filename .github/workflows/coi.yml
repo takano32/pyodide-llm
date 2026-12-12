@@ -1,13 +1,19 @@
-# T93, part 2: can the site be cross-origin isolated on GitHub Pages with a service worker (public/coi-test/)?
-# Every browser the runners offer, with both kinds of COEP; the table goes to the summary. By hand only.
+# T93, part 2, T1402: can the site be cross-origin isolated on GitHub Pages with a service worker (public/coi-test/)?
+# Verifies COOP/COEP headers, crossOriginIsolated, and SharedArrayBuffer across browsers on demand and on a weekly schedule.
 name: Cross-origin isolation
 
 on:
+  schedule:
+    - cron: '15 4 * * 1'
   workflow_dispatch:
     inputs:
       url:
         description: Site to check
         required: false
+      strict:
+        description: Fail the job if require-corp crossOriginIsolated or SharedArrayBuffer is unavailable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,6 +52,7 @@ jobs:
         shell: bash
         env:
           SITE: ${{ inputs.url || 'https://takano32.github.io/pyodide-llm/' }}
+          STRICT: ${{ inputs.strict == true && '--strict' || '' }}
         run: |
           echo "### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
-          node tests/contracts/coi-check.ts "$SITE" ${{ matrix.browsers }} | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/contracts/coi-check.ts $STRICT "$SITE" ${{ matrix.browsers }} | tee -a "$GITHUB_STEP_SUMMARY"
