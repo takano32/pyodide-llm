@@ -234,20 +234,40 @@
   .branch-bar[data-has-response="false"] {
     display: none;
   }
+  /* T996: Touch-friendly >=36px branch-bar buttons & single-row scroll on narrow screens */
   .branch-bar {
-    gap: 4px;
+    gap: 6px;
     margin: 0 4px 4px;
     font-size: 0.74rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    touch-action: pan-x;
   }
   .branch-bar button {
     font: inherit;
-    font-size: 0.72rem;
-    padding: 3px 8px;
-    min-height: 28px;
+    font-size: 0.74rem;
+    padding: 4px 10px;
+    min-width: 36px;
+    min-height: 36px;
+    flex: none;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--panel);
     color: var(--text);
+    touch-action: manipulation;
+    transition: border-color 120ms ease, transform 80ms ease;
+  }
+  .branch-bar button:active:not(:disabled) {
+    transform: scale(0.94);
+    border-color: var(--accent);
+  }
+  #branch-prev-btn,
+  #branch-next-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
   }
   #rag-bar .rag-attach-btn,
   #rag-bar #rag-search-mode,

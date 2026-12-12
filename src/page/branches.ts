@@ -322,4 +322,34 @@ export function mountBranchesAndTemplatesUI(): void {
     branchSession.switchSibling(branchSession.activeLeafId, 1);
     syncBranchBar();
   });
+
+  // T996: Horizontal swipe gesture on #branch-bar to switch sibling branches on touch screens
+  if (branchBar) {
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    branchBar.addEventListener("touchstart", (ev) => {
+      const touch = ev.touches[0];
+      if (!touch) return;
+      swipeStartX = touch.clientX;
+      swipeStartY = touch.clientY;
+    }, { passive: true });
+    branchBar.addEventListener("touchend", (ev) => {
+      const touch = ev.changedTouches[0];
+      if (!touch || !branchSession.activeLeafId) return;
+      const dir = detectBranchSwipeDirection(touch.clientX - swipeStartX, touch.clientY - swipeStartY);
+      if (dir !== 0) {
+        branchSession.switchSibling(branchSession.activeLeafId, dir);
+        syncBranchBar();
+      }
+    }, { passive: true });
+  }
+}
+
+/**
+ * T996: Classify horizontal swipe across `#branch-bar` into previous (-1), next (+1), or none (0).
+ */
+export function detectBranchSwipeDirection(dx: number, dy: number, thresholdPx = 40): -1 | 0 | 1 {
+  if (Math.abs(dx) < thresholdPx) return 0;
+  if (Math.abs(dx) <= Math.abs(dy) * 1.5) return 0;
+  return dx > 0 ? -1 : 1;
 }
