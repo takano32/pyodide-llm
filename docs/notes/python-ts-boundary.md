@@ -252,7 +252,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/contracts/python.ts` | 142 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
 | `src/runtime/failure.ts` | 129 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
 | `src/runtime/forward.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/forward/alone.ts` | 424 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/alone.ts` | 425 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/aloneplan.ts` | 159 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/architectures.ts` | 32 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/attention.ts` | 251 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
@@ -265,7 +265,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/forward/engine-descriptor.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | T1321 GPU モデル記述子（Shape/Placed）純粋構築 |
 | `src/runtime/forward/engine-facade.ts` | 146 | Layer 3: TS/AS/WGSL 残留 | T1321 Engine ライフサイクル・外部推論 API ファサード |
 | `src/runtime/forward/engine-types.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/engine.ts` | 374 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/engine.ts` | 383 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/engineloop.ts` | 307 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/ergo.ts` | 179 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/expert-cache.ts` | 233 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
@@ -273,7 +273,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/forward/gated-residual.ts` | 111 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/gpu-recovery.ts` | 74 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/gpufit.ts` | 323 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/gpuside.ts` | 591 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/gpuside.ts` | 593 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/gpusidehelpers.ts` | 226 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/kinds.ts` | 127 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/linear.ts` | 185 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
