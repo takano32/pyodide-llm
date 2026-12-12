@@ -512,15 +512,50 @@ export function mountViewportKeyboardUI(): void {
     wasKeyboardOpen = state.keyboardOpen;
   };
 
+  // T998: Coalesce rapid visualViewport/resize bursts via rAF and preserve #chat scroll ratio across rotation
+  let pendingRaf = 0;
+  let pendingOrientTimer = 0;
+  let savedScrollRatio: number | null = null;
+
+  const scheduleViewportSync = (preserveScroll: boolean): void => {
+    if (preserveScroll && chatEl && savedScrollRatio === null) {
+      savedScrollRatio = computeScrollAnchorRatio({
+        scrollTop: chatEl.scrollTop,
+        scrollHeight: chatEl.scrollHeight,
+        clientHeight: chatEl.clientHeight,
+      });
+    }
+    if (pendingRaf !== 0) return;
+    pendingRaf = window.requestAnimationFrame(() => {
+      pendingRaf = 0;
+      const ratioToRestore = savedScrollRatio;
+      savedScrollRatio = null;
+      syncViewport();
+      if (ratioToRestore !== null && chatEl && !wasKeyboardOpen) {
+        chatEl.scrollTop = restoreScrollTopFromRatio(ratioToRestore, chatEl.scrollHeight, chatEl.clientHeight);
+      }
+    });
+  };
+
+  const onOrientationChange = (): void => {
+    scheduleViewportSync(true);
+    if (pendingOrientTimer !== 0) window.clearTimeout(pendingOrientTimer);
+    pendingOrientTimer = window.setTimeout(() => {
+      pendingOrientTimer = 0;
+      scheduleViewportSync(true);
+    }, 100);
+  };
+
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", syncViewport, { passive: true });
-    window.visualViewport.addEventListener("scroll", syncViewport, { passive: true });
+    window.visualViewport.addEventListener("resize", () => scheduleViewportSync(true), { passive: true });
+    window.visualViewport.addEventListener("scroll", () => scheduleViewportSync(false), { passive: true });
   }
-  window.addEventListener("resize", syncViewport, { passive: true });
+  window.addEventListener("resize", () => scheduleViewportSync(true), { passive: true });
+  window.addEventListener("orientationchange", onOrientationChange, { passive: true });
   if (promptEl) {
-    promptEl.addEventListener("focus", syncViewport);
+    promptEl.addEventListener("focus", () => scheduleViewportSync(false));
     promptEl.addEventListener("blur", () => {
-      window.setTimeout(syncViewport, 80);
+      window.setTimeout(() => scheduleViewportSync(false), 80);
     });
   }
   syncViewport();
@@ -797,4 +832,27 @@ export function shouldIgnoreRapidStopTap(
   if (runStartedAtMs <= 0) return false;
   const elapsed = nowMs - runStartedAtMs;
   return elapsed >= 0 && elapsed < guardMs;
+}
+
+/**
+ * T998: Compute normalized [0, 1] scroll ratio for `#chat` before viewport rotation/resize.
+ */
+export function computeScrollAnchorRatio(state: ChatScrollState): number {
+  const maxScroll = state.scrollHeight - state.clientHeight;
+  if (maxScroll <= 0) return 1;
+  if (isNearChatBottom(state)) return 1;
+  return Math.max(0, Math.min(1, state.scrollTop / maxScroll));
+}
+
+/**
+ * T998: Restore `#chat.scrollTop` from a saved [0, 1] scroll ratio after rotation settles.
+ */
+export function restoreScrollTopFromRatio(
+  ratio: number,
+  scrollHeight: number,
+  clientHeight: number,
+): number {
+  const maxScroll = Math.max(0, scrollHeight - clientHeight);
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return Math.round(clamped * maxScroll);
 }
