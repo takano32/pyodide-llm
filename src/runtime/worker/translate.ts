@@ -11,47 +11,116 @@
 // writes the output layer's rows of the source's shortlist alone.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, pyodideAt, pythonKernels, runtimeReady } from "./runtime.ts";
-import { root, switchesNow } from "./request.ts";
-import { adopted } from "./loaded.ts";
-import { since, took } from "./clock.ts";
-import { pythonBuffer } from "./weights.ts";
-import { download, tokenizerAt } from "./sources.ts";
-import { converter } from "./convert.ts";
-import { onGpuAlone } from "./alone.ts";
 import type { OfTranslation, Sampled, Status, Translate } from "../contracts/messages.ts";
 import type { Answering, Proxy } from "../contracts/python.ts";
+import { onGpuAlone } from "./alone.ts";
+import { since, took } from "./clock.ts";
+import { converter } from "./convert.ts";
+import { adopted } from "./loaded.ts";
+import { root, switchesNow } from "./request.ts";
+import { pyodide, pyodideAt, pythonKernels, runtimeReady } from "./runtime.ts";
+import { download, tokenizerAt } from "./sources.ts";
+import { pythonBuffer } from "./weights.ts";
+
+const requireNonEmptyString = (value: string, label: string): string => {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`${label} must be a non-empty string.`);
+  }
+  return value;
+};
+
+const requireSafePathPart = (value: string, label: string): string => {
+  const text = requireNonEmptyString(value, label);
+  if (text.includes("..") || text.startsWith("/") || text.includes("\\") || text.includes("\0")) {
+    throw new Error(`${label} contains unsafe path characters.`);
+  }
+  return text;
+};
+
+const requirePositiveInt = (value: number, label: string): number => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
+  }
+  return value;
+};
+
+const requireNonNegativeInt = (value: number, label: string): number => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
+  }
+  return value;
+};
 
 /** The sentences of a text in a language, every character of it in one of them (Intl.Segmenter's; where a browser has
  * none, the text is one) */
 export function sentencesOf(language: string) {
-  if (typeof Intl.Segmenter !== "function") return (text: string) => [text];
-  const segmenter = new Intl.Segmenter(language, { granularity: "sentence" });
-  return (text: string) => Array.from(segmenter.segment(text), ({ segment }) => segment);
+  const tag = requireNonEmptyString(language, "language").trim();
+  if (typeof Intl.Segmenter !== "function") {
+    return (text: string) => {
+      if (typeof text !== "string") throw new Error("sentencesOf input must be a string.");
+      return text.length === 0 ? [] : [text];
+    };
+  }
+  let segmenter: Intl.Segmenter;
+  try {
+    segmenter = new Intl.Segmenter(tag, { granularity: "sentence" });
+  } catch (error) {
+    throw new Error(`Invalid language tag for sentencesOf: ${JSON.stringify(language)} (${String(error)}).`);
+  }
+  return (text: string) => {
+    if (typeof text !== "string") throw new Error("sentencesOf input must be a string.");
+    return Array.from(segmenter.segment(text), ({ segment }) => segment);
+  };
 }
 
 /** A translation model loaded and adopted as the model loaded now; what its ready says besides (no GPU: "") */
 export async function translated(model: OfTranslation, signal: AbortSignal, id: number) {
-  postMessage({ type: "status", load: id, text: `Downloading ${model.name}...` } satisfies Status);
+  if (!signal || typeof signal.throwIfAborted !== "function") {
+    throw new Error("translated requires a valid AbortSignal.");
+  }
+  signal.throwIfAborted();
+  requireNonNegativeInt(id, "load id");
+  if (!model || !model.translation) {
+    throw new Error("translated requires a translation model descriptor.");
+  }
+  const modelName = requireNonEmptyString(model.name, "model.name");
+  const modelBytes = requirePositiveInt(model.bytes, "model.bytes");
   const { folder, model: file, source, target, from, to, shortlist } = model.translation;
+  const safeFolder = requireSafePathPart(folder, "translation.folder");
+  const safeFile = requireSafePathPart(file, "translation.model");
+  const safeSource = requireSafePathPart(source, "translation.source");
+  const safeTarget = requireSafePathPart(target, "translation.target");
+  const fromLang = requireNonEmptyString(from, "translation.from");
+  const toLang = requireNonEmptyString(to, "translation.to");
+  if (shortlist) {
+    requireSafePathPart(shortlist.file, "translation.shortlist.file");
+    requirePositiveInt(shortlist.bytes, "translation.shortlist.bytes");
+  }
+
+  postMessage({ type: "status", load: id, text: `Downloading ${modelName}...` } satisfies Status);
   const started = performance.now();
-  const checkpoint = download({ checkpoint: `translations/${folder}/${file}`, bytes: model.bytes }, signal, id);
-  const listed = shortlist && download({ checkpoint: `translations/${folder}/${shortlist.file}`, bytes: shortlist.bytes }, signal, id, false);
-  const vocabulary = (name: string) => tokenizerAt(new URL(`models/translations/${folder}/${name}`, root), name, signal);
-  const vocabularies = Promise.all([vocabulary(source), source === target ? undefined : vocabulary(target)]);
+  const checkpoint = download({ checkpoint: `translations/${safeFolder}/${safeFile}`, bytes: modelBytes }, signal, id);
+  const listed =
+    shortlist &&
+    download({ checkpoint: `translations/${safeFolder}/${shortlist.file}`, bytes: shortlist.bytes }, signal, id, false);
+  const vocabulary = (name: string) =>
+    tokenizerAt(new URL(`models/translations/${safeFolder}/${name}`, root), name, signal);
+  const vocabularies = Promise.all([vocabulary(safeSource), safeSource === safeTarget ? undefined : vocabulary(safeTarget)]);
   vocabularies.catch(() => {});
-  let weights;
+  let weights: ReturnType<typeof pythonBuffer>;
   try {
     await runtimeReady();
     signal.throwIfAborted();
     await converter(signal);
-    weights = pythonBuffer(model.bytes);
+    signal.throwIfAborted();
+    weights = pythonBuffer(modelBytes);
   } catch (error) {
     checkpoint.stop(error);
     listed?.stop(error);
     throw error;
   }
   const proxies: Proxy[] = [weights.buffer];
+  let primaryFailed = false;
   try {
     await checkpoint.into(weights.write);
     const lex = shortlist && pythonBuffer(shortlist.bytes);
@@ -61,6 +130,12 @@ export async function translated(model: OfTranslation, signal: AbortSignal, id: 
     }
     const [sourceBytes, targetBytes] = await vocabularies;
     signal.throwIfAborted();
+    if (!sourceBytes || sourceBytes.byteLength === 0) {
+      throw new Error(`Empty source vocabulary for ${modelName} (${safeSource}).`);
+    }
+    if (targetBytes !== undefined && targetBytes.byteLength === 0) {
+      throw new Error(`Empty target vocabulary for ${modelName} (${safeTarget}).`);
+    }
     took("download", checkpoint.seconds ?? since(started));
     const made = performance.now();
     // (the vocabularies as bytearrays of Python's: one for both where the model has one)
@@ -72,16 +147,36 @@ export async function translated(model: OfTranslation, signal: AbortSignal, id: 
     };
     const words = bytearray(sourceBytes);
     const others = targetBytes ? bytearray(targetBytes) : words;
-    const translating = pyodide.pyimport("engine.translating");
-    proxies.push(translating);
-    adopted({ llama: translating.translation.callKwargs(weights.buffer, words, others, to,
-      { kernels: pythonKernels, disable: switchesNow(), sentences: sentencesOf(from), ...(lex && { shortlist: lex.buffer }) }) });
+    const translatingMod = pyodide.pyimport("engine.translating");
+    proxies.push(translatingMod);
+    const llama = translatingMod.translation.callKwargs(weights.buffer, words, others, toLang, {
+      kernels: pythonKernels,
+      disable: switchesNow(),
+      sentences: sentencesOf(fromLang),
+      ...(lex && { shortlist: lex.buffer }),
+    });
+    try {
+      adopted({ llama });
+    } catch (error) {
+      llama.destroy();
+      throw error;
+    }
     took("construct", since(made));
   } catch (error) {
-    listed?.stop(error);  // (the shortlist's download stops with the model's that failed)
+    primaryFailed = true;
+    checkpoint.stop(error);
+    listed?.stop(error); // (the shortlist's download stops with the model's that failed)
     throw error;
   } finally {
-    for (const proxy of proxies) proxy.destroy();
+    let cleanupError: unknown = null;
+    for (let i = proxies.length - 1; i >= 0; i--) {
+      try {
+        proxies[i].destroy();
+      } catch (error) {
+        if (cleanupError === null) cleanupError = error;
+      }
+    }
+    if (!primaryFailed && cleanupError !== null) throw cleanupError;
   }
   return { overlapped: pyodideAt > started, gpu: "" };
 }
@@ -91,6 +186,19 @@ export async function translated(model: OfTranslation, signal: AbortSignal, id: 
  * sampling settings are). A model on the GPU alone is said to be (its DRY's try is left out). A generator of Python's,
  * which worker.ts's generate() runs. */
 export function translating(model: Answering, text: string, translate: Translate, settings: Sampled & { echo?: boolean }) {
+  if (!model) {
+    throw new Error("translating requires a loaded model.");
+  }
+  if (typeof text !== "string") {
+    throw new Error("translating requires a string text.");
+  }
+  if (!translate || typeof translate !== "object") {
+    throw new Error("translating requires translation options.");
+  }
+  requireNonEmptyString(translate.target, "translate.target");
+  if (!settings || typeof settings !== "object") {
+    throw new Error("translating requires sampling settings.");
+  }
   const { steps: _steps, echo: _echo, thinking: _thinking, ...sampling } = settings;
   const document = pyodide.pyimport("engine.document");
   try {

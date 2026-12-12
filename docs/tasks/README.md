@@ -11705,6 +11705,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1754.3](T1754.md) [低][検証] `src/runtime/worker/timing.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1754.3.1](T1754.md) [低][テスト] `src/runtime/worker/timing.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1754.3.2](T1754.md) [低][CI] `src/runtime/worker/timing.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1755](T1755.md) [低][ランタイム][保守] `src/runtime/worker/translate.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1755.1](T1755.md) [低][ランタイム] `src/runtime/worker/translate.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1755.1.1](T1755.md) [低][分析] `src/runtime/worker/translate.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1755.1.2](T1755.md) [低][設計] `src/runtime/worker/translate.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1755.2](T1755.md) [低][ランタイム] `src/runtime/worker/translate.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1755.2.1](T1755.md) [低][実装] `src/runtime/worker/translate.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1755.2.2](T1755.md) [低][整合] `src/runtime/worker/translate.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1755.3](T1755.md) [低][検証] `src/runtime/worker/translate.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1755.3.1](T1755.md) [低][テスト] `src/runtime/worker/translate.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1755.3.2](T1755.md) [低][CI] `src/runtime/worker/translate.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1756](T1756.md) [中][ランタイム][保守] `src/runtime/worker/vision.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
   - [x] [T1756.1](T1756.md) [中][ランタイム] `src/runtime/worker/vision.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1756.1.1](T1756.md) [中][分析] `src/runtime/worker/vision.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
