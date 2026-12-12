@@ -348,3 +348,25 @@
 .support-report-actions button { font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
 .support-report-dialog { max-width: min(640px, 92vw); width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); padding: 16px; }
 .support-report-dialog pre { max-height: 55vh; overflow: auto; font-size: 0.76rem; background: var(--panel); padding: 10px; border-radius: 8px; }
+
+/* T1281: RAG attached document token summary and mobile-safe clear-all button */
+.rag-doc-summary {
+  font-size: 0.78rem;
+  color: var(--muted, #6b7280);
+  align-self: center;
+  white-space: nowrap;
+}
+.rag-clear-all {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, #d1d5db);
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.rag-clear-all:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}

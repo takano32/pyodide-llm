@@ -142,6 +142,28 @@ export interface RagDocumentSummary {
   docId: string;
   filename: string;
   chunkCount: number;
+  estimatedTokens?: number;
+}
+
+/** T1281: Estimate approximate LLM token count for a RAG chunk/document (CJK ~1 tok/char, Latin ~1 tok/4 chars). */
+export function estimateRagTokens(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  let cjk = 0;
+  let other = 0;
+  for (const ch of trimmed) {
+    const cp = ch.codePointAt(0) ?? 0;
+    if (
+      (cp >= 0x3040 && cp <= 0x30ff) ||
+      (cp >= 0x3400 && cp <= 0x9fff) ||
+      (cp >= 0xac00 && cp <= 0xd7af)
+    ) {
+      cjk += 1;
+    } else if (!/\s/.test(ch)) {
+      other += 1;
+    }
+  }
+  return Math.max(1, cjk + Math.ceil(other / 4));
 }
 
 export interface RagCitation {
@@ -310,7 +332,8 @@ export class LocalRagStore {
       });
       options?.onProgress?.(idx + 1, spans.length);
     });
-    return { docId, filename, chunkCount: spans.length };
+    const estimatedTokens = spans.reduce((acc, span) => acc + estimateRagTokens(span.text), 0);
+    return { docId, filename, chunkCount: spans.length, estimatedTokens };
   }
 
   removeDocument(docId: string): number {
@@ -319,14 +342,41 @@ export class LocalRagStore {
     return before - this.chunks.length;
   }
 
+  clearAll(): number {
+    const removed = this.chunks.length;
+    this.chunks = [];
+    return removed;
+  }
+
   listDocuments(): RagDocumentSummary[] {
     const map = new Map<string, RagDocumentSummary>();
     for (const chunk of this.chunks) {
+      const tok = estimateRagTokens(chunk.text);
       const entry = map.get(chunk.docId);
-      if (entry) entry.chunkCount += 1;
-      else map.set(chunk.docId, { docId: chunk.docId, filename: chunk.filename, chunkCount: 1 });
+      if (entry) {
+        entry.chunkCount += 1;
+        entry.estimatedTokens = (entry.estimatedTokens ?? 0) + tok;
+      } else {
+        map.set(chunk.docId, {
+          docId: chunk.docId,
+          filename: chunk.filename,
+          chunkCount: 1,
+          estimatedTokens: tok,
+        });
+      }
     }
     return [...map.values()];
+  }
+
+  getTotalStats(): { docCount: number; chunkCount: number; estimatedTokens: number } {
+    const docs = this.listDocuments();
+    let chunkCount = 0;
+    let estimatedTokens = 0;
+    for (const d of docs) {
+      chunkCount += d.chunkCount;
+      estimatedTokens += d.estimatedTokens ?? 0;
+    }
+    return { docCount: docs.length, chunkCount, estimatedTokens };
   }
 
   search(query: string, topK = 3, modeOverride?: RagSearchMode): RagCitation[] {
@@ -422,18 +472,32 @@ export function formatCitationLineRange(cite: Pick<RagCitation, "startLine" | "e
   return `L${cite.startLine}–L${cite.endLine}`;
 }
 
-/** T928.2.2: render attached document chips with chunk count and remove buttons */
+/** T928.2.2 / T1281: render attached document chips with per-doc chunk/token counts and clear-all button */
 export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
-  return docs
-    .map(
-      (doc) =>
+  if (docs.length === 0) return "";
+  let totalChunks = 0;
+  let totalTokens = 0;
+  const chips = docs
+    .map((doc) => {
+      totalChunks += doc.chunkCount;
+      const tok = doc.estimatedTokens ?? 0;
+      totalTokens += tok;
+      const tokenLabel = tok > 0 ? ` · ~${tok} tok` : "";
+      return (
         `<span class="rag-chip" data-doc-id="${escapeRagHtml(doc.docId)}">` +
-        `<span class="rag-chip-name">${escapeRagHtml(doc.filename)}</span>` +
-        `<span class="rag-chip-count">${doc.chunkCount} chunks</span>` +
+        `<span class="rag-chip-name" title="${escapeRagHtml(doc.filename)}">${escapeRagHtml(doc.filename)}</span>` +
+        `<span class="rag-chip-count">${doc.chunkCount} chunks${tokenLabel}</span>` +
         `<button type="button" class="rag-chip-remove" data-rag-remove="${escapeRagHtml(doc.docId)}" aria-label="Remove ${escapeRagHtml(doc.filename)}">×</button>` +
-        "</span>",
-    )
+        "</span>"
+      );
+    })
     .join("");
+  const totalSummary = totalTokens > 0 ? `${totalChunks} chunks · ~${totalTokens} tok` : `${totalChunks} chunks`;
+  return (
+    chips +
+    `<span class="rag-doc-summary" aria-live="polite">${totalSummary}</span>` +
+    `<button type="button" class="rag-clear-all" data-rag-clear-all="1" aria-label="Clear all attached documents">Clear all</button>`
+  );
 }
 
 /** T1265: render XSS-safe interactive source chunk preview (filename, line numbers, full body) */
@@ -652,6 +716,11 @@ export function mountRagPanelUI(): void {
   listEl.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
+    if (target.getAttribute("data-rag-clear-all") === "1") {
+      localRagStore.clearAll();
+      refreshList();
+      return;
+    }
     const docId = target.getAttribute("data-rag-remove");
     if (!docId) return;
     localRagStore.removeDocument(docId);
