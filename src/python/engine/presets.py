@@ -7,7 +7,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import cast
+from typing import Literal, cast
 
 PRESET_SCHEMA_VERSION = 1
 MAX_NAME_LENGTH = 120
@@ -206,3 +206,63 @@ def decode_preset_query(token: str) -> PresetConfig:
     except Exception as exc:
         raise PresetError(f"invalid base64 preset token: {exc}") from exc
     return deserialize_preset_json(text)
+
+
+QuantizationTier = Literal["1bit", "1.58bit", "2bit", "standard"]
+
+# T1192: Recommended sampling defaults for ultra-low-bit (1-bit / 1.58-bit / 2-bit) models
+# to suppress degenerate repetition loops while preserving coherent generation.
+ULTRA_LOW_BIT_SAMPLING: Mapping[QuantizationTier, Mapping[str, float | int]] = {
+    "1bit": {"temperature": 0.45, "top_p": 0.85, "top_k": 24, "repeat_penalty": 1.22},
+    "1.58bit": {"temperature": 0.55, "top_p": 0.88, "top_k": 32, "repeat_penalty": 1.18},
+    "2bit": {"temperature": 0.60, "top_p": 0.90, "top_k": 36, "repeat_penalty": 1.15},
+    "standard": {"temperature": 0.70, "top_p": 0.90, "top_k": 40, "repeat_penalty": 1.10},
+}
+
+_TIER_1BIT_TOKENS = ("1bit", "1-bit", "1_bit", "iq1_s", "iq1_m", "iq1", "binary")
+_TIER_158BIT_TOKENS = ("1.58bit", "1.58-bit", "1.58_bit", "1.58", "i2_s", "ternary", "tq1_0", "tq2_0", "bitnet")
+_TIER_2BIT_TOKENS = ("2bit", "2-bit", "2_bit", "q2_k", "iq2_xxs", "iq2_xs", "iq2_s", "iq2_m", "iq2")
+
+
+def classify_quantization_tier(quant: str | None) -> QuantizationTier:
+    """Classify a quantization label or model identifier into an ultra-low-bit tier."""
+    if not quant or not isinstance(quant, str):
+        return "standard"
+    norm = quant.strip().lower()
+    if not norm:
+        return "standard"
+    if any(tok in norm for tok in _TIER_158BIT_TOKENS):
+        return "1.58bit"
+    if any(tok in norm for tok in _TIER_1BIT_TOKENS):
+        return "1bit"
+    if any(tok in norm for tok in _TIER_2BIT_TOKENS):
+        return "2bit"
+    return "standard"
+
+
+def recommended_preset_for_quantization(
+    quant: str | None,
+    *,
+    model: str = "default",
+    name: str | None = None,
+    system_prompt: str = "",
+    max_tokens: int = 512,
+    seed: int | None = None,
+) -> PresetConfig:
+    """Return a validated PresetConfig tuned for the detected quantization bit-width tier (T1192)."""
+    tier = classify_quantization_tier(quant)
+    params = ULTRA_LOW_BIT_SAMPLING[tier]
+    preset_name = name if name is not None else f"Recommended ({tier})"
+    return validate_preset(
+        {
+            "name": preset_name,
+            "model": model,
+            "system_prompt": system_prompt,
+            "temperature": float(params["temperature"]),
+            "top_p": float(params["top_p"]),
+            "top_k": int(params["top_k"]),
+            "max_tokens": max_tokens,
+            "repeat_penalty": float(params["repeat_penalty"]),
+            "seed": seed,
+        }
+    )
