@@ -78,6 +78,9 @@ export const en = {
   "status.reloadingCpu": "{model}: loading again on the CPU...",
   "status.notLoaded": "{model} is not loaded — reload the model",
   "status.loadFailed": "Could not load {model}",
+  "code.copy": "Copy",
+  "code.copied": "Copied",
+  "code.copyFailed": "Copy failed",
 };
 
 export type MessageKey = keyof typeof en;

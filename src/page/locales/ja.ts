@@ -80,4 +80,7 @@ export const ja: Record<MessageKey, string> = {
   "status.reloadingCpu": "{model}: CPU で再読み込み中...",
   "status.notLoaded": "{model} が未読み込みです — 再読み込みしてください",
   "status.loadFailed": "{model} を読み込めませんでした",
+  "code.copy": "コピー",
+  "code.copied": "コピー済み",
+  "code.copyFailed": "コピー失敗",
 };

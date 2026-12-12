@@ -19,6 +19,7 @@ import { readyStatus } from "./lines.ts";
 import type { BenchRow } from "../runtime/contracts/messages.ts";
 import type { RecoveryAction, RecoveryActionKind } from "./recovery.ts";
 import { told } from "../runtime/failure.ts";
+import { t } from "./i18n.ts";
 
 // The round button is the only control: an arrow that sends, a square that stops the run that is going on.
 const RUN_ICON = "M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z", STOP_ICON = "M7 7h10v10H7z";
@@ -160,6 +161,37 @@ export function thoughtSaid(bubble: Element, stats: { thought: number | null | u
 }
 // the source of each block drawn, by its element
 const sources = new WeakMap<Element, string>();
+/** T990: Wrap rendered <pre> code blocks with a sticky copy toolbar (min 36px touch target). */
+export function attachCodeCopyButtons(root: ParentNode): void {
+  for (const pre of root.querySelectorAll("pre")) {
+    if (pre.parentElement?.classList.contains("code-block-wrap")) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "code-block-wrap";
+    const toolbar = document.createElement("div");
+    toolbar.className = "code-toolbar";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy-btn";
+    btn.textContent = t("code.copy");
+    btn.setAttribute("aria-label", t("code.copy"));
+    btn.onclick = async () => {
+      const codeText = wrap.querySelector("pre")?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(codeText);
+        btn.textContent = t("code.copied");
+      } catch {
+        btn.textContent = t("code.copyFailed");
+      }
+      window.setTimeout(() => {
+        btn.textContent = t("code.copy");
+      }, 1500);
+    };
+    toolbar.append(btn);
+    pre.parentNode?.insertBefore(wrap, pre);
+    wrap.append(toolbar, pre);
+  }
+}
+
 function drawMarkdown(list: Element, text: string, markdown: Markdown) {
   if (!list.classList.contains("markdown")) {
     list.textContent = "";  // (it was plain text until the libraries came)
@@ -174,6 +206,7 @@ function drawMarkdown(list: Element, text: string, markdown: Markdown) {
   for (const block of blocks.slice(same)) {
     const element = document.createElement("div");
     element.append(markdown.html(block, links));
+    attachCodeCopyButtons(element);
     sources.set(element, block.raw);
     list.append(element);
   }
