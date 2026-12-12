@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1157 [低][Python][カタログ] `scripts/update_catalog_entry.ts` の Python 移植検討・カタログ更新ワークフローの自動化整備 — 未着手
-  - [ ] T1157.1 [低][カタログ] `scripts/update_catalog_entry.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T1157.1.1 [低][検証] `scripts/update_catalog_entry.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T1157.1.2 [低][ライセンス] `scripts/update_catalog_entry.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T1157.2 [低][カタログ] `scripts/update_catalog_entry.ts` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T1157.2.1 [低][Python] `scripts/update_catalog_entry.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T1157.2.2 [低][UI] `scripts/update_catalog_entry.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T1157.3 [低][検証] `scripts/update_catalog_entry.ts` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T1157.3.1 [低][テスト] `scripts/update_catalog_entry.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T1157.3.2 [低][CI] `scripts/update_catalog_entry.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T1158 [低][Python][変換] GGUF 内埋め込み `tokenizer.chat_template` と外部 `tokenizer_config.json` の優先順位・フォールバック検証テスト拡充 — 未着手
   - [ ] T1158.1 [低][Python] `tokenizer.chat_template` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1158.1.1 [低][分析] `tokenizer.chat_template` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -7688,21 +7678,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1157 [低][Python][カタログ] `scripts/update_catalog_entry.ts` の Python 移植検討・カタログ更新ワークフローの自動化整備 — 状態: **未着手**
-- 背景: モデル追加時の手作業ミスを減らし Python 正本化を進める。
-
-#### T1157.1 [低][カタログ] `scripts/update_catalog_entry.ts` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T1157.1.1 [低][検証] `scripts/update_catalog_entry.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T1157.1.2 [低][ライセンス] `scripts/update_catalog_entry.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T1157.2 [低][カタログ] `scripts/update_catalog_entry.ts` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T1157.2.1 [低][Python] `scripts/update_catalog_entry.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T1157.2.2 [低][UI] `scripts/update_catalog_entry.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T1157.3 [低][検証] `scripts/update_catalog_entry.ts` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T1157.3.1 [低][テスト] `scripts/update_catalog_entry.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T1157.3.2 [低][CI] `scripts/update_catalog_entry.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T1158 [低][Python][変換] GGUF 内埋め込み `tokenizer.chat_template` と外部 `tokenizer_config.json` の優先順位・フォールバック検証テスト拡充 — 状態: **未着手**
 - 背景: GGUF 単独読込時のチャットテンプレート適用漏れを防ぐ。

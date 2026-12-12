@@ -5755,6 +5755,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1156.3](T1156.md) [低][検証] 「### T1156 [低][Python][カタログ] カタログ内の各モデルに対…」 の自動検証ゲート・リンクチェック通過確認
     - [x] [T1156.3.1](T1156.md) [低][テスト] 「### T1156 [低][Python][カタログ] カタログ内の各モデルに対…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T1156.3.2](T1156.md) [低][CI] 「### T1156 [低][Python][カタログ] カタログ内の各モデルに対…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T1157](T1157.md) [低][Python][カタログ] `scripts/update_catalog_entry.ts` の Python 移植検討・カタログ更新ワークフローの自動化整備
+  - [x] [T1157.1](T1157.md) [低][カタログ] `scripts/update_catalog_entry.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T1157.1.1](T1157.md) [低][検証] `scripts/update_catalog_entry.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T1157.1.2](T1157.md) [低][ライセンス] `scripts/update_catalog_entry.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T1157.2](T1157.md) [低][カタログ] `scripts/update_catalog_entry.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T1157.2.1](T1157.md) [低][Python] `scripts/update_catalog_entry.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T1157.2.2](T1157.md) [低][UI] `scripts/update_catalog_entry.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T1157.3](T1157.md) [低][検証] `scripts/update_catalog_entry.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T1157.3.1](T1157.md) [低][テスト] `scripts/update_catalog_entry.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T1157.3.2](T1157.md) [低][CI] `scripts/update_catalog_entry.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
