@@ -317,9 +317,16 @@ export function mountSupportReportUI(): void {
   copyBtn.addEventListener("click", async () => {
     const json = JSON.stringify(await collectBrowserReport(), null, 2);
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(json);
-      statusEl.textContent = "Copied anonymized JSON to clipboard.";
+      try {
+        await navigator.clipboard.writeText(json);
+        statusEl.textContent = "Copied anonymized JSON to clipboard.";
+        return;
+      } catch {
+        statusEl.textContent = "Clipboard access denied; use Download JSON instead.";
+        return;
+      }
     }
+    statusEl.textContent = "Clipboard unavailable in this context; use Download JSON.";
   });
 
   downloadBtn.addEventListener("click", async () => {

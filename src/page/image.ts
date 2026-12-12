@@ -301,10 +301,15 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
     if (bar.hidden) return;
     if (!(ev instanceof ClipboardEvent) || !ev.clipboardData) return;
     const files: File[] = [];
-    for (const item of Array.from(ev.clipboardData.items)) {
+    for (const item of Array.from(ev.clipboardData.items ?? [])) {
       if (item.kind === "file" && item.type.startsWith("image/")) {
         const file = item.getAsFile();
         if (file) files.push(file);
+      }
+    }
+    if (files.length === 0 && ev.clipboardData.files) {
+      for (const file of Array.from(ev.clipboardData.files)) {
+        if (file.type.startsWith("image/")) files.push(file);
       }
     }
     if (files.length > 0) {
