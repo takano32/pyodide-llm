@@ -6,7 +6,8 @@
 // (what came out wrong, at the report's head), cpu.js, gpu.js, layersteps.js and generate.js (the CPU's and the GPU's
 // tables; T270: ternary.js, the GPU's ternary weights; T263: nan.js, the GPU's NaN and infinities), path.js (the page's own path), model.js and memory.js (T301: the model's and the page memory's sections), summary.js (a line a section) and cells.js (what the tables share).
 export { threadsOf, times, timesFaster, noRatios, tableCell, cellsOf, unmeasured } from "./benchmark/tables/cells.ts";
-export { ROUNDS, FULL_ROUNDS, MEMORY_UNSAID, DRIFT_LINE, roundsHere, environmentOf, benchMarkdown, roundsTable, drift } from "./benchmark/tables/rounds.ts";
+export { ROUNDS, FULL_ROUNDS, MEMORY_UNSAID, DRIFT_LINE, SEVERE_DRIFT_LINE, roundsHere, environmentOf, benchMarkdown, roundsTable, drift, evaluateThermalDrift } from "./benchmark/tables/rounds.ts";
+export type { ThermalDriftMetric } from "./benchmark/tables/rounds.ts";
 export { threadCounts, quickThreadCounts, cpuTable, kernelsTable, cpuResult, CPU_SPEED_KEY, USAGE_KEY, USAGE_DECAY, usedAfter, cpuBaseline, cpuSpeed } from "./benchmark/tables/cpu.ts";
 export type { CpuMeasured, Baseline } from "./benchmark/tables/cpu.ts";
 export { warnings, warningsBlock } from "./benchmark/tables/warnings.ts";

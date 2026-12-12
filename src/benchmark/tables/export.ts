@@ -1,5 +1,6 @@
 // Benchmark JSON export schema (T895.2): includes nextgen metrics, deviceKey, and WebGPU adapter info for T876.
-import type { Environment } from "./rounds.ts";
+import { evaluateThermalDrift } from "./rounds.ts";
+import type { Environment, ThermalDriftMetric } from "./rounds.ts";
 import type { Results } from "./sections.ts";
 import type { Measured } from "./whole.ts";
 import type { GpuAbout, NextgenFound, PipelineCompileStats } from "../../runtime/contracts/benchmark.ts";
@@ -12,6 +13,7 @@ export type BenchmarkExport = {
   adapter: Partial<GpuAbout> | null;
   measured?: Measured;
   pipelineCompile: PipelineCompileStats | null;
+  thermalDrift: ThermalDriftMetric | null;
   nextgen: NextgenFound | null;
   results: Results;
 };
@@ -82,6 +84,13 @@ export function benchmarkJsonOf({
     adapter,
     ...(measured ? { measured } : {}),
     pipelineCompile: results.gpu?.data?.found.layer?.result?.compileStats ?? null,
+    thermalDrift: measured?.rows
+      ? evaluateThermalDrift(
+          measured.rows
+            .filter((row): row is Extract<typeof row, { speed: number }> => "speed" in row && typeof row.speed === "number")
+            .map((row) => row.speed),
+        )
+      : null,
     nextgen: nextgenData,
     results,
   };

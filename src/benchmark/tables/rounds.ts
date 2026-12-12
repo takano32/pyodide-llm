@@ -101,3 +101,57 @@ export function drift(rows: { without: string[]; speed?: number }[]): string {
   return `The last round ran the first one's switches again at ${Math.round(share * 100)}% of the speed of the second` +
     (share < DRIFT_LINE ? ": unsteady, the device was slower after the rounds between them (heat, or other work)." : ".");
 }
+
+/** T1459: Severe thermal/battery throttling threshold (25%+ late-half slowdown). */
+export const SEVERE_DRIFT_LINE = 0.75;
+
+export interface ThermalDriftMetric {
+  /** Ratio of late-half throughput to early-half throughput (or early/late latency); < 1.0 indicates slowdown. */
+  ratio: number;
+  /** Positive percentage drop from early half to late half (e.g., 16.5 means -16.5% slowdown). */
+  degradationPct: number;
+  /** Severity classification: "none", "warn" (< DRIFT_LINE), or "severe" (< SEVERE_DRIFT_LINE). */
+  severity: "none" | "warn" | "severe";
+  earlySamples: number;
+  lateSamples: number;
+  /** Non-empty warning string containing "unsteady" when throttling drift is detected; empty otherwise. */
+  warning: string;
+}
+
+/**
+ * T1459: Detect battery/thermal throttling drift across a chronological sequence of benchmark scores
+ * by comparing the early half against the late half. Returns null when fewer than 2 valid positive samples exist.
+ */
+export function evaluateThermalDrift(
+  samples: readonly number[],
+  options: { mode?: "higher-is-better" | "lower-is-better"; warnRatio?: number; severeRatio?: number } = {},
+): ThermalDriftMetric | null {
+  const valid = samples.filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
+  if (valid.length < 2) return null;
+  const mid = Math.floor(valid.length / 2);
+  const early = valid.slice(0, mid);
+  const late = valid.slice(mid);
+  const mean = (xs: readonly number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+  const earlyMean = mean(early);
+  const lateMean = mean(late);
+  const mode = options.mode ?? "higher-is-better";
+  const rawRatio = mode === "higher-is-better" ? lateMean / earlyMean : earlyMean / lateMean;
+  const ratio = Math.round(rawRatio * 10000) / 10000;
+  const degradationPct = Math.round((1 - rawRatio) * 1000) / 10;
+  const warnRatio = options.warnRatio ?? DRIFT_LINE;
+  const severeRatio = options.severeRatio ?? SEVERE_DRIFT_LINE;
+  const severity: ThermalDriftMetric["severity"] =
+    rawRatio < severeRatio ? "severe" : rawRatio < warnRatio ? "warn" : "none";
+  const warning =
+    severity === "none"
+      ? ""
+      : `unsteady: late-run thermal/battery drift detected (${severity}, late half at ${Math.round(rawRatio * 100)}% of early half, -${Math.max(0, degradationPct).toFixed(1)}%)`;
+  return {
+    ratio,
+    degradationPct,
+    severity,
+    earlySamples: early.length,
+    lateSamples: late.length,
+    warning,
+  };
+}
