@@ -5755,6 +5755,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1880.3](T1880.md) [中][検証] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1880.3.1](T1880.md) [中][テスト] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1880.3.2](T1880.md) [中][CI] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1881](T1881.md) [高][WebGPU][安定性] Windows Direct3D 12（FXC/DXC）における f32→f16 ゼロ方向丸め差とループ展開タイムアウト対策監査
+  - [x] [T1881.1](T1881.md) [高][WebGPU] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1881.1.1](T1881.md) [高][WGSL] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1881.1.2](T1881.md) [高][WebGPU] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1881.2](T1881.md) [高][WGSL] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1881.2.1](T1881.md) [高][WGSL] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1881.2.2](T1881.md) [高][WebGPU] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1881.3](T1881.md) [中][検証] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1881.3.1](T1881.md) [中][テスト] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1881.3.2](T1881.md) [中][CI] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -669,6 +669,28 @@ export function checkAdrenoCompileBudget(
   return errors;
 }
 
+// T1881: Windows Direct3D 12 (FXC/DXC) loop unroll timeout & f16 safety guard
+export function checkD3d12Safety(code: string, maxConstLoopBound = 128): string[] {
+  const errors: string[] = [];
+  for (const m of code.matchAll(/\bfor\s*\([^;]*;[^;]*<=?\s*(\d+)u?\s*;/g)) {
+    const bound = Number(m[1]);
+    if (bound > maxConstLoopBound) {
+      errors.push(`constant loop bound ${bound} exceeds D3D12 FXC/DXC unroll budget (${maxConstLoopBound})`);
+    }
+  }
+  const hasEnableF16 = /\benable\s+f16\s*;/.test(code);
+  if (!hasEnableF16 && /\b(?:f16|vec[234]<f16>|mat[234]x[234]<f16>)\b/.test(code)) {
+    errors.push("uses f16 type without enable f16 directive (rejected by DXC)");
+  }
+  for (const m of code.matchAll(/\b(\d+(?:\.\d+)?)h\b/g)) {
+    const val = Number(m[1]);
+    if (val > 65504) {
+      errors.push(`f16 literal ${m[0]} exceeds f16 max (65504)`);
+    }
+  }
+  return errors;
+}
+
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
   if (typeof item.code !== "string" || item.code.trim().length === 0) {
@@ -689,6 +711,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
     errors.push(...checkEntryPoints(clean));
     errors.push(...checkAppleMetalLimits(clean));
   errors.push(...checkAdrenoCompileBudget(clean));
+  errors.push(...checkD3d12Safety(clean));
   } else {
     const stem = path.basename(item.name, ".wgsl");
     const moduleHeader = item.code.match(/^\/\/\s*@module\s+([A-Za-z_]\w*)/m);
