@@ -5175,6 +5175,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1141.3](T1141.md) [低][検証] `scripts/build_catalog_split.ts` の自動検証ゲート・リンクチェック通過確認
     - [x] [T1141.3.1](T1141.md) [低][テスト] `scripts/build_catalog_split.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T1141.3.2](T1141.md) [低][CI] `scripts/build_catalog_split.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T1142](T1142.md) [中][Python][カタログ] カタログ内のリダイレクト・リネーム・gated 化（認証必須化）された HF リポジトリを自動検知し警告する検査を `catalog-links.yml` へ追加
+  - [x] [T1142.1](T1142.md) [中][カタログ] `catalog-links.yml` のメタデータ・URL・ライセンス実態監査
+    - [x] [T1142.1.1](T1142.md) [中][検証] `catalog-links.yml` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T1142.1.2](T1142.md) [中][ライセンス] `catalog-links.yml` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T1142.2](T1142.md) [中][カタログ] `catalog-links.yml` のカタログ定義修正と生成物再ビルド
+    - [x] [T1142.2.1](T1142.md) [中][Python] `catalog-links.yml` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T1142.2.2](T1142.md) [中][UI] `catalog-links.yml` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T1142.3](T1142.md) [低][検証] `catalog-links.yml` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T1142.3.1](T1142.md) [低][テスト] `catalog-links.yml` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T1142.3.2](T1142.md) [低][CI] `catalog-links.yml` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

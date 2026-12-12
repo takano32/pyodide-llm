@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1142 [中][Python][カタログ] カタログ内のリダイレクト・リネーム・gated 化（認証必須化）された HF リポジトリを自動検知し警告する検査を `catalog-links.yml` へ追加 — 未着手
-  - [ ] T1142.1 [中][カタログ] `catalog-links.yml` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T1142.1.1 [中][検証] `catalog-links.yml` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T1142.1.2 [中][ライセンス] `catalog-links.yml` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T1142.2 [中][カタログ] `catalog-links.yml` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T1142.2.1 [中][Python] `catalog-links.yml` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T1142.2.2 [中][UI] `catalog-links.yml` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T1142.3 [低][検証] `catalog-links.yml` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T1142.3.1 [低][テスト] `catalog-links.yml` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T1142.3.2 [低][CI] `catalog-links.yml` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T1143 [中][Python][変換] `src/python/convert/conduct.py` / `conduct_sources.py` の進捗コールバック頻度制御（過密 `postMessage` による UI ブロック防止） — 未着手
   - [ ] T1143.1 [中][Python] `src/python/convert/conduct.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1143.1.1 [中][分析] `src/python/convert/conduct.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -16140,21 +16130,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1142 [中][Python][カタログ] カタログ内のリダイレクト・リネーム・gated 化（認証必須化）された HF リポジトリを自動検知し警告する検査を `catalog-links.yml` へ追加 — 状態: **未着手**
-- 背景: 外部リポジトリの公開状態変更によるリンク切れを早期発見する。
-
-#### T1142.1 [中][カタログ] `catalog-links.yml` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T1142.1.1 [中][検証] `catalog-links.yml` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T1142.1.2 [中][ライセンス] `catalog-links.yml` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T1142.2 [中][カタログ] `catalog-links.yml` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T1142.2.1 [中][Python] `catalog-links.yml` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T1142.2.2 [中][UI] `catalog-links.yml` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T1142.3 [低][検証] `catalog-links.yml` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T1142.3.1 [低][テスト] `catalog-links.yml` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T1142.3.2 [低][CI] `catalog-links.yml` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T1143 [中][Python][変換] `src/python/convert/conduct.py` / `conduct_sources.py` の進捗コールバック頻度制御（過密 `postMessage` による UI ブロック防止） — 状態: **未着手**
 - 背景: 変換中の進捗通知がメインスレッドを圧迫しないよう間引き（throttle）と契約テストを入れる。

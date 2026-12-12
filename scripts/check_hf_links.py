@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""scripts/check_hf_links.py (T968.1, T1414): Python SSOT Hugging Face catalog link checker.
+"""scripts/check_hf_links.py (T968.1, T1414, T1142): Python SSOT Hugging Face catalog link checker.
 
-Lightweight HEAD reachability and gated-repo detector for all Hugging Face entries in
-`catalog/models.json`.
+Lightweight HEAD reachability, gated-repo, and repo-redirect/rename detector for all
+Hugging Face entries in `catalog/models.json`.
 
 Usage:
   python3 scripts/check_hf_links.py [--concurrency 12] [--timeout 15000] [--limit N] [--json] [--summary] [--json-out PATH] [--dry-run]
@@ -25,7 +25,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
 DEFAULT_HF_BASE = "https://huggingface.co"
+HF_HOSTS = frozenset({"huggingface.co", "www.huggingface.co", "hf.co"})
 DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+
+ProbeResult = tuple[int, str | None] | tuple[int, str | None, str | None]
 
 
 @dataclass
@@ -43,8 +46,9 @@ class CheckOutcome:
     target: HfTarget
     ok: bool
     status: int
-    category: str  # "ok" | "gated" | "missing" | "error"
+    category: str  # "ok" | "redirect" | "gated" | "missing" | "error"
     detail: str
+    redirected_repo: str | None = None
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -59,6 +63,36 @@ def resolve_url(repo: str, revision: str, file: str) -> str:
     encoded_file = "/".join(urllib.parse.quote(part, safe="") for part in file.split("/"))
     encoded_rev = urllib.parse.quote(revision, safe="")
     return f"{DEFAULT_HF_BASE}/{repo}/resolve/{encoded_rev}/{encoded_file}"
+
+
+def detect_repo_redirect(expected_repo: str, location: str | None) -> str | None:
+    """Return the new `owner/repo` if an HTTP redirect Location points to a renamed/moved HF repo.
+
+    Normal CDN / LFS / Xet / S3 blob redirects and same-repo resolve-cache redirects return None.
+    """
+    if not location or not expected_repo:
+        return None
+    parsed = urllib.parse.urlparse(location.strip())
+    if parsed.netloc and parsed.netloc.lower() not in HF_HOSTS:
+        return None
+
+    parts = [p for p in parsed.path.split("/") if p]
+    candidate: str | None = None
+    # Pattern 1: /api/resolve-cache/models/<owner>/<repo>/...
+    if len(parts) >= 5 and parts[0] == "api" and parts[1] == "resolve-cache" and parts[2] == "models":
+        candidate = f"{parts[3]}/{parts[4]}"
+    # Pattern 2: /models/<owner>/<repo>/resolve/...
+    elif len(parts) >= 4 and parts[0] == "models" and parts[3] == "resolve":
+        candidate = f"{parts[1]}/{parts[2]}"
+    # Pattern 3: /<owner>/<repo>/resolve/...
+    elif len(parts) >= 3 and parts[2] == "resolve":
+        candidate = f"{parts[0]}/{parts[1]}"
+
+    if candidate is None:
+        return None
+    if candidate.lower() == expected_repo.lower():
+        return None
+    return candidate
 
 
 def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path: Path = CATALOG_PATH) -> list[HfTarget]:
@@ -115,43 +149,75 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
     return list(by_url.values())
 
 
-def classify_status(status: int, error_header: str | None = None) -> tuple[bool, str, str]:
-    if status in (200, 301, 302, 307, 308):
-        return True, "ok", f"HTTP {status}"
+def classify_status(
+    status: int,
+    error_header: str | None = None,
+    location: str | None = None,
+    expected_repo: str | None = None,
+) -> tuple[bool, str, str, str | None]:
+    if status == 200:
+        return True, "ok", "HTTP 200", None
+    if status in (301, 302, 307, 308):
+        redirected = detect_repo_redirect(expected_repo or "", location)
+        if redirected is not None:
+            return (
+                True,
+                "redirect",
+                f"HTTP {status} (repo redirected: {expected_repo} -> {redirected})",
+                redirected,
+            )
+        return True, "ok", f"HTTP {status}", None
     if status in (401, 403):
         detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status} (gated or unauthorized)"
-        return False, "gated", detail
+        return False, "gated", detail, None
     if status in (404, 410):
         detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status} (not found)"
-        return False, "missing", detail
+        return False, "missing", detail, None
     detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status}"
-    return False, "error", detail
+    return False, "error", detail, None
 
 
-def _default_probe(url: str, timeout_s: float) -> tuple[int, str | None]:
+def _default_probe(url: str, timeout_s: float) -> tuple[int, str | None, str | None]:
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": DEFAULT_USER_AGENT})
     try:
         with _OPENER.open(req, timeout=timeout_s) as resp:
             err_hdr = resp.headers.get("x-error-code") or resp.headers.get("x-error-message")
-            return int(resp.status), err_hdr
+            loc_hdr = resp.headers.get("location")
+            return int(resp.status), err_hdr, loc_hdr
     except urllib.error.HTTPError as err:
         err_hdr = err.headers.get("x-error-code") or err.headers.get("x-error-message") if err.headers else None
-        return int(err.code), err_hdr
+        loc_hdr = err.headers.get("location") if err.headers else None
+        return int(err.code), err_hdr, loc_hdr
+
+
+def _unpack_probe(result: ProbeResult) -> tuple[int, str | None, str | None]:
+    if len(result) == 2:
+        status, err_hdr = result
+        return int(status), err_hdr, None
+    status, err_hdr, loc_hdr = result
+    return int(status), err_hdr, loc_hdr
 
 
 def probe_target(
     target: HfTarget,
     timeout_ms: int = 15000,
     retries: int = 1,
-    probe_fn: Callable[[str, float], tuple[int, str | None]] = _default_probe,
+    probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
 ) -> CheckOutcome:
     timeout_s = max(0.1, timeout_ms / 1000.0)
     last: CheckOutcome | None = None
     for _attempt in range(max(1, retries + 1)):
         try:
-            status, err_hdr = probe_fn(target.url, timeout_s)
-            ok, category, detail = classify_status(status, err_hdr)
-            last = CheckOutcome(target=target, ok=ok, status=status, category=category, detail=detail)
+            status, err_hdr, loc_hdr = _unpack_probe(probe_fn(target.url, timeout_s))
+            ok, category, detail, redirected = classify_status(status, err_hdr, loc_hdr, target.repo)
+            last = CheckOutcome(
+                target=target,
+                ok=ok,
+                status=status,
+                category=category,
+                detail=detail,
+                redirected_repo=redirected,
+            )
             if ok or category in ("gated", "missing"):
                 return last
         except Exception as exc:
@@ -166,7 +232,7 @@ def check_hf_targets(
     concurrency: int = 12,
     timeout_ms: int = 15000,
     retries: int = 1,
-    probe_fn: Callable[[str, float], tuple[int, str | None]] = _default_probe,
+    probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
 ) -> list[CheckOutcome]:
     workers = max(1, min(concurrency, len(targets) or 1))
     with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -176,28 +242,51 @@ def check_hf_targets(
 def format_markdown_summary(outcomes: list[CheckOutcome]) -> str:
     ok_count = sum(1 for o in outcomes if o.ok)
     problems = [o for o in outcomes if not o.ok]
+    warnings = [o for o in outcomes if o.ok and o.category == "redirect"]
+    gated_count = sum(1 for o in problems if o.category == "gated")
     lines = [
         "## Hugging Face Catalog Link Check",
         "",
         f"- Checked: **{len(outcomes)}** unique URLs",
         f"- Reachable: **{ok_count}**",
-        f"- Problems: **{len(problems)}**",
+        f"- Warnings (repo redirects/renames): **{len(warnings)}**",
+        f"- Problems: **{len(problems)}** (gated: **{gated_count}**)",
     ]
     if problems:
-        lines.extend(["", "| Category | Status | Repo | File | Models | Detail |", "|---|---:|---|---|---|---|"])
+        lines.extend(["", "### Problems", "", "| Category | Status | Repo | File | Models | Detail |", "|---|---:|---|---|---|---|"])
         for p in problems[:50]:
             models = ", ".join(p.target.modelIds[:5])
             lines.append(f"| {p.category} | {p.status} | `{p.target.repo}` | `{p.target.file}` | {models} | {p.detail} |")
+    if warnings:
+        lines.extend(
+            [
+                "",
+                "### Warnings (Redirected / Renamed Repositories)",
+                "",
+                "| Status | Repo | Redirected To | File | Models |",
+                "|---:|---|---|---|---|",
+            ]
+        )
+        for w in warnings[:50]:
+            models = ", ".join(w.target.modelIds[:5])
+            lines.append(
+                f"| {w.status} | `{w.target.repo}` | `{w.redirected_repo or ''}` | `{w.target.file}` | {models} |"
+            )
     return "\n".join(lines) + "\n"
 
 
 def build_report(outcomes: list[CheckOutcome]) -> dict[str, Any]:
     problems = [asdict(o) for o in outcomes if not o.ok]
+    warnings = [asdict(o) for o in outcomes if o.ok and o.category == "redirect"]
+    gated = sum(1 for o in outcomes if o.category == "gated")
     return {
         "checked": len(outcomes),
         "ok": len(outcomes) - len(problems),
         "failed": len(problems),
+        "warned": len(warnings),
+        "gated": gated,
         "problems": problems,
+        "warnings": warnings,
     }
 
 
@@ -240,7 +329,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.json:
         print(json.dumps(report, indent=2))
     else:
-        print(f"check_hf_links: {report['ok']}/{report['checked']} ok, {report['failed']} failed")
+        print(
+            f"check_hf_links: {report['ok']}/{report['checked']} ok, "
+            f"{report['warned']} redirected, {report['failed']} failed (gated: {report['gated']})"
+        )
 
     if report["failed"] > 0:
         raise SystemExit(1)

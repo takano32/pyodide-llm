@@ -1,4 +1,4 @@
-# T875.2, T894.1.2, T918.2.3, T1140: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in
+# T875.2, T894.1.2, T918.2.3, T1140, T1142: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in
 # catalog/models.json via Python SSOT (scripts/check_hf_links.py) to detect newly gated/missing/redirected repos.
 name: Catalog links
 
@@ -42,7 +42,7 @@ jobs:
           python3 scripts/check_hf_links.py --concurrency "$CONCURRENCY" --summary --json-out .tmp/hf-links.json || status=$?
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
 
-      - name: Open or close catalog link GitHub Issue
+      - name: Emit warnings and open or close catalog link GitHub Issue
         if: always() && hashFiles('.tmp/hf-links.json') != ''
         shell: bash
         env:
@@ -54,7 +54,26 @@ jobs:
           from pathlib import Path
 
           report = json.loads(Path(".tmp/hf-links.json").read_text(encoding="utf-8"))
-          title = "[catalog-links] Broken or gated Hugging Face URLs detected"
+          warnings = report.get("warnings", [])
+          problems = report.get("problems", [])
+          failed = int(report.get("failed", 0))
+          warned = int(report.get("warned", len(warnings)))
+          gated = int(report.get("gated", sum(1 for p in problems if p.get("category") == "gated")))
+          checked = int(report.get("checked", 0))
+
+          for w in warnings[:50]:
+              repo = w["target"]["repo"]
+              dest = w.get("redirected_repo") or "unknown"
+              models = ", ".join(w["target"]["modelIds"])
+              print(f"::warning title=HF repo redirected/renamed::{repo} -> {dest} ({w['target']['file']}, models: {models})")
+
+          for p in problems[:50]:
+              if p.get("category") == "gated":
+                  repo = p["target"]["repo"]
+                  models = ", ".join(p["target"]["modelIds"])
+                  print(f"::warning title=HF repo gated (auth required)::{repo}/{p['target']['file']} (HTTP {p['status']}, models: {models})")
+
+          title = "[catalog-links] Broken, gated, or redirected Hugging Face URLs detected"
           raw_issues = subprocess.check_output(
               ["gh", "issue", "list", "--state", "open", "--search", f'"{title}" in:title', "--json", "number,title"],
               text=True,
@@ -62,16 +81,25 @@ jobs:
           open_issues = json.loads(raw_issues)
           existing = next((i for i in open_issues if i.get("title") == title), None)
 
-          failed = int(report.get("failed", 0))
-          checked = int(report.get("checked", 0))
-          if failed > 0:
-              problems = report.get("problems", [])[:30]
-              rows = [
-                  f"- [{p['category']}] HTTP {p['status']}: `{p['target']['repo']}` / `{p['target']['file']}` "
-                  f"(models: {', '.join(p['target']['modelIds'])}) — {p['detail']}"
-                  for p in problems
+          if failed > 0 or warned > 0:
+              sections: list[str] = [
+                  f"Checked **{checked}** Hugging Face catalog URLs: **{failed}** problem(s) (gated: **{gated}**), **{warned}** redirected/renamed repo warning(s)."
               ]
-              body = f"Detected **{failed}** unreachable/gated Hugging Face URL(s) out of {checked} checked.\n\n" + "\n".join(rows)
+              if problems:
+                  rows = [
+                      f"- [{p['category']}] HTTP {p['status']}: `{p['target']['repo']}` / `{p['target']['file']}` "
+                      f"(models: {', '.join(p['target']['modelIds'])}) — {p['detail']}"
+                      for p in problems[:30]
+                  ]
+                  sections.append("### Problems (Gated / Missing / Error)\n\n" + "\n".join(rows))
+              if warnings:
+                  wrows = [
+                      f"- [redirect] HTTP {w['status']}: `{w['target']['repo']}` -> `{w.get('redirected_repo')}` "
+                      f"/ `{w['target']['file']}` (models: {', '.join(w['target']['modelIds'])})"
+                      for w in warnings[:30]
+                  ]
+                  sections.append("### Warnings (Redirected / Renamed Repositories)\n\n" + "\n".join(wrows))
+              body = "\n\n".join(sections)
               if existing:
                   subprocess.run(["gh", "issue", "comment", str(existing["number"]), "--body", body], check=True)
               else:
@@ -84,7 +112,7 @@ jobs:
                       "close",
                       str(existing["number"]),
                       "--comment",
-                      f"All {checked} Hugging Face catalog links are reachable again.",
+                      f"All {checked} Hugging Face catalog links are reachable with no gated or redirected repos.",
                   ],
                   check=True,
               )
