@@ -10,12 +10,8 @@ import { GS } from "./math";
 @inline function groupMax(v0: v128, v1: v128, v2: v128, v3: v128, v4: v128, v5: v128, v6: v128, v7: v128): f32 {
   const m = f32x4.max(f32x4.max(f32x4.max(f32x4.abs(v0), f32x4.abs(v1)), f32x4.max(f32x4.abs(v2), f32x4.abs(v3))),
                       f32x4.max(f32x4.max(f32x4.abs(v4), f32x4.abs(v5)), f32x4.max(f32x4.abs(v6), f32x4.abs(v7))));
-  let amax = f32x4.extract_lane(m, 0);
-  const m1 = f32x4.extract_lane(m, 1), m2 = f32x4.extract_lane(m, 2), m3 = f32x4.extract_lane(m, 3);
-  if (m1 > amax) amax = m1;
-  if (m2 > amax) amax = m2;
-  if (m3 > amax) amax = m3;
-  return amax;
+  const m2 = f32x4.max(m, v128.shuffle<i32>(m, m, 2, 3, 0, 1));
+  return f32x4.extract_lane(f32x4.max(m2, v128.shuffle<i32>(m2, m2, 1, 0, 3, 2)), 0);
 }
 
 // T123: n bfloat16 values (raw) to float32 (out): a bfloat16 is the upper half of a float32, so each is its 16 bits
@@ -197,10 +193,16 @@ export function quantize6_x(out: usize, xs: usize, x: usize, n: i32): void {
 // The largest |value| of the group of 128 float32 values at p, in every lane: ternary_x()'s and binary_x()'s scale
 // @ts-ignore: decorator
 @inline function groupLargest(p: usize): v128 {
-  let largest = f32x4.splat(0);
-  for (let j: usize = 0; j < 512; j += 16) largest = f32x4.max(largest, f32x4.abs(v128.load(p + j)));
-  return f32x4.splat(max<f32>(max<f32>(f32x4.extract_lane(largest, 0), f32x4.extract_lane(largest, 1)),
-                              max<f32>(f32x4.extract_lane(largest, 2), f32x4.extract_lane(largest, 3))));
+  let l0 = f32x4.splat(0), l1 = f32x4.splat(0), l2 = f32x4.splat(0), l3 = f32x4.splat(0);
+  for (let j: usize = 0; j < 512; j += 64) {
+    l0 = f32x4.max(l0, f32x4.abs(v128.load(p + j)));
+    l1 = f32x4.max(l1, f32x4.abs(v128.load(p + j, 16)));
+    l2 = f32x4.max(l2, f32x4.abs(v128.load(p + j, 32)));
+    l3 = f32x4.max(l3, f32x4.abs(v128.load(p + j, 48)));
+  }
+  const m = f32x4.max(f32x4.max(l0, l1), f32x4.max(l2, l3));
+  const m2 = f32x4.max(m, v128.shuffle<i32>(m, m, 2, 3, 0, 1));
+  return f32x4.max(m2, v128.shuffle<i32>(m2, m2, 1, 0, 3, 2));
 }
 
 // T230: the converter's ternary() (engine/packing.py) in one pass, the same bytes: n float32 values (x), whole groups of
