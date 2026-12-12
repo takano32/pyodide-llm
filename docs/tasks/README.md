@@ -5725,6 +5725,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1877.3](T1877.md) [中][検証] `read` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1877.3.1](T1877.md) [中][テスト] `read` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1877.3.2](T1877.md) [中][CI] `read` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1878](T1878.md) [高][WebGPU][安定性] Apple GPU（Metal / Safari）特有の 32-bit 整数乗算・ワークグループサイズ上限（256/512）適合監査
+  - [x] [T1878.1](T1878.md) [高][WebGPU] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1878.1.1](T1878.md) [高][WGSL] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1878.1.2](T1878.md) [高][WebGPU] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1878.2](T1878.md) [高][WGSL] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1878.2.1](T1878.md) [高][WGSL] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1878.2.2](T1878.md) [高][WebGPU] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1878.3](T1878.md) [中][検証] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1878.3.1](T1878.md) [中][テスト] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1878.3.2](T1878.md) [中][CI] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -575,6 +575,75 @@ export function detectBindGroupStorageAliasing(code: string, boundBuffers: Array
   return errors;
 }
 
+/**
+ * Audit Apple GPU (Metal / Safari) compatibility: workgroup_size bounds (x<=256, y<=256, z<=64,
+ * total invocations <= 256), no >=32-bit constant shifts, and no 64-bit scalar types (T1878).
+ */
+export function checkAppleMetalLimits(clean: string, maxInvocations = 256): string[] {
+  const errors: string[] = [];
+  const rawConsts = new Map<string, string>();
+  for (const m of clean.matchAll(/\b(?:const|override)\s+([A-Za-z_]\w*)(?:\s*:\s*[A-Za-z0-9_<>]+)?\s*=\s*([^;]+);/g)) {
+    rawConsts.set(m[1], m[2].trim());
+  }
+  const resolved = new Map<string, number>();
+  const evalExpr = (expr: string): number | null => {
+    const cleaned = expr.replace(/\b(\d+)u\b/g, "$1").trim();
+    const replaced = cleaned.replace(/\b([A-Za-z_]\w*)\b/g, (_, id) => (resolved.has(id) ? String(resolved.get(id)) : id));
+    if (/^[\d+\-*/()\s]+$/.test(replaced)) {
+      try {
+        const val = Function(`"use strict"; return (${replaced});`)() as number;
+        if (Number.isFinite(val)) return Math.trunc(val);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+  for (let pass = 0; pass < 4; pass++) {
+    let progress = false;
+    for (const [k, expr] of rawConsts) {
+      if (resolved.has(k)) continue;
+      const val = evalExpr(expr);
+      if (val !== null) {
+        resolved.set(k, val);
+        progress = true;
+      }
+    }
+    if (!progress) break;
+  }
+
+  for (const m of clean.matchAll(/@workgroup_size\s*\(([^)]*)\)/g)) {
+    const rawDims = m[1].split(",").map((d) => d.trim()).filter(Boolean);
+    const vals = rawDims.map((d) => evalExpr(d));
+    if (vals.some((v) => v === null)) {
+      errors.push(`unresolved @workgroup_size(${m[1].trim()}) expression for Metal/Safari limit audit`);
+      continue;
+    }
+    const [x, y = 1, z = 1] = vals as number[];
+    if (x < 1 || y < 1 || z < 1) {
+      errors.push(`non-positive @workgroup_size(${x}, ${y}, ${z})`);
+    }
+    if (x > 256 || y > 256 || z > 64) {
+      errors.push(`@workgroup_size(${x}, ${y}, ${z}) exceeds Metal/WebGPU baseline per-axis limits (256, 256, 64)`);
+    }
+    if (x * y * z > maxInvocations) {
+      errors.push(`@workgroup_size(${x}, ${y}, ${z}) total invocations (${x * y * z}) exceeds ${maxInvocations}`);
+    }
+  }
+
+  // Flag constant bit-shifts >= 32 (invalid in WGSL / UB on Apple Metal 32-bit integer ALU)
+  for (const m of clean.matchAll(/(?:<<|>>)\s*(?:vec\d+<[ui]32>\s*\(\s*)?(\d+)u?\b/g)) {
+    const shift = Number(m[1]);
+    if (shift >= 32) {
+      errors.push(`32-bit integer shift amount ${shift} >= 32 is invalid on Metal/WGSL`);
+    }
+  }
+  if (/\b(?:i64|u64|f64)\b/.test(clean)) {
+    errors.push("uses unsupported 64-bit scalar type (i64/u64/f64)");
+  }
+  return errors;
+}
+
 /** Validate a single shader or WGSL primitive module structurally. */
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
@@ -594,6 +663,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
 
   if (item.kind === "shader") {
     errors.push(...checkEntryPoints(clean));
+    errors.push(...checkAppleMetalLimits(clean));
   } else {
     const stem = path.basename(item.name, ".wgsl");
     const moduleHeader = item.code.match(/^\/\/\s*@module\s+([A-Za-z_]\w*)/m);
