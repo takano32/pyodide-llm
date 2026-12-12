@@ -101,8 +101,9 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const alloc = (bytes: number) => {
     if (!Number.isFinite(bytes) || bytes < 0) throw new Error(`Invalid allocation size: ${bytes}.`);
     const at = top;
-    top = align(at + bytes);
-    if (top > memory.buffer.byteLength) growMemory(memory, Math.ceil((top - memory.buffer.byteLength) / PAGE), wide);
+    const next = align(at + bytes);
+    if (next > memory.buffer.byteLength) growMemory(memory, Math.ceil((next - memory.buffer.byteLength) / PAGE), wide);
+    top = next;
     views();
     return at;
   };

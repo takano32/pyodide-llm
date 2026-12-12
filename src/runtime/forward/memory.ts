@@ -313,11 +313,70 @@ export function longestFitting(header: Header, size: number, options: Footprint,
  * and Firefox; about a tenth slower, against six bits' half the speed and +1.4 to 1.7% of perplexity, T98); else six
  * bits (7/9 of int8's memory: Safari). */
 export const automaticDtype = (int8: number, after: number, wide: boolean) => (wide || !needsWide(int8, after) ? "int8" : "int6");
-/** memory.grow(pages), in the number type of the memory (wide: 64-bit) */
-export function growMemory(memory: WebAssembly.Memory, pages: number, wide: boolean) {
+export type MemoryGrowFallbackPlan = {
+  readonly currentThreads: number;
+  readonly nextThreads: number;
+  readonly canReduceThreads: boolean;
+  readonly currentMiB: number;
+  readonly requestedMiB: number;
+  readonly exceedsMaximum: boolean;
+  readonly notice: string;
+};
+
+/** T1103: Compute safe thread-count reduction and diagnostic message when WebAssembly.Memory.grow fails with OOM. */
+export function planMemoryGrowFallback(input: {
+  currentThreads: number;
+  currentPages: number;
+  requestedPages: number;
+  maxPages?: number;
+  wide?: boolean;
+}): MemoryGrowFallbackPlan {
+  const curThreads = Math.max(1, Math.floor(input.currentThreads));
+  const nextThreads = curThreads > 1 ? Math.max(1, Math.floor(curThreads / 2)) : 1;
+  const canReduceThreads = curThreads > 1;
+  const currentMiB = Math.round(((input.currentPages * PAGE) / (1024 * 1024)) * 10) / 10;
+  const requestedMiB = Math.round(((input.requestedPages * PAGE) / (1024 * 1024)) * 10) / 10;
+  const exceedsMaximum = input.maxPages !== undefined && input.currentPages + input.requestedPages > input.maxPages;
+  const mode = input.wide ? "wasm64" : "wasm32";
+  const action = canReduceThreads
+    ? `reducing helper threads ${curThreads} -> ${nextThreads}`
+    : "running single-threaded; close other tabs or choose a smaller model/context";
+  const notice = `WebAssembly memory.grow (${mode}) failed at ${currentMiB} MiB (+${requestedMiB} MiB requested): ${action}.`;
+  return {
+    currentThreads: curThreads,
+    nextThreads,
+    canReduceThreads,
+    currentMiB,
+    requestedMiB,
+    exceedsMaximum,
+    notice,
+  };
+}
+
+/** memory.grow(pages), in the number type of the memory (wide: 64-bit), with structured OOM diagnostics (T1103). */
+export function growMemory(
+  memory: WebAssembly.Memory,
+  pages: number,
+  wide: boolean,
+  onOom?: (info: { currentPages: number; requestedPages: number; wide: boolean; cause: unknown }) => void,
+) {
   if (!Number.isInteger(pages) || pages < 0) throw new Error(`growMemory: invalid pages (${pages})`);
-  if (wide) Reflect.apply(memory.grow, memory, [BigInt(pages)]);
-  else memory.grow(pages);
+  const currentPages = Math.floor(memory.buffer.byteLength / PAGE);
+  try {
+    if (wide) Reflect.apply(memory.grow, memory, [BigInt(pages)]);
+    else memory.grow(pages);
+  } catch (cause) {
+    onOom?.({ currentPages, requestedPages: pages, wide, cause });
+    const currentMiB = ((currentPages * PAGE) / (1024 * 1024)).toFixed(1);
+    const requestedMiB = ((pages * PAGE) / (1024 * 1024)).toFixed(1);
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    const err = new Error(
+      `WebAssembly.Memory.grow (${wide ? "wasm64" : "wasm32"}) failed at ${currentMiB} MiB (+${requestedMiB} MiB): ${reason}`,
+      { cause },
+    );
+    err.name = "RangeError";
+    throw err;
+  }
 }
 
 // T327: V8 14.2 and earlier (Chrome <= 142) on arm64 Liftoff miscompiled v128.load32_splat above 4 GiB by truncating
