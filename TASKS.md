@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2081 [高][カタログ][保守] `src/models/picker-meta.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
-  - [ ] T2081.1 [高][カタログ] `src/models/picker-meta.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2081.1.1 [高][検証] `src/models/picker-meta.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2081.1.2 [高][ライセンス] `src/models/picker-meta.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2081.2 [高][カタログ] `src/models/picker-meta.ts` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2081.2.1 [高][Python] `src/models/picker-meta.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2081.2.2 [高][UI] `src/models/picker-meta.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2081.3 [中][検証] `src/models/picker-meta.ts` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2081.3.1 [中][テスト] `src/models/picker-meta.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2081.3.2 [中][CI] `src/models/picker-meta.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2084 [高][CSS][保守] `src/styles/chat.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
   - [ ] T2084.1 [高][UI] `src/styles/chat.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T2084.1.1 [高][モバイル] `src/styles/chat.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -18290,21 +18280,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2081 [高][カタログ][保守] `src/models/picker-meta.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
-- 背景: `src/models/picker-meta.ts`（565行・履歴10コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
-
-#### T2081.1 [高][カタログ] `src/models/picker-meta.ts` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2081.1.1 [高][検証] `src/models/picker-meta.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2081.1.2 [高][ライセンス] `src/models/picker-meta.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2081.2 [高][カタログ] `src/models/picker-meta.ts` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2081.2.1 [高][Python] `src/models/picker-meta.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2081.2.2 [高][UI] `src/models/picker-meta.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2081.3 [中][検証] `src/models/picker-meta.ts` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2081.3.1 [中][テスト] `src/models/picker-meta.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2081.3.2 [中][CI] `src/models/picker-meta.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2084 [高][CSS][保守] `src/styles/chat.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
 - 背景: `src/styles/chat.css`（976行・履歴23コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。

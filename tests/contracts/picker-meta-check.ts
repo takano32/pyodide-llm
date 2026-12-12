@@ -4,6 +4,8 @@
 //
 //   node tests/contracts/picker-meta-check.ts
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { DEFAULT_MODEL, MODELS, modelBytes } from "../../src/models.ts";
 import {
   PICKER_MAKERS,
@@ -126,3 +128,23 @@ const offloadCheck = assessOffloadCompatibility(PICKER_MODELS[0].entry, { device
 assert.equal(offloadCheck.offload, true);
 assert.equal(offloadCheck.opfsBytes, 32 * 2 ** 30);
 assert.equal(offloadCheck.level, "comfortable");
+
+// T2081: License/sourceRepo completeness, mobile 2GB/4GB/683MiB compatibility, alternativeId integrity, and lazy-load boundary
+const validIds = new Set(PICKER_MODELS.map((m) => m.id));
+for (const item of PICKER_MODELS) {
+  assert.ok(item.license.trim().length > 0, `empty license for ${item.id}`);
+  assert.ok(item.searchText.trim().length > 0, `empty searchText for ${item.id}`);
+  if (item.group === "hf") {
+    assert.ok(item.sourceRepo.trim().length > 0, `empty sourceRepo for HF model ${item.id}`);
+    assert.ok(item.downloadBytes > 0, `non-positive downloadBytes for HF model ${item.id}`);
+  }
+  const c4 = assessCompatibility(item.entry, { deviceMemory: 4, hasWebGpu: true, maxBufferSize: 683 * 2 ** 20 });
+  assert.ok(c4.label.length > 0 && c4.reason.length > 0 && c4.backendHint.length > 0, `empty compatibility text for ${item.id}`);
+  if (c4.alternativeId) {
+    assert.ok(validIds.has(c4.alternativeId), `invalid alternativeId ${c4.alternativeId} for ${item.id}`);
+  }
+}
+const worksOn2Gb = filterAndSortModels(PICKER_MODELS, { worksOnly: true }, { deviceMemory: 2, hasWebGpu: false });
+assert.ok(worksOn2Gb.length > 0 && worksOn2Gb.length <= worksOn4Gb.length, "2GB mobile worksOnly set must be non-empty and <= 4GB set");
+const mainSrc = fs.readFileSync(fileURLToPath(new URL("../../src/page/main.ts", import.meta.url)), "utf8");
+assert.ok(!mainSrc.includes("picker-meta"), "src/page/main.ts must not statically import picker-meta.ts (lazy-load boundary)");
