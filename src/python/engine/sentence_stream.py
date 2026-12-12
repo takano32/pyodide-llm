@@ -1,10 +1,15 @@
-"""Streaming Japanese/English sentence splitter for Web Speech API readout (T934.1)."""
+"""Streaming Japanese/English sentence splitter for Web Speech API readout (T934.1, T1669)."""
 
 from __future__ import annotations
 
+import operator
 import re
+from typing import Any
 
-ABBREVIATIONS = frozenset(
+MAX_BUFFER_CHARS: int = 1_048_576  # 1 MiB-char defensive streaming buffer ceiling
+MAX_TEXT_CHARS: int = 4_194_304  # 4M-char defensive single-call ceiling
+
+ABBREVIATIONS: frozenset[str] = frozenset(
     {
         "mr.",
         "mrs.",
@@ -48,25 +53,48 @@ ABBREVIATIONS = frozenset(
     }
 )
 
-_FENCE_RE = re.compile(r"```[\s\S]*?```", re.MULTILINE)
-_URL_RE = re.compile(r"https?://\S+")
-_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
-_INLINE_CODE_RE = re.compile(r"`([^`]*)`")
-_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
-_BLOCKQUOTE_RE = re.compile(r"^\s*>\s?", re.MULTILINE)
-_BULLET_RE = re.compile(r"^\s*[-*+]\s+", re.MULTILINE)
-_EMPHASIS_RE = re.compile(r"(\*\*|__|\*|_|~~)")
-_MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
+_FENCE_RE: re.Pattern[str] = re.compile(r"```[\s\S]*?```", re.MULTILINE)
+_URL_RE: re.Pattern[str] = re.compile(r"https?://\S+")
+_MD_LINK_RE: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+_INLINE_CODE_RE: re.Pattern[str] = re.compile(r"`([^`]*)`")
+_HEADING_RE: re.Pattern[str] = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
+_BLOCKQUOTE_RE: re.Pattern[str] = re.compile(r"^\s*>\s?", re.MULTILINE)
+_BULLET_RE: re.Pattern[str] = re.compile(r"^\s*[-*+]\s+", re.MULTILINE)
+_EMPHASIS_RE: re.Pattern[str] = re.compile(r"(\*\*|__|\*|_|~~)")
+_MULTI_SPACE_RE: re.Pattern[str] = re.compile(r"[ \t]{2,}")
 
-_OPEN_TO_CLOSE = {"(": ")", "（": "）", "「": "」", "『": "』", "[": "]"}
-_CLOSE_CHARS = frozenset(_OPEN_TO_CLOSE.values())
-_JP_END = frozenset({"。", "！", "？"})
-_EN_END = frozenset({".", "!", "?"})
+_OPEN_TO_CLOSE: dict[str, str] = {"(": ")", "（": "）", "「": "」", "『": "』", "[": "]"}
+_CLOSE_CHARS: frozenset[str] = frozenset(_OPEN_TO_CLOSE.values())
+_JP_END: frozenset[str] = frozenset({"。", "！", "？"})
+_EN_END: frozenset[str] = frozenset({".", "!", "?"})
+
+
+def _require_str(value: Any, name: str, *, max_chars: int | None = None) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be a str, got {type(value).__name__}")
+    if max_chars is not None and len(value) > max_chars:
+        raise ValueError(f"{name} exceeds maximum supported length ({len(value)} > {max_chars} chars)")
+    return value
+
+
+def _require_pos_int(value: Any, name: str) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a positive integer, got bool {value!r}")
+    try:
+        parsed = operator.index(value)
+    except TypeError as exc:
+        raise ValueError(f"{name} must be a positive integer, got {value!r}") from exc
+    if parsed < 1:
+        raise ValueError(f"{name} must be >= 1, got {parsed}")
+    return parsed
 
 
 def strip_for_speech(text: str) -> str:
     """Remove fenced code blocks, URLs, and Markdown formatting for natural TTS readout."""
-    cleaned = _FENCE_RE.sub(" ", text)
+    raw = _require_str(text, "text", max_chars=MAX_TEXT_CHARS)
+    if not raw:
+        return ""
+    cleaned = _FENCE_RE.sub(" ", raw)
     cleaned = _MD_LINK_RE.sub(r"\1", cleaned)
     cleaned = _URL_RE.sub("", cleaned)
     cleaned = _INLINE_CODE_RE.sub(r"\1", cleaned)
@@ -144,15 +172,17 @@ def _is_abbreviation(buf: str, idx: int) -> bool:
 class SentenceStreamSplitter:
     """Incrementally buffers streamed tokens and emits speech-ready sentences."""
 
-    def __init__(self) -> None:
-        self._buf = ""
-        self._in_code_fence = False
+    def __init__(self, *, max_buffer_chars: int = MAX_BUFFER_CHARS) -> None:
+        self._max_buffer_chars: int = _require_pos_int(max_buffer_chars, "max_buffer_chars")
+        self._buf: str = ""
+        self._in_code_fence: bool = False
 
     def push(self, chunk: str) -> list[str]:
         """Append a streamed text chunk and return any completed speech-ready sentences."""
-        if not chunk:
+        text = _require_str(chunk, "chunk")
+        if not text:
             return []
-        self._buf += chunk
+        self._buf += text
         return self._drain(final=False)
 
     def flush(self) -> list[str]:
@@ -173,6 +203,9 @@ class SentenceStreamSplitter:
                     if final:
                         self._buf = ""
                         self._in_code_fence = False
+                    elif len(self._buf) > self._max_buffer_chars:
+                        # Keep trailing 2 chars so a closing ``` split across chunks is still matched
+                        self._buf = self._buf[-2:]
                     break
                 self._buf = self._buf[fence_idx + 3 :]
                 self._in_code_fence = False
@@ -194,7 +227,7 @@ class SentenceStreamSplitter:
                     self._buf = self._buf[fence_idx + 3 :]
                     self._in_code_fence = True
                     continue
-                if final:
+                if final or len(self._buf) > self._max_buffer_chars:
                     tail = strip_for_speech(self._buf)
                     if tail:
                         emitted.append(tail)
@@ -210,7 +243,10 @@ class SentenceStreamSplitter:
 
     @staticmethod
     def find_boundary(segment: str, *, final: bool) -> int | None:
-        return SentenceStreamSplitter._find_boundary(segment, final=final)
+        seg = _require_str(segment, "segment")
+        if not isinstance(final, bool):
+            raise ValueError(f"final must be a bool, got {final!r}")
+        return SentenceStreamSplitter._find_boundary(seg, final=final)
 
     @staticmethod
     def _find_boundary(segment: str, *, final: bool) -> int | None:
@@ -266,13 +302,14 @@ def split_sentences_preserve(text: str) -> list[str]:
     Guarantees ``"".join(split_sentences_preserve(text)) == text``, matching
     ``engine.translating.Translation``'s ``sentences`` callback contract.
     """
-    if not text:
+    raw = _require_str(text, "text", max_chars=MAX_TEXT_CHARS)
+    if not raw:
         return []
     out: list[str] = []
     pos = 0
-    n = len(text)
+    n = len(raw)
     while pos < n:
-        segment = text[pos:]
+        segment = raw[pos:]
         split_at = SentenceStreamSplitter.find_boundary(segment, final=True)
         if split_at is None or split_at <= 0:
             out.append(segment)
@@ -280,15 +317,15 @@ def split_sentences_preserve(text: str) -> list[str]:
         end = pos + split_at
         # Attach trailing horizontal spaces (or a single newline run) to the preceding chunk
         # so joining chunks reproduces the exact original whitespace and paragraph breaks.
-        if text[end - 1] == "\n":
-            while end < n and text[end] == "\n":
+        if raw[end - 1] == "\n":
+            while end < n and raw[end] == "\n":
                 end += 1
         else:
-            while end < n and text[end] in (" ", "\t"):
+            while end < n and raw[end] in (" ", "\t"):
                 end += 1
-            if end < n and text[end] == "\n":
-                while end < n and text[end] == "\n":
+            if end < n and raw[end] == "\n":
+                while end < n and raw[end] == "\n":
                     end += 1
-        out.append(text[pos:end])
+        out.append(raw[pos:end])
         pos = end
     return out
