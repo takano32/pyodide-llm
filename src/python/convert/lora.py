@@ -12,6 +12,7 @@ import numpy as np
 from engine.packing import quantize, quantize6, ternary  # type: ignore[reportUnknownVariableType]
 from numpy.typing import NDArray
 
+from convert.gguf_header import Incomplete, gguf_read
 from convert.sources import Safetensors
 
 
@@ -26,6 +27,7 @@ class LoraConfig:
     target_modules: tuple[str, ...]
     bias: str = "none"
     fan_in_fan_out: bool = False
+    use_rslora: bool = False
 
 
 def parse_adapter_config(raw: str | bytes | bytearray | Mapping[str, object]) -> LoraConfig:
@@ -74,12 +76,17 @@ def parse_adapter_config(raw: str | bytes | bytearray | Mapping[str, object]) ->
     if not isinstance(fan_in_fan_out, bool):
         raise LoraError("fan_in_fan_out must be a boolean")
 
+    use_rslora = cfg.get("use_rslora", False)
+    if not isinstance(use_rslora, bool):
+        raise LoraError("use_rslora must be a boolean")
+
     return LoraConfig(
         r=r_raw,
         lora_alpha=float(alpha_raw),
         target_modules=tuple(targets),
         bias=bias,
         fan_in_fan_out=fan_in_fan_out,
+        use_rslora=use_rslora,
     )
 
 
@@ -131,8 +138,9 @@ def merge_lora_weight(
     r: int,
     lora_alpha: float,
     fan_in_fan_out: bool = False,
+    use_rslora: bool = False,
 ) -> NDArray[Any]:
-    """Compute W' = W + (lora_alpha / r) * (B @ A) in FP32 with strict shape checks."""
+    """Compute W' = W + scale * (B @ A) with FP64 intermediate accumulation and strict shape checks."""
     if r <= 0:
         raise LoraError(f"Invalid rank r={r}: must be positive")
     if not math.isfinite(lora_alpha) or lora_alpha <= 0.0:
@@ -144,19 +152,24 @@ def merge_lora_weight(
 
     if w.ndim != 2 or a.ndim != 2 or b.ndim != 2:
         raise LoraError(f"Expected 2D tensors, got W={w.shape}, A={a.shape}, B={b.shape}")
+    if a.shape[0] != b.shape[1]:
+        raise LoraError(f"LoRA inner rank mismatch: lora_A.shape[0]={a.shape[0]} != lora_B.shape[1]={b.shape[1]}")
     if a.shape[0] != r:
         raise LoraError(f"lora_A rank mismatch: expected {r}, got {a.shape[0]}")
     if b.shape[1] != r:
         raise LoraError(f"lora_B rank mismatch: expected {r}, got {b.shape[1]}")
+    if not (np.all(np.isfinite(w)) and np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
+        raise LoraError("Non-finite values (NaN/Inf) detected in base weight or LoRA tensors")
 
-    delta = b @ a
+    delta = b.astype(np.float64) @ a.astype(np.float64)
     if fan_in_fan_out:
         delta = delta.T
     if delta.shape != w.shape:
         raise LoraError(f"Shape mismatch merging LoRA delta {delta.shape} into base weight {w.shape}")
 
-    scale = np.float32(lora_alpha / float(r))
-    return (w + scale * delta).astype(np.float32, copy=False)
+    denom = math.sqrt(float(r)) if use_rslora else float(r)
+    scale = float(lora_alpha) / denom
+    return (w.astype(np.float64) + scale * delta).astype(np.float32, copy=False)
 
 
 def _matches_target_module(module_path: str, target_modules: tuple[str, ...]) -> bool:
@@ -190,6 +203,7 @@ def merge_lora_weights(
             r=config.r,
             lora_alpha=config.lora_alpha,
             fan_in_fan_out=config.fan_in_fan_out,
+            use_rslora=config.use_rslora,
         )
 
     return merged
@@ -209,3 +223,136 @@ def quantize_merged_weight(weight: NDArray[Any], dtype: str = "int8") -> tuple[N
         signs = np.where(groups >= 0.5 * scales, np.float32(1.0), np.where(groups <= -0.5 * scales, np.float32(-1.0), np.float32(0.0)))
         return cast(tuple[NDArray[Any], NDArray[Any]], ternary((signs * scales).reshape(w.shape)))
     raise LoraError(f"Unsupported re-quantization dtype: {dtype!r}")
+
+
+# ------------------------------------------------------------------ GGUF LoRA adapter support (T1132)
+
+_GGML_TYPE_F32 = 0
+_GGML_TYPE_F16 = 1
+_GGML_TYPE_BF16 = 30
+
+
+def _decode_gguf_tensor_2d(
+    buf: memoryview,
+    info: Mapping[str, Any],
+    data_offset: int,
+    name: str,
+) -> NDArray[Any]:
+    shape = tuple(int(d) for d in info["shape"])
+    if len(shape) != 2:
+        raise LoraError(f"GGUF LoRA tensor {name!r} must be 2D, got shape {shape}")
+    ggml_type = int(info["type"])
+    elem_count = shape[0] * shape[1]
+    start = data_offset + int(info["offset"])
+
+    if ggml_type == _GGML_TYPE_F32:
+        nbytes = elem_count * 4
+        if start + nbytes > len(buf):
+            raise LoraError(f"Truncated GGUF LoRA tensor {name!r} (need {nbytes} bytes)")
+        return np.frombuffer(buf, dtype="<f4", count=elem_count, offset=start).reshape(shape).astype(np.float32, copy=True)
+    if ggml_type == _GGML_TYPE_F16:
+        nbytes = elem_count * 2
+        if start + nbytes > len(buf):
+            raise LoraError(f"Truncated GGUF LoRA tensor {name!r} (need {nbytes} bytes)")
+        return np.frombuffer(buf, dtype="<f2", count=elem_count, offset=start).reshape(shape).astype(np.float32)
+    if ggml_type == _GGML_TYPE_BF16:
+        nbytes = elem_count * 2
+        if start + nbytes > len(buf):
+            raise LoraError(f"Truncated GGUF LoRA tensor {name!r} (need {nbytes} bytes)")
+        u16 = np.frombuffer(buf, dtype="<u2", count=elem_count, offset=start).astype(np.uint32)
+        return (u16 << np.uint32(16)).view(np.float32).reshape(shape).copy()
+
+    raise LoraError(f"Unsupported GGUF LoRA tensor dtype={ggml_type} for {name!r} (supported: F32/F16/BF16)")
+
+
+def read_gguf_lora_tensors(
+    gguf_bytes: bytes | bytearray | memoryview,
+) -> tuple[dict[str, tuple[NDArray[Any], NDArray[Any]]], float | None]:
+    """Read paired (lora_a, lora_b) FP32 arrays and optional adapter.lora.alpha from a GGUF LoRA file."""
+    buf = memoryview(gguf_bytes)
+    try:
+        metadata, tensors, data_offset = gguf_read(buf)
+    except (Incomplete, ValueError) as exc:
+        raise LoraError(f"Invalid GGUF LoRA file: {exc}") from exc
+
+    gen_type = metadata.get("general.type")
+    if gen_type is not None and gen_type != "adapter":
+        raise LoraError(f"GGUF file general.type={gen_type!r} is not an adapter")
+    adapter_type = metadata.get("adapter.type")
+    if adapter_type is not None and adapter_type != "lora":
+        raise LoraError(f"GGUF adapter.type={adapter_type!r} is not 'lora'")
+
+    alpha_raw = metadata.get("adapter.lora.alpha")
+    lora_alpha: float | None = None
+    if alpha_raw is not None:
+        if (
+            isinstance(alpha_raw, bool)
+            or not isinstance(alpha_raw, (int, float))
+            or not math.isfinite(float(alpha_raw))
+            or float(alpha_raw) <= 0.0
+        ):
+            raise LoraError(f"Invalid GGUF adapter.lora.alpha={alpha_raw!r}")
+        lora_alpha = float(alpha_raw)
+
+    a_map: dict[str, NDArray[Any]] = {}
+    b_map: dict[str, NDArray[Any]] = {}
+    for name in sorted(tensors.keys()):
+        if name.endswith(".lora_a"):
+            base_key = name[: -len(".lora_a")]
+            a_map[base_key] = _decode_gguf_tensor_2d(buf, tensors[name], data_offset, name)
+        elif name.endswith(".lora_b"):
+            base_key = name[: -len(".lora_b")]
+            b_map[base_key] = _decode_gguf_tensor_2d(buf, tensors[name], data_offset, name)
+
+    if not a_map and not b_map:
+        raise LoraError("No .lora_a / .lora_b tensors found in GGUF LoRA adapter")
+
+    missing_b = sorted(set(a_map) - set(b_map))
+    missing_a = sorted(set(b_map) - set(a_map))
+    if missing_b or missing_a:
+        raise LoraError(f"Unpaired GGUF LoRA tensors: missing_b={missing_b}, missing_a={missing_a}")
+
+    return {k: (a_map[k], b_map[k]) for k in sorted(a_map)}, lora_alpha
+
+
+def merge_gguf_lora_weights(
+    base_weights: Mapping[str, NDArray[Any]],
+    gguf_bytes: bytes | bytearray | memoryview,
+    *,
+    lora_alpha: float | None = None,
+    scale: float = 1.0,
+    expected_r: int | None = None,
+    use_rslora: bool = False,
+) -> dict[str, NDArray[Any]]:
+    """Merge a GGUF LoRA adapter into `base_weights` with alpha scaling and rank validation."""
+    if not math.isfinite(scale) or scale <= 0.0:
+        raise LoraError(f"Invalid LoRA scale={scale}: must be finite positive")
+    pairs, meta_alpha = read_gguf_lora_tensors(gguf_bytes)
+    eff_alpha = lora_alpha if lora_alpha is not None else meta_alpha
+    if eff_alpha is None:
+        raise LoraError("GGUF LoRA adapter missing adapter.lora.alpha and no explicit lora_alpha override provided")
+
+    merged: dict[str, NDArray[Any]] = {
+        k: np.asarray(v, dtype=np.float32) for k, v in base_weights.items()
+    }
+    for key, (lora_a, lora_b) in pairs.items():
+        if lora_a.shape[0] != lora_b.shape[1]:
+            raise LoraError(
+                f"GGUF LoRA rank mismatch for {key!r}: lora_a.shape[0]={lora_a.shape[0]} != lora_b.shape[1]={lora_b.shape[1]}"
+            )
+        pair_r = int(lora_a.shape[0])
+        if expected_r is not None and pair_r != expected_r:
+            raise LoraError(f"GGUF LoRA rank mismatch for {key!r}: expected r={expected_r}, got {pair_r}")
+
+        weight_key = key if key in merged else f"{key}.weight"
+        if weight_key not in merged:
+            raise LoraError(f"Target base weight {key!r} not found in base model")
+        merged[weight_key] = merge_lora_weight(
+            merged[weight_key],
+            lora_a,
+            lora_b,
+            r=pair_r,
+            lora_alpha=eff_alpha * scale,
+            use_rslora=use_rslora,
+        )
+    return merged
