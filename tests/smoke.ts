@@ -8,6 +8,7 @@ import { version } from "pyodide";
 import { pyodideWithEngine } from "./lib/engine.ts";
 
 import { CORE_SMOKE_PY } from "./smoke/core.ts";
+import { FORMATS_SMOKE_PY } from "./smoke/formats.ts";
 import { KERNELS_SMOKE_PY } from "./smoke/kernels.ts";
 import { runOptionsSmoke } from "./smoke/options.ts";
 const root = new URL("../", import.meta.url).pathname;
@@ -26,6 +27,8 @@ for (const file of ["tests/lib/superblock_cases.py", "tests/fixtures/superblocks
 const started = Date.now();
 pyodide.runPython(CORE_SMOKE_PY);
 let report = pyodide.runPython(KERNELS_SMOKE_PY);
+const formatsReport = pyodide.runPython(FORMATS_SMOKE_PY);
+report = `${report}, ${formatsReport}`;
 report = await runOptionsSmoke(pyodide, root, report);
 console.log(`Pyodide ${version}, ${report} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
 console.log("ok");
