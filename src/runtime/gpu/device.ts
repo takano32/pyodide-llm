@@ -244,10 +244,18 @@ function unusable(reason: string) {
 function end() {
   if (model) {
     try {
-      stagingPoolFor(model.device).destroyAll();
-      model.owned.forEach((buffer) => buffer.destroy());
-      model.held?.forEach((buffer) => buffer.destroy());
-      model.device.destroy();
+      try { stagingPoolFor(model.device).destroyAll(); } catch (err) { console.warn(`gpu end: staging pool cleanup failed: ${whyOf(err)}`); }
+      for (const buf of model.owned) {
+        try { buf.destroy(); } catch (err) { console.warn(`gpu end: owned buffer destroy failed: ${whyOf(err)}`); }
+      }
+      model.owned.length = 0;
+      if (model.held) {
+        for (const buf of model.held) {
+          try { buf.destroy(); } catch (err) { console.warn(`gpu end: held buffer destroy failed: ${whyOf(err)}`); }
+        }
+        model.held = null;
+      }
+      try { model.device.destroy(); } catch (err) { console.warn(`gpu end: device destroy failed: ${whyOf(err)}`); }
     } finally {
       model = null;
     }
@@ -258,6 +266,7 @@ function end() {
 
 // ---- buffers
 function buffer(m: Open, bytes: number, usage: number = STORAGE, owned: GPUBuffer[] = m.owned) {
+  if (!Number.isFinite(bytes) || bytes < 0) throw new Error(`buffer: invalid byte size (${bytes})`);
   const made = m.device.createBuffer({ size: Math.max(16, Math.ceil(bytes / 16) * 16), usage });
   owned.push(made);
   return made;
@@ -313,10 +322,14 @@ function widenIn(m: Model, target: GPUBuffer, address: number, halves: number, o
 }
 /** float16s (their bits) as float32s into out */
 function widenedHalves(halves: Uint16Array, out: Float32Array) {
+  if (out.length < halves.length) throw new Error(`widenedHalves: output too short (${out.length} < ${halves.length})`);
   for (let i = 0; i < halves.length; i++) out[i] = floatOfHalf(halves[i]);
   return out;
 }
 async function readBack(m: Model, source: GPUBuffer, bytes: number, from = 0) {
+  if (!Number.isFinite(bytes) || bytes < 0) throw new Error(`readBack: invalid byte length (${bytes})`);
+  if (!Number.isInteger(from) || from < 0 || from % 4 !== 0) throw new Error(`readBack: invalid 4-byte aligned offset (${from})`);
+  if (bytes === 0) return new ArrayBuffer(0);
   const copyBytes = Math.ceil(bytes / 4) * 4;
   const pool = stagingPoolFor(m.device);
   const { buffer: target, capacity } = pool.acquire(copyBytes);
@@ -355,6 +368,9 @@ function normShape(m: Model, size: number, at: number, eps: number, first = 0) {
 const bind = (m: Model, pipeline: GPUComputePipeline, buffers: (Bound | null)[]) => m.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
   entries: buffers.flatMap((buffer, binding) => (buffer ? [{ binding, resource: buffer.buffer ? buffer : { buffer } }] : [])) });
 function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, group: GPUBindGroup, x: number, y = 1, z = 1) {
+  if (!Number.isInteger(x) || x < 0 || !Number.isInteger(y) || y < 0 || !Number.isInteger(z) || z < 0) {
+    throw new Error(`dispatch: invalid workgroup counts (${x}, ${y}, ${z})`);
+  }
   pass.setPipeline(pipeline);
   pass.setBindGroup(0, group);
   pass.dispatchWorkgroups(x, y, z);
