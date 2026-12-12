@@ -5,8 +5,10 @@ import base64
 import json
 import math
 import struct
+from collections.abc import Iterable, Iterator
 from typing import NamedTuple
 
+import numpy as np
 from engine.tokenizer import PLAMO_SPECIAL, byte_chars
 
 from convert.gguf import gguf_tokenizer
@@ -98,6 +100,7 @@ def json_vocabulary(parsed, vocab_size, said):
     pieces = with_a_row(every, parsed, vocab_size)
     # (T509: the added tokens past the model's last row, which beginning_and_stops() holds to what the model uses)
     dropped = {id: text for id, (text, _, _) in enumerate(every[len(pieces):], len(pieces))}
+    del every
     tokenizer = tokenizer_bin(pieces, vocab_size, spaces=options["tokenizer_kind"] != "bytebpe",
                               charsmap=tokenizer_json_charsmap(parsed))
     added = [token for token in parsed.get("added_tokens", []) if token.get("id", 0) < vocab_size]
@@ -218,3 +221,192 @@ def gguf_vocabulary(metadata, vocab_size):
     """The Vocabulary a GGUF holds (gguf_tokenizer()'s): the BOS it names is the config's (gguf_model()), none here."""
     tokenizer, options, tokenizer_config, specials, added = gguf_tokenizer(metadata, vocab_size)
     return Vocabulary(tokenizer, options, described(tokenizer_config), tuple(specials), tuple(added))
+
+
+# T1144: Large-vocabulary (150K-256K: Qwen / Gemma 3-4) embedding quantization & memory efficiency helpers
+LARGE_VOCAB_THRESHOLD = 100_000
+DEFAULT_EMBED_CHUNK_BYTES = 16 * 1024 * 1024
+
+
+class EmbeddingProfile(NamedTuple):
+    """Memory footprint & quantization recommendation for a model's vocabulary embedding table."""
+
+    vocab_size: int
+    hidden_size: int
+    is_large_vocab: bool
+    fp32_bytes: int
+    fp16_bytes: int
+    int8_bytes: int
+    int6_bytes: int
+    int4_bytes: int
+    recommended_dtype: str
+    recommended_chunk_rows: int
+    memory_saving_ratio: float
+
+
+def analyze_vocab_embedding(
+    vocab_size: int,
+    hidden_size: int,
+    *,
+    group_size: int = 32,
+    target_chunk_bytes: int = DEFAULT_EMBED_CHUNK_BYTES,
+    tied_classifier: bool = True,
+) -> EmbeddingProfile:
+    """Analyze embedding table memory footprint and choose a memory-safe chunk size & dtype (T1144)."""
+    for name, val in (
+        ("vocab_size", vocab_size),
+        ("hidden_size", hidden_size),
+        ("group_size", group_size),
+        ("target_chunk_bytes", target_chunk_bytes),
+    ):
+        if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+            raise ValueError(f"{name} must be a positive int, got {val!r}")
+
+    tables = 1 if tied_classifier else 2
+    elems = vocab_size * hidden_size * tables
+    groups_per_row = (hidden_size + group_size - 1) // group_size
+    scale_bytes = vocab_size * groups_per_row * 4 * tables
+
+    fp32_bytes = elems * 4
+    fp16_bytes = elems * 2
+    int8_bytes = elems + scale_bytes
+    int6_bytes = (elems * 6 + 7) // 8 + scale_bytes
+    int4_bytes = (elems + 1) // 2 + scale_bytes
+
+    is_large = vocab_size >= LARGE_VOCAB_THRESHOLD
+    if vocab_size >= 200_000 and not tied_classifier:
+        recommended_dtype = "int4"
+        rec_bytes = int4_bytes
+    elif vocab_size >= 150_000:
+        recommended_dtype = "int6"
+        rec_bytes = int6_bytes
+    else:
+        recommended_dtype = "int8"
+        rec_bytes = int8_bytes
+
+    row_fp32_bytes = hidden_size * 4
+    chunk_rows = max(1, min(vocab_size, target_chunk_bytes // row_fp32_bytes))
+    saving_ratio = 1.0 - (rec_bytes / fp16_bytes) if fp16_bytes > 0 else 0.0
+
+    return EmbeddingProfile(
+        vocab_size=vocab_size,
+        hidden_size=hidden_size,
+        is_large_vocab=is_large,
+        fp32_bytes=fp32_bytes,
+        fp16_bytes=fp16_bytes,
+        int8_bytes=int8_bytes,
+        int6_bytes=int6_bytes,
+        int4_bytes=int4_bytes,
+        recommended_dtype=recommended_dtype,
+        recommended_chunk_rows=chunk_rows,
+        memory_saving_ratio=saving_ratio,
+    )
+
+
+def _quantize_embedding_block(
+    block: np.ndarray,
+    *,
+    bits: int,
+    group_size: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    if block.ndim != 2:
+        raise ValueError(f"Expected 2D embedding block, got shape {block.shape}")
+    n_rows, hidden_size = block.shape
+    if hidden_size % group_size != 0:
+        raise ValueError(f"hidden_size ({hidden_size}) must be divisible by group_size ({group_size})")
+    f32 = np.asarray(block, dtype=np.float32)
+    if not np.all(np.isfinite(f32)):
+        raise ValueError("Embedding block contains non-finite (NaN/Inf) values.")
+
+    n_groups = hidden_size // group_size
+    grouped = f32.reshape(n_rows, n_groups, group_size)
+    max_abs = np.max(np.abs(grouped), axis=-1)
+    qmax = (1 << (bits - 1)) - 1  # 127 for 8-bit, 31 for 6-bit, 7 for 4-bit
+    scales = np.where(max_abs > 0.0, max_abs / float(qmax), np.float32(1.0)).astype(np.float32)
+    inv_scales = np.where(max_abs > 0.0, float(qmax) / np.where(max_abs > 0.0, max_abs, 1.0), 0.0).astype(np.float32)
+    q_int = np.rint(grouped * inv_scales[:, :, None]).clip(-qmax, qmax).astype(np.int8).reshape(n_rows, hidden_size)
+
+    if bits == 4:
+        # Pack two signed 4-bit values ([-7, 7] biased by +8 -> [1, 15]) per byte
+        u4 = (q_int.astype(np.int16) + 8).astype(np.uint8)
+        lo = u4[:, 0::2] & 0x0F
+        hi = (u4[:, 1::2] & 0x0F) << 4
+        packed = (lo | hi).astype(np.uint8)
+        return packed, scales
+    return q_int, scales
+
+
+def dequantize_embedding_chunk(
+    q_data: np.ndarray,
+    scales: np.ndarray,
+    *,
+    bits: int = 8,
+    group_size: int = 32,
+) -> np.ndarray:
+    """Dequantize a chunk produced by `quantize_embedding_chunked()` back to float32."""
+    if bits not in (4, 6, 8):
+        raise ValueError(f"Unsupported embedding quantization bits: {bits!r} (expected 4, 6, or 8)")
+    if bits == 4:
+        n_rows, half_hidden = q_data.shape
+        hidden_size = half_hidden * 2
+        lo = (q_data & 0x0F).astype(np.int16) - 8
+        hi = ((q_data >> 4) & 0x0F).astype(np.int16) - 8
+        unpacked = np.empty((n_rows, hidden_size), dtype=np.float32)
+        unpacked[:, 0::2] = lo
+        unpacked[:, 1::2] = hi
+    else:
+        n_rows, hidden_size = q_data.shape
+        unpacked = q_data.astype(np.float32)
+    n_groups = hidden_size // group_size
+    return (unpacked.reshape(n_rows, n_groups, group_size) * scales[:, :, None]).reshape(n_rows, hidden_size)
+
+
+def quantize_embedding_chunked(
+    source: np.ndarray | Iterable[np.ndarray],
+    vocab_size: int,
+    hidden_size: int,
+    *,
+    bits: int = 8,
+    group_size: int = 32,
+    chunk_rows: int | None = None,
+    target_chunk_bytes: int = DEFAULT_EMBED_CHUNK_BYTES,
+) -> Iterator[tuple[int, int, np.ndarray, np.ndarray]]:
+    """Stream-quantize a large vocabulary embedding table in memory-bounded row chunks (T1144).
+
+    Yields `(row_start, row_end, q_data, scales)` where peak float32 working memory per chunk
+    is bounded by `target_chunk_bytes` (default 16 MiB).
+    """
+    if bits not in (4, 6, 8):
+        raise ValueError(f"Unsupported embedding quantization bits: {bits!r} (expected 4, 6, or 8)")
+    profile = analyze_vocab_embedding(
+        vocab_size,
+        hidden_size,
+        group_size=group_size,
+        target_chunk_bytes=target_chunk_bytes,
+    )
+    step = profile.recommended_chunk_rows if chunk_rows is None else chunk_rows
+    if isinstance(step, bool) or not isinstance(step, int) or step <= 0:
+        raise ValueError(f"chunk_rows must be a positive int, got {step!r}")
+
+    if isinstance(source, np.ndarray):
+        if source.shape != (vocab_size, hidden_size):
+            raise ValueError(f"Embedding shape mismatch: expected {(vocab_size, hidden_size)}, got {source.shape}")
+        for start in range(0, vocab_size, step):
+            end = min(start + step, vocab_size)
+            q_data, scales = _quantize_embedding_block(source[start:end], bits=bits, group_size=group_size)
+            yield start, end, q_data, scales
+        return
+
+    row_cursor = 0
+    for piece in source:
+        arr = np.asarray(piece)
+        if arr.ndim != 2 or arr.shape[1] != hidden_size:
+            raise ValueError(f"Chunk shape mismatch: expected (*, {hidden_size}), got {arr.shape}")
+        n = arr.shape[0]
+        for sub_start in range(0, n, step):
+            sub_end = min(sub_start + step, n)
+            q_data, scales = _quantize_embedding_block(arr[sub_start:sub_end], bits=bits, group_size=group_size)
+            yield row_cursor + sub_start, row_cursor + sub_end, q_data, scales
+        row_cursor += n
+    if row_cursor != vocab_size:
+        raise ValueError(f"Total streamed embedding rows ({row_cursor}) != vocab_size ({vocab_size})")
