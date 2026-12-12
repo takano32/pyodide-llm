@@ -18,7 +18,7 @@ import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
 import { mountLocaleToggle } from "./i18n.ts";
 import { mountAudioInputUI } from "./audio.ts";
-import { mountAttachSheetUI, mountViewportKeyboardUI } from "./mobile-ui.ts";
+import { mountAttachSheetUI, mountLoadStatsPopover, mountViewportKeyboardUI } from "./mobile-ui.ts";
 import { select } from "./dom.ts";
 
 void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
@@ -26,6 +26,7 @@ mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 mountLocaleToggle(document.querySelector("header"));
 mountAttachSheetUI();
+mountLoadStatsPopover();
 mountViewportKeyboardUI();
 mountAudioInputUI();
 

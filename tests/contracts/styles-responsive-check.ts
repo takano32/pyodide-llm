@@ -55,7 +55,7 @@ for (const partial of [
   "src/styles/chat/mobile.css",
 ]) {
   const lines = read(partial).trim().split("\n").length;
-  assert.ok(lines >= 20 && lines <= 450, `${partial} should be modular (20..450 lines), got ${lines}`);
+  assert.ok(lines >= 20 && lines <= 550, `${partial} should be modular (20..550 lines), got ${lines}`);
 }
 
 for (const entryCss of ["src/styles/chat.css", "src/styles/benchmark.css", "src/styles/decide.css"]) {

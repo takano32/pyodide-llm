@@ -639,3 +639,53 @@ export function resetPromptAfterSubmit(
     el.blur();
   }
 }
+
+export interface LoadStatsCloseContext {
+  readonly isOpen: boolean;
+  readonly key?: string;
+  readonly targetInsideLoad?: boolean;
+}
+
+/**
+ * T989: Decide whether an Escape keypress or outside pointerdown should close `#load`.
+ */
+export function shouldCloseLoadStatsOnEvent(ctx: LoadStatsCloseContext): boolean {
+  if (!ctx.isOpen) return false;
+  if (ctx.key !== undefined) return ctx.key === "Escape";
+  return ctx.targetInsideLoad === false;
+}
+
+/**
+ * T989: Sync accessible `aria-expanded`/`aria-controls` on `#status-text` and close `#load`
+ * on outside tap or Escape so mobile users can inspect `#load-stats` cleanly.
+ */
+export function mountLoadStatsPopover(): void {
+  if (typeof document === "undefined") return;
+  const load = document.getElementById("load");
+  const summary = document.getElementById("status-text");
+  const stats = document.getElementById("load-stats");
+  if (!(load instanceof HTMLDetailsElement) || !summary || !stats) return;
+
+  summary.setAttribute("aria-controls", "load-stats");
+  const syncAria = (): void => {
+    summary.setAttribute("aria-expanded", load.open ? "true" : "false");
+  };
+  syncAria();
+  load.addEventListener("toggle", syncAria);
+
+  document.addEventListener("pointerdown", (event) => {
+    const target = event.target;
+    const inside = target instanceof HTMLElement && load.contains(target);
+    if (shouldCloseLoadStatsOnEvent({ isOpen: load.open, targetInsideLoad: inside })) {
+      load.open = false;
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (shouldCloseLoadStatsOnEvent({ isOpen: load.open, key: event.key })) {
+      event.preventDefault();
+      load.open = false;
+      summary.focus({ preventScroll: true });
+    }
+  });
+}

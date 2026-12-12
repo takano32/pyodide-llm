@@ -169,6 +169,7 @@
     max-height: 68px;
   }
   #status {
+    position: relative;
     gap: 6px;
     padding: 0 4px 4px;
     min-height: 1.25em;
@@ -180,6 +181,13 @@
     min-width: 0;
     overflow: hidden;
   }
+  #load[open] {
+    overflow: visible;
+  }
+  #load.measured > #status-text {
+    min-height: 28px;
+    padding: 3px 0;
+  }
   #load:not([open]) > #status-text {
     display: block;
     overflow: hidden;
@@ -188,6 +196,28 @@
   }
   #load[open] > #status-text {
     white-space: normal;
+  }
+  /* T989: Accessible floating detail popover for #load-stats on narrow screens */
+  #load[open] > #load-stats {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);
+    z-index: 30;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
+    max-height: 45dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+  #load[open] > #load-stats > div {
+    padding-left: 0;
   }
   #signal-status-host {
     flex: none;
