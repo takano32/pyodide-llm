@@ -1,7 +1,42 @@
 // forward/gated-residual.ts (T838.2.1): CPU implementation of Gated Residuals
 // (multi-stream low-rank gate projection, pre-sublayer collapse, and post-sublayer residual mix).
 
-const sigmoid = (x: number) => 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, x))));
+export const MAX_RESIDUAL_STREAMS = 1024;
+export const MAX_RESIDUAL_ELEMENTS = 67_108_864;
+
+const sigmoid = (x: number): number => {
+  if (!Number.isFinite(x)) {
+    throw new Error(`gated-residual: non-finite gate logit (${String(x)})`);
+  }
+  return 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, x))));
+};
+
+function assertPositiveInt(value: number, name: string, max?: number): void {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`gated-residual: ${name} must be a positive safe integer, got ${String(value)}`);
+  }
+  if (max !== undefined && value > max) {
+    throw new Error(`gated-residual: ${name} (${value}) exceeds limit (${max})`);
+  }
+}
+
+function assertBuffer(buf: Float32Array, minLength: number, name: string): void {
+  if (!(buf instanceof Float32Array)) {
+    throw new Error(`gated-residual: ${name} must be a Float32Array`);
+  }
+  if (minLength > MAX_RESIDUAL_ELEMENTS) {
+    throw new Error(`gated-residual: ${name} required length (${minLength}) exceeds MAX_RESIDUAL_ELEMENTS (${MAX_RESIDUAL_ELEMENTS})`);
+  }
+  if (buf.length < minLength) {
+    throw new Error(`gated-residual: ${name} length (${buf.length}) is smaller than required (${minLength})`);
+  }
+  for (let i = 0; i < minLength; i++) {
+    const v = buf[i];
+    if (v === undefined || !Number.isFinite(v)) {
+      throw new Error(`gated-residual: ${name}[${i}] is non-finite (${String(v)})`);
+    }
+  }
+}
 
 export type ResidualGates = {
   alpha: Float32Array;
@@ -21,20 +56,37 @@ export function computeResidualGatesCpu(opts: {
   rank: number;
 }): ResidualGates {
   const { streams, wDown, wRead, wWrite, wMix, numStreams, dim, rank } = opts;
-  if (numStreams < 1) throw new Error("numStreams must be >= 1");
-  const mean = new Float32Array(dim);
+  assertPositiveInt(numStreams, "numStreams", MAX_RESIDUAL_STREAMS);
+  assertPositiveInt(dim, "dim", MAX_RESIDUAL_ELEMENTS);
+  assertPositiveInt(rank, "rank", MAX_RESIDUAL_ELEMENTS);
+
+  const streamElems = numStreams * dim;
+  const downElems = rank * dim;
+  const rwElems = numStreams * rank;
+  const mixElems = numStreams * numStreams * rank;
+
+  assertBuffer(streams, streamElems, "streams");
+  assertBuffer(wDown, downElems, "wDown");
+  assertBuffer(wRead, rwElems, "wRead");
+  assertBuffer(wWrite, rwElems, "wWrite");
+  assertBuffer(wMix, mixElems, "wMix");
+
+  const mean = new Float64Array(dim);
   const invS = 1 / numStreams;
   for (let s = 0; s < numStreams; s++) {
     const off = s * dim;
-    for (let d = 0; d < dim; d++) mean[d] += streams[off + d];
+    for (let d = 0; d < dim; d++) mean[d] += streams[off + d] ?? 0;
   }
   for (let d = 0; d < dim; d++) mean[d] *= invS;
 
-  const h = new Float32Array(rank);
+  const h = new Float64Array(rank);
   for (let r = 0; r < rank; r++) {
     const row = r * dim;
     let acc = 0;
-    for (let d = 0; d < dim; d++) acc += wDown[row + d] * mean[d];
+    for (let d = 0; d < dim; d++) acc += (wDown[row + d] ?? 0) * (mean[d] ?? 0);
+    if (!Number.isFinite(acc)) {
+      throw new Error(`gated-residual: low-rank projection overflowed at rank ${r}`);
+    }
     h[r] = acc;
   }
 
@@ -45,31 +97,36 @@ export function computeResidualGatesCpu(opts: {
     let a = 0;
     let b = 0;
     for (let r = 0; r < rank; r++) {
-      a += wRead[row + r] * h[r];
-      b += wWrite[row + r] * h[r];
+      const hr = h[r] ?? 0;
+      a += (wRead[row + r] ?? 0) * hr;
+      b += (wWrite[row + r] ?? 0) * hr;
     }
     alpha[s] = sigmoid(a);
     beta[s] = sigmoid(b);
   }
 
   const mix = new Float32Array(numStreams * numStreams);
+  const rowLogits = new Float64Array(numStreams);
   for (let i = 0; i < numStreams; i++) {
-    let maxV = -Infinity;
+    let maxV = Number.NEGATIVE_INFINITY;
     for (let j = 0; j < numStreams; j++) {
       const row = (i * numStreams + j) * rank;
       let acc = 0;
-      for (let r = 0; r < rank; r++) acc += wMix[row + r] * h[r];
-      mix[i * numStreams + j] = acc;
+      for (let r = 0; r < rank; r++) acc += (wMix[row + r] ?? 0) * (h[r] ?? 0);
+      if (!Number.isFinite(acc)) {
+        throw new Error(`gated-residual: mix logit overflowed at (${i}, ${j})`);
+      }
+      rowLogits[j] = acc;
       if (acc > maxV) maxV = acc;
     }
     let sum = 0;
     for (let j = 0; j < numStreams; j++) {
-      const e = Math.exp(mix[i * numStreams + j] - maxV);
-      mix[i * numStreams + j] = e;
+      const e = Math.exp((rowLogits[j] ?? 0) - maxV);
+      rowLogits[j] = e;
       sum += e;
     }
-    const inv = sum > 0 ? 1 / sum : 0;
-    for (let j = 0; j < numStreams; j++) mix[i * numStreams + j] *= inv;
+    const inv = sum > 0 && Number.isFinite(sum) ? 1 / sum : 0;
+    for (let j = 0; j < numStreams; j++) mix[i * numStreams + j] = (rowLogits[j] ?? 0) * inv;
   }
 
   return { alpha, beta, mix };
@@ -77,11 +134,18 @@ export function computeResidualGatesCpu(opts: {
 
 /** Collapse `streams` [numStreams * dim] into a single sublayer input [dim]. */
 export function gatedResidualReadCpu(streams: Float32Array, alpha: Float32Array, numStreams: number, dim: number): Float32Array {
+  assertPositiveInt(numStreams, "numStreams", MAX_RESIDUAL_STREAMS);
+  assertPositiveInt(dim, "dim", MAX_RESIDUAL_ELEMENTS);
+  assertBuffer(streams, numStreams * dim, "streams");
+  assertBuffer(alpha, numStreams, "alpha");
+
   const out = new Float32Array(dim);
   for (let s = 0; s < numStreams; s++) {
-    const a = alpha[s];
+    const a = alpha[s] ?? 0;
     const off = s * dim;
-    for (let d = 0; d < dim; d++) out[d] += a * streams[off + d];
+    for (let d = 0; d < dim; d++) {
+      out[d] = (out[d] ?? 0) + a * (streams[off + d] ?? 0);
+    }
   }
   return out;
 }
@@ -95,14 +159,22 @@ export function gatedResidualWriteCpu(
   numStreams: number,
   dim: number,
 ): Float32Array {
-  const out = new Float32Array(numStreams * dim);
+  assertPositiveInt(numStreams, "numStreams", MAX_RESIDUAL_STREAMS);
+  assertPositiveInt(dim, "dim", MAX_RESIDUAL_ELEMENTS);
+  const streamElems = numStreams * dim;
+  assertBuffer(streams, streamElems, "streams");
+  assertBuffer(sublayerOut, dim, "sublayerOut");
+  assertBuffer(beta, numStreams, "beta");
+  assertBuffer(mix, numStreams * numStreams, "mix");
+
+  const out = new Float32Array(streamElems);
   for (let i = 0; i < numStreams; i++) {
     const outOff = i * dim;
-    const b = beta[i];
+    const b = beta[i] ?? 0;
     for (let d = 0; d < dim; d++) {
-      let acc = b * sublayerOut[d];
+      let acc = b * (sublayerOut[d] ?? 0);
       for (let j = 0; j < numStreams; j++) {
-        acc += mix[i * numStreams + j] * streams[j * dim + d];
+        acc += (mix[i * numStreams + j] ?? 0) * (streams[j * dim + d] ?? 0);
       }
       out[outOff + d] = acc;
     }
