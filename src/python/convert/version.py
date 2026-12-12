@@ -1,53 +1,89 @@
-# convert/version.py (T628.4): the version of what the converter makes.
-# T116: the version of what llama2_convert.py writes, the checkpoint's bytes and the options the engine gets.
-# Raise it when either changes: a conversion kept by an older converter is then converted again, and deleted (the
-# options of T106, BOS and specials, stayed wrong in what was kept before). 1: the manifests without it. 3: T127,
-# the templates the converter reads now (selectattr, namespace(), chat_template.jinja, trim_blocks) in the options;
-# 4: and the control pieces of a sentencepiece model as their specials; 5: the nmt and collapse of a sentencepiece
-# model's normalizer (the review of T126: rinna's newlines); 6: a template's strftime_now() as {date:format}, filled
-# when the prompt is sent, and or / and, comments and escapes as Jinja reads them (the review of T127); 7: the
-# rms_norm_eps of a model whose is not 1e-5 (T124: the Qwen2.5 of the list, TinySwallow, DeepSeek-R1 and llm-jp-4, at 1e-6);
-# 8: {prompt:trim} for a template that trims what was typed (T138: Llama 3.1 and 3.2, Swallow 8B); 9: the batch the
-# owner held for one version (2026-09-28): the added tokens that are not special as specials, the BOS the tokenizer
-# names, a GGUF's padding as empty pieces, a byte-level tokenizer.bin's own U+2581 (T143), and a sentencepiece
-# model's charsmap after the pieces in place of the nfkc and nmt options (T216). 10: the round of T369 (2026-10-10): the
-# token a text begins with where the model's chat template was read (T264: the template's own first token, so that the
-# page sends the ids of apply_chat_template), lower case for a sentencepiece model that asks for it (T265), the dummy
-# prefix after a special token (T308), the templates jinja2 reads and the reader did not (T397, and T269's), and
-# qk_norm said by a Llama's file alone. 11: a ternary group's scale a float16, PQ2_0's own (T533: 34 bytes a group of
-# 128, not 36; a ternary model's kept conversion of 10 is fetched and converted again). 12: the binary dtype (T634.2:
-# one bit a weight, the 1-bit Bonsai's Q1_0 kept as it is, where they were ternary. keptName() names the dtype, so a
-# ternary conversion of 11 is no longer read, but kept.ts's replaced() keeps every dtype of an entry's source: without
-# the version, the ternary ones, twice the size, would stay in the visitors' storage beside the binary ones. What it
-# costs: every visitor who kept conversions fetches and converts every entry once again. T400 (3) rides with it: a
-# tokenizer.json's Metaspace puts no dummy prefix before a first text that begins with a space, options' spaced).
-# 13: a tokenizer.json (a unigram's) that puts "▁" before no text, the first either (a Metaspace that never prepends,
-# a normalizer that only writes the spaces as "▁"), says prefixed "never" (T635: the engine put "▁" before the first
-# text, which the tokenizers library does not; no entry of the list reads one, only ?hf=). T541 rides with it: a yarn
-# RoPE scaling with no original context takes the model's, and a factor of null the ratio of the two (transformers 5's).
-# (the page reads it before any Python runs, src/runtime/kept.ts's CONVERTER: scripts/python_facts.py writes it there)
-# 14: T693.2 keeps Q3_K, Q5_K and Q6_K rows as blocks instead of widening them to int8 (models with blocks: true such as
-# Qwen3 14B and llm-jp-3.1 13B change their checkpoints). T659 (T685 item 21) rides with it: a tokenizer.json refused
-# with Only notes that its tokenizer.model lacks the format's marks and is not read in its place.
-CONVERTER = 14
+"""Converter format version and manifest compatibility checks (T628.4, T1135, T1551).
 
-MIN_COMPATIBLE_CONVERTER = 1
+T116: the version of what llama2_convert.py writes, the checkpoint's bytes and the options the engine gets.
+Raise CONVERTER when either changes: a conversion kept by an older converter is then converted again, and deleted
+(the options of T106, BOS and specials, stayed wrong in what was kept before).
+
+Version history:
+- 1: manifests without a converter field.
+- 3: T127, templates the converter reads (selectattr, namespace(), chat_template.jinja, trim_blocks).
+- 4: control pieces of a sentencepiece model as their specials.
+- 5: nmt and collapse of a sentencepiece model's normalizer (T126 review: rinna's newlines).
+- 6: template's strftime_now() as {date:format}, filled when sent, and Jinja or/and, comments, escapes (T127 review).
+- 7: rms_norm_eps for models where it is not 1e-5 (T124: Qwen2.5, TinySwallow, DeepSeek-R1, llm-jp-4 at 1e-6).
+- 8: {prompt:trim} for templates that trim typed input (T138: Llama 3.1/3.2, Swallow 8B).
+- 9: (2026-09-28) added non-special tokens as specials, tokenizer BOS, GGUF padding as empty pieces, byte-level
+  tokenizer.bin U+2581 (T143), sentencepiece charsmap replacing nfkc/nmt (T216).
+- 10: (2026-10-10, T369) template's own first token (T264), lower case for sentencepiece (T265), dummy prefix after
+  special token (T308), jinja2 template support (T397, T269), qk_norm from Llama file alone.
+- 11: ternary group scale as float16, PQ2_0's own (T533: 34 bytes per group of 128).
+- 12: binary dtype (T634.2: 1-bit Bonsai Q1_0) and Metaspace dummy prefix handling (T400).
+- 13: unigram Metaspace prefixed "never" (T635) and yarn RoPE scaling defaults (T541).
+- 14: T693.2 keeps Q3_K, Q5_K, and Q6_K rows as blocks instead of widening to int8; T659 tokenizer.json refusal note.
+  (The page reads CONVERTER via src/runtime/kept.ts, written by scripts/python_facts.py.)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Final, Literal
+
+ConverterStatus = Literal["current", "outdated", "future"]
+
+CONVERTER: Final[int] = 14
+MIN_COMPATIBLE_CONVERTER: Final[int] = 1
+MAX_COMPATIBLE_CONVERTER: Final[int] = 1_000_000
+
+__all__ = [
+    "CONVERTER",
+    "ConverterStatus",
+    "MAX_COMPATIBLE_CONVERTER",
+    "MIN_COMPATIBLE_CONVERTER",
+    "check_converter_compat",
+    "check_manifest_compat",
+    "parse_manifest_converter_version",
+]
 
 
-def check_converter_compat(manifest_version: int | None) -> tuple[bool, str]:
+def _validate_version(manifest_version: Any) -> int:
+    if (
+        isinstance(manifest_version, bool)
+        or not isinstance(manifest_version, int)
+        or manifest_version < MIN_COMPATIBLE_CONVERTER
+        or manifest_version > MAX_COMPATIBLE_CONVERTER
+    ):
+        raise ValueError(f"Invalid checkpoint converter version: {manifest_version!r}")
+    return manifest_version
+
+
+def check_converter_compat(manifest_version: int | None) -> tuple[bool, ConverterStatus]:
     """Classify a stored checkpoint manifest converter version against the current CONVERTER.
 
-    Returns `(is_current, status)` where `status` is one of:
-    - `"current"`: matches `CONVERTER` exactly and can be loaded directly.
-    - `"outdated"`: missing (legacy v1) or `< CONVERTER`; requires re-conversion.
-    - `"future"`: `> CONVERTER`; created by a newer converter build.
+    Returns ``(is_current, status)`` where ``status`` is one of:
+    - ``"current"``: matches ``CONVERTER`` exactly and can be loaded directly.
+    - ``"outdated"``: missing (legacy v1) or ``< CONVERTER``; requires re-conversion.
+    - ``"future"``: ``> CONVERTER`` (and ``<= MAX_COMPATIBLE_CONVERTER``); created by a newer converter build.
     """
     if manifest_version is None:
         return False, "outdated"
-    if isinstance(manifest_version, bool) or not isinstance(manifest_version, int) or manifest_version < MIN_COMPATIBLE_CONVERTER:
-        raise ValueError(f"Invalid checkpoint converter version: {manifest_version!r}")
-    if manifest_version == CONVERTER:
+    version = _validate_version(manifest_version)
+    if version == CONVERTER:
         return True, "current"
-    if manifest_version < CONVERTER:
+    if version < CONVERTER:
         return False, "outdated"
     return False, "future"
+
+
+def parse_manifest_converter_version(manifest: Mapping[str, Any]) -> int | None:
+    """Extract and validate the optional ``converter`` field from a checkpoint manifest mapping."""
+    if not isinstance(manifest, Mapping):
+        raise TypeError(f"manifest must be a mapping, got {type(manifest).__name__}")
+    raw = manifest.get("converter")
+    if raw is None:
+        return None
+    return _validate_version(raw)
+
+
+def check_manifest_compat(manifest: Mapping[str, Any]) -> tuple[bool, ConverterStatus]:
+    """Validate a checkpoint manifest mapping and classify its converter version compatibility."""
+    return check_converter_compat(parse_manifest_converter_version(manifest))
