@@ -13,7 +13,7 @@ import { show } from "./settings.ts";
 import { message, showStatus } from "./draw.ts";
 import { loadingAwake, root, worker } from "./receiver.ts";
 import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
-import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
+import { OTHER, type NetworkConnectionLike, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { offlineUncachedMessage } from "./offline.ts";
@@ -201,7 +201,16 @@ function chooseModel(chosen: Model, kept: boolean): boolean {
     select.value = model.id;
     return false;
   }
-  const asked = askedFirst(weighed(chosen), kept, navigator.deviceMemory, keepsHere);
+  const rawConn = "connection" in navigator ? Reflect.get(navigator, "connection") : undefined;
+  const connection: NetworkConnectionLike | undefined =
+    rawConn && typeof rawConn === "object"
+      ? {
+          saveData: Reflect.get(rawConn, "saveData") === true,
+          effectiveType: typeof Reflect.get(rawConn, "effectiveType") === "string" ? String(Reflect.get(rawConn, "effectiveType")) : undefined,
+          type: typeof Reflect.get(rawConn, "type") === "string" ? String(Reflect.get(rawConn, "type")) : undefined,
+        }
+      : undefined;
+  const asked = askedFirst(weighed(chosen), kept, navigator.deviceMemory, keepsHere, connection);
   if (asked && !confirm(asked)) {
     select.value = model.id;
     return false;

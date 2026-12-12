@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1003 [中][UI][モバイル] モバイル回線（`navigator.connection.saveData` / `effectiveType`）検知時の大容量モデルダウンロード前警告ダイアログ追加 — 未着手
-  - [ ] T1003.1 [中][UI] `navigator.connection.saveData` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T1003.1.1 [中][モバイル] `navigator.connection.saveData` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T1003.1.2 [中][a11y] `navigator.connection.saveData` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T1003.2 [中][UI] `navigator.connection.saveData` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T1003.2.1 [中][実装] `navigator.connection.saveData` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T1003.2.2 [中][i18n] `navigator.connection.saveData` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T1003.3 [低][検証] `navigator.connection.saveData` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T1003.3.1 [低][テスト] `navigator.connection.saveData` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T1003.3.2 [低][ブラウザ] `navigator.connection.saveData` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1004 [中][UI][モバイル] モバイルでのバックグラウンドタブ復帰時（`visibilitychange`）の WebGPU デバイス・Worker 生存確認と自動復帰 UI — 未着手
   - [ ] T1004.1 [中][UI] `visibilitychange` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1004.1.1 [中][モバイル] `visibilitychange` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -16700,21 +16690,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1003 [中][UI][モバイル] モバイル回線（`navigator.connection.saveData` / `effectiveType`）検知時の大容量モデルダウンロード前警告ダイアログ追加 — 状態: **未着手**
-- 背景: 数百 MiB〜数 GiB のモデルをモバイル回線で誤って取得する事故を防ぐため、確認ステップを設ける。
-
-#### T1003.1 [中][UI] `navigator.connection.saveData` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T1003.1.1 [中][モバイル] `navigator.connection.saveData` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T1003.1.2 [中][a11y] `navigator.connection.saveData` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T1003.2 [中][UI] `navigator.connection.saveData` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T1003.2.1 [中][実装] `navigator.connection.saveData` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T1003.2.2 [中][i18n] `navigator.connection.saveData` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T1003.3 [低][検証] `navigator.connection.saveData` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T1003.3.1 [低][テスト] `navigator.connection.saveData` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T1003.3.2 [低][ブラウザ] `navigator.connection.saveData` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1004 [中][UI][モバイル] モバイルでのバックグラウンドタブ復帰時（`visibilitychange`）の WebGPU デバイス・Worker 生存確認と自動復帰 UI — 状態: **未着手**
 - 背景: Android/iOS はバックグラウンド化で GPU コンテキストや Worker を破棄することがあるため、復帰時の安全な状態復旧を実装する。

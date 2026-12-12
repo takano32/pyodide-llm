@@ -332,7 +332,7 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   assert.ok(!chooseText.includes("kept in this browser") && /keptEntries\.has\(select\.value\)/.test(chooseText),
     "choose.ts reads list.ts's set of what was kept, not the words the select shows");
   // (T525: choose.ts reads elements as it is imported: what it hands is read as text, list.ts's answer of opfsOpens())
-  assert.ok(/askedFirst\([^;]*, keepsHere\)/.test(chooseText) && /keepsHere = opens/.test(listText),
+  assert.ok(/askedFirst\([^;]*, keepsHere(?:,|\))/.test(chooseText) && /keepsHere = opens/.test(listText),
     "choose.ts hands askedFirst() whether this visit can keep a conversion, as list.ts heard it of opfsOpens()");
   addCase(27);
 }

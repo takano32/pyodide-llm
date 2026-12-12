@@ -27,10 +27,55 @@ export const keptOf = (stored: readonly Kept[], entries: readonly (Converted & {
  * conversion happens here), unless the browser kept it; T90: and one that probably does not fit in a device that says
  * how much memory it has (Chromium only). `weighed` is the model as the worker gets it (address.ts's weighed()).
  * T525, keeps: whether this visit can keep a conversion (list.ts's keepsHere): memoryWarning() counts more where not */
-export function askedFirst(weighed: Model, kept: boolean, deviceMemory: number | undefined, keeps = true) {
+export interface NetworkConnectionLike {
+  readonly saveData?: boolean;
+  readonly effectiveType?: string;
+  readonly type?: string;
+}
+
+/** T1003: Warn before downloading >= 100 MiB over Save-Data or cellular/slow mobile links. */
+export const CELLULAR_WARN_BYTES = 100 * 1024 * 1024;
+
+export function isMeteredOrSlowConnection(connection: NetworkConnectionLike | undefined): boolean {
+  if (!connection) return false;
+  if (connection.saveData === true) return true;
+  if (connection.type === "cellular") return true;
+  const eff = connection.effectiveType;
+  return eff === "slow-2g" || eff === "2g" || eff === "3g";
+}
+
+export function cellularDownloadWarning(
+  name: string,
+  downloadBytes: number,
+  connection: NetworkConnectionLike | undefined,
+): string | undefined {
+  if (downloadBytes < CELLULAR_WARN_BYTES || !isMeteredOrSlowConnection(connection)) return undefined;
+  const sizeLabel =
+    downloadBytes >= 1e9
+      ? `${(downloadBytes / 1e9).toFixed(1)} GB`
+      : `${Math.round(downloadBytes / (1024 * 1024))} MB`;
+  const reason = connection?.saveData
+    ? "Data Saver mode is enabled"
+    : connection?.type === "cellular"
+      ? "you are on a cellular connection"
+      : `your network is slow (${connection?.effectiveType ?? "mobile"})`;
+  return `${name}: ${sizeLabel} download detected while ${reason}. Wi-Fi is recommended.`;
+}
+
+export function askedFirst(
+  weighed: Model,
+  kept: boolean,
+  deviceMemory: number | undefined,
+  keeps = true,
+  connection?: NetworkConnectionLike,
+) {
   const download = kept ? 0 : (weighed.download ?? 0);
-  const asks = [asksBefore({ download }) && `${weighed.name}: ${(download / 1e9).toFixed(1)} GB will be fetched from huggingface.co and converted in this browser.`,
-                memoryWarning(weighed, deviceMemory, keeps)].filter(Boolean);
+  const asks = [
+    asksBefore({ download }) &&
+      `${weighed.name}: ${(download / 1e9).toFixed(1)} GB will be fetched from huggingface.co and converted in this browser.`,
+    cellularDownloadWarning(weighed.name, download, connection),
+    memoryWarning(weighed, deviceMemory, keeps),
+  ].filter(Boolean);
   return asks.length ? `${asks.join(" ")} Go on?` : undefined;
 }
 
