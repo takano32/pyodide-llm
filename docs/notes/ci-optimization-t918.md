@@ -44,3 +44,12 @@
 | `models-v3-` (`public/models`) | `models-v3-${os}-${hash(Makefile, quantize.py, convert_hf.py)}` | ~60–75 s | ~2–5 s restore | Shared across `deploy.yml` & `tests.yml` |
 | `kernels-` (`src/runtime/built`) | `kernels-${os}-${hash(Makefile, kernels, schema, ...)}` | ~20–30 s | ~1 s restore (1.6 MiB) + ~0.3 s `python_archive.py` | Shared across `deploy.yml`, `tests.yml`, `preview.yml` |
 | `naga-cli` (`.tmp/naga`) | `naga-cli-${os}-31.0.1` | ~90–140 s (`cargo install`) | ~2 s restore + `validate_wgsl.ts` (0.57 s structural / ~3–5 s strict naga) | 355 generated shaders + 25 `.wgsl` modules (`0 skipped`) |
+
+## 5. GitHub Actions 10 GiB Cache Cap & Stale Cache Pruning (T1410)
+
+- GitHub Actions enforces a **10 GiB** per-repository cache cap and auto-evicts caches unused for 7 days; stale `models-v1-`, `models-v2-`, and legacy unversioned `models-<OS>-` entries can otherwise crowd out active `models-v3-`, `kernels-`, and `naga-cli-` caches.
+- `scripts/prune_ci_caches.py` inspects `repos/{owner}/{repo}/actions/caches` and builds a safe eviction plan:
+  1. Always marks superseded `models-v1-` / `models-v2-` / unversioned `models-<OS>-` entries for deletion.
+  2. When remaining total exceeds the **8 GiB** soft cap, evicts oldest `last_accessed_at` entries while keeping at least 1 newest entry per active family (`models-v3-`, `kernels-`, `naga-cli-`).
+- Dry-run audit: `python3 scripts/prune_ci_caches.py`
+- Apply cleanup: `python3 scripts/prune_ci_caches.py --apply`
