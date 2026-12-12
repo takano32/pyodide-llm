@@ -40,3 +40,26 @@ export function leftSaid(seconds: number | undefined) {
 
 /** How long after the last report a line that says the time left no longer holds (nothing arrived meanwhile). */
 export const STILL_MS = STILL * 1000;
+
+/** T1307: Current smoothed transfer speed in bytes/sec, or undefined while stalled or unknown. */
+export function speedBytesPerSecond(arriving: Arriving | undefined, now: number): number | undefined {
+  if (!arriving || !arriving.speed || arriving.speed <= 0) return undefined;
+  if (now - arriving.moved >= STILL * 1000) return undefined;
+  return arriving.speed;
+}
+
+/** T1307: Format transfer speed in MB/s (e.g. "12.4 MB/s") or empty string when unavailable. */
+export function formatSpeedMb(bytesPerSecond: number | undefined): string {
+  if (!bytesPerSecond || bytesPerSecond <= 0 || !Number.isFinite(bytesPerSecond)) return "";
+  return `${(bytesPerSecond / 1e6).toFixed(1)} MB/s`;
+}
+
+/** T1307: Format remaining time as compact ETA (e.g. "45s" or "2m 10s"), or empty string when unavailable. */
+export function formatEta(seconds: number | undefined): string {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) return "";
+  const total = Math.max(1, Math.round(seconds));
+  if (total < 60) return `${total}s`;
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}m ${String(secs).padStart(2, "0")}s`;
+}

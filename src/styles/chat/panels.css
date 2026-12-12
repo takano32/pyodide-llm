@@ -464,3 +464,17 @@
     border-width: 2px;
   }
 }
+
+/* T1307: Mobile-safe download cancel button and progress bar contrast */
+@media (max-width: 640px) {
+  #cancel-load {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.75rem;
+  }
+}
+@media (prefers-contrast: more) {
+  #cancel-load {
+    border-width: 2px;
+  }
+}

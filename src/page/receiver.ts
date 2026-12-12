@@ -11,7 +11,7 @@ import { addressWith } from "./parameters.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
 import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
-import { STILL_MS, advanced, leftSaid, secondsLeft } from "./remaining.ts";
+import { STILL_MS, advanced, leftSaid, secondsLeft, speedBytesPerSecond } from "./remaining.ts";
 import { answer, drew, generating, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
 import { withoutLast } from "./translating.ts";
 import { markdownCame, markdownWanted } from "./markdown.ts";
@@ -73,10 +73,12 @@ function heardProgress(data: Progress) {
   // nothing arrived for 10)
   const now = performance.now();
   if (data.received) arrived(advanced(arriving, data.received, now));
-  // (lines.ts: the words, T119's)
-  const line = progressLine({ name: model.name, ...data });
+  // (lines.ts: the words, T119's; T1307: fall back to smoothed EWMA speed when worker omits perSecond)
+  const effectiveSpeed = data.perSecond || speedBytesPerSecond(arriving, now);
+  const line = progressLine({ name: model.name, ...data, perSecond: effectiveSpeed });
   const left = data.received ? leftSaid(secondsLeft(arriving, data.total, now)) : "";
   statusText.textContent = line + left;
+  progress.setAttribute("aria-valuetext", line + left);
   clearTimeout(stillTimer);
   if (left) stillTimer = setTimeout(() => statusText.textContent === line + left && (statusText.textContent = line), STILL_MS);
 }
