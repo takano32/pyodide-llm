@@ -45,6 +45,102 @@ const WGSL_BINDING_RE =
 
 const COMPUTE_VISIBILITY = 4; // GPUShaderStage.COMPUTE
 
+export interface WorkgroupSize {
+  x: number;
+  y: number;
+  z: number;
+  invocations: number;
+}
+
+export type WorkgroupLimits = Partial<
+  Pick<
+    GPUSupportedLimits,
+    | "maxComputeWorkgroupSizeX"
+    | "maxComputeWorkgroupSizeY"
+    | "maxComputeWorkgroupSizeZ"
+    | "maxComputeInvocationsPerWorkgroup"
+  >
+>;
+
+const WGSL_CONST_INT_RE = /\b(?:const|override)\s+([A-Za-z_]\w*)(?:\s*:\s*[ui]32)?\s*=\s*(\d+)[ui]?\s*;/g;
+const WGSL_WORKGROUP_SIZE_RE = /@workgroup_size\(\s*([^)]+)\s*\)/;
+
+/**
+ * Parse `@workgroup_size(x[, y[, z]])` from WGSL source, resolving literal integers,
+ * `const` / `override` declarations, and pipeline `constants` overrides (T1074).
+ */
+export function parseWorkgroupSize(code: string, constants?: Record<string, number>): WorkgroupSize | null {
+  const cleaned = stripWgslComments(code);
+  const wgMatch = WGSL_WORKGROUP_SIZE_RE.exec(cleaned);
+  if (!wgMatch) return null;
+
+  const symbols = new Map<string, number>();
+  WGSL_CONST_INT_RE.lastIndex = 0;
+  let cMatch: RegExpExecArray | null;
+  while ((cMatch = WGSL_CONST_INT_RE.exec(cleaned)) !== null) {
+    symbols.set(cMatch[1], Number(cMatch[2]));
+  }
+  if (constants) {
+    for (const [k, v] of Object.entries(constants)) {
+      if (Number.isInteger(v) && v > 0) symbols.set(k, v);
+    }
+  }
+
+  const resolveDim = (token: string): number | null => {
+    const trimmed = token.trim();
+    if (/^\d+[ui]?$/.test(trimmed)) return Number(trimmed.replace(/[ui]$/, ""));
+    const val = symbols.get(trimmed);
+    return typeof val === "number" && Number.isInteger(val) && val > 0 ? val : null;
+  };
+
+  const parts = wgMatch[1].split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+  if (parts.length < 1 || parts.length > 3) return null;
+  const x = resolveDim(parts[0]);
+  const y = parts.length >= 2 ? resolveDim(parts[1]) : 1;
+  const z = parts.length >= 3 ? resolveDim(parts[2]) : 1;
+  if (x === null || y === null || z === null || x < 1 || y < 1 || z < 1) return null;
+  return { x, y, z, invocations: x * y * z };
+}
+
+/**
+ * Validate a WGSL shader's `@workgroup_size` against device compute limits before
+ * calling `createComputePipelineAsync` (T1074).
+ */
+export function validateWorkgroupSizeLimits(
+  code: string,
+  limits?: WorkgroupLimits | null,
+  constants?: Record<string, number>,
+  label?: string,
+): WorkgroupSize | null {
+  const size = parseWorkgroupSize(code, constants);
+  if (!size || !limits) return size;
+  const prefix = label ? `WGSL "${label}"` : "WGSL shader";
+  if (typeof limits.maxComputeWorkgroupSizeX === "number" && size.x > limits.maxComputeWorkgroupSizeX) {
+    throw new Error(
+      `${prefix}: @workgroup_size.x (${size.x}) exceeds device maxComputeWorkgroupSizeX (${limits.maxComputeWorkgroupSizeX})`,
+    );
+  }
+  if (typeof limits.maxComputeWorkgroupSizeY === "number" && size.y > limits.maxComputeWorkgroupSizeY) {
+    throw new Error(
+      `${prefix}: @workgroup_size.y (${size.y}) exceeds device maxComputeWorkgroupSizeY (${limits.maxComputeWorkgroupSizeY})`,
+    );
+  }
+  if (typeof limits.maxComputeWorkgroupSizeZ === "number" && size.z > limits.maxComputeWorkgroupSizeZ) {
+    throw new Error(
+      `${prefix}: @workgroup_size.z (${size.z}) exceeds device maxComputeWorkgroupSizeZ (${limits.maxComputeWorkgroupSizeZ})`,
+    );
+  }
+  if (
+    typeof limits.maxComputeInvocationsPerWorkgroup === "number" &&
+    size.invocations > limits.maxComputeInvocationsPerWorkgroup
+  ) {
+    throw new Error(
+      `${prefix}: @workgroup_size total invocations (${size.x}x${size.y}x${size.z}=${size.invocations}) exceeds device maxComputeInvocationsPerWorkgroup (${limits.maxComputeInvocationsPerWorkgroup})`,
+    );
+  }
+  return size;
+}
+
 /** Strip WGSL line and block comments before scanning bindings. */
 export function stripWgslComments(code: string): string {
   return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
@@ -241,6 +337,7 @@ export class SharedPipelineLayoutCache {
     const layout = this.resolveLayout(code);
     const op = label ? `pipeline "${label}"` : "compute pipeline";
     try {
+      validateWorkgroupSizeLimits(code, this.device.limits, constants, label);
       const pipeline = await withGpuErrorScope(this.device, op, () =>
         this.device.createComputePipelineAsync({
           label,
