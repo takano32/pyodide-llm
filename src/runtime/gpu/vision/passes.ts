@@ -163,7 +163,10 @@ export function allocateVitScratch(
       uPatch, uLn, uQkv, uRope, uAttn, uOutRes, uFfnUp, uFfnDown, uMm0, uMm2,
     };
   } catch (err) {
-    for (const buf of all) buf.destroy();
+    for (const buf of all) {
+      try { buf.destroy(); } catch (destroyErr) { console.warn(`vision scratch alloc cleanup failed: ${String(destroyErr)}`); }
+    }
+    all.length = 0;
     throw err;
   }
 }
@@ -171,5 +174,8 @@ export function allocateVitScratch(
 /** Destroy every GPU buffer in a ViT scratch pool. */
 export function destroyVitScratch(scratch: VitScratchPool | null): void {
   if (!scratch) return;
-  for (const buf of scratch.all) buf.destroy();
+  for (const buf of scratch.all) {
+    try { buf.destroy(); } catch (err) { console.warn(`vision scratch destroy failed: ${String(err)}`); }
+  }
+  scratch.all.length = 0;
 }

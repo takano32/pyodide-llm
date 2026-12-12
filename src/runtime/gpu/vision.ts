@@ -42,6 +42,7 @@ export class WebGpuVisionRunner {
   private scratch: VitScratchPool | null = null;
   private scratchAllocations = 0;
   private scratchHits = 0;
+  private destroyed = false;
   private readonly pipes: VitPipelines;
   private readonly patchBufs: VitPatchBuffers;
   private readonly hasPosEmbed: boolean;
@@ -51,6 +52,12 @@ export class WebGpuVisionRunner {
   constructor(device: GPUDevice, weights: VitWeights) {
     this.device = device;
     this.config = weights.config;
+    if (!Number.isInteger(weights.config.mergeSize) || weights.config.mergeSize < 1) {
+      throw new Error(`WebGpuVisionRunner: invalid mergeSize (${weights.config.mergeSize})`);
+    }
+    if (!Number.isInteger(weights.config.nLayers) || weights.config.nLayers < 0 || weights.layers.length < weights.config.nLayers) {
+      throw new Error(`WebGpuVisionRunner: layers length ${weights.layers.length} < nLayers ${weights.config.nLayers}`);
+    }
     const mkPipe = (code: string) =>
       device.createComputePipeline({
         layout: layoutCacheFor(device).resolveLayout(code),
@@ -121,9 +128,10 @@ export class WebGpuVisionRunner {
 
   /** T1057: Release pooled intermediate scratch GPU buffers while retaining persistent ViT weights. */
   releaseScratch(): void {
-    if (!this.scratch) return;
-    destroyVitScratch(this.scratch);
+    const s = this.scratch;
+    if (!s) return;
     this.scratch = null;
+    destroyVitScratch(s);
   }
 
   /** T908.2.2: Acquire or reuse intermediate tensor GPU scratch buffers keyed by (n, numTokens). */
@@ -150,9 +158,19 @@ export class WebGpuVisionRunner {
 
   /** Run the full ViT + 2x2 Spatial Merger forward pass on WebGPU and read back [numTokens, projectionDim] f32. */
   async encodePatches(patches: Float32Array, opts: VitRunOptions): Promise<Float32Array> {
+    if (this.destroyed) throw new Error("WebGpuVisionRunner has been destroyed");
     opts.signal?.throwIfAborted();
-    const { nLayers, headDim, mergeSize, projectionDim } = this.config;
+    const { nLayers, headDim, mergeSize, projectionDim, patchDim } = this.config;
+    if (!Number.isInteger(opts.gh) || opts.gh < 1 || !Number.isInteger(opts.gw) || opts.gw < 1) {
+      throw new Error(`encodePatches: invalid grid dimensions (gh=${opts.gh}, gw=${opts.gw})`);
+    }
+    if (opts.gh % mergeSize !== 0 || opts.gw % mergeSize !== 0) {
+      throw new Error(`encodePatches: grid (${opts.gh}x${opts.gw}) must be divisible by mergeSize (${mergeSize})`);
+    }
     const n = opts.gh * opts.gw;
+    if (patches.length < n * patchDim) {
+      throw new Error(`encodePatches: patches length ${patches.length} < expected ${n * patchDim}`);
+    }
     const mergeFactor = mergeSize * mergeSize;
     const numTokens = Math.floor(n / mergeFactor);
     const outBytes = numTokens * projectionDim * 4;
@@ -218,8 +236,11 @@ export class WebGpuVisionRunner {
 
   /** Destroy all persistent GPU weight buffers and pooled scratch buffers owned by this runner. */
   destroy(): void {
-    this.releaseScratch();
-    for (const buf of this.owned) buf.destroy();
+    this.destroyed = true;
+    try { this.releaseScratch(); } catch (err) { console.warn(`vision destroy: scratch cleanup failed: ${String(err)}`); }
+    for (const buf of this.owned) {
+      try { buf.destroy(); } catch (err) { console.warn(`vision destroy: buffer cleanup failed: ${String(err)}`); }
+    }
     this.owned.length = 0;
   }
 }
