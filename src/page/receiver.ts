@@ -23,6 +23,7 @@ import { mountVisibilityRecoveryUI } from "./mobile-ui.ts";
 import { isolating, unregistered } from "./isolation.ts";
 import { dispatchWorkerMessage, endsWork, ofThisLoad, WORKER_MESSAGE_DOMAINS } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
+import { captureStartupTimings, formatStartupTimingLine } from "./startup-timing.ts";
 import { told } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
 import { unstarted } from "../runtime/updated.ts";
@@ -122,6 +123,7 @@ function heardReady(data: Ready) {
   const load = $("load-stats");
   load.textContent = "";
   rows(load, loadLines(data, model));  // (lines.ts: the words)
+  load.append(Object.assign(document.createElement("div"), { textContent: formatStartupTimingLine(captureStartupTimings(data.seconds)) }));
   $("load").classList.add("measured");
   showKept();
   remember(model, model.hf && !data.notKept);

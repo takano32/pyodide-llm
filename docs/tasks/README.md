@@ -4395,6 +4395,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1026.3](T1026.md) [低][検証] `modulepreload` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1026.3.1](T1026.md) [低][テスト] `modulepreload` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1026.3.2](T1026.md) [低][CI] `modulepreload` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1027](T1027.md) [中][性能][起動] Pyodide ランタイム初回ロードの `preconnect` / `dns-prefetch` ヒント最適化と起動フェーズ別タイミング計測（TTFB/WASM/Pyodide/Model）
+  - [x] [T1027.1](T1027.md) [中][分析] `preconnect` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1027.1.1](T1027.md) [中][性能] `preconnect` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1027.1.2](T1027.md) [中][設計] `preconnect` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1027.2](T1027.md) [中][実装] `preconnect` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1027.2.1](T1027.md) [中][実装] `preconnect` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1027.2.2](T1027.md) [中][ビルド] `preconnect` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1027.3](T1027.md) [低][検証] `preconnect` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1027.3.1](T1027.md) [低][テスト] `preconnect` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1027.3.2](T1027.md) [低][CI] `preconnect` の初期チャンク非混入テストおよび本番ビルド回帰確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
