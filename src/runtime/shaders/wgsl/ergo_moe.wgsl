@@ -1,5 +1,6 @@
 // @module ergo_moe
-// T845.1.4: Amazon Ergo Sigmoid MoE router WGSL compute kernel (selection-only bias + norm_topk + routed_scaling_factor).
+// T845.1.4, T1063: Amazon Ergo Sigmoid MoE router WGSL compute kernel
+// (selection-only bias + norm_topk + routed_scaling_factor + deterministic lowest-index tie-breaking).
 
 struct ErgoMoeRouterParams {
   dim: u32,
@@ -25,15 +26,16 @@ struct ErgoMoeRouterParams {
 
 var<workgroup> em_probs_smem: array<f32, 256>;
 var<workgroup> em_sel_smem: array<f32, 256>;
+var<workgroup> em_used_smem: array<u32, 256>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec3u) {
   let token = wg.x;
   let tid = lid.x;
-  if (token >= em_p.tokens) { return; }
+  let n_exp = min(em_p.experts, 256u);
+  if (token >= em_p.tokens || n_exp == 0u) { return; }
   let x_base = token * em_p.x_stride;
   let r_base = em_p.layer_offset;
-  let n_exp = min(em_p.experts, 256u);
 
   for (var e = tid; e < n_exp; e += 64u) {
     var acc = 0.0;
@@ -46,31 +48,36 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
     em_probs_smem[e] = prob;
     let b = select(0.0, em_bias[e], em_p.has_bias != 0u);
     em_sel_smem[e] = prob + b;
+    em_used_smem[e] = 0u;
   }
   workgroupBarrier();
 
   if (tid == 0u) {
+    let safe_topk = min(em_p.top_k, n_exp);
     let out_base = token * em_p.top_k;
     var w_sum = 0.0;
-    for (var k = 0u; k < em_p.top_k; k++) {
+    for (var k = 0u; k < safe_topk; k++) {
+      var found = false;
       var best_e = 0u;
       var best_s = -3.402823466e38;
       for (var e = 0u; e < n_exp; e++) {
+        if (em_used_smem[e] != 0u) { continue; }
         let s = em_sel_smem[e];
-        if (s > best_s) {
+        if (!found || s > best_s) {
           best_s = s;
           best_e = e;
+          found = true;
         }
       }
       let w = em_probs_smem[best_e];
       em_topk_idx[out_base + k] = best_e;
       em_topk_weight[out_base + k] = w;
-      em_sel_smem[best_e] = -3.402823466e38;
+      em_used_smem[best_e] = 1u;
       w_sum += w;
     }
     let norm_scale = select(1.0, 1.0 / w_sum, em_p.norm_topk != 0u && w_sum > 0.0);
     let total_scale = norm_scale * em_p.scaling_factor;
-    for (var k = 0u; k < em_p.top_k; k++) {
+    for (var k = 0u; k < safe_topk; k++) {
       em_topk_weight[out_base + k] = em_topk_weight[out_base + k] * total_scale;
     }
   }

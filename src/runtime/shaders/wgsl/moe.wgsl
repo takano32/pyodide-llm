@@ -1,5 +1,5 @@
 // @module moe
-// T836.4.1: Sparse MoE WGSL compute kernels (router + softmax Top-K, active expert gate/up, down + weighted accumulate).
+// T836.4.1, T1063: Sparse MoE WGSL compute kernels (router + softmax Top-K with deterministic lowest-index tie-breaking).
 
 struct MoeRouterParams {
   dim: u32,
@@ -20,15 +20,16 @@ struct MoeRouterParams {
 
 var<workgroup> moe_logits_smem: array<f32, 256>;
 var<workgroup> moe_probs_smem: array<f32, 256>;
+var<workgroup> moe_used_smem: array<u32, 256>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec3u) {
   let token = wg.x;
   let tid = lid.x;
-  if (token >= moe_rp.tokens) { return; }
+  let n_exp = min(moe_rp.experts, 256u);
+  if (token >= moe_rp.tokens || n_exp == 0u) { return; }
   let x_base = token * moe_rp.x_stride;
   let r_base = moe_rp.layer_offset;
-  let n_exp = min(moe_rp.experts, 256u);
 
   for (var e = tid; e < n_exp; e += 64u) {
     var acc = 0.0;
@@ -37,6 +38,7 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
       acc += moe_router[row + i] * moe_x[x_base + i];
     }
     moe_logits_smem[e] = acc;
+    moe_used_smem[e] = 0u;
   }
   workgroupBarrier();
 
@@ -56,26 +58,30 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
       moe_probs_smem[e] = moe_probs_smem[e] * inv_sum;
     }
 
+    let safe_topk = min(moe_rp.top_k, n_exp);
     let out_base = token * moe_rp.top_k;
     var w_sum = 0.0;
-    for (var k = 0u; k < moe_rp.top_k; k++) {
+    for (var k = 0u; k < safe_topk; k++) {
+      var found = false;
       var best_e = 0u;
       var best_p = -1.0;
       for (var e = 0u; e < n_exp; e++) {
+        if (moe_used_smem[e] != 0u) { continue; }
         let p = moe_probs_smem[e];
-        if (p > best_p) {
+        if (!found || p > best_p) {
           best_p = p;
           best_e = e;
+          found = true;
         }
       }
       moe_topk_idx[out_base + k] = best_e;
       moe_topk_weight[out_base + k] = best_p;
-      moe_probs_smem[best_e] = -2.0;
+      moe_used_smem[best_e] = 1u;
       w_sum += best_p;
     }
     if (moe_rp.norm_topk != 0u && w_sum > 0.0) {
       let inv_w = 1.0 / w_sum;
-      for (var k = 0u; k < moe_rp.top_k; k++) {
+      for (var k = 0u; k < safe_topk; k++) {
         moe_topk_weight[out_base + k] = moe_topk_weight[out_base + k] * inv_w;
       }
     }
