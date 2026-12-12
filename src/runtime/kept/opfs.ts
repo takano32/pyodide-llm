@@ -111,7 +111,66 @@ async function written(folder: FileSystemDirectoryHandle, file: string, write: (
 }
 const manifestBytes = (manifest: Manifest) => new TextEncoder().encode(JSON.stringify(manifest));
 
+/** T1313: Lightweight in-memory manifest cache to avoid repeated O(N) OPFS directory scans. */
+export class OpfsManifestCache {
+  private items: Kept[] | null = null;
+  private updatedAt = 0;
+  private storageRef: unknown = null;
+  private readonly ttlMs: number;
+
+  constructor(ttlMs = 5000) {
+    this.ttlMs = Math.max(0, ttlMs);
+  }
+
+  get(now = Date.now(), storageRef: unknown = null): Kept[] | null {
+    if (this.items === null) return null;
+    if (storageRef !== this.storageRef) return null;
+    if (now - this.updatedAt > this.ttlMs) {
+      this.items = null;
+      return null;
+    }
+    return this.items.map((item) => ({ ...item, manifest: { ...item.manifest } }));
+  }
+
+  set(items: readonly Kept[], now = Date.now(), storageRef: unknown = null): void {
+    this.items = items.map((item) => ({ ...item, manifest: { ...item.manifest } }));
+    this.updatedAt = now;
+    this.storageRef = storageRef;
+  }
+
+  upsert(entry: Kept, now = Date.now()): void {
+    if (this.items === null) return;
+    const idx = this.items.findIndex((item) => item.name === entry.name);
+    const copy: Kept = { ...entry, manifest: { ...entry.manifest } };
+    if (idx >= 0) this.items[idx] = copy;
+    else this.items.push(copy);
+    this.updatedAt = now;
+  }
+
+  remove(name: string): void {
+    if (this.items === null) return;
+    this.items = this.items.filter((item) => item.name !== name);
+  }
+
+  invalidate(): void {
+    this.items = null;
+    this.updatedAt = 0;
+    this.storageRef = null;
+  }
+}
+
+const manifestCache = new OpfsManifestCache(5000);
+
+/** T1313: Explicitly invalidate the lightweight OPFS manifest cache. */
+export function invalidateOpfsManifestCache(): void {
+  manifestCache.invalidate();
+}
+
 async function list() {
+  const storageRef = globalThis.navigator?.storage ?? null;
+  const cached = manifestCache.get(Date.now(), storageRef);
+  if (cached !== null) return cached;
+
   const found: Kept[] = [];
   const directory = await folders();
   if (!directory) return found;
@@ -125,6 +184,7 @@ async function list() {
       // no manifest: not finished
     }
   }
+  manifestCache.set(found, Date.now(), storageRef);
   return found;
 }
 
@@ -195,6 +255,7 @@ async function keep(directory: FileSystemDirectoryHandle, name: string, manifest
         throw new Error(`the origin private file system holds ${headHeld.size} of ${manifest.head.bytes} head bytes after writing`);
       }
     }
+    manifestCache.upsert({ name, where: "opfs", manifest });
     return undefined;
   } catch (error) {
     await directory.removeEntry(name, { recursive: true }).catch(() => {});
@@ -214,6 +275,7 @@ async function keep(directory: FileSystemDirectoryHandle, name: string, manifest
 }
 
 async function forget(name: string) {
+  manifestCache.remove(name);
   await (await folders())?.removeEntry(name, { recursive: true }).catch(() => {});
 }
 
