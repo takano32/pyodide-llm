@@ -1,3 +1,5 @@
+import { onLocaleChange, t } from "./i18n.ts";
+
 // src/page/local-loader.ts (T948.1.1, T948.1.3):
 // Local .gguf / HF model folder direct browser loading via File System Access API
 // (showDirectoryPicker) with <input webkitdirectory> & drag-and-drop fallback,
@@ -108,6 +110,43 @@ export async function streamLocalToOpfs(
   return { filesWritten, totalBytes: bytesDone };
 }
 
+
+export interface LocalFolderSupportEnv {
+  readonly hasShowDirectoryPicker?: boolean;
+  readonly hasWebkitDirectory?: boolean;
+  readonly isMobileUa?: boolean;
+}
+
+export interface LocalFolderSupport {
+  readonly mode: "fsa" | "webkitdirectory" | "unsupported";
+  readonly canPickDirectory: boolean;
+}
+
+/**
+ * T1002: Detect whether the current browser supports local folder picking.
+ * Mobile browsers (iOS Safari / Android Chrome) lack `showDirectoryPicker` and
+ * ignore or mis-handle `webkitdirectory`, so we hide the folder button and show
+ * single-file / catalog fallback guidance instead.
+ */
+export function detectLocalFolderSupport(env?: LocalFolderSupportEnv): LocalFolderSupport {
+  const hasFsa =
+    env?.hasShowDirectoryPicker ??
+    (typeof window !== "undefined" && "showDirectoryPicker" in window && typeof Reflect.get(window, "showDirectoryPicker") === "function");
+  if (hasFsa) {
+    return { mode: "fsa", canPickDirectory: true };
+  }
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const isMobile =
+    env?.isMobileUa ?? /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const hasWebkitDir =
+    env?.hasWebkitDirectory ??
+    (typeof document !== "undefined" && "webkitdirectory" in document.createElement("input"));
+  if (hasWebkitDir && !isMobile) {
+    return { mode: "webkitdirectory", canPickDirectory: true };
+  }
+  return { mode: "unsupported", canPickDirectory: false };
+}
+
 /** T948.1.1: Prefer File System Access API showDirectoryPicker; fall back to webkitdirectory input */
 export async function pickDirectoryWithFallback(
   showPicker: (() => Promise<LocalFileEntry[]>) | undefined,
@@ -168,11 +207,34 @@ export function mountLocalLoaderUI(
     });
   }
 
+  const support = detectLocalFolderSupport();
   if (folderBtn instanceof HTMLButtonElement) {
-    folderBtn.addEventListener("click", () => {
-      if (folderInput instanceof HTMLInputElement) {
-        folderInput.click();
+    if (!support.canPickDirectory) {
+      folderBtn.hidden = true;
+      folderBtn.setAttribute("aria-hidden", "true");
+      const openLabel = document.querySelector("header .models .open");
+      const settingsPanel = document.getElementById("settings");
+      let fallbackHint = document.getElementById("local-folder-unsupported-hint");
+      if (!fallbackHint && settingsPanel) {
+        fallbackHint = document.createElement("p");
+        fallbackHint.id = "local-folder-unsupported-hint";
+        fallbackHint.className = "hint";
+        fallbackHint.setAttribute("role", "note");
+        settingsPanel.appendChild(fallbackHint);
       }
-    });
+      const syncHint = (): void => {
+        const msg = t("localFolder.unsupportedHint");
+        if (openLabel instanceof HTMLElement) openLabel.title = msg;
+        if (fallbackHint) fallbackHint.textContent = msg;
+      };
+      syncHint();
+      onLocaleChange(syncHint);
+    } else {
+      folderBtn.addEventListener("click", () => {
+        if (folderInput instanceof HTMLInputElement) {
+          folderInput.click();
+        }
+      });
+    }
   }
 }

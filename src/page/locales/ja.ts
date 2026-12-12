@@ -84,4 +84,5 @@ export const ja: Record<MessageKey, string> = {
   "code.copied": "コピー済み",
   "code.copyFailed": "コピー失敗",
   "chat.scrollToBottom": "最新へ移動",
+  "localFolder.unsupportedHint": "このブラウザではフォルダ選択が非対応です。.gguf ファイルを選ぶか一覧からモデルを選択してください。",
 };

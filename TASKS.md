@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1002 [中][UI][モバイル] モバイルでのローカルフォルダ読み込み不可環境（`showDirectoryPicker` 非対応）時の UI 非表示・代替案内メッセージ整備 — 未着手
-  - [ ] T1002.1 [中][UI] `showDirectoryPicker` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T1002.1.1 [中][モバイル] `showDirectoryPicker` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T1002.1.2 [中][a11y] `showDirectoryPicker` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T1002.2 [中][UI] `showDirectoryPicker` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T1002.2.1 [中][実装] `showDirectoryPicker` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T1002.2.2 [中][i18n] `showDirectoryPicker` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T1002.3 [低][検証] `showDirectoryPicker` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T1002.3.1 [低][テスト] `showDirectoryPicker` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T1002.3.2 [低][ブラウザ] `showDirectoryPicker` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1003 [中][UI][モバイル] モバイル回線（`navigator.connection.saveData` / `effectiveType`）検知時の大容量モデルダウンロード前警告ダイアログ追加 — 未着手
   - [ ] T1003.1 [中][UI] `navigator.connection.saveData` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1003.1.1 [中][モバイル] `navigator.connection.saveData` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -16710,21 +16700,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1002 [中][UI][モバイル] モバイルでのローカルフォルダ読み込み不可環境（`showDirectoryPicker` 非対応）時の UI 非表示・代替案内メッセージ整備 — 状態: **未着手**
-- 背景: Android Chrome や iOS Safari では File System Access API のディレクトリ選択が非対応のため、混乱を招くボタンを適切に隠し代替導線を示す。
-
-#### T1002.1 [中][UI] `showDirectoryPicker` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T1002.1.1 [中][モバイル] `showDirectoryPicker` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T1002.1.2 [中][a11y] `showDirectoryPicker` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T1002.2 [中][UI] `showDirectoryPicker` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T1002.2.1 [中][実装] `showDirectoryPicker` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T1002.2.2 [中][i18n] `showDirectoryPicker` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T1002.3 [低][検証] `showDirectoryPicker` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T1002.3.1 [低][テスト] `showDirectoryPicker` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T1002.3.2 [低][ブラウザ] `showDirectoryPicker` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1003 [中][UI][モバイル] モバイル回線（`navigator.connection.saveData` / `effectiveType`）検知時の大容量モデルダウンロード前警告ダイアログ追加 — 状態: **未着手**
 - 背景: 数百 MiB〜数 GiB のモデルをモバイル回線で誤って取得する事故を防ぐため、確認ステップを設ける。

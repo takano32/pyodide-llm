@@ -82,6 +82,7 @@ export const en = {
   "code.copied": "Copied",
   "code.copyFailed": "Copy failed",
   "chat.scrollToBottom": "Jump to latest",
+  "localFolder.unsupportedHint": "Folder picker is unavailable in this browser — select a .gguf file or pick a model from the catalog.",
 };
 
 export type MessageKey = keyof typeof en;

@@ -4205,6 +4205,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1001.3](T1001.md) [低][検証] `prefers-color-scheme` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1001.3.1](T1001.md) [低][テスト] `prefers-color-scheme` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1001.3.2](T1001.md) [低][ブラウザ] `prefers-color-scheme` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1002](T1002.md) [中][UI][モバイル] モバイルでのローカルフォルダ読み込み不可環境（`showDirectoryPicker` 非対応）時の UI 非表示・代替案内メッセージ整備
+  - [x] [T1002.1](T1002.md) [中][UI] `showDirectoryPicker` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1002.1.1](T1002.md) [中][モバイル] `showDirectoryPicker` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1002.1.2](T1002.md) [中][a11y] `showDirectoryPicker` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1002.2](T1002.md) [中][UI] `showDirectoryPicker` の DOM / CSS / イベント制御実装改修
+    - [x] [T1002.2.1](T1002.md) [中][実装] `showDirectoryPicker` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1002.2.2](T1002.md) [中][i18n] `showDirectoryPicker` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1002.3](T1002.md) [低][検証] `showDirectoryPicker` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1002.3.1](T1002.md) [低][テスト] `showDirectoryPicker` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1002.3.2](T1002.md) [低][ブラウザ] `showDirectoryPicker` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1011](T1011.md) [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる
   - [x] [T1011.1](T1011.md) [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測
     - [x] [T1011.1.1](T1011.md) [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
