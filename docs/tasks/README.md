@@ -8495,6 +8495,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1431.3](T1431.md) [低][検証] `src/python/` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1431.3.1](T1431.md) [低][テスト] `src/python/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1431.3.2](T1431.md) [低][ビルド] `src/python/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1432](T1432.md) [低][品質][保守] CSS カスタムプロパティ（`src/styles/tokens.css`）の未定義参照・スペルミスを検出する静的チェッカ追加
+  - [x] [T1432.1](T1432.md) [低][監査] `src/styles/tokens.css` の該当箇所全数抽出とリスク分類
+    - [x] [T1432.1.1](T1432.md) [低][分析] `src/styles/tokens.css` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1432.1.2](T1432.md) [低][設計] `src/styles/tokens.css` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1432.2](T1432.md) [低][実装] `src/styles/tokens.css` のリファクタリング適用とラチェット更新
+    - [x] [T1432.2.1](T1432.md) [低][実装] `src/styles/tokens.css` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1432.2.2](T1432.md) [低][ゲート] `src/styles/tokens.css` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1432.3](T1432.md) [低][検証] `src/styles/tokens.css` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1432.3.1](T1432.md) [低][テスト] `src/styles/tokens.css` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1432.3.2](T1432.md) [低][ビルド] `src/styles/tokens.css` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1436](T1436.md) [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割
   - [x] [T1436.1](T1436.md) [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1436.1.1](T1436.md) [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

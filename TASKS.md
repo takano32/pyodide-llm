@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1432 [低][品質][保守] CSS カスタムプロパティ（`src/styles/tokens.css`）の未定義参照・スペルミスを検出する静的チェッカ追加 — 未着手
-  - [ ] T1432.1 [低][監査] `src/styles/tokens.css` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1432.1.1 [低][分析] `src/styles/tokens.css` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1432.1.2 [低][設計] `src/styles/tokens.css` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1432.2 [低][実装] `src/styles/tokens.css` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1432.2.1 [低][実装] `src/styles/tokens.css` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1432.2.2 [低][ゲート] `src/styles/tokens.css` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1432.3 [低][検証] `src/styles/tokens.css` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1432.3.1 [低][テスト] `src/styles/tokens.css` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1432.3.2 [低][ビルド] `src/styles/tokens.css` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1433 [低][品質][保守] HTML `id` 属性と JS/CSS 参照の相互整合チェック（`page-parts-check` 拡張）で孤児 ID や参照切れを検出 — 未着手
   - [ ] T1433.1 [低][監査] `id` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1433.1.1 [低][分析] `id` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -6718,21 +6708,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1432 [低][品質][保守] CSS カスタムプロパティ（`src/styles/tokens.css`）の未定義参照・スペルミスを検出する静的チェッカ追加 — 状態: **未着手**
-- 背景: `var(--typo)` によるサイレントなスタイル崩れを自動検出する。
-
-#### T1432.1 [低][監査] `src/styles/tokens.css` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1432.1.1 [低][分析] `src/styles/tokens.css` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1432.1.2 [低][設計] `src/styles/tokens.css` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1432.2 [低][実装] `src/styles/tokens.css` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1432.2.1 [低][実装] `src/styles/tokens.css` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1432.2.2 [低][ゲート] `src/styles/tokens.css` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1432.3 [低][検証] `src/styles/tokens.css` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1432.3.1 [低][テスト] `src/styles/tokens.css` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1432.3.2 [低][ビルド] `src/styles/tokens.css` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1433 [低][品質][保守] HTML `id` 属性と JS/CSS 参照の相互整合チェック（`page-parts-check` 拡張）で孤児 ID や参照切れを検出 — 状態: **未着手**
 - 背景: `index.html` 改修時の取り残し要素・参照切れをゼロにする。
