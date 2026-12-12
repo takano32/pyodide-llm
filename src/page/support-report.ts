@@ -19,6 +19,15 @@ const FORBIDDEN_KEYS = new Set([
   "system_prompt",
   "hf_token",
   "api_key",
+  "apikey",
+  "openai_api_key",
+  "mcp_token",
+  "mcp_secret",
+  "access_token",
+  "refresh_token",
+  "token",
+  "credential",
+  "credentials",
   "authorization",
   "cookie",
   "password",
@@ -26,11 +35,11 @@ const FORBIDDEN_KEYS = new Set([
 ]);
 
 const HF_TOKEN_RE = /\bhf_[A-Za-z0-9]{10,}\b/g;
-const API_TOKEN_RE = /\b(?:Bearer\s+[A-Za-z0-9._-]{8,}|sk-[A-Za-z0-9]{10,}|ghp_[A-Za-z0-9]{10,})\b/g;
+const API_TOKEN_RE = /\b(?:Bearer\s+[A-Za-z0-9._-]{8,}|sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{10,})\b/g;
 const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const UNIX_PATH_RE = /(?:file:\/\/)?\/(?:Users|home|var\/folders|tmp|mnt|private)\/[^\s"'`,;)]+/g;
 const WIN_PATH_RE = /\b[A-Za-z]:\\(?:Users|Documents|Desktop|Downloads)\\[^\s"'`,;)]+/g;
-const SENSITIVE_QUERY_RE = /([?&](?:token|key|secret|prompt|auth|hf_token)=)[^&\s]+/gi;
+const SENSITIVE_QUERY_RE = /([?&](?:token|key|secret|prompt|auth|hf_token|api_key|apikey|access_token|mcp_token|password)=)[^&\s]+/gi;
 
 export function redactSensitiveText(text: string, maxChars: number = MAX_EVENT_MESSAGE_CHARS): string {
   let out = String(text ?? "");
