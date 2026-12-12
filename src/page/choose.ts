@@ -1,4 +1,4 @@
-// src/page/choose.ts (T355): choosing a model: the select, the files of the visitor's own disk, the sheet that asks
+// src/page/choose.ts (T355, T1478): choosing a model: the select, the files of the visitor's own disk, the sheet that asks
 // for a repository of Hugging Face, the buttons of the intro. Each sets the select and ends in chooseSelected(), which
 // asks what is to be asked and tells the worker (T643.10: what is decided is choosing.ts's, which Node imports).
 import { asksBefore } from "../models.ts";
@@ -18,6 +18,113 @@ import type { ToWorker } from "../runtime/contracts/messages.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { offlineUncachedMessage } from "./offline.ts";
 import { activeModelId, isOffline } from "./store.ts";
+
+const SAMPLE_PROMPTS: Readonly<Record<"code" | "translate" | "math" | "general", Readonly<Record<"ja" | "en", readonly string[]>>>> = {
+  code: {
+    ja: [
+      "Pythonでフィボナッチ数列を書く",
+      "配列を重複なしで並び替える関数",
+      "TypeScriptの型ガードを簡潔に解説",
+    ],
+    en: [
+      "Write a Python binary search",
+      "Deduplicate an array in JS",
+      "Explain TypeScript type guards",
+    ],
+  },
+  translate: {
+    ja: [
+      "「おはようございます」を英語に翻訳",
+      "次の英文を自然な日本語に訳して: Keep it simple.",
+      "丁寧な英語メールの結びを3つ",
+    ],
+    en: [
+      "Translate 'Good morning' to Japanese",
+      "Translate to English: 今日はいい天気です",
+      "3 polite ways to close an email",
+    ],
+  },
+  math: {
+    ja: [
+      "2x + 5 = 17 を途中式つきで解く",
+      "素数が無限にある理由を簡潔に",
+      "時速60kmで45分進む距離は？",
+    ],
+    en: [
+      "Solve 2x + 5 = 17 step by step",
+      "Why are there infinitely many primes?",
+      "Distance at 60 km/h for 45 min?",
+    ],
+  },
+  general: {
+    ja: [
+      "WebAssemblyとは何か3行で説明",
+      "東京の秋をテーマに短い俳句",
+      "集中力を保つコツを3つ教えて",
+    ],
+    en: [
+      "Explain WebAssembly in 3 lines",
+      "Write a short haiku about autumn",
+      "3 practical tips to stay focused",
+    ],
+  },
+};
+
+/** T1478: Return 3 compact, model-domain-appropriate sample prompts in Japanese or English. */
+export function samplePromptsForModel(modelId: string, lang: "ja" | "en"): readonly string[] {
+  const id = modelId.toLowerCase();
+  if (/coder|code/.test(id)) return SAMPLE_PROMPTS.code[lang];
+  if (/translate|plamo/.test(id)) return SAMPLE_PROMPTS.translate[lang];
+  if (/math|reason|(?:^|[-_/])r1(?:$|[-_/])/.test(id)) return SAMPLE_PROMPTS.math[lang];
+  return SAMPLE_PROMPTS.general[lang];
+}
+
+/** T1478: Render compact one-tap sample prompt chips inside `.intro` for the active model. */
+export function renderIntroPromptChips(modelId: string, container: ParentNode = document): HTMLElement | null {
+  const intro = container.querySelector(".intro");
+  if (!(intro instanceof HTMLElement)) return null;
+  const lang: "ja" | "en" =
+    intro.dataset.language === "ja"
+      ? "ja"
+      : intro.dataset.language === "en"
+        ? "en"
+        : typeof navigator !== "undefined" && navigator.language.startsWith("ja")
+          ? "ja"
+          : "en";
+
+  const existing = intro.querySelector(".intro-chips");
+  const chips = existing instanceof HTMLElement ? existing : document.createElement("div");
+  chips.className = "intro-chips";
+  chips.setAttribute("role", "group");
+  chips.setAttribute("aria-label", lang === "ja" ? "サンプルプロンプト" : "Sample prompts");
+  chips.replaceChildren();
+
+  for (const sample of samplePromptsForModel(modelId, lang)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "intro-chip";
+    button.textContent = sample;
+    button.addEventListener("click", () => {
+      const promptEl = document.getElementById("prompt");
+      if (promptEl instanceof HTMLTextAreaElement || promptEl instanceof HTMLInputElement) {
+        promptEl.value = sample;
+        promptEl.dispatchEvent(new Event("input", { bubbles: true }));
+        promptEl.focus();
+      }
+    });
+    chips.append(button);
+  }
+
+  if (!existing) {
+    const details = intro.querySelector("details");
+    if (details && details.parentElement === intro) {
+      intro.insertBefore(chips, details);
+    } else {
+      intro.append(chips);
+    }
+  }
+  return chips;
+}
 
 // A model of the visitor's own disk, from the folder button or dropped on the page (folder.ts makes it: what Hugging
 // Face publishes, or a checkpoint of llama2.c's format and its tokenizer.bin).
@@ -91,6 +198,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".intro .choos
     }
   };
 }
+renderIntroPromptChips(select.value || model.id);
 
 // The URL names the model the page has, however it was chosen (parameters.ts's addressOf(): a reload or a shared link
 // opens that model and no other)
@@ -217,6 +325,7 @@ function chooseModel(chosen: Model, kept: boolean): boolean {
   }
   const load = chose(chosen);
   activeModelId.value = chosen.id;
+  renderIntroPromptChips(chosen.id);
   statusText.textContent = `Loading ${chosen.name}...`;
   nameInUrl(model);
   show(model);
