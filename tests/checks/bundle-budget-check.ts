@@ -1,6 +1,7 @@
-// tests/checks/bundle-budget-check.ts (T912.3.1, T912.3.3):
+// tests/checks/bundle-budget-check.ts (T912.3.1, T912.3.3, T2094):
 // Verifies dist-check Rules 1-12, initial index.html lazy-chunk isolation (no katex/shiki/marked/gpu/shaders
-// in initial preloads), chunk size budgets, and Slow 4G (1.6 Mbps / 150ms RTT) transfer TTI estimate.
+// or lazy UI panels in initial preloads), JS/CSS chunk size budgets, and Slow 4G (1.6 Mbps / 150ms RTT)
+// critical-path TTI < 2.0s hard gate.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +21,19 @@ const FORBIDDEN_INITIAL = [
   "kept",
   "vision",
   "extensions-chunk",
+  "ModelPicker",
+  "checkpoint-transfer",
+  "diagnostics",
+  "rag-panel",
+  "support-report",
+  "opfs-repair",
 ];
+
+// Slow 4G reference profile: 1.6 Mbps (200,000 B/s), 150ms RTT, TTI budget < 2000ms (T2094)
+const SLOW_4G_BYTES_PER_SEC = 200_000;
+const SLOW_4G_RTT_MS = 150;
+const SLOW_4G_TTI_BUDGET_MS = 2000;
+const INITIAL_CSS_GZ_BUDGET_BYTES = 25 * 1024;
 
 function sizeOf(dist: string, prefix: string): { file: string; raw: number; gz: number } | null {
   const astro = path.join(dist, "_astro");
@@ -41,29 +54,42 @@ async function main() {
   const keys = await keysSaid(dist, tree);
   assert.deepEqual([...first.said, ...keys.said], [], "dist-check rules failed");
 
-  // 2. Verify index.html initial scripts & modulepreloads do not eagerly load heavy/lazy chunks
-  const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+  // 2. Verify index.html initial scripts, modulepreloads, and stylesheets isolate lazy chunks
+  const htmlBuf = fs.readFileSync(path.join(dist, "index.html"));
+  const html = htmlBuf.toString("utf8");
+  const htmlGz = gzipSync(htmlBuf).byteLength;
   const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? "");
-  const initialJs = refs.filter((r) => r.includes("/_astro/") && r.endsWith(".js"));
+  const initialJs = [...new Set(refs.filter((r) => r.includes("/_astro/") && r.endsWith(".js")))];
+  const initialCss = [...new Set(refs.filter((r) => r.includes("/_astro/") && r.endsWith(".css")))];
   assert.ok(initialJs.length > 0, "index.html must reference initial JS chunks");
-  for (const ref of initialJs) {
+  assert.ok(initialCss.length > 0, "index.html must reference initial CSS chunks");
+  for (const ref of [...initialJs, ...initialCss]) {
     const base = path.basename(ref);
     for (const forbidden of FORBIDDEN_INITIAL) {
       assert.ok(
         !base.startsWith(forbidden),
-        `index.html eagerly preloads lazy chunk ${base} (matched ${forbidden})`,
+        `index.html eagerly loads lazy chunk ${base} (matched ${forbidden})`,
       );
     }
   }
 
-  // 3. Measure initial JS payload vs deferred lazy chunks & estimate Slow 4G transfer time (1.6 Mbps = 200 KB/s)
-  let initialRaw = 0;
-  let initialGz = 0;
+  // 3. Measure initial critical-path JS + CSS payload & verify Slow 4G TTI < 2.0s gate (T2094)
+  let initialJsRaw = 0;
+  let initialJsGz = 0;
   for (const ref of initialJs) {
     const filePath = path.join(dist, "_astro", path.basename(ref));
     const buf = fs.readFileSync(filePath);
-    initialRaw += buf.byteLength;
-    initialGz += gzipSync(buf).byteLength;
+    initialJsRaw += buf.byteLength;
+    initialJsGz += gzipSync(buf).byteLength;
+  }
+
+  let initialCssRaw = 0;
+  let initialCssGz = 0;
+  for (const ref of initialCss) {
+    const filePath = path.join(dist, "_astro", path.basename(ref));
+    const buf = fs.readFileSync(filePath);
+    initialCssRaw += buf.byteLength;
+    initialCssGz += gzipSync(buf).byteLength;
   }
 
   const tracked = ["main", "wake", "katex", "markdown-enhance", "gpu", "shaders", "vision"];
@@ -79,16 +105,29 @@ async function main() {
   const mainInfo = sizeOf(dist, "main");
   const wakeInfo = sizeOf(dist, "wake");
   assert.ok(mainInfo && mainInfo.gz < 45 * 1024, `main.js gzip budget exceeded: ${mainInfo?.gz}`);
-  if (wakeInfo) assert.ok(wakeInfo.gz < 70 * 1024, `wake.js gzip budget exceeded: ${wakeInfo.gz}`);
+  if (wakeInfo) assert.ok(wakeInfo.gz < 70 * 1024, `wake.js gzip budget exceeded: ${wakeInfo?.gz}`);
+  assert.ok(
+    initialCssGz < INITIAL_CSS_GZ_BUDGET_BYTES,
+    `initial CSS gzip budget exceeded: ${(initialCssGz / 1024).toFixed(1)}kB >= 25kB`,
+  );
 
-  // Slow 4G: 1.6 Mbps (200,000 B/s) + 150ms RTT
-  const slow4gInitialMs = (initialGz / 200_000) * 1000 + 150;
+  // Slow 4G critical-path TTI estimate:
+  // 2x RTT (HTML + critical JS/CSS fetch) + transfer (HTML + JS + CSS gz @ 1.6 Mbps) + mobile JS parse/eval (~0.5ms/kB raw)
+  const criticalGz = htmlGz + initialJsGz + initialCssGz;
+  const slow4gTransferMs = (criticalGz / SLOW_4G_BYTES_PER_SEC) * 1000 + SLOW_4G_RTT_MS * 2;
+  const parseEvalMs = (initialJsRaw / 1024) * 0.5;
+  const slow4gTtiMs = slow4gTransferMs + parseEvalMs;
+  assert.ok(
+    slow4gTtiMs < SLOW_4G_TTI_BUDGET_MS,
+    `Slow 4G critical-path TTI estimate ${slow4gTtiMs.toFixed(0)}ms exceeds ${SLOW_4G_TTI_BUDGET_MS}ms budget (critical_gz=${(criticalGz / 1024).toFixed(1)}kB, js_raw=${(initialJsRaw / 1024).toFixed(1)}kB)`,
+  );
+
   const katexInfo = sizeOf(dist, "katex");
-  const deferredGz = (katexInfo?.gz ?? 0);
-  const slow4gSavedByLazyKatexMs = (deferredGz / 200_000) * 1000;
+  const deferredGz = katexInfo?.gz ?? 0;
+  const slow4gSavedByLazyKatexMs = (deferredGz / SLOW_4G_BYTES_PER_SEC) * 1000;
 
   console.log(
-    `bundle-budget-check: ok (initial_js=${initialJs.length} files, ${(initialRaw / 1024).toFixed(1)}kB raw / ${(initialGz / 1024).toFixed(1)}kB gz, slow4g_tti_transfer=${slow4gInitialMs.toFixed(0)}ms, katex_deferred_savings=${slow4gSavedByLazyKatexMs.toFixed(0)}ms | ${report.join(", ")})`,
+    `bundle-budget-check: ok (initial_js=${initialJs.length} files ${(initialJsRaw / 1024).toFixed(1)}kB raw/${(initialJsGz / 1024).toFixed(1)}kB gz, initial_css=${initialCss.length} files ${(initialCssRaw / 1024).toFixed(1)}kB raw/${(initialCssGz / 1024).toFixed(1)}kB gz, slow4g_tti=${slow4gTtiMs.toFixed(0)}ms < ${SLOW_4G_TTI_BUDGET_MS}ms, katex_deferred_savings=${slow4gSavedByLazyKatexMs.toFixed(0)}ms | ${report.join(", ")})`,
   );
 }
 
