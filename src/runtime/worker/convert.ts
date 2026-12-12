@@ -330,13 +330,17 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       resumeProxy = pyodide.toPy({ step, begin, done, total });
     }
     const onState = keep && keptModel && resumeRevision ? (rawState: Dict<Record<string, number>>) => {
-      let state: { step: number; begin: number; done: number; total: number };
+      let raw: Record<string, number>;
       try {
-        state = rawState.toJs({ dict_converter: Object.fromEntries }) as { step: number; begin: number; done: number; total: number };
+        raw = rawState.toJs({ dict_converter: Object.fromEntries });
       } finally {
         rawState.destroy();
       }
-      latestState = state;
+      const { step, begin, done, total } = raw;
+      if (typeof step !== "number" || typeof begin !== "number" || typeof done !== "number" || typeof total !== "number") {
+        throw new Error("Conversion resume state missing numeric step/begin/done/total fields.");
+      }
+      latestState = { step, begin, done, total };
       const now = performance.now();
       if (now - lastJournalAt >= 5000) {
         lastJournalAt = now;
