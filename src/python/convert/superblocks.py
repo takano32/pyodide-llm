@@ -611,8 +611,9 @@ def pack_q8_k(values: np.ndarray) -> np.ndarray:
     blks = arr.reshape(n_blocks, VALUES)
     amax = np.max(np.abs(blks), axis=1)
     d = np.where(amax > 0.0, amax / np.float32(127.0), np.float32(0.0)).astype("<f4")
-    inv_d = np.where(d > 0.0, np.float32(1.0) / np.where(d > 0.0, d, np.float32(1.0)), np.float32(0.0))
-    qs = np.clip(np.rint(blks * inv_d[:, None]), -127, 127).astype(np.int8)
+    d_col = d.astype(np.float32)[:, None]
+    scaled = np.where(d_col > 0.0, blks / np.where(d_col > 0.0, d_col, np.float32(1.0)), np.float32(0.0))
+    qs = np.clip(np.rint(scaled), -127, 127).astype(np.int8)
     bsums = np.sum(qs.reshape(n_blocks, 16, 16).astype(np.int16), axis=2, dtype=np.int16).astype("<i2")
 
     out = np.empty((n_blocks, 292), dtype=np.uint8)
