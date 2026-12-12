@@ -97,6 +97,28 @@ fn main(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) li
   }
 }`;
 
+function requireRotateBlock(block: number): void {
+  if (!Number.isSafeInteger(block) || block < 1 || block > ROTATE_MOST || (block & (block - 1)) !== 0) {
+    throw new Error(`rotate block must be a power of 2 in [1, ${ROTATE_MOST}], got ${block}`);
+  }
+}
+
+function requireNonNegativeInt(name: string, value: number): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`rotate ${name} must be a non-negative safe integer, got ${value}`);
+  }
+}
+
+function requireRotationInputs(values: ArrayLike<number>, signs: ArrayLike<number>, block: number): void {
+  requireRotateBlock(block);
+  if (values.length !== signs.length) {
+    throw new Error(`rotate input length (${values.length}) must match signs length (${signs.length})`);
+  }
+  if (values.length % block !== 0) {
+    throw new Error(`rotate input length (${values.length}) must be a multiple of block (${block})`);
+  }
+}
+
 // the same two in JavaScript, in float32 (the check of a token's first layer against them, gpu/tokenforms.ts): the
 // CPU's kernels, operation by operation
 function butterfliesLikeCpu(y: Float32Array, block: number) {
@@ -104,7 +126,8 @@ function butterfliesLikeCpu(y: Float32Array, block: number) {
     for (let half = 1; half < block; half *= 2) {
       for (let i = b; i < b + block; i += 2 * half) {
         for (let j = i; j < i + half; j++) {
-          const a = y[j], c = y[j + half];
+          const a = y[j];
+          const c = y[j + half];
           y[j] = a + c;
           y[j + half] = a - c;
         }
@@ -113,11 +136,28 @@ function butterfliesLikeCpu(y: Float32Array, block: number) {
   }
   return y;
 }
-export const rotateLikeCpu = (x: ArrayLike<number>, signs: ArrayLike<number>, block: number) =>
-  butterfliesLikeCpu(Float32Array.from(x, (value, i) => Math.fround(value * signs[i])), block);
-export function unrotateLikeCpu(z: ArrayLike<number>, signs: ArrayLike<number>, block: number) {
-  const y = butterfliesLikeCpu(Float32Array.from(z, (value, i) => Math.fround(value * Math.abs(signs[i]))), block);
+export function rotateLikeCpu(x: ArrayLike<number>, signs: ArrayLike<number>, block: number): Float32Array {
+  requireRotationInputs(x, signs, block);
+  return butterfliesLikeCpu(
+    Float32Array.from(x, (value, i) => Math.fround(value * signs[i])),
+    block,
+  );
+}
+export function unrotateLikeCpu(z: ArrayLike<number>, signs: ArrayLike<number>, block: number): Float32Array {
+  requireRotationInputs(z, signs, block);
+  const y = butterfliesLikeCpu(
+    Float32Array.from(z, (value, i) => Math.fround(value * Math.abs(signs[i]))),
+    block,
+  );
   return y.map((value, i) => (signs[i] < 0 || Object.is(signs[i], -0) ? -value : value));
 }
 // the workgroups of either over n values of count tokens (a workgroup a block of a token)
-export const rotateGroups = (n: number, block: number, count: number): [number, number] => [n / block, count];
+export function rotateGroups(n: number, block: number, count: number): [number, number] {
+  requireNonNegativeInt("n", n);
+  requireRotateBlock(block);
+  requireNonNegativeInt("count", count);
+  if (n % block !== 0) {
+    throw new Error(`rotate width n (${n}) must be a multiple of block (${block})`);
+  }
+  return [n / block, count];
+}
