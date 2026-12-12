@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1060 [中][WebGPU][WGSL] `mla_attn.wgsl`（DeepSeek MLA）のサブグループ最適化版と非サブグループ版の数値一致・帯域効率比較検証 — 未着手
-  - [ ] T1060.1 [中][WebGPU] `mla_attn.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1060.1.1 [中][WGSL] `mla_attn.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1060.1.2 [中][WebGPU] `mla_attn.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1060.2 [中][WGSL] `mla_attn.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1060.2.1 [中][WGSL] `mla_attn.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1060.2.2 [中][WebGPU] `mla_attn.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1060.3 [低][検証] `mla_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1060.3.1 [低][テスト] `mla_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1060.3.2 [低][CI] `mla_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1061 [中][WebGPU][WGSL] `llama4_attn.wgsl`（iRoPE / Chunked Attention）の長文コンテキスト（4K〜16K）での境界インデックス安全性検証 — 未着手
   - [ ] T1061.1 [中][WebGPU] `llama4_attn.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1061.1.1 [中][WGSL] `llama4_attn.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -16570,21 +16560,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1060 [中][WebGPU][WGSL] `mla_attn.wgsl`（DeepSeek MLA）のサブグループ最適化版と非サブグループ版の数値一致・帯域効率比較検証 — 状態: **未着手**
-- 背景: Safari（`subgroups: none`）と Chrome（`subgroups` 有効）の双方で MLA が安定動作することを検証する。
-
-#### T1060.1 [中][WebGPU] `mla_attn.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1060.1.1 [中][WGSL] `mla_attn.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1060.1.2 [中][WebGPU] `mla_attn.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1060.2 [中][WGSL] `mla_attn.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1060.2.1 [中][WGSL] `mla_attn.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1060.2.2 [中][WebGPU] `mla_attn.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1060.3 [低][検証] `mla_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1060.3.1 [低][テスト] `mla_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1060.3.2 [低][CI] `mla_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1061 [中][WebGPU][WGSL] `llama4_attn.wgsl`（iRoPE / Chunked Attention）の長文コンテキスト（4K〜16K）での境界インデックス安全性検証 — 状態: **未着手**
 - 背景: チャンク境界を跨ぐ位置でのオフバイワンや範囲外アクセスをテストで完全に防ぐ。

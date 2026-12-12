@@ -4575,6 +4575,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1059.3](T1059.md) [中][検証] `kv_q8_0_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1059.3.1](T1059.md) [中][テスト] `kv_q8_0_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1059.3.2](T1059.md) [中][CI] `kv_q8_0_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1060](T1060.md) [中][WebGPU][WGSL] `mla_attn.wgsl`（DeepSeek MLA）のサブグループ最適化版と非サブグループ版の数値一致・帯域効率比較検証
+  - [x] [T1060.1](T1060.md) [中][WebGPU] `mla_attn.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1060.1.1](T1060.md) [中][WGSL] `mla_attn.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1060.1.2](T1060.md) [中][WebGPU] `mla_attn.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1060.2](T1060.md) [中][WGSL] `mla_attn.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1060.2.1](T1060.md) [中][WGSL] `mla_attn.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1060.2.2](T1060.md) [中][WebGPU] `mla_attn.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1060.3](T1060.md) [低][検証] `mla_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1060.3.1](T1060.md) [低][テスト] `mla_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1060.3.2](T1060.md) [低][CI] `mla_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1086](T1086.md) [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化
   - [x] [T1086.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1086.1.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
