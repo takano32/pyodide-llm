@@ -239,3 +239,62 @@ def one_turn(template, specials, mark="\x00prompt\x00"):
     if spaced == text:
         return text.replace(mark, "{prompt:trim}")
     return None  # it drops one of the two, or changes more than that: nothing filled() would do
+
+
+def _fold_system_into_user(messages, system_text):
+    """Merge system instructions into the first user message for templates without system-role support."""
+    folded = [dict(m) for m in messages if m.get("role") != "system"]
+    if not system_text:
+        return folded
+    for msg in folded:
+        if msg.get("role") == "user":
+            existing = str(msg.get("content", ""))
+            msg["content"] = f"{system_text}\n\n{existing}" if existing else system_text
+            return folded
+    return [{"role": "user", "content": system_text}, *folded]
+
+
+def render_messages_safe(template, specials, messages, system_prompt="", add_generation_prompt=True):
+    """T1371: Render a chat template safely with optional custom system prompt.
+
+    - Empty / whitespace-only system prompts are omitted cleanly without injecting a blank system turn.
+    - Templates that raise TemplateError on role=='system' (e.g. Gemma 2/3) or silently drop the system
+      prompt fall back to folding the system prompt into the first user message.
+
+    Returns (rendered_text, strategy) where strategy is one of:
+      "omitted_empty", "native", "folded_into_user".
+    """
+    import jinja2
+
+    jinja_environment()
+    normalized = [dict(m) for m in messages]
+    sys_parts = []
+    non_system = []
+    for msg in normalized:
+        if msg.get("role") == "system":
+            part = str(msg.get("content", "")).strip()
+            if part:
+                sys_parts.append(part)
+        else:
+            non_system.append(msg)
+
+    custom = (system_prompt or "").strip() if isinstance(system_prompt, str) else ""
+    if custom:
+        sys_parts.insert(0, custom)
+    merged_system = "\n\n".join(sys_parts)
+
+    if not merged_system:
+        text = rendered(template, scope_of(specials, non_system, add_generation_prompt))
+        return text, "omitted_empty"
+
+    with_system = [{"role": "system", "content": merged_system}, *non_system]
+    try:
+        native = rendered(template, scope_of(specials, with_system, add_generation_prompt))
+        if merged_system in native:
+            return native, "native"
+    except jinja2.exceptions.TemplateError:
+        pass
+
+    folded = _fold_system_into_user(non_system, merged_system)
+    fallback_text = rendered(template, scope_of(specials, folded, add_generation_prompt))
+    return fallback_text, "folded_into_user"
