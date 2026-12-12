@@ -1,9 +1,45 @@
-// shaders/kv-q8-0.ts (T909.2.2): WebGPU decode attention shader wrapper and CPU reference
+// shaders/kv-q8-0.ts (T909.2.2, T1838): WebGPU decode attention shader wrapper and CPU reference
 // for block-32 Q8_0 quantized KV caches (packed 4x i8 quants + packed 2x f16 scales).
-import { WGSL_MODULES } from "./wgsl-bundle.ts";
+
 import { floatOfHalf } from "./halves.ts";
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export const KV_Q8_0_ATTN = WGSL_MODULES.kv_q8_0_attn;
+
+const MAX_U32 = 0xffffffff;
+
+function requirePositiveInt(value: number, name: string): number {
+  if (!Number.isInteger(value) || value <= 0 || value > MAX_U32) {
+    throw new Error(`${name} must be a positive u32 integer, got ${value}.`);
+  }
+  return value;
+}
+
+function requireNonNegativeInt(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_U32) {
+    throw new Error(`${name} must be a non-negative u32 integer, got ${value}.`);
+  }
+  return value;
+}
+
+function validateAttnDims(nHeads: number, nKvHeads: number, headSize: number, pos: number): void {
+  requirePositiveInt(nHeads, "nHeads");
+  requirePositiveInt(nKvHeads, "nKvHeads");
+  if (nHeads % nKvHeads !== 0) {
+    throw new Error(`nHeads (${nHeads}) must be divisible by nKvHeads (${nKvHeads}).`);
+  }
+  requirePositiveInt(headSize, "headSize");
+  if (headSize % 32 !== 0) {
+    throw new Error(`headSize (${headSize}) must be divisible by 32.`);
+  }
+  requireNonNegativeInt(pos, "pos");
+}
+
+function requireMinLength(len: number, minLen: number, name: string): void {
+  if (len < minLen) {
+    throw new Error(`${name} length (${len}) is smaller than required (${minLen}).`);
+  }
+}
 
 /** Build uniform parameters for KV_Q8_0_ATTN. */
 export function kvQ8_0AttnParams(
@@ -12,6 +48,7 @@ export function kvQ8_0AttnParams(
   headSize: number,
   pos: number,
 ): Uint32Array<ArrayBuffer> {
+  validateAttnDims(nHeads, nKvHeads, headSize, pos);
   const blocksPerHead = headSize >> 5;
   const kvDimWords = (nKvHeads * headSize) >> 2;
   const kvDimBlocks = nKvHeads * blocksPerHead;
@@ -57,11 +94,18 @@ export function packKvQ8_0ForWgsl(src: Float32Array): { quants: Uint32Array; sca
     const base = b << 5;
     let amax = 0;
     for (let i = 0; i < 32; i++) {
-      const a = Math.abs(src[base + i]);
+      const val = src[base + i];
+      if (!Number.isFinite(val)) {
+        throw new Error(`packKvQ8_0ForWgsl encountered non-finite value at index ${base + i}: ${val}`);
+      }
+      const a = Math.abs(val);
       if (a > amax) amax = a;
     }
     const f16 = f32ToF16Bits(amax / 127);
     const sc = floatOfHalf(f16);
+    if (!Number.isFinite(sc)) {
+      throw new Error(`packKvQ8_0ForWgsl block ${b} scale overflows float16 (amax=${amax}).`);
+    }
     const pairIdx = b >> 1;
     if ((b & 1) === 0) {
       scales[pairIdx] = (scales[pairIdx] & 0xffff0000) | f16;
@@ -95,15 +139,27 @@ export function kvQ8_0AttnLikeCpu(opts: {
   pos: number;
 }): Float32Array {
   const { q, kQuants, kScales, vQuants, vScales, nHeads, nKvHeads, headSize, pos } = opts;
+  validateAttnDims(nHeads, nKvHeads, headSize, pos);
+
   const kvMul = nHeads / nKvHeads;
   const headWords = headSize >> 2;
   const headBlocks = headSize >> 5;
   const kvDimWords = nKvHeads * headWords;
   const kvDimBlocks = nKvHeads * headBlocks;
+  const seqLen = pos + 1;
+  const reqWords = seqLen * kvDimWords;
+  const reqScaleWords = Math.ceil((seqLen * kvDimBlocks) / 2);
+
+  requireMinLength(q.length, nHeads * headSize, "q");
+  requireMinLength(kQuants.length, reqWords, "kQuants");
+  requireMinLength(vQuants.length, reqWords, "vQuants");
+  requireMinLength(kScales.length, reqScaleWords, "kScales");
+  requireMinLength(vScales.length, reqScaleWords, "vScales");
+
   const invSqrt = 1 / Math.sqrt(headSize);
   const out = new Float32Array(nHeads * headSize);
 
-  const unpackI8 = (word: number, lane: number) => ((word << (24 - lane * 8)) >> 24);
+  const unpackI8 = (word: number, lane: number) => (word << (24 - lane * 8)) >> 24;
   const readScale = (scales: Uint32Array, idx: number) => {
     const word = scales[idx >>> 1];
     return floatOfHalf((idx & 1) === 0 ? word & 0xffff : (word >>> 16) & 0xffff);
