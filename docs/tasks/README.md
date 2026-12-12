@@ -5665,6 +5665,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1827.3](T1827.md) [中][検証] `src/runtime/gpu/weights.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1827.3.1](T1827.md) [中][テスト] `src/runtime/gpu/weights.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1827.3.2](T1827.md) [中][CI] `src/runtime/gpu/weights.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1839](T1839.md) [高][WebGPU][検証] `src/runtime/shaders/matvec.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1839.1](T1839.md) [高][WebGPU] `src/runtime/shaders/matvec.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1839.1.1](T1839.md) [高][WGSL] `src/runtime/shaders/matvec.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1839.1.2](T1839.md) [高][WebGPU] `src/runtime/shaders/matvec.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1839.2](T1839.md) [高][WGSL] `src/runtime/shaders/matvec.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1839.2.1](T1839.md) [高][WGSL] `src/runtime/shaders/matvec.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1839.2.2](T1839.md) [高][WebGPU] `src/runtime/shaders/matvec.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1839.3](T1839.md) [中][検証] `src/runtime/shaders/matvec.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1839.3.1](T1839.md) [中][テスト] `src/runtime/shaders/matvec.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1839.3.2](T1839.md) [中][CI] `src/runtime/shaders/matvec.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
