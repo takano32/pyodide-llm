@@ -234,12 +234,12 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/benchmark/memory.ts` | 61 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/nextgen-cases.ts` | 402 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
 | `src/runtime/benchmark/nextgen-format.ts` | 147 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 結果整形・GPUディスパッチ共通ヘルパ |
-| `src/runtime/benchmark/nextgen.ts` | 84 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/nextgen.ts` | 86 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/reader.ts` | 26 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/sections-ceilings.ts` | 207 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: CPU 上限計測ランナー |
 | `src/runtime/benchmark/sections-kernels.ts` | 103 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: カーネル行計測ランナー |
 | `src/runtime/benchmark/sections-line.ts` | 96 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: 回線・ペース読込計測ランナー |
-| `src/runtime/benchmark/sections.ts` | 225 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/sections.ts` | 260 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/storage.ts` | 179 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/waiter.ts` | 15 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/built.ts` | 54 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
