@@ -47,7 +47,10 @@ export async function fileSize(url: string, signal: AbortSignal) {
   const res = await fetch(url, { method: "HEAD", signal });
   const length = Number(res.headers.get("Content-Length"));
   if (!res.ok) {
-    throw refused(url, res);
+    if (res.status === 416 || res.status === 405 || res.status === 501) {
+      throw refused(url, res);
+    }
+    throw new Error(`Could not learn the size of ${url}: ${res.status}`);
   }
   if (!Number.isFinite(length) || length <= 0) {
     throw new Failure(

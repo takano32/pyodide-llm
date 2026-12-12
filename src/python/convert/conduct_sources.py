@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 import re
+import time
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
@@ -144,3 +146,74 @@ def says_a_template(tokenizer_config):
 def candidates_of(hf):
     named = (vocabulary_of(hf) or {}).get("tokenizer") or hf.get("tokenizer")
     return [named] if isinstance(named, str) else list(named or TOKENIZERS)
+
+
+DEFAULT_PROGRESS_INTERVAL_S = 0.25
+
+
+class ProgressThrottle:
+    """Rate-limiter for conversion progress / state callbacks (T1143).
+
+    Prevents dense chunk bursts from flooding postMessage or Pyodide FFI bridges while
+    guaranteeing delivery of the first update and the completion (progress >= 1.0) edge.
+    """
+
+    def __init__(
+        self,
+        min_interval_s: float = DEFAULT_PROGRESS_INTERVAL_S,
+        *,
+        min_delta: float = 0.0,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        if isinstance(min_interval_s, bool) or not isinstance(min_interval_s, (int, float)) or not math.isfinite(min_interval_s) or min_interval_s < 0:
+            raise ValueError(f"min_interval_s must be a finite number >= 0, got {min_interval_s!r}")
+        if isinstance(min_delta, bool) or not isinstance(min_delta, (int, float)) or not math.isfinite(min_delta) or min_delta < 0:
+            raise ValueError(f"min_delta must be a finite number >= 0, got {min_delta!r}")
+        self.min_interval_s = float(min_interval_s)
+        self.min_delta = float(min_delta)
+        self._clock: Callable[[], float] = clock if clock is not None else time.monotonic
+        self._last_emit: float | None = None
+        self._last_progress: float | None = None
+        self._completed_emitted = False
+        self.emitted_count = 0
+        self.suppressed_count = 0
+
+    def should_emit(self, progress: float | None = None, *, force: bool = False) -> bool:
+        now = float(self._clock())
+        is_completion = progress is not None and progress >= 1.0
+        if force:
+            return self._record_emit(now, progress, is_completion)
+        if self._last_emit is None:
+            return self._record_emit(now, progress, is_completion)
+        if is_completion and not self._completed_emitted:
+            return self._record_emit(now, progress, True)
+        if is_completion and self._completed_emitted and self.min_interval_s > 0:
+            self.suppressed_count += 1
+            return False
+        if self.min_interval_s > 0 and (now - self._last_emit) < self.min_interval_s:
+            self.suppressed_count += 1
+            return False
+        if (
+            self.min_delta > 0
+            and progress is not None
+            and self._last_progress is not None
+            and abs(progress - self._last_progress) < self.min_delta
+        ):
+            self.suppressed_count += 1
+            return False
+        return self._record_emit(now, progress, is_completion)
+
+    def _record_emit(self, now: float, progress: float | None, is_completion: bool) -> bool:
+        self._last_emit = now
+        if progress is not None:
+            self._last_progress = progress
+        if is_completion:
+            self._completed_emitted = True
+        self.emitted_count += 1
+        return True
+
+    def call(self, fn: Callable[..., Any], *args: Any, progress: float | None = None, force: bool = False, **kwargs: Any) -> bool:
+        if not self.should_emit(progress, force=force):
+            return False
+        fn(*args, **kwargs)
+        return True

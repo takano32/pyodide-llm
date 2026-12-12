@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 
 from convert.conduct_sources import (
+    DEFAULT_PROGRESS_INTERVAL_S,
     OVERRIDDEN,
     OVERRIDES,
     SPLIT_GGUF_RE,
     TOKENIZERS,
     Another,
     Lost,
+    ProgressThrottle,
     Source,
     Weights,
     candidates_of,
@@ -35,6 +37,7 @@ __all__ = [
     "GGUF_HEAD",
     "GGUF_PIECES",
     "HEAD",
+    "DEFAULT_PROGRESS_INTERVAL_S",
     "OVERRIDDEN",
     "OVERRIDES",
     "SOURCES",
@@ -43,6 +46,7 @@ __all__ = [
     "TOKENIZERS",
     "Another",
     "Lost",
+    "ProgressThrottle",
     "Weights",
     "beginning",
     "candidates_of",
@@ -332,21 +336,40 @@ def opened(hf, make):
 def conduct(hf, **make):
     """The whole conversion of one model, as a generator of requests."""
     on_state = make.pop("on_state", None)
+    on_progress = make.pop("on_progress", None)
+    progress_interval_s = make.pop("progress_interval_s", DEFAULT_PROGRESS_INTERVAL_S)
+    state_interval_s = make.pop("state_interval_s", 0.0)
+    progress_clock = make.pop("progress_clock", None)
+    progress_throttle = (
+        ProgressThrottle(progress_interval_s, clock=progress_clock) if on_progress is not None else None
+    )
+    state_throttle = (
+        ProgressThrottle(state_interval_s, clock=progress_clock)
+        if on_state is not None and state_interval_s and state_interval_s > 0
+        else None
+    )
     try:
         conversion, streams, before, total = yield from opened(hf, make)
     except Lost as lost:
         yield ("missing", *lost.args)
         return
 
-    def feed_with_state(part):
+    def feed_with_callbacks(part):
         share = conversion.feed(part)
+        if on_progress is not None and progress_throttle is not None:
+            progress_throttle.call(on_progress, share, progress=share)
         if on_state is not None:
-            on_state(conversion.stream.state)
+            if state_throttle is not None:
+                state_throttle.call(on_state, conversion.stream.state, progress=share)
+            else:
+                on_state(conversion.stream.state)
         return share
 
-    feed_fn = feed_with_state if on_state is not None else conversion.feed
+    feed_fn = feed_with_callbacks if (on_state is not None or on_progress is not None) else conversion.feed
     for name, begin, end in streams:
         yield ("stream", "weights", name, begin, end, before, total, feed_fn)
         before += end - begin
     conversion.finish()
+    if on_progress is not None and progress_throttle is not None and not progress_throttle._completed_emitted:
+        progress_throttle.call(on_progress, 1.0, progress=1.0, force=True)
     yield ("done", conversion)

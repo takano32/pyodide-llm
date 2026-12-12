@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1143 [中][Python][変換] `src/python/convert/conduct.py` / `conduct_sources.py` の進捗コールバック頻度制御（過密 `postMessage` による UI ブロック防止） — 未着手
-  - [ ] T1143.1 [中][Python] `src/python/convert/conduct.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1143.1.1 [中][分析] `src/python/convert/conduct.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1143.1.2 [中][設計] `src/python/convert/conduct.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1143.2 [中][Python] `src/python/convert/conduct.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1143.2.1 [中][実装] `src/python/convert/conduct.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1143.2.2 [中][整合] `src/python/convert/conduct.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1143.3 [低][検証] `src/python/convert/conduct.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1143.3.1 [低][テスト] `src/python/convert/conduct.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1143.3.2 [低][CI] `src/python/convert/conduct.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1144 [中][Python][変換] `src/python/convert/vocabulary.py` の巨大語彙（150K〜256K: Qwen / Gemma 3-4）の埋め込みテーブル量子化・メモリ効率最適化 — 未着手
   - [ ] T1144.1 [中][Python] `src/python/convert/vocabulary.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1144.1.1 [中][分析] `src/python/convert/vocabulary.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -16130,21 +16120,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1143 [中][Python][変換] `src/python/convert/conduct.py` / `conduct_sources.py` の進捗コールバック頻度制御（過密 `postMessage` による UI ブロック防止） — 状態: **未着手**
-- 背景: 変換中の進捗通知がメインスレッドを圧迫しないよう間引き（throttle）と契約テストを入れる。
-
-#### T1143.1 [中][Python] `src/python/convert/conduct.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1143.1.1 [中][分析] `src/python/convert/conduct.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1143.1.2 [中][設計] `src/python/convert/conduct.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1143.2 [中][Python] `src/python/convert/conduct.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1143.2.1 [中][実装] `src/python/convert/conduct.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1143.2.2 [中][整合] `src/python/convert/conduct.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1143.3 [低][検証] `src/python/convert/conduct.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1143.3.1 [低][テスト] `src/python/convert/conduct.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1143.3.2 [低][CI] `src/python/convert/conduct.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1144 [中][Python][変換] `src/python/convert/vocabulary.py` の巨大語彙（150K〜256K: Qwen / Gemma 3-4）の埋め込みテーブル量子化・メモリ効率最適化 — 状態: **未着手**
 - 背景: 語彙埋め込みが全体メモリの大部分を占める小型高語彙モデルの負荷を下げる。

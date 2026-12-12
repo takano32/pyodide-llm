@@ -124,12 +124,17 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
     let offset = 0;
     let vocabulary: Uint8Array<ArrayBuffer>;
     try {
+      let keptToldAt = 0;
       for (; !part.done; part = await parts.next()) {
         signal.throwIfAborted();
         weights.write(offset, part.value);
         await weightsRoom();  // (T156)
         offset += part.value.length;
-        postMessage({ type: "progress", load: id, received: offset, total: manifest.bytes } satisfies Progress);
+        const now = performance.now();
+        if (offset >= manifest.bytes || now - keptToldAt >= 100) {
+          keptToldAt = now;
+          postMessage({ type: "progress", load: id, received: offset, total: manifest.bytes } satisfies Progress);
+        }
       }
       vocabulary = await (prefetched?.vocabulary ?? kept.tokenizer());
     } catch (error) {
@@ -347,14 +352,18 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
         void persistPartial();
       }
     } : undefined;
-    const make = { ...converting, sink, quantize_rows: quantizeRows, readers, ...(resumeProxy ? { resume: resumeProxy } : {}), ...(onState ? { on_state: onState } : {}) };
+    const make = { ...converting, sink, quantize_rows: quantizeRows, readers, ...(resumeProxy ? { resume: resumeProxy } : {}), ...(onState ? { on_state: onState, state_interval_s: 1.0 } : {}) };
     // T119: the page hears both how much has arrived (and how fast) and how much is converted. With the converted
     // share alone, a slow line looked like a slow conversion: the share moves as fast as the bytes arrive (8 MB/s
     // from Japan, T123), the conversion itself is about 500 MB/s
-    let spent = 0, toldAt = 0, size: number, arrived = 0, converted = 0, firstAt = 0, firstBytes = 0;
+    let spent = 0, toldAt = 0, toldDone = false, size: number, arrived = 0, converted = 0, firstAt = 0, firstBytes = 0;
     const tell = (now = performance.now()) => {
-      if (now - toldAt < 250 && converted < 1) {
+      const doneEdge = converted >= 1 && !toldDone;
+      if (!doneEdge && now - toldAt < 250) {
         return;
+      }
+      if (doneEdge) {
+        toldDone = true;
       }
       toldAt = now;
       const perSecond = firstAt && now > firstAt + 1000 ? ((arrived - firstBytes) / (now - firstAt)) * 1000 : undefined;
