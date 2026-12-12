@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1022 [中][性能][バンドル] `src/styles/chat.css` と `src/styles/picker/*.css` の初期必須 CSS とモーダル用遅延 CSS の分離 — 未着手
-  - [ ] T1022.1 [中][分析] `src/styles/chat.css` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1022.1.1 [中][性能] `src/styles/chat.css` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1022.1.2 [中][設計] `src/styles/chat.css` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1022.2 [中][実装] `src/styles/chat.css` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1022.2.1 [中][実装] `src/styles/chat.css` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1022.2.2 [中][ビルド] `src/styles/chat.css` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1022.3 [低][検証] `src/styles/chat.css` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1022.3.1 [低][テスト] `src/styles/chat.css` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1022.3.2 [低][CI] `src/styles/chat.css` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1023 [中][性能][Python] `engine.zip`（325 kB）および `converter.zip`（188 kB）の圧縮率・不要 docstring/テストコード混入チェックとサイズ予算ゲート追加 — 未着手
   - [ ] T1023.1 [中][性能] `engine.zip` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1023.1.1 [中][分析] `engine.zip` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -16660,21 +16650,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1022 [中][性能][バンドル] `src/styles/chat.css` と `src/styles/picker/*.css` の初期必須 CSS とモーダル用遅延 CSS の分離 — 状態: **未着手**
-- 背景: `main.css`（46.75 kB）からピッカー・設定・診断・比較モード用 CSS を分離しクリティカル CSS を軽量化する。
-
-#### T1022.1 [中][分析] `src/styles/chat.css` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1022.1.1 [中][性能] `src/styles/chat.css` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1022.1.2 [中][設計] `src/styles/chat.css` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1022.2 [中][実装] `src/styles/chat.css` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1022.2.1 [中][実装] `src/styles/chat.css` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1022.2.2 [中][ビルド] `src/styles/chat.css` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1022.3 [低][検証] `src/styles/chat.css` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1022.3.1 [低][テスト] `src/styles/chat.css` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1022.3.2 [低][CI] `src/styles/chat.css` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1023 [中][性能][Python] `engine.zip`（325 kB）および `converter.zip`（188 kB）の圧縮率・不要 docstring/テストコード混入チェックとサイズ予算ゲート追加 — 状態: **未着手**
 - 背景: `T967` の 5 分割 ZIP アーカイブに対し各 ZIP のバイト上限チェックを `scripts/python_archive.py` と CI に組み込む。

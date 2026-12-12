@@ -1,5 +1,4 @@
-import "../styles/chat.css";
-import "../styles/picker.css";
+import "../styles/chat-critical.css";
 import "./dom.ts";
 import "./address.ts";
 import "./remembered.ts";
@@ -57,6 +56,7 @@ if (header) {
     { once: true },
   );
 }
+void import("../styles/chat/panels.css");
 void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
 void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
 void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());

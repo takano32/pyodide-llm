@@ -1,5 +1,6 @@
 // src/page/components/ModelPicker.tsx (T800.2-T800.4, T890.2.1): Command Palette model picker
 // orchestrating keyboard/dialog state across ModelPickerFilters, ModelCard, and ModelDetails.
+import "../../styles/picker.css";
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { DEFAULT_MODEL } from "../../models.ts";

@@ -1,0 +1,7 @@
+/* src/styles/chat-critical.css (T1022): Critical initial-paint chat stylesheet (panels.css & picker.css load lazily) */
+@import "./tokens.css";
+@import "./chat/base.css";
+@import "./chat/messages.css";
+@import "./chat/composer.css";
+@import "./chat/drawer.css";
+@import "./chat/mobile.css";
