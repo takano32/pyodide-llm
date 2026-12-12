@@ -122,16 +122,6 @@
   - [ ] T1492.3 [低][検証] `verify_catalog.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
     - [ ] T1492.3.1 [低][テスト] `verify_catalog.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
     - [ ] T1492.3.2 [低][CI] `verify_catalog.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
-- [ ] T1498 [低][ドキュメント][実機] `docs/notes/owner-devices.md` に Android Xiaomi 13T Pro・iPhone SE・Windows・macOS・Chromebook の最新動作確認マトリクスと既知制限を同期 — 未着手
-  - [ ] T1498.1 [低][準備] `docs/notes/owner-devices.md` の検証手順・テストケース・計測条件確定 — 未着手
-    - [ ] T1498.1.1 [低][設計] `docs/notes/owner-devices.md` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
-    - [ ] T1498.1.2 [低][環境] `docs/notes/owner-devices.md` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 未着手
-  - [ ] T1498.2 [低][検証] `docs/notes/owner-devices.md` の実測実行・ログ/JSON 採取・不具合切り分け — 未着手
-    - [ ] T1498.2.1 [低][実機] `docs/notes/owner-devices.md` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 未着手
-    - [ ] T1498.2.2 [低][修正] `docs/notes/owner-devices.md` で検出された端末固有不具合の原因特定と最小修正適用 — 未着手
-  - [ ] T1498.3 [低][記録] `docs/notes/owner-devices.md` の結果アーカイブと自動回帰ゲート反映 — 未着手
-    - [ ] T1498.3.1 [低][記録] `docs/notes/owner-devices.md` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
-    - [ ] T1498.3.2 [低][テスト] `docs/notes/owner-devices.md` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
 - [ ] T1501 [低][Python][変換] `src/python/convert/__init__.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化 — 未着手
   - [ ] T1501.1 [低][Python] `src/python/convert/__init__.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1501.1.1 [低][分析] `src/python/convert/__init__.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -6523,21 +6513,6 @@
 #### T1492.3 [低][検証] `verify_catalog.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
 ##### T1492.3.1 [低][テスト] `verify_catalog.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
 ##### T1492.3.2 [低][CI] `verify_catalog.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
-
-### T1498 [低][ドキュメント][実機] `docs/notes/owner-devices.md` に Android Xiaomi 13T Pro・iPhone SE・Windows・macOS・Chromebook の最新動作確認マトリクスと既知制限を同期 — 状態: **未着手**
-- 背景: ターゲット実機の現状を一元管理する。
-
-#### T1498.1 [低][準備] `docs/notes/owner-devices.md` の検証手順・テストケース・計測条件確定 — 状態: **未着手**
-##### T1498.1.1 [低][設計] `docs/notes/owner-devices.md` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 状態: **未着手**
-##### T1498.1.2 [低][環境] `docs/notes/owner-devices.md` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 状態: **未着手**
-
-#### T1498.2 [低][検証] `docs/notes/owner-devices.md` の実測実行・ログ/JSON 採取・不具合切り分け — 状態: **未着手**
-##### T1498.2.1 [低][実機] `docs/notes/owner-devices.md` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 状態: **未着手**
-##### T1498.2.2 [低][修正] `docs/notes/owner-devices.md` で検出された端末固有不具合の原因特定と最小修正適用 — 状態: **未着手**
-
-#### T1498.3 [低][記録] `docs/notes/owner-devices.md` の結果アーカイブと自動回帰ゲート反映 — 状態: **未着手**
-##### T1498.3.1 [低][記録] `docs/notes/owner-devices.md` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
-##### T1498.3.2 [低][テスト] `docs/notes/owner-devices.md` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
 ### T1501 [低][Python][変換] `src/python/convert/__init__.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化 — 状態: **未着手**
 - 背景: `src/python/convert/__init__.py`（1行・履歴4コミット）に対し 空入力・欠損キー・極端サイズ・不正バイト列での明示的例外と Python 3.12〜3.14 `pyright` strict 整合を検証する。
