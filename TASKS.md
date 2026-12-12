@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2783 [高][互換][ブラウザ] クロスブラウザ互換テスト: `MediaRecorder` 音声録音 MIME 交渉と `AudioContext.decodeAudioData` — 未着手
-  - [ ] T2783.1 [高][準備] `MediaRecorder` の検証手順・テストケース・計測条件確定 — 未着手
-    - [ ] T2783.1.1 [高][設計] `MediaRecorder` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
-    - [ ] T2783.1.2 [高][環境] `MediaRecorder` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 未着手
-  - [ ] T2783.2 [高][検証] `MediaRecorder` の実測実行・ログ/JSON 採取・不具合切り分け — 未着手
-    - [ ] T2783.2.1 [高][実機] `MediaRecorder` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 未着手
-    - [ ] T2783.2.2 [高][修正] `MediaRecorder` で検出された端末固有不具合の原因特定と最小修正適用 — 未着手
-  - [ ] T2783.3 [中][記録] `MediaRecorder` の結果アーカイブと自動回帰ゲート反映 — 未着手
-    - [ ] T2783.3.1 [中][記録] `MediaRecorder` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
-    - [ ] T2783.3.2 [中][テスト] `MediaRecorder` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
 - [ ] T2784 [高][互換][ブラウザ] クロスブラウザ互換テスト: `createImageBitmap` による高解像度画像リサイズと EXIF 回転保持 — 未着手
   - [ ] T2784.1 [高][準備] `createImageBitmap` の検証手順・テストケース・計測条件確定 — 未着手
     - [ ] T2784.1.1 [高][設計] `createImageBitmap` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
@@ -17290,21 +17280,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2783 [高][互換][ブラウザ] クロスブラウザ互換テスト: `MediaRecorder` 音声録音 MIME 交渉と `AudioContext.decodeAudioData` — 状態: **未着手**
-- 背景: Chromium / Firefox / WebKit 3 エンジン間で「`MediaRecorder` 音声録音 MIME 交渉と `AudioContext.decodeAudioData`」の挙動差がないことを自動検証する。
-
-#### T2783.1 [高][準備] `MediaRecorder` の検証手順・テストケース・計測条件確定 — 状態: **未着手**
-##### T2783.1.1 [高][設計] `MediaRecorder` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 状態: **未着手**
-##### T2783.1.2 [高][環境] `MediaRecorder` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 状態: **未着手**
-
-#### T2783.2 [高][検証] `MediaRecorder` の実測実行・ログ/JSON 採取・不具合切り分け — 状態: **未着手**
-##### T2783.2.1 [高][実機] `MediaRecorder` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 状態: **未着手**
-##### T2783.2.2 [高][修正] `MediaRecorder` で検出された端末固有不具合の原因特定と最小修正適用 — 状態: **未着手**
-
-#### T2783.3 [中][記録] `MediaRecorder` の結果アーカイブと自動回帰ゲート反映 — 状態: **未着手**
-##### T2783.3.1 [中][記録] `MediaRecorder` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
-##### T2783.3.2 [中][テスト] `MediaRecorder` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
 ### T2784 [高][互換][ブラウザ] クロスブラウザ互換テスト: `createImageBitmap` による高解像度画像リサイズと EXIF 回転保持 — 状態: **未着手**
 - 背景: Chromium / Firefox / WebKit 3 エンジン間で「`createImageBitmap` による高解像度画像リサイズと EXIF 回転保持」の挙動差がないことを自動検証する。
