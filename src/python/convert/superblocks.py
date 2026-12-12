@@ -250,7 +250,10 @@ def reader(size, read):
     """read (blocks of size bytes as (blocks, size) of uint8 -> their weights in any shape, float32) as a reader of
     the bytes of whole blocks: -> float32, 256 for each block. AT_ONCE blocks at a time."""
     def whole(raw):
-        blocks = np.frombuffer(raw, dtype=np.uint8).reshape(-1, size)
+        raw_u8 = np.frombuffer(raw, dtype=np.uint8)
+        if len(raw_u8) % size != 0:
+            raise ValueError(f"{read.__name__}: raw byte length {len(raw_u8)} is not a multiple of block size {size}")
+        blocks = raw_u8.reshape(-1, size)
         out = np.empty((len(blocks), VALUES), dtype=np.float32)
         for start in range(0, len(blocks), AT_ONCE):
             out[start:start + AT_ONCE] = read(blocks[start:start + AT_ONCE]).reshape(-1, VALUES)
@@ -474,3 +477,146 @@ def quantize_int8_imatrix(
             best_scale[better] = opt_s[better].astype(np.float32)
 
     return best_q, best_scale
+
+
+# ------------------------------------------------------------------ T1134: Q8_K, Q5_K/Q6_K/Q8_K packers & boundary padding
+
+
+def q8_k(b):
+    """292 bytes: float32 d (4B), int8 qs[256] (256B), int16 bsums[16] (32B). Weight is d * qs."""
+    b_arr = np.asarray(b, dtype=np.uint8)
+    if b_arr.ndim != 2 or b_arr.shape[1] != 292:
+        raise ValueError(f"Q8_K expects shape (n_blocks, 292), got {b_arr.shape}")
+    d = np.ascontiguousarray(b_arr[:, 0:4]).view("<f4")
+    qs = b_arr[:, 4:260].view(np.int8).astype(np.float32)
+    return d * qs
+
+
+def pad_superblock_rows(values: np.ndarray, *, block_size: int = VALUES) -> tuple[np.ndarray, int]:
+    """Zero-pad the last dimension of `values` to a multiple of `block_size` (default 256)."""
+    if block_size <= 0:
+        raise ValueError(f"block_size must be positive, got {block_size}")
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.ndim == 0:
+        raise ValueError("Superblock padding requires at least a 1D array.")
+    cols = arr.shape[-1]
+    rem = cols % block_size
+    if rem == 0:
+        return arr, 0
+    pad_w = block_size - rem
+    pad_spec = [(0, 0)] * (arr.ndim - 1) + [(0, pad_w)]
+    return np.pad(arr, pad_spec, mode="constant", constant_values=np.float32(0.0)), pad_w
+
+
+def unpad_superblock_rows(values: np.ndarray, original_cols: int) -> np.ndarray:
+    """Slice the last dimension of a superblock-unpacked array back to `original_cols`."""
+    arr = np.asarray(values, dtype=np.float32)
+    if original_cols < 0 or original_cols > arr.shape[-1]:
+        raise ValueError(f"original_cols={original_cols} out of bounds for last dim {arr.shape[-1]}")
+    return arr[..., :original_cols]
+
+
+def pack_q5_k(values: np.ndarray) -> np.ndarray:
+    """Pack float32 weights (last dim multiple of 256) into llama.cpp Q5_K blocks (176 B/block)."""
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % VALUES != 0:
+        raise ValueError(f"Q5_K requires last dimension to be a multiple of {VALUES}, got {arr.shape[-1]}")
+    n_blocks = arr.size // VALUES
+    groups = arr.reshape(n_blocks, 8, 32)
+    w_min = np.minimum(np.min(groups, axis=2), np.float32(0.0))
+    w_max = np.maximum(np.max(groups, axis=2), np.float32(0.0))
+    scales_blk = (w_max - w_min) / np.float32(31.0)
+    mins_blk = -w_min
+
+    d_f16 = np.clip(np.max(scales_blk, axis=1) / np.float32(63.0), 0.0, 65504.0).astype(np.float16)
+    dmin_f16 = np.clip(np.max(mins_blk, axis=1) / np.float32(63.0), 0.0, 65504.0).astype(np.float16)
+    d_f32 = d_f16.astype(np.float32)[:, None]
+    dmin_f32 = dmin_f16.astype(np.float32)[:, None]
+
+    sc = np.where(d_f32 > 0, np.clip(np.rint(scales_blk / np.where(d_f32 > 0, d_f32, 1.0)), 0, 63), 0).astype(np.uint8)
+    m_q = np.where(dmin_f32 > 0, np.clip(np.rint(mins_blk / np.where(dmin_f32 > 0, dmin_f32, 1.0)), 0, 63), 0).astype(np.uint8)
+
+    eff_scale = (d_f32 * sc.astype(np.float32))[:, :, None]
+    eff_min = (dmin_f32 * m_q.astype(np.float32))[:, :, None]
+    q = np.where(
+        eff_scale > 0,
+        np.clip(np.rint((groups + eff_min) / np.where(eff_scale > 0, eff_scale, 1.0)), 0, 31),
+        0,
+    ).astype(np.uint8)
+
+    qs = np.empty((n_blocks, 4, 32), dtype=np.uint8)
+    for k in range(4):
+        qs[:, k, :] = (q[:, 2 * k, :] & 15) | ((q[:, 2 * k + 1, :] & 15) << 4)
+
+    qh = np.zeros((n_blocks, 32), dtype=np.uint8)
+    for g in range(8):
+        qh |= ((q[:, g, :] >> 4) & 1) << g
+
+    out = np.empty((n_blocks, 176), dtype=np.uint8)
+    out[:, 0:2] = np.ascontiguousarray(d_f16).view(np.uint8).reshape(n_blocks, 2)
+    out[:, 2:4] = np.ascontiguousarray(dmin_f16).view(np.uint8).reshape(n_blocks, 2)
+    out[:, 4:16] = pack_six_bit_scales(sc, m_q)
+    out[:, 16:48] = qh
+    out[:, 48:176] = qs.reshape(n_blocks, 128)
+    return out
+
+
+def pack_q6_k(values: np.ndarray) -> np.ndarray:
+    """Pack float32 weights (last dim multiple of 256) into llama.cpp Q6_K blocks (210 B/block)."""
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % VALUES != 0:
+        raise ValueError(f"Q6_K requires last dimension to be a multiple of {VALUES}, got {arr.shape[-1]}")
+    n_blocks = arr.size // VALUES
+    groups = arr.reshape(n_blocks, 16, 16)
+    g_scales = np.max(np.abs(groups), axis=2) / np.float32(31.0)
+    d_f16 = np.clip(np.max(g_scales, axis=1) / np.float32(127.0), 0.0, 65504.0).astype(np.float16)
+    d_f32 = d_f16.astype(np.float32)[:, None]
+
+    sc = np.where(d_f32 > 0, np.clip(np.rint(g_scales / np.where(d_f32 > 0, d_f32, 1.0)), -127, 127), 0).astype(np.int8)
+    eff_scale = (d_f32 * sc.astype(np.float32))[:, :, None]
+    q_signed = np.where(
+        eff_scale != 0,
+        np.clip(np.rint(groups / np.where(eff_scale != 0, eff_scale, 1.0)), -32, 31),
+        0,
+    ).astype(np.int32)
+    q_u = (q_signed + 32).astype(np.uint8).reshape(n_blocks, 2, 4, 32)  # (blocks, half, run, 32)
+
+    low = q_u & 15
+    high = (q_u >> 4) & 3
+    ql = np.empty((n_blocks, 2, 2, 32), dtype=np.uint8)
+    ql[:, :, 0, :] = low[:, :, 0, :] | (low[:, :, 2, :] << 4)
+    ql[:, :, 1, :] = low[:, :, 1, :] | (low[:, :, 3, :] << 4)
+
+    qh = (
+        high[:, :, 0, :]
+        | (high[:, :, 1, :] << 2)
+        | (high[:, :, 2, :] << 4)
+        | (high[:, :, 3, :] << 6)
+    ).astype(np.uint8)
+
+    out = np.empty((n_blocks, 210), dtype=np.uint8)
+    out[:, 0:128] = ql.reshape(n_blocks, 128)
+    out[:, 128:192] = qh.reshape(n_blocks, 64)
+    out[:, 192:208] = sc.view(np.uint8)
+    out[:, 208:210] = np.ascontiguousarray(d_f16).view(np.uint8).reshape(n_blocks, 2)
+    return out
+
+
+def pack_q8_k(values: np.ndarray) -> np.ndarray:
+    """Pack float32 weights (last dim multiple of 256) into llama.cpp Q8_K blocks (292 B/block)."""
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % VALUES != 0:
+        raise ValueError(f"Q8_K requires last dimension to be a multiple of {VALUES}, got {arr.shape[-1]}")
+    n_blocks = arr.size // VALUES
+    blks = arr.reshape(n_blocks, VALUES)
+    amax = np.max(np.abs(blks), axis=1)
+    d = np.where(amax > 0.0, amax / np.float32(127.0), np.float32(0.0)).astype("<f4")
+    inv_d = np.where(d > 0.0, np.float32(1.0) / np.where(d > 0.0, d, np.float32(1.0)), np.float32(0.0))
+    qs = np.clip(np.rint(blks * inv_d[:, None]), -127, 127).astype(np.int8)
+    bsums = np.sum(qs.reshape(n_blocks, 16, 16).astype(np.int16), axis=2, dtype=np.int16).astype("<i2")
+
+    out = np.empty((n_blocks, 292), dtype=np.uint8)
+    out[:, 0:4] = np.ascontiguousarray(d).view(np.uint8).reshape(n_blocks, 4)
+    out[:, 4:260] = qs.view(np.uint8)
+    out[:, 260:292] = np.ascontiguousarray(bsums).view(np.uint8).reshape(n_blocks, 32)
+    return out
