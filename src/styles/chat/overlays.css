@@ -133,3 +133,35 @@
     animation: none;
   }
 }
+
+/* T1377: Diagnostics expanded-prompt preview box */
+.prompt-preview-box {
+  max-width: 100%;
+  margin: 0.5rem 0;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.5rem;
+  background: var(--surface, #f8fafc);
+}
+.prompt-preview-summary {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prompt-preview-note {
+  padding: 0 0.75rem 0.35rem;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.prompt-preview-code {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  max-width: 100%;
+  max-height: 18rem;
+  overflow: auto;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--border, #cbd5e1);
+}

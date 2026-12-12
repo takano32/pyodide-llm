@@ -522,3 +522,121 @@ export const inferenceMetricsHistory = new InferenceMetricsHistory();
 export function recordInferenceTurnMetrics(input: InferenceTurnMetricsInput): InferenceTurnMetrics {
   return inferenceMetricsHistory.record(input);
 }
+
+// T1377: Debug/diagnostics expanded-prompt preview (exact rendered prompt passed to model)
+export interface ExpandedPromptPreview {
+  modelId: string;
+  recordedAt: number;
+  previewText: string;
+  charCount: number;
+  lineCount: number;
+  estimatedTokens: number;
+  specialTokenCount: number;
+  truncated: boolean;
+}
+
+const DEFAULT_PROMPT_PREVIEW_MAX_CHARS = 8_192;
+const SPECIAL_MARKER_RE = /<\|[^|<>]{1,40}\|>|<\/?(?:s|bos|eos|start_of_turn|end_of_turn|turn\|?)>/g;
+
+function visualizeControlChars(text: string): string {
+  let out = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0x7f) {
+      out += `\\x${code.toString(16).padStart(2, "0")}`;
+    } else {
+      out += text[i];
+    }
+  }
+  return out;
+}
+
+function escapePromptHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function buildExpandedPromptPreview(
+  expandedPrompt: string,
+  options?: { modelId?: string; maxChars?: number; estimatedTokens?: number; now?: number },
+): ExpandedPromptPreview {
+  const maxChars = Math.max(64, Math.floor(options?.maxChars ?? DEFAULT_PROMPT_PREVIEW_MAX_CHARS));
+  const visualized = visualizeControlChars(expandedPrompt);
+  const truncated = visualized.length > maxChars;
+  const previewText = truncated ? visualized.slice(0, maxChars) : visualized;
+  const lineCount = visualized.length === 0 ? 0 : visualized.split(/\r\n|\r|\n/).length;
+  const specialTokenCount = (expandedPrompt.match(SPECIAL_MARKER_RE) ?? []).length;
+  const estimatedTokens =
+    options?.estimatedTokens ?? (expandedPrompt.length === 0 ? 0 : Math.max(1, Math.round(expandedPrompt.length / 4)));
+  return {
+    modelId: options?.modelId ?? "unknown",
+    recordedAt: options?.now ?? Date.now(),
+    previewText,
+    charCount: expandedPrompt.length,
+    lineCount,
+    estimatedTokens,
+    specialTokenCount,
+    truncated,
+  };
+}
+
+export function renderExpandedPromptPreviewHtml(
+  preview: ExpandedPromptPreview,
+  locale: "ja" | "en" = "ja",
+): string {
+  const heading =
+    locale === "ja"
+      ? `展開済みプロンプト (${preview.charCount.toLocaleString()}文字 / 約${preview.estimatedTokens.toLocaleString()}トークン / 特殊トークン ${preview.specialTokenCount})`
+      : `Expanded Prompt (${preview.charCount.toLocaleString()} chars / ~${preview.estimatedTokens.toLocaleString()} tokens / ${preview.specialTokenCount} special tokens)`;
+  const truncNote = preview.truncated
+    ? locale === "ja"
+      ? `<div class="prompt-preview-note">表示上限のため先頭 ${preview.previewText.length.toLocaleString()} 文字のみ表示しています。</div>`
+      : `<div class="prompt-preview-note">Showing first ${preview.previewText.length.toLocaleString()} characters.</div>`
+    : "";
+  return (
+    `<details class="prompt-preview-box" data-model-id="${escapePromptHtml(preview.modelId)}">` +
+    `<summary class="prompt-preview-summary">${escapePromptHtml(heading)}</summary>` +
+    truncNote +
+    `<pre class="prompt-preview-code"><code>${escapePromptHtml(preview.previewText)}</code></pre>` +
+    `</details>`
+  );
+}
+
+export class ExpandedPromptPreviewStore {
+  private readonly maxEntries: number;
+  private readonly items: ExpandedPromptPreview[] = [];
+
+  constructor(maxEntries = 10) {
+    this.maxEntries = Math.max(1, Math.floor(maxEntries));
+  }
+
+  record(
+    expandedPrompt: string,
+    options?: { modelId?: string; maxChars?: number; estimatedTokens?: number; now?: number },
+  ): ExpandedPromptPreview {
+    const entry = buildExpandedPromptPreview(expandedPrompt, options);
+    this.items.push(entry);
+    if (this.items.length > this.maxEntries) {
+      this.items.splice(0, this.items.length - this.maxEntries);
+    }
+    return entry;
+  }
+
+  latest(): ExpandedPromptPreview | undefined {
+    return this.items[this.items.length - 1];
+  }
+
+  list(): readonly ExpandedPromptPreview[] {
+    return this.items;
+  }
+
+  clear(): void {
+    this.items.length = 0;
+  }
+}
+
+export const expandedPromptHistory = new ExpandedPromptPreviewStore();
