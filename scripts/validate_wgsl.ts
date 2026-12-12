@@ -488,6 +488,93 @@ export function checkUniformStd140Alignment(clean: string, kind: "shader" | "mod
   return errors;
 }
 
+/**
+ * Validate storage buffer access modes and disallow writes to read-only storage buffers
+ * or conflicting read / read_write storage declarations (T1877).
+ */
+export function checkStorageAliasing(clean: string): string[] {
+  const errors: string[] = [];
+  const storageDeclRe =
+    /@group\s*\(\s*(\d+)u?\s*\)\s*@binding\s*\(\s*(\d+)u?\s*\)\s*var\s*<\s*storage(?:\s*,\s*([A-Za-z_]\w*))?\s*>\s*([A-Za-z_]\w*)\s*:/g;
+  const readOnlyVars = new Set<string>();
+  const seenNames = new Map<string, string>();
+  const slotAccess = new Map<string, string>();
+
+  for (const m of clean.matchAll(storageDeclRe)) {
+    const group = m[1];
+    const binding = m[2];
+    const access = (m[3] ?? "read").trim();
+    const name = m[4];
+    const slotKey = `${group}:${binding}`;
+
+    if (access !== "read" && access !== "read_write") {
+      errors.push(`storage binding @group(${group}) @binding(${binding}) '${name}' has invalid access mode '${access}'`);
+    }
+    const prevSlotAccess = slotAccess.get(slotKey);
+    if (prevSlotAccess && prevSlotAccess !== access) {
+      errors.push(`storage binding @group(${group}) @binding(${binding}) aliases ${prevSlotAccess} and ${access}`);
+    }
+    slotAccess.set(slotKey, access);
+
+    const prevNameAccess = seenNames.get(name);
+    if (prevNameAccess) {
+      errors.push(`duplicate storage binding name '${name}' (${prevNameAccess} and ${access})`);
+    }
+    seenNames.set(name, access);
+    if (access === "read") readOnlyVars.add(name);
+  }
+
+  for (const name of readOnlyVars) {
+    const writeRe = new RegExp(`\\b${name}\\s*(?:\\[[^\\]]*\\]|\\.[A-Za-z_]\\w*)+\\s*(?:[+\\-*/%&|^]?=)(?!=)`);
+    if (writeRe.test(clean)) {
+      errors.push(`read-only storage buffer '${name}' is written to`);
+    }
+    const atomicWriteRe = new RegExp(`\\batomic(?:Store|Add|Sub|Max|Min|And|Or|Xor|Exchange|CompareExchangeWeak)\\s*\\(\\s*&\\s*${name}\\b`);
+    if (atomicWriteRe.test(clean)) {
+      errors.push(`read-only storage buffer '${name}' is mutated via atomic operation`);
+    }
+  }
+  return errors;
+}
+
+/**
+ * Runtime/bind-group check: given a WGSL shader and the bound buffer array for @group(0),
+ * detect if any underlying buffer is bound both as read and read_write (or twice as read_write) (T1877).
+ */
+export function detectBindGroupStorageAliasing(code: string, boundBuffers: Array<unknown | null>): string[] {
+  const clean = stripComments(code);
+  const errors: string[] = [];
+  const storageDeclRe =
+    /@group\s*\(\s*0u?\s*\)\s*@binding\s*\(\s*(\d+)u?\s*\)\s*var\s*<\s*storage(?:\s*,\s*([A-Za-z_]\w*))?\s*>\s*([A-Za-z_]\w*)\s*:/g;
+  const readMap = new Map<unknown, number[]>();
+  const rwMap = new Map<unknown, number[]>();
+
+  for (const m of clean.matchAll(storageDeclRe)) {
+    const binding = Number(m[1]);
+    const access = (m[2] ?? "read").trim();
+    const entry = boundBuffers[binding];
+    if (entry === null || entry === undefined) continue;
+    const underlying = typeof entry === "object" && entry !== null && "buffer" in entry
+      ? (entry as { buffer: unknown }).buffer
+      : entry;
+    const target = access === "read_write" ? rwMap : readMap;
+    const list = target.get(underlying) ?? [];
+    list.push(binding);
+    target.set(underlying, list);
+  }
+
+  for (const [buf, rwBindings] of rwMap) {
+    if (rwBindings.length > 1) {
+      errors.push(`buffer bound to multiple read_write storage bindings: [${rwBindings.join(", ")}]`);
+    }
+    const readBindings = readMap.get(buf);
+    if (readBindings && readBindings.length > 0) {
+      errors.push(`buffer aliased between read bindings [${readBindings.join(", ")}] and read_write bindings [${rwBindings.join(", ")}]`);
+    }
+  }
+  return errors;
+}
+
 /** Validate a single shader or WGSL primitive module structurally. */
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
@@ -503,6 +590,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
   errors.push(...checkStoragePointerParams(clean));
   errors.push(...checkBindings(clean));
   errors.push(...checkUniformStd140Alignment(clean, item.kind));
+  errors.push(...checkStorageAliasing(clean));
 
   if (item.kind === "shader") {
     errors.push(...checkEntryPoints(clean));

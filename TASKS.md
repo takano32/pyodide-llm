@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1877 [高][WebGPU][WGSL] 全生成シェーダのストレージバッファ読み書きエイリアシング（同一バッファの `read` + `read_write` 同時バインド）禁止自動検査 — 未着手
-  - [ ] T1877.1 [高][WebGPU] `read` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1877.1.1 [高][WGSL] `read` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1877.1.2 [高][WebGPU] `read` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1877.2 [高][WGSL] `read` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1877.2.1 [高][WGSL] `read` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1877.2.2 [高][WebGPU] `read` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1877.3 [中][検証] `read` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1877.3.1 [中][テスト] `read` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1877.3.2 [中][CI] `read` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1878 [高][WebGPU][安定性] Apple GPU（Metal / Safari）特有の 32-bit 整数乗算・ワークグループサイズ上限（256/512）適合監査 — 未着手
   - [ ] T1878.1 [高][WebGPU] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1878.1.1 [高][WGSL] 「### T1878 [高][WebGPU][安定性] Apple GPU（Met…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -18620,21 +18610,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1877 [高][WebGPU][WGSL] 全生成シェーダのストレージバッファ読み書きエイリアシング（同一バッファの `read` + `read_write` 同時バインド）禁止自動検査 — 状態: **未着手**
-- 背景: WebGPU バリデーションエラーの典型原因を事前遮断する。
-
-#### T1877.1 [高][WebGPU] `read` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1877.1.1 [高][WGSL] `read` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1877.1.2 [高][WebGPU] `read` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1877.2 [高][WGSL] `read` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1877.2.1 [高][WGSL] `read` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1877.2.2 [高][WebGPU] `read` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1877.3 [中][検証] `read` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1877.3.1 [中][テスト] `read` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1877.3.2 [中][CI] `read` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1878 [高][WebGPU][安定性] Apple GPU（Metal / Safari）特有の 32-bit 整数乗算・ワークグループサイズ上限（256/512）適合監査 — 状態: **未着手**
 - 背景: iPhone / macOS Safari でのパイプライン失敗を防ぐ。

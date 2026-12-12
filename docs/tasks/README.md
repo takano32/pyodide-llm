@@ -5715,6 +5715,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1876.3](T1876.md) [中][検証] `.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1876.3.1](T1876.md) [中][テスト] `.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1876.3.2](T1876.md) [中][CI] `.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1877](T1877.md) [高][WebGPU][WGSL] 全生成シェーダのストレージバッファ読み書きエイリアシング（同一バッファの `read` + `read_write` 同時バインド）禁止自動検査
+  - [x] [T1877.1](T1877.md) [高][WebGPU] `read` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1877.1.1](T1877.md) [高][WGSL] `read` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1877.1.2](T1877.md) [高][WebGPU] `read` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1877.2](T1877.md) [高][WGSL] `read` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1877.2.1](T1877.md) [高][WGSL] `read` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1877.2.2](T1877.md) [高][WebGPU] `read` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1877.3](T1877.md) [中][検証] `read` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1877.3.1](T1877.md) [中][テスト] `read` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1877.3.2](T1877.md) [中][CI] `read` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
