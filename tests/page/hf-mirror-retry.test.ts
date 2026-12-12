@@ -2,7 +2,7 @@
 // Integration tests for TypeScript HF 429/502/503 retry and mirror failover.
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { DEFAULT_HF_ENDPOINT, fetchHfWithMirrorRetry } from "../../src/page/hf-mirror.ts";
 
 function makeResp(status: number, body: string, retryAfter?: string) {
