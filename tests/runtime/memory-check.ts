@@ -522,3 +522,40 @@ function halfToFloat(h: number) {
   assert.ok(snap.peakBytes <= maxSingleModelTotal + 2 * 1024 * 1024, `peak memory stays bounded (${snap.peakBytes} vs ${maxSingleModelTotal})`);
   console.log("ok: T1325 10 consecutive model switches maintain pool reuse, strict release ordering, and zero leaks");
 }
+
+// ---- T1725: forward/memory.ts boundary guards, IEEE-754 halfToFloat, KV policy & leak-tracker contracts
+{
+  const { growMemory, weightsMemory, planAllocation, kvBytesForMode, shouldUseKvQ8_0, halfToFloat, createMemoryLeakTracker } =
+    await import(runtimeUrl("forward/memory.js"));
+  const mem = new WebAssembly.Memory({ initial: 1 });
+  for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => growMemory(mem, bad, false), /growMemory: invalid pages/);
+  }
+  for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => weightsMemory(bad), /weightsMemory: invalid checkpoint size/);
+    assert.throws(() => planAllocation([32, 64, 1, 2, 2, 16, 32], bad), /planAllocation: invalid checkpoint size/);
+  }
+  assert.throws(() => kvBytesForMode(-1, 2, 64, 128, "fp16"), /kvBytesForMode: invalid nLayers/);
+  assert.throws(() => kvBytesForMode(1, 2, Number.NaN, 128, "q8_0"), /kvBytesForMode: invalid headSize/);
+
+  const q8Inf = shouldUseKvQ8_0({ nLayers: 2, nKvHeads: 2, headSize: 64, seqLen: 512, maxBufferSize: Number.POSITIVE_INFINITY, deviceMemoryGiB: Number.NaN });
+  assert.equal(q8Inf.useQ8, false);
+  const q8Low = shouldUseKvQ8_0({ nLayers: 2, nKvHeads: 2, headSize: 64, seqLen: 512, maxBufferSize: 512 * 1024 * 1024 });
+  assert.equal(q8Low.useQ8, true);
+
+  assert.equal(halfToFloat(0x0000), 0);
+  assert.ok(Object.is(halfToFloat(0x8000), -0));
+  assert.equal(halfToFloat(0x3c00), 1);
+  assert.equal(halfToFloat(0x7c00), Number.POSITIVE_INFINITY);
+  assert.equal(halfToFloat(0xfc00), Number.NEGATIVE_INFINITY);
+  assert.ok(Number.isNaN(halfToFloat(0x7e00)));
+
+  const tr = createMemoryLeakTracker();
+  tr.allocate("a", "wasm", 1024);
+  tr.allocate("a", "wasm", 2048); // overwrite without prior release
+  assert.equal(tr.snapshot().releasedBeforeReallocViolations, 1);
+  assert.equal(tr.release("missing"), false);
+  assert.equal(tr.release("a"), true);
+  assert.equal(tr.snapshot().liveCount, 0);
+  console.log("ok: T1725 forward/memory.ts boundary guards, halfToFloat, KV Q8 policy, and leak-tracker verified");
+}

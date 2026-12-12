@@ -302,6 +302,7 @@ export function longestFitting(header: Header, size: number, options: Footprint,
 export const automaticDtype = (int8: number, after: number, wide: boolean) => (wide || !needsWide(int8, after) ? "int8" : "int6");
 /** memory.grow(pages), in the number type of the memory (wide: 64-bit) */
 export function growMemory(memory: WebAssembly.Memory, pages: number, wide: boolean) {
+  if (!Number.isInteger(pages) || pages < 0) throw new Error(`growMemory: invalid pages (${pages})`);
   memory.grow((wide ? BigInt(pages) : pages) as number);
 }
 
@@ -454,6 +455,9 @@ export function kvBytesForMode(
   seqLen: number,
   mode: KvCacheMode,
 ): number {
+  for (const [name, v] of [["nLayers", nLayers], ["nKvHeads", nKvHeads], ["headSize", headSize], ["seqLen", seqLen]] as const) {
+    if (!Number.isFinite(v) || v < 0) throw new Error(`kvBytesForMode: invalid ${name} (${v})`);
+  }
   const perVec = mode === "fp32" ? headSize * 4 : mode === "fp16" ? headSize * 2 : Math.ceil(headSize / 32) * 34;
   return 2 * nLayers * nKvHeads * seqLen * perVec;
 }
@@ -479,7 +483,7 @@ export function shouldUseKvQ8_0(opts: KvQ8PolicyInput): KvQ8Decision {
   if (opts.headSize < 32 || opts.headSize % 32 !== 0) {
     return { useQ8: false, mode: "fp16", reason: `head-size-not-block32 (${opts.headSize})`, fp16Bytes, q8Bytes, savedBytes };
   }
-  if (typeof opts.maxBufferSize === "number" && opts.maxBufferSize > 0 && opts.maxBufferSize < lowMaxBufferBytes) {
+  if (typeof opts.maxBufferSize === "number" && Number.isFinite(opts.maxBufferSize) && opts.maxBufferSize > 0 && opts.maxBufferSize < lowMaxBufferBytes) {
     return {
       useQ8: true,
       mode: "q8_0",
@@ -489,7 +493,7 @@ export function shouldUseKvQ8_0(opts: KvQ8PolicyInput): KvQ8Decision {
       savedBytes,
     };
   }
-  if (typeof opts.deviceMemoryGiB === "number" && opts.deviceMemoryGiB > 0 && opts.deviceMemoryGiB <= lowDeviceMemoryGiB) {
+  if (typeof opts.deviceMemoryGiB === "number" && Number.isFinite(opts.deviceMemoryGiB) && opts.deviceMemoryGiB > 0 && opts.deviceMemoryGiB <= lowDeviceMemoryGiB) {
     return {
       useQ8: true,
       mode: "q8_0",
