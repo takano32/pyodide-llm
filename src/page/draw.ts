@@ -20,7 +20,7 @@ import type { BenchRow } from "../runtime/contracts/messages.ts";
 import type { RecoveryAction, RecoveryActionKind } from "./recovery.ts";
 import { told } from "../runtime/failure.ts";
 import { t } from "./i18n.ts";
-import { isNearChatBottom, syncScrollToBottomButton } from "./mobile-ui.ts";
+import { hasActiveTextSelection, isNearChatBottom, syncScrollToBottomButton } from "./mobile-ui.ts";
 
 // The round button is the only control: an arrow that sends, a square that stops the run that is going on.
 const RUN_ICON = "M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z", STOP_ICON = "M7 7h10v10H7z";
@@ -85,7 +85,7 @@ export function drawAnswer(bubble: Element, text: string, shape?: { markdown: bo
     isGenerating.value = true;
     if (undrawn > 0) streamedTokens.value += undrawn;
   }
-  const pinned = isNearChatBottom(chat);
+  const pinned = isNearChatBottom(chat) && !hasActiveTextSelection();
   if (shape?.markdown) drawShaped(bubble, text, shape.thinking, markdown, enhance);
   else plainly(bubble, text);
   if (pinned) chat.scrollTop = chat.scrollHeight;

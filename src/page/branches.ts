@@ -3,6 +3,8 @@
  * system prompt template manager (T949.2).
  */
 
+import { hasActiveTextSelection, shouldSuppressTouchGesture } from "./mobile-ui.ts";
+
 export interface SystemPromptTemplate {
   id: string;
   name: string;
@@ -328,12 +330,14 @@ export function mountBranchesAndTemplatesUI(): void {
     let swipeStartX = 0;
     let swipeStartY = 0;
     branchBar.addEventListener("touchstart", (ev) => {
+      if (shouldSuppressTouchGesture({ hasSelection: hasActiveTextSelection(), isMultiTouch: ev.touches.length !== 1 })) return;
       const touch = ev.touches[0];
       if (!touch) return;
       swipeStartX = touch.clientX;
       swipeStartY = touch.clientY;
     }, { passive: true });
     branchBar.addEventListener("touchend", (ev) => {
+      if (shouldSuppressTouchGesture({ hasSelection: hasActiveTextSelection() })) return;
       const touch = ev.changedTouches[0];
       if (!touch || !branchSession.activeLeafId) return;
       const dir = detectBranchSwipeDirection(touch.clientX - swipeStartX, touch.clientY - swipeStartY);

@@ -571,7 +571,13 @@ export function mountViewportKeyboardUI(): void {
     let touchStartY = 0;
     let trackingSwipe = false;
     settingsSheet.addEventListener("touchstart", (event) => {
-      if (event.touches.length !== 1 || settingsSheet.scrollTop > 0) {
+      if (
+        shouldSuppressTouchGesture({
+          hasSelection: hasActiveTextSelection(),
+          isMultiTouch: event.touches.length !== 1,
+        }) ||
+        settingsSheet.scrollTop > 0
+      ) {
         trackingSwipe = false;
         return;
       }
@@ -584,6 +590,7 @@ export function mountViewportKeyboardUI(): void {
     settingsSheet.addEventListener("touchend", (event) => {
       if (!trackingSwipe) return;
       trackingSwipe = false;
+      if (shouldSuppressTouchGesture({ hasSelection: hasActiveTextSelection() })) return;
       const touch = event.changedTouches[0];
       if (!touch) return;
       if (shouldSwipeDismiss(touch.clientX - touchStartX, touch.clientY - touchStartY, "down")) {
@@ -855,4 +862,37 @@ export function restoreScrollTopFromRatio(
   const maxScroll = Math.max(0, scrollHeight - clientHeight);
   const clamped = Math.max(0, Math.min(1, ratio));
   return Math.round(clamped * maxScroll);
+}
+
+/**
+ * T1000: Return true when the user currently has a non-empty text selection,
+ * so custom touch gestures and auto-scroll do not interrupt long-press copy.
+ */
+export function hasActiveTextSelection(
+  getSelectionFn: (() => { toString(): string } | null) | undefined =
+    typeof window !== "undefined" && typeof window.getSelection === "function"
+      ? () => window.getSelection()
+      : undefined,
+): boolean {
+  if (!getSelectionFn) return false;
+  try {
+    const selection = getSelectionFn();
+    return Boolean(selection && selection.toString().trim().length > 0);
+  } catch {
+    return false;
+  }
+}
+
+export interface TouchGestureGuardInput {
+  readonly hasSelection: boolean;
+  readonly isMultiTouch?: boolean;
+  readonly targetEditable?: boolean;
+}
+
+/**
+ * T1000: Decide whether a custom touch/swipe handler should yield to native
+ * text selection, pinch-zoom, or text input editing.
+ */
+export function shouldSuppressTouchGesture(input: TouchGestureGuardInput): boolean {
+  return input.hasSelection || Boolean(input.isMultiTouch) || Boolean(input.targetEditable);
 }

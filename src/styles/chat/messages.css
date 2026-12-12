@@ -16,7 +16,7 @@ a { color: var(--accent); }
 
 .message { display: flex; flex-direction: column; gap: 4px; }
 .message.user { align-items: flex-end; }
-.bubble { padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.bubble { padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .user .bubble { background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 4px; max-width: 85%; }
 .model .bubble { background: var(--bubble); border-bottom-left-radius: 4px; }
 .model .bubble:empty::before { content: "…"; color: var(--muted); }
@@ -95,3 +95,6 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 @media (max-width: 640px) {
   #cancel-load { min-height: 40px; padding: 0.35rem 0.75rem; font-size: 0.82rem; }
 }
+
+/* T1000: Keep chat controls non-selectable so long-press text selection stays unobstructed */
+.markdown .code-copy-btn, .scroll-to-bottom-btn, #cancel-load { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
