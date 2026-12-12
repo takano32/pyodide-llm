@@ -1,4 +1,4 @@
-// helper.ts (T93, stage 2): a thread that takes chunks of rows of the matrix multiplications that forward.ts hands
+// helper.ts (T93, stage 2, hardened in T1770): a thread that takes chunks of rows of the matrix multiplications that forward.ts hands
 // out, on the same shared WebAssembly memory. It holds no weights of its own: they are in the shared memory. A module
 // Web Worker and nothing else (T367.5: Node's tests give it a worker's `self` first, tests/lib/helper-node.ts, and run
 // this file as it is, or as a build wrote it).
@@ -20,7 +20,37 @@ import { GEN, QUIT, COUNTER, FINISHED, ACTIVE, TOTAL, WAKE, JOBS, JOB, JOB_TABLE
 // the coordinator's are
 type Started = { memory: WebAssembly.Memory; plain: WebAssembly.Module; relaxed?: WebAssembly.Module | null; share: number; wide?: boolean;
   blocks?: { plain: WebAssembly.Module; relaxed: WebAssembly.Module | null } | null };
-const { memory, plain, relaxed, share, wide = false, blocks } = await started;
+
+const msg = await started;
+if (!msg || typeof msg !== "object") {
+  throw new Error("helper: startup message must be an object");
+}
+const { memory, plain, relaxed, share, wide = false, blocks } = msg;
+if (!(memory instanceof WebAssembly.Memory)) {
+  throw new Error("helper: startup message requires a WebAssembly.Memory");
+}
+if (memory.buffer.byteLength < CONTROL_BYTES) {
+  throw new Error(`helper: memory buffer too small (${memory.buffer.byteLength} < ${CONTROL_BYTES})`);
+}
+if (!(plain instanceof WebAssembly.Module)) {
+  throw new Error("helper: startup message requires a plain WebAssembly.Module");
+}
+const maxShares = JOBS - WAKE;
+if (!Number.isSafeInteger(share) || share < 0 || share >= maxShares) {
+  throw new Error(`helper: invalid share index ${share} (expected 0..${maxShares - 1})`);
+}
+if (relaxed !== undefined && relaxed !== null && !(relaxed instanceof WebAssembly.Module)) {
+  throw new Error("helper: relaxed must be a WebAssembly.Module or null");
+}
+if (blocks !== undefined && blocks !== null) {
+  if (!(blocks.plain instanceof WebAssembly.Module)) {
+    throw new Error("helper: blocks.plain must be a WebAssembly.Module");
+  }
+  if (blocks.relaxed !== undefined && blocks.relaxed !== null && !(blocks.relaxed instanceof WebAssembly.Module)) {
+    throw new Error("helper: blocks.relaxed must be a WebAssembly.Module or null");
+  }
+}
+
 const imports = { env: { memory } };
 const instance = (module: WebAssembly.Module) => new WebAssembly.Instance(module, imports).exports;
 const k = addressed(blocks ? { ...instance(plain), ...instance(blocks.plain) } : instance(plain), wide);
@@ -30,24 +60,35 @@ const table = new Float64Array(memory.buffer, JOB_TABLE, BATCH * JOB);  // the j
 const runRows = runner(k, r, share);
 const steal = () => {
   const total = ctl[TOTAL], count = ctl[JOBS];
+  if (total <= 0 || count <= 0 || count > BATCH) return;
   for (let c = Atomics.add(ctl, COUNTER, 1); c < total; c = Atomics.add(ctl, COUNTER, 1)) {
     let j = count - 1;
-    while (table[j * JOB + FIRST] > c) j--;
+    while (j > 0 && table[j * JOB + FIRST] > c) j--;
     const at = j * JOB, size = table[at + SIZE], r0 = (c - table[at + FIRST]) * size;
-    runRows(table.subarray(at, at + SIZE), r0, Math.min(r0 + size, table[at + ROWS]));
-    if (Atomics.add(ctl, FINISHED, 1) + 1 === total) Atomics.notify(ctl, FINISHED);
+    try {
+      if (size > 0) runRows(table.subarray(at, at + SIZE), r0, Math.min(r0 + size, table[at + ROWS]));
+    } finally {
+      if (Atomics.add(ctl, FINISHED, 1) + 1 === total) Atomics.notify(ctl, FINISHED);
+    }
   }
 };
 warmUp(k, r);  // before anyone waits for this thread
 self.postMessage("ready");
 let gen = Atomics.load(ctl, WAKE + share);
-for (;;) {
-  Atomics.wait(ctl, WAKE + share, gen);
-  gen = Atomics.load(ctl, WAKE + share);
-  if (Atomics.load(ctl, QUIT)) break;
-  if (gen & 1) continue;  // the coordinator is rewriting the jobs
-  Atomics.add(ctl, ACTIVE, 1);
-  if (Atomics.load(ctl, GEN) === gen) steal();
-  if (Atomics.sub(ctl, ACTIVE, 1) === 1) Atomics.notify(ctl, ACTIVE);
+try {
+  for (;;) {
+    if (Atomics.load(ctl, QUIT)) break;
+    Atomics.wait(ctl, WAKE + share, gen);
+    gen = Atomics.load(ctl, WAKE + share);
+    if (Atomics.load(ctl, QUIT)) break;
+    if (gen & 1) continue;  // the coordinator is rewriting the jobs
+    Atomics.add(ctl, ACTIVE, 1);
+    try {
+      if (Atomics.load(ctl, GEN) === gen) steal();
+    } finally {
+      if (Atomics.sub(ctl, ACTIVE, 1) === 1) Atomics.notify(ctl, ACTIVE);
+    }
+  }
+} finally {
+  self.close();
 }
-self.close();
