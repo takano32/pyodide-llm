@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import math
+import warnings
 from collections.abc import Container, Mapping
 from typing import Any
 
 from engine.layers import rope_magnitude
 
-from convert.families import FAMILIES, family_of, named
+from convert.families import FAMILIES, family_of, format_unknown_architecture_warning, named
 from convert.families.family import head_size, positive, refuse, rotary_dim, yarn  # noqa: F401
 
 ConfigDict = dict[str, Any]
@@ -146,9 +147,21 @@ def check_config(config: Mapping[str, Any]) -> None:
     config_dict = _require_config_dict(config)
     model_type = config_dict.get("model_type")
     family = FAMILIES.get(model_type) if isinstance(model_type, str) else None  # (a list or a dict is no name)
+    arch_warning = format_unknown_architecture_warning(config_dict)
     if family is None or family.renamed:
-        refuse(f"it is a {config_dict.get('model_type', 'model of unknown type')}, and only {named(FAMILIES.values())} "
-               f"models are supported")
+        base = (
+            f"it is a {config_dict.get('model_type', 'model of unknown type')}, "
+            f"and only {named(FAMILIES.values())} models are supported"
+        )
+        if arch_warning:
+            refuse(f"{base} ({arch_warning})")
+        refuse(base)
+    if arch_warning:
+        warnings.warn(
+            f"Proceeding with model_type={model_type!r} despite {arch_warning}.",
+            UserWarning,
+            stacklevel=2,
+        )
     for key in _REQUIRED_INT_KEYS:
         val = config_dict.get(key)
         if not _is_positive_int(val):
