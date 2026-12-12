@@ -7095,6 +7095,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2787.3](T2787.md) [中][記録] `Intl.Segmenter` の結果アーカイブと自動回帰ゲート反映
     - [x] [T2787.3.1](T2787.md) [中][記録] `Intl.Segmenter` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
     - [x] [T2787.3.2](T2787.md) [中][テスト] `Intl.Segmenter` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T2788](T2788.md) [高][互換][ブラウザ] クロスブラウザ互換テスト: ES Module Web Worker (`new Worker(url, { type: 'module' })`) 起動とエラー捕捉
+  - [x] [T2788.1](T2788.md) [高][準備] `new Worker(url, { type: 'module' })` の検証手順・テストケース・計測条件確定
+    - [x] [T2788.1.1](T2788.md) [高][設計] `new Worker(url, { type: 'module' })` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2788.1.2](T2788.md) [高][環境] `new Worker(url, { type: 'module' })` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2788.2](T2788.md) [高][検証] `new Worker(url, { type: 'module' })` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2788.2.1](T2788.md) [高][実機] `new Worker(url, { type: 'module' })` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2788.2.2](T2788.md) [高][修正] `new Worker(url, { type: 'module' })` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2788.3](T2788.md) [中][記録] `new Worker(url, { type: 'module' })` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2788.3.1](T2788.md) [中][記録] `new Worker(url, { type: 'module' })` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2788.3.2](T2788.md) [中][テスト] `new Worker(url, { type: 'module' })` で得た境界条件を契約テスト・ブラウザ E2E へ還元
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
