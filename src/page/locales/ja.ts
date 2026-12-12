@@ -73,5 +73,11 @@ export const ja: Record<MessageKey, string> = {
   "image.moveLater": "{name} を後ろへ移動",
   "image.remove": "{name} を削除",
   "image.fileCount": "{count} 件のファイル（{names}）",
-  "image.maxAttachments": "添付は最大 {max} 件までです",
+    "image.maxAttachments": "添付は最大 {max} 件までです",
+  "status.cancelling": "キャンセル中...",
+  "status.benchmarking": "{model} · ベンチマーク実行中...",
+  "status.benchmarkDone": "{model} · ベンチマーク完了",
+  "status.reloadingCpu": "{model}: CPU で再読み込み中...",
+  "status.notLoaded": "{model} が未読み込みです — 再読み込みしてください",
+  "status.loadFailed": "{model} を読み込めませんでした",
 };

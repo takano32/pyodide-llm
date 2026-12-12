@@ -6,6 +6,7 @@ import { requestStoragePersistence } from "./persistence.ts";
 import { memoryFailure } from "../models.ts";
 import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from "../bench.ts";
 import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
+import { t } from "./i18n.ts";
 import { addressWith } from "./parameters.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
@@ -63,6 +64,9 @@ function heardProgress(data: Progress) {
   if ("disabled" in cancelLoad) cancelLoad.disabled = false;
   progress.max = data.total;
   progress.value = data.received || (data.converted ?? 0) * data.total;
+  progress.setAttribute("aria-busy", "true");
+  progress.setAttribute("aria-valuenow", String(Math.round(progress.value)));
+  progress.setAttribute("aria-valuemax", String(data.total));
   // T553: and, last, about how long the fetch has left (the owner's words: nothing for its first 3 seconds, nor while
   // nothing arrived for 10)
   const now = performance.now();
@@ -82,7 +86,7 @@ function heardBench(data: Bench) {
   benchEnded();
   console.log(markdown);
   showBench(data.rows, environment, markdown);
-  statusText.textContent = `${model.name} · benchmark done`;
+  statusText.textContent = t("status.benchmarkDone", { model: model.name });
   run.disabled = false;
 }
 export const loadingAwake = createChatWakeGuard({ document, navigator });
@@ -98,7 +102,7 @@ function heardReady(data: Ready) {
   // once: every round of the benchmark loads the model again and reports ready too (T96: the second request
   // ended the first round's threads under its coordinator, which then waited for ever)
   if (benchmark && !benchAsked) {
-    statusText.textContent = `${model.name} · benchmarking...`;
+    statusText.textContent = t("status.benchmarking", { model: model.name });
     benchAsked = true;
     benchBegan();
     worker.postMessage({ type: "bench", model: weighed(model), load: loads,
@@ -216,7 +220,7 @@ function heardError(data: Failed) {
       }
     });
   }
-  statusText.textContent = data.reloading ? `${model.name}: loading again on the CPU...` : notReady ? `${model.name} is not loaded — reload the model` : ready ? `${model.name}` : `Could not load ${model.name}`;
+  statusText.textContent = data.reloading ? t("status.reloadingCpu", { model: model.name }) : notReady ? t("status.notLoaded", { model: model.name }) : ready ? `${model.name}` : t("status.loadFailed", { model: model.name });
 }
 
 // T1327: Domain-grouped worker event handlers (lifecycle / hardware / generation / benchmark)
@@ -299,6 +303,7 @@ worker.onmessage = ({ data }) => {
   // press started a second text on the same engine
   if (endsWork(data)) {
     progress.hidden = true;
+    progress.setAttribute("aria-busy", "false");
     cancelLoad.hidden = true;
     if (data.type === "ready" && generating) return;
     idle();
@@ -308,16 +313,22 @@ worker.onmessage = ({ data }) => {
   }
 };
 cancelLoad.onclick = () => {
+  const hadFocus = typeof document !== "undefined" && document.activeElement === cancelLoad;
   cancelledLoad = loads;
   loadingAwake.releaseAll();
   clearTimeout(stillTimer);
   cancelLoad.hidden = true;
   if ("disabled" in cancelLoad) cancelLoad.disabled = true;
   progress.hidden = true;
+  progress.setAttribute("aria-busy", "false");
   failed(true);
   select.disabled = files.disabled = false;
   run.disabled = !takesPrompts();
-  statusText.textContent = "Cancelling...";
+  statusText.textContent = t("status.cancelling");
+  if (hadFocus && typeof document !== "undefined") {
+    const fallbackFocus = document.getElementById("model-picker-trigger") ?? select;
+    if (fallbackFocus instanceof HTMLElement) fallbackFocus.focus();
+  }
   worker.postMessage({ type: "cancel" } satisfies ToWorker);
   void showKept();
 };
@@ -330,6 +341,7 @@ worker.onerror = async (event) => {
   loadingAwake.releaseAll();
   clearTimeout(stillTimer);
   progress.hidden = true;
+  progress.setAttribute("aria-busy", "false");
   cancelLoad.hidden = true;
   failed(true);
   idle();

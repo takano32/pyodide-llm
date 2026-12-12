@@ -4,6 +4,7 @@
 //
 //   node tests/contracts/cancel-load-check.ts
 import assert from "node:assert/strict";
+import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contract } from "./contracts.ts";
@@ -80,6 +81,33 @@ assert.ok(cancelStatus, `cancel must post a Cancelled status message, got: ${JSO
 const beforeIdleCancel = messages.length;
 await onmessage({ data: { type: "cancel" } });
 assert.equal(messages.length, beforeIdleCancel, "cancel while idle must be a no-op");
+
+// 5. T2056: receiver.ts i18n, ARIA busy/progress sync, focus restoration, mobile CSS, and lazy-load boundary
+await loadLocaleCatalog("ja");
+const statusKeys = [
+  "status.cancelling",
+  "status.benchmarking",
+  "status.benchmarkDone",
+  "status.reloadingCpu",
+  "status.notLoaded",
+  "status.loadFailed",
+] as const;
+for (const key of statusKeys) {
+  const enVal = t(key, { model: "tiny-lm" }, "en");
+  const jaVal = t(key, { model: "tiny-lm" }, "ja");
+  assert.ok(enVal.length > 0 && jaVal.length > 0, `Empty receiver i18n string for ${key}`);
+  assert.notEqual(enVal, jaVal, `Untranslated Japanese receiver string for ${key}`);
+  assert.ok(!enVal.includes("{") && !jaVal.includes("{"), `Uninterpolated receiver placeholder for ${key}`);
+}
+const receiverSrc = fs.readFileSync(fileURLToPath(new URL("../../src/page/receiver.ts", import.meta.url)), "utf8");
+assert.ok(receiverSrc.includes('progress.setAttribute("aria-busy", "true")'), "receiver.ts must set aria-busy=true on progress");
+assert.ok(receiverSrc.includes('progress.setAttribute("aria-busy", "false")'), "receiver.ts must clear aria-busy on completion/cancel/error");
+assert.ok(receiverSrc.includes("document.activeElement === cancelLoad"), "receiver.ts must restore focus when #cancel-load hides");
+for (const lazyMod of ["ModelPicker", "checkpoint-transfer", "diagnostics", "rag-panel"]) {
+  assert.ok(!receiverSrc.includes(lazyMod), `receiver.ts must not eagerly import lazy UI module ${lazyMod}`);
+}
+const chatCssSrc = fs.readFileSync(fileURLToPath(new URL("../../src/styles/chat.css", import.meta.url)), "utf8");
+assert.ok(chatCssSrc.includes("#cancel-load:focus-visible"), "chat.css must style #cancel-load:focus-visible");
 
 console.log("cancel-load-check: ok (#cancel-load outside <summary>, ToWorker has cancel, worker aborts cleanly)");
 process.exit(0);

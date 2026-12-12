@@ -124,7 +124,11 @@ footer { padding: 8px 16px 14px; }
 progress { flex: 1; height: 6px; accent-color: var(--accent); }
 #cancel-load { flex: none; font: inherit; font-size: 0.72rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
 #cancel-load:hover { color: var(--text); border-color: var(--muted); }
+#cancel-load:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 #cancel-load[hidden] { display: none; }
+@media (max-width: 640px) {
+  #cancel-load { min-height: 40px; padding: 0.35rem 0.75rem; font-size: 0.82rem; }
+}
 #translate { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
 #translate[hidden], #translate select[hidden] { display: none; }
 #translate select { min-width: 0; max-width: 100%; font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }

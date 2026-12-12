@@ -71,7 +71,13 @@ export const en = {
   "image.moveLater": "Move {name} later",
   "image.remove": "Remove {name}",
   "image.fileCount": "{count} files ({names})",
-  "image.maxAttachments": "Maximum {max} attachments allowed",
+    "image.maxAttachments": "Maximum {max} attachments allowed",
+  "status.cancelling": "Cancelling...",
+  "status.benchmarking": "{model} · benchmarking...",
+  "status.benchmarkDone": "{model} · benchmark done",
+  "status.reloadingCpu": "{model}: loading again on the CPU...",
+  "status.notLoaded": "{model} is not loaded — reload the model",
+  "status.loadFailed": "Could not load {model}",
 };
 
 export type MessageKey = keyof typeof en;
