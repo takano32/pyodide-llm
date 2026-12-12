@@ -147,3 +147,111 @@ export function mountContextMeterUI(): ContextMeterHandle {
   activeMeter = handle;
   return handle;
 }
+
+const FAST_SAMPLE_LIMIT_CHARS = 8_192;
+
+/** T1373: O(1)-capped fast draft token estimator that avoids full-string scans on large pastes. */
+export function estimateDraftTokensFast(text: string): number {
+  const len = text.length;
+  if (len === 0) return 0;
+
+  let sample = text;
+  let scale = 1;
+  if (len > FAST_SAMPLE_LIMIT_CHARS) {
+    const sliceLen = Math.floor(FAST_SAMPLE_LIMIT_CHARS / 3);
+    const midStart = Math.floor((len - sliceLen) / 2);
+    sample =
+      text.slice(0, sliceLen) +
+      text.slice(midStart, midStart + sliceLen) +
+      text.slice(len - sliceLen);
+    scale = len / sample.length;
+  }
+
+  let cjkCount = 0;
+  let asciiCount = 0;
+  for (let i = 0; i < sample.length; i += 1) {
+    const code = sample.charCodeAt(i);
+    if (
+      (code >= 0x3040 && code <= 0x30ff) ||
+      (code >= 0x3400 && code <= 0x9fff) ||
+      (code >= 0xac00 && code <= 0xd7af)
+    ) {
+      cjkCount += 1;
+    } else if (code > 0x20) {
+      asciiCount += 1;
+    }
+  }
+  // Empirically: CJK averages ~0.75 tokens/char; Latin/code averages ~0.25 tokens/char.
+  const sampledTokens = cjkCount * 0.75 + asciiCount * 0.25;
+  return Math.max(1, Math.round(sampledTokens * scale));
+}
+
+/** T1373: Scale input debounce delay by draft length to keep long-prompt typing jank-free. */
+export function computeAdaptiveDebounceMs(charLength: number): number {
+  const n = Math.max(0, Math.floor(charLength));
+  if (n < 1_000) return 80;
+  if (n < 8_000) return 180;
+  if (n < 32_000) return 320;
+  return 480;
+}
+
+export type DebouncedTokenEstimator = {
+  schedule(text: string): number;
+  flush(): void;
+  cancel(): void;
+  pending(): boolean;
+};
+
+/** T1373: Adaptive debounced draft token estimator for #context-meter live input tracking. */
+export function createDebouncedTokenEstimator(
+  onEstimate: (tokens: number, text: string) => void,
+  options?: {
+    estimate?: (text: string) => number;
+    delayForLength?: (len: number) => number;
+  },
+): DebouncedTokenEstimator {
+  const estimate = options?.estimate ?? estimateDraftTokensFast;
+  const delayForLength = options?.delayForLength ?? computeAdaptiveDebounceMs;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let latestText: string | null = null;
+  let lastEmittedText: string | null = null;
+
+  const run = (): void => {
+    timer = null;
+    if (latestText === null || latestText === lastEmittedText) return;
+    const target = latestText;
+    lastEmittedText = target;
+    onEstimate(estimate(target), target);
+  };
+
+  return {
+    schedule(text: string): number {
+      latestText = text;
+      if (timer !== null) clearTimeout(timer);
+      if (text === lastEmittedText) {
+        timer = null;
+        return 0;
+      }
+      const delay = delayForLength(text.length);
+      timer = setTimeout(run, delay);
+      return delay;
+    },
+    flush(): void {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      run();
+    },
+    cancel(): void {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      latestText = null;
+    },
+    pending(): boolean {
+      return timer !== null;
+    },
+  };
+}
