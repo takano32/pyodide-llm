@@ -351,3 +351,225 @@ export function mountOpfsRepairUI(
 
   return controller;
 }
+
+// T1799: OPFS write-lock wait timeout, AbortSignal cancellation, and retryable UI state controller.
+
+export const DEFAULT_OPFS_LOCK_TIMEOUT_MS = 10_000;
+
+export interface OpfsLockWaitOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  onTimeout?: (elapsedMs: number) => void;
+}
+
+export type OpfsLockWaitResult<T> =
+  | { status: "acquired"; value: T; elapsedMs: number; retryable: false }
+  | { status: "timeout"; elapsedMs: number; retryable: true; reason: string }
+  | { status: "cancelled"; elapsedMs: number; retryable: true; reason: string };
+
+export type OpfsLockUiPhase = "idle" | "waiting" | "acquired" | "timeout" | "cancelled" | "error";
+
+export interface OpfsLockUiSnapshot {
+  phase: OpfsLockUiPhase;
+  attempts: number;
+  canCancel: boolean;
+  canRetry: boolean;
+  lastReason: string | null;
+}
+
+/**
+ * Wait for an OPFS write-lock acquisition with an explicit timeout and AbortSignal cancellation.
+ * Guarantees timer and abort-listener disposal on every exit path (acquired, timeout, cancelled, or error).
+ */
+export function waitForOpfsLockWithTimeout<T>(
+  acquire: (signal: AbortSignal) => Promise<T>,
+  options: OpfsLockWaitOptions = {},
+): Promise<OpfsLockWaitResult<T>> {
+  if (typeof acquire !== "function") {
+    return Promise.reject(new Error("acquire must be a function"));
+  }
+  const timeoutMs = options.timeoutMs ?? DEFAULT_OPFS_LOCK_TIMEOUT_MS;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 0) {
+    return Promise.reject(new Error(`Invalid timeoutMs: expected finite number >= 0, got ${timeoutMs}`));
+  }
+
+  const externalSignal = options.signal;
+  if (externalSignal?.aborted) {
+    return Promise.resolve({
+      status: "cancelled",
+      elapsedMs: 0,
+      retryable: true,
+      reason: "OPFS lock wait cancelled before start",
+    });
+  }
+
+  const startedAt = Date.now();
+  const inner = new AbortController();
+
+  return new Promise<OpfsLockWaitResult<T>>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const cleanup = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onAbort);
+      }
+    };
+
+    const elapsed = () => Math.max(0, Date.now() - startedAt);
+
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      inner.abort();
+      resolve({
+        status: "cancelled",
+        elapsedMs: elapsed(),
+        retryable: true,
+        reason: "OPFS lock wait cancelled by user",
+      });
+    };
+
+    if (externalSignal) {
+      externalSignal.addEventListener("abort", onAbort, { once: true });
+    }
+
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      inner.abort();
+      const ms = elapsed();
+      if (options.onTimeout) {
+        try {
+          options.onTimeout(ms);
+        } catch (err) {
+          console.warn(`opfs-lock: onTimeout callback threw (${err instanceof Error ? err.message : String(err)})`);
+        }
+      }
+      resolve({
+        status: "timeout",
+        elapsedMs: ms,
+        retryable: true,
+        reason: `OPFS write-lock wait timed out after ${timeoutMs}ms`,
+      });
+    }, timeoutMs);
+
+    Promise.resolve()
+      .then(() => acquire(inner.signal))
+      .then(
+        (value) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve({
+            status: "acquired",
+            value,
+            elapsedMs: elapsed(),
+            retryable: false,
+          });
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (externalSignal?.aborted) {
+            resolve({
+              status: "cancelled",
+              elapsedMs: elapsed(),
+              retryable: true,
+              reason: "OPFS lock wait cancelled by user",
+            });
+            return;
+          }
+          reject(err);
+        },
+      );
+  });
+}
+
+/** Stateful UI controller for cancellable OPFS write-lock waits with retry support (T1799). */
+export class OpfsLockWaitController {
+  private phase: OpfsLockUiPhase = "idle";
+  private attempts = 0;
+  private lastReason: string | null = null;
+  private activeAbort: AbortController | null = null;
+
+  getSnapshot(): OpfsLockUiSnapshot {
+    return {
+      phase: this.phase,
+      attempts: this.attempts,
+      canCancel: this.phase === "waiting",
+      canRetry: this.phase === "timeout" || this.phase === "cancelled" || this.phase === "error",
+      lastReason: this.lastReason,
+    };
+  }
+
+  /** Cancel any in-flight lock wait (idempotent when not waiting). */
+  cancel(): void {
+    if (this.activeAbort) {
+      this.activeAbort.abort();
+      this.activeAbort = null;
+    }
+  }
+
+  /** Reset controller back to idle, cancelling any active wait first. */
+  reset(): void {
+    this.cancel();
+    this.phase = "idle";
+    this.attempts = 0;
+    this.lastReason = null;
+  }
+
+  /** Run or retry an OPFS lock acquisition with timeout and UI-cancellable AbortController. */
+  async run<T>(
+    acquire: (signal: AbortSignal) => Promise<T>,
+    options: Omit<OpfsLockWaitOptions, "signal"> & { signal?: AbortSignal } = {},
+  ): Promise<OpfsLockWaitResult<T>> {
+    this.cancel();
+    const attemptAbort = new AbortController();
+    this.activeAbort = attemptAbort;
+    this.attempts += 1;
+    this.phase = "waiting";
+    this.lastReason = null;
+
+    const external = options.signal;
+    const forwardAbort = () => attemptAbort.abort();
+    if (external) {
+      if (external.aborted) {
+        attemptAbort.abort();
+      } else {
+        external.addEventListener("abort", forwardAbort, { once: true });
+      }
+    }
+
+    try {
+      const result = await waitForOpfsLockWithTimeout(acquire, {
+        ...options,
+        signal: attemptAbort.signal,
+      });
+      if (this.activeAbort === attemptAbort) {
+        this.activeAbort = null;
+      }
+      this.phase = result.status;
+      this.lastReason = result.status === "acquired" ? null : result.reason;
+      return result;
+    } catch (err) {
+      if (this.activeAbort === attemptAbort) {
+        this.activeAbort = null;
+      }
+      this.phase = "error";
+      this.lastReason = err instanceof Error ? err.message : String(err);
+      throw err;
+    } finally {
+      if (external) {
+        external.removeEventListener("abort", forwardAbort);
+      }
+    }
+  }
+}
