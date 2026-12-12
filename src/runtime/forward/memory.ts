@@ -689,3 +689,104 @@ export function checkWasm32HeapFit(size: number, after: number, opts: Wasm32FitO
     message: null,
   };
 }
+
+/** T1783: 64-bit WASM (memory64) OS physical RAM pressure thresholds and safety warnings. */
+export const WASM64_HEAP_LIMIT = PAGES_64 * PAGE;
+export const WASM64_RAM_WARN_RATIO = 0.65;
+export const WASM64_RAM_CRITICAL_RATIO = 0.85;
+export const WASM64_MIN_OS_RESERVE = 1536 * 1024 * 1024;
+
+export type Wasm64PressureLevel = "safe" | "warn" | "critical" | "exceeds_limit";
+
+export type Wasm64PressureOptions = {
+  deviceMemoryGiB?: number | null;
+  shared?: boolean;
+  warnRatio?: number;
+  criticalRatio?: number;
+  minOsReserveBytes?: number;
+};
+
+export type Wasm64PressureResult = {
+  level: Wasm64PressureLevel;
+  requiredBytes: number;
+  deviceMemoryBytes: number | null;
+  ratio: number | null;
+  headroomBytes: number | null;
+  message: string | null;
+};
+
+/**
+ * T1783: Evaluate OS physical memory pressure when loading a model on 64-bit WASM (memory64).
+ * Prevents accidental OOM/swap thrashing when running >4 GiB models on low-RAM devices.
+ */
+export function checkWasm64MemoryPressure(size: number, after: number, opts: Wasm64PressureOptions = {}): Wasm64PressureResult {
+  if (!Number.isFinite(size) || size < 0) throw new Error(`checkWasm64MemoryPressure: invalid checkpoint size (${size})`);
+  if (!Number.isFinite(after) || after < 0) throw new Error(`checkWasm64MemoryPressure: invalid forward footprint (${after})`);
+  const warnRatio = opts.warnRatio ?? WASM64_RAM_WARN_RATIO;
+  const criticalRatio = opts.criticalRatio ?? WASM64_RAM_CRITICAL_RATIO;
+  const minOsReserveBytes = opts.minOsReserveBytes ?? WASM64_MIN_OS_RESERVE;
+  if (!Number.isFinite(warnRatio) || warnRatio <= 0 || warnRatio > 1) {
+    throw new Error(`checkWasm64MemoryPressure: invalid warnRatio (${warnRatio})`);
+  }
+  if (!Number.isFinite(criticalRatio) || criticalRatio < warnRatio || criticalRatio > 1) {
+    throw new Error(`checkWasm64MemoryPressure: invalid criticalRatio (${criticalRatio})`);
+  }
+  if (!Number.isFinite(minOsReserveBytes) || minOsReserveBytes < 0) {
+    throw new Error(`checkWasm64MemoryPressure: invalid minOsReserveBytes (${minOsReserveBytes})`);
+  }
+
+  const baseBytes = opts.shared ? CONTROL_BYTES : 64;
+  const requiredBytes = baseBytes + size + after;
+  const gib = (bytes: number) => (bytes / (1024 ** 3)).toFixed(2);
+  const rawDev = opts.deviceMemoryGiB;
+  const hasDev = typeof rawDev === "number" && Number.isFinite(rawDev) && rawDev > 0;
+  const deviceMemoryBytes = hasDev ? rawDev * (1024 ** 3) : null;
+  const ratio = deviceMemoryBytes !== null ? requiredBytes / deviceMemoryBytes : null;
+  const headroomBytes = deviceMemoryBytes !== null ? deviceMemoryBytes - requiredBytes : null;
+
+  if (requiredBytes > WASM64_HEAP_LIMIT) {
+    return {
+      level: "exceeds_limit",
+      requiredBytes,
+      deviceMemoryBytes,
+      ratio,
+      headroomBytes,
+      message: `memory64: ${gib(requiredBytes)} GiB exceeds the ${gib(WASM64_HEAP_LIMIT)} GiB 64-bit WebAssembly page limit.`,
+    };
+  }
+  if (deviceMemoryBytes !== null && ratio !== null && headroomBytes !== null) {
+    const pct = Math.round(ratio * 100);
+    if (ratio >= criticalRatio || headroomBytes < minOsReserveBytes) {
+      return {
+        level: "critical",
+        requiredBytes,
+        deviceMemoryBytes,
+        ratio,
+        headroomBytes,
+        message: `memory64: critical OS RAM pressure — model needs ${gib(requiredBytes)} GiB (${pct}% of reported ${gib(deviceMemoryBytes)} GiB RAM, leaving ${gib(Math.max(0, headroomBytes))} GiB); high risk of OS swap thrashing or tab OOM kill.`,
+      };
+    }
+    if (ratio >= warnRatio) {
+      return {
+        level: "warn",
+        requiredBytes,
+        deviceMemoryBytes,
+        ratio,
+        headroomBytes,
+        message: `memory64: model needs ${gib(requiredBytes)} GiB (${pct}% of reported ${gib(deviceMemoryBytes)} GiB RAM); close other tabs or use a smaller quantized model if the device slows down.`,
+      };
+    }
+    return { level: "safe", requiredBytes, deviceMemoryBytes, ratio, headroomBytes, message: null };
+  }
+  if (requiredBytes > WASM32_HEAP_LIMIT_4G) {
+    return {
+      level: "warn",
+      requiredBytes,
+      deviceMemoryBytes: null,
+      ratio: null,
+      headroomBytes: null,
+      message: `memory64: model needs ${gib(requiredBytes)} GiB (>4 GiB) and device RAM is unreported; at least 8 GiB physical RAM is recommended.`,
+    };
+  }
+  return { level: "safe", requiredBytes, deviceMemoryBytes: null, ratio: null, headroomBytes: null, message: null };
+}

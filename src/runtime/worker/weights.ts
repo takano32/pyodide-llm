@@ -226,6 +226,13 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     if (!wide) {
       const fit = forward.checkWasm32HeapFit?.(held, after, { shared: wanted, hasMemory64: Boolean(wideKernels?.plain) });
       if (fit?.status === "near_limit" && fit.message) console.warn(fit.message);
+    } else {
+      const reportedRam = self.navigator?.deviceMemory;
+      const pressure = forward.checkWasm64MemoryPressure?.(held, after, {
+        deviceMemoryGiB: typeof reportedRam === "number" && Number.isFinite(reportedRam) && reportedRam > 0 ? reportedRam : null,
+        shared: wanted,
+      });
+      if (pressure && (pressure.level === "warn" || pressure.level === "critical") && pressure.message) console.warn(pressure.message);
     }
     // T242: where the page said which loads follow on this model, the memory is made for the largest of them (a load
     // without the kernels takes none: NumPy's weights are Python's)
