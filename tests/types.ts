@@ -49,10 +49,86 @@ export const CAST_MOST = 21;
 
 // what a worker (and the page's main thread, for the two modules it runs too: kept.ts, updated.ts) has without
 // declaring it, as far as the runtime's files use it
-export const AMBIENT = new Set(("AbortController Array ArrayBuffer Atomics BigInt BigInt64Array Boolean Date Error FileSystemFileHandle Float32Array Float64Array Intl " +
-  "Infinity Int32Array Int8Array JSON Map Math MessageChannel NaN Number Object PerformanceObserver Promise ReadableStream Reflect Response Set SharedArrayBuffer String Symbol " +
-  "TextEncoder TransformStream URL URLSearchParams Uint16Array Uint32Array Uint8Array WeakMap WebAssembly Worker WritableStream clearInterval clearTimeout console crypto " +
-  "atob encodeURIComponent fetch globalThis navigator onmessage performance postMessage self setInterval setTimeout undefined").split(" "));
+export const AMBIENT_LIST: readonly string[] = [
+  "AbortController",
+  "Array",
+  "ArrayBuffer",
+  "Atomics",
+  "BigInt",
+  "BigInt64Array",
+  "Boolean",
+  "Date",
+  "Error",
+  "FileSystemFileHandle",
+  "Float32Array",
+  "Float64Array",
+  "Infinity",
+  "Int32Array",
+  "Int8Array",
+  "Intl",
+  "JSON",
+  "Map",
+  "Math",
+  "MessageChannel",
+  "NaN",
+  "Number",
+  "Object",
+  "PerformanceObserver",
+  "Promise",
+  "ReadableStream",
+  "Reflect",
+  "Response",
+  "Set",
+  "SharedArrayBuffer",
+  "String",
+  "Symbol",
+  "TextEncoder",
+  "TransformStream",
+  "URL",
+  "URLSearchParams",
+  "Uint16Array",
+  "Uint32Array",
+  "Uint8Array",
+  "WeakMap",
+  "WebAssembly",
+  "Worker",
+  "WritableStream",
+  "atob",
+  "clearInterval",
+  "clearTimeout",
+  "console",
+  "crypto",
+  "encodeURIComponent",
+  "fetch",
+  "globalThis",
+  "navigator",
+  "onmessage",
+  "performance",
+  "postMessage",
+  "self",
+  "setInterval",
+  "setTimeout",
+  "undefined",
+];
+export const AMBIENT = new Set(AMBIENT_LIST);
+
+/** T1427: audit ambient identifier usage across src/runtime/ */
+export function auditAmbientUsage(folder = "src/runtime", tree = root) {
+  const usage = new Map<string, string[]>(AMBIENT_LIST.map((name) => [name, []]));
+  const unknown: Array<{ file: string; names: string[] }> = [];
+  for (const file of sources(folder, tree)) {
+    const free = ambient(fs.readFileSync(path.join(tree, file), "utf8"), file);
+    const unlisted: string[] = [];
+    for (const name of free) {
+      const list = usage.get(name);
+      if (list) list.push(file);
+      else unlisted.push(name);
+    }
+    if (unlisted.length) unknown.push({ file, names: unlisted });
+  }
+  const unused = AMBIENT_LIST.filter((name) => (usage.get(name)?.length ?? 0) === 0);
+  return { usage, unused, unknown };
+}
 
 /** the names a text uses and neither declares nor imports (its types blanked first: a type's name is no name used) */
 export const ambient = (text: string, name?: string): string[] => [...namesOf(untyped(text, name ?? "")).free] as string[];
