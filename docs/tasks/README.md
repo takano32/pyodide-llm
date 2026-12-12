@@ -10955,6 +10955,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1679.3](T1679.md) [中][検証] `src/python/engine/tools.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1679.3.1](T1679.md) [中][テスト] `src/python/engine/tools.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1679.3.2](T1679.md) [中][CI] `src/python/engine/tools.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1680](T1680.md) [低][Python][エンジン] `src/python/engine/translating.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1680.1](T1680.md) [低][Python] `src/python/engine/translating.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1680.1.1](T1680.md) [低][分析] `src/python/engine/translating.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1680.1.2](T1680.md) [低][設計] `src/python/engine/translating.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1680.2](T1680.md) [低][Python] `src/python/engine/translating.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1680.2.1](T1680.md) [低][実装] `src/python/engine/translating.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1680.2.2](T1680.md) [低][整合] `src/python/engine/translating.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1680.3](T1680.md) [低][検証] `src/python/engine/translating.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1680.3.1](T1680.md) [低][テスト] `src/python/engine/translating.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1680.3.2](T1680.md) [低][CI] `src/python/engine/translating.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1681](T1681.md) [中][Python][エンジン] `src/python/engine/translation.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1681.1](T1681.md) [中][Python] `src/python/engine/translation.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1681.1.1](T1681.md) [中][分析] `src/python/engine/translation.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
