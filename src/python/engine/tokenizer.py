@@ -487,6 +487,10 @@ class Tokenizer:
             prev = token
         return b"".join(pieces).decode("utf-8", errors="replace")
 
+    def decode_safe(self, tokens, bos=1, *, keep_whitespace=True):
+        """T1378: Decode tokens and strip NUL / unsafe control characters."""
+        return sanitize_decoded_text(self.decode_batch(tokens, bos=bos), keep_whitespace=keep_whitespace)
+
     def decode_bytes(self, prev_token, token, bos):
         # back through the byte <-> character table; a piece that is not written in it (an added token such as
         # <|im_end|>) is its own text
@@ -531,3 +535,24 @@ TOKENIZER_KINDS = {
     # T649.1: PLaMo's tokenizer.jsonl (the converter's plamo()): no dummy prefix, a space is a space
     "plamo": Kind(Tokenizer.encode_plamo, Tokenizer.decode_pieces, False, False, Tokenizer.plamo_pieces,
                   Tokenizer.encode_plamo_literally)}
+
+
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_CTRL_KEEP_WS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
+_CTRL_ALL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def sanitize_decoded_text(text: str, *, keep_whitespace: bool = True) -> str:
+    """T1378: Strip NUL, ANSI escape sequences, and unsafe C0/C1 control characters from decoded output."""
+    cleaned = _ANSI_CSI_RE.sub("", text)
+    pattern = _CTRL_KEEP_WS_RE if keep_whitespace else _CTRL_ALL_RE
+    return pattern.sub("", cleaned)
+
+
+def sanitize_for_log(text: str, max_chars: int = 256) -> str:
+    """T1378: Escape all control chars and ANSI sequences for safe diagnostic/console log output."""
+    limit = max(1, int(max_chars))
+    escaped = _CTRL_ALL_RE.sub(lambda m: f"\\x{ord(m.group(0)):02x}", text)
+    if len(escaped) > limit:
+        return escaped[: max(1, limit - 3)] + "..."
+    return escaped
