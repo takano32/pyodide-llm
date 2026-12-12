@@ -272,9 +272,11 @@ export const keysInHalf = (header: Header, size: number, options: Footprint = {}
 
 /** Whether a checkpoint of size bytes and the forward pass after it (footprint) pass the 4 GiB of a 32-bit memory.
  * A model that fits stays there: a 64-bit memory runs the kernels about a tenth slower (T101, measured). */
-export const needsWide = (size: number, after: number) => CONTROL_BYTES + size + after > PAGES_32 * PAGE;
+export const needsWide = (size: number, after: number) =>
+  !Number.isFinite(size) || !Number.isFinite(after) || size < 0 || after < 0 || CONTROL_BYTES + size + after > PAGES_32 * PAGE;
 /** T129 (7): whether they pass even a 64-bit memory (16 GiB here, Chrome's): no memory holds such a model. */
-export const pastWide = (size: number, after: number) => CONTROL_BYTES + size + after > PAGES_64 * PAGE;
+export const pastWide = (size: number, after: number) =>
+  !Number.isFinite(size) || !Number.isFinite(after) || size < 0 || after < 0 || CONTROL_BYTES + size + after > PAGES_64 * PAGE;
 /** T281: the longest context of a checkpoint of size bytes, of its header's (seq_len) down to floor and no further, at
  * which it and its forward pass (footprint(), with options) fit the most memory a page has: a 64-bit memory's where the
  * browser has one (wide: pastWide()), else a 32-bit one's (needsWide()). floor where even that does not fit (the
@@ -343,6 +345,8 @@ export function checkHighSplats(memory: WebAssembly.Memory, shared: boolean, pro
 export function weightsMemory(size: number, { shared = false, maximum, wide = false, after = 3 * size, spare = 2 ** 30 }:
   { shared?: boolean; maximum?: number; wide?: boolean; after?: number; spare?: number } = {}): { memory: Memory; base: number } {
   if (!Number.isFinite(size) || size < 0) throw new Error(`weightsMemory: invalid checkpoint size (${size})`);
+  if (!Number.isFinite(after) || after < 0) throw new Error(`weightsMemory: invalid forward footprint (${after})`);
+  if (!Number.isFinite(spare) || spare < 0) throw new Error(`weightsMemory: invalid spare bytes (${spare})`);
   const base = shared ? CONTROL_BYTES : 64;
   const initial = Math.ceil((base + size) / PAGE) + 1;
   // a 64-bit memory (T101) says its sizes in BigInt
@@ -606,5 +610,82 @@ export function createMemoryLeakTracker() {
         byKind,
       };
     },
+  };
+}
+
+/** T1782: Common 32-bit WASM heap ceilings (2 GiB mobile/restricted tabs, 4 GiB spec max) and safety headroom. */
+export const WASM32_HEAP_LIMIT_2G = 2 * 1024 * 1024 * 1024;
+export const WASM32_HEAP_LIMIT_4G = PAGES_32 * PAGE;
+export const WASM32_SAFETY_HEADROOM = 128 * 1024 * 1024;
+
+export type Wasm32FitStatus = "ok" | "near_limit" | "exceeds_limit";
+
+export type Wasm32FitOptions = {
+  limitBytes?: number;
+  headroomBytes?: number;
+  hasMemory64?: boolean;
+  shared?: boolean;
+};
+
+export type Wasm32FitResult = {
+  status: Wasm32FitStatus;
+  fits: boolean;
+  requiredBytes: number;
+  limitBytes: number;
+  remainingBytes: number;
+  headroomBytes: number;
+  message: string | null;
+};
+
+/**
+ * T1782: Pre-flight 32-bit WASM heap accommodation check near 2 GiB / 4 GiB ceilings.
+ * Returns a deterministic fit verdict and safe user-facing message before allocation to avoid sudden tab OOM crashes.
+ */
+export function checkWasm32HeapFit(size: number, after: number, opts: Wasm32FitOptions = {}): Wasm32FitResult {
+  if (!Number.isFinite(size) || size < 0) throw new Error(`checkWasm32HeapFit: invalid checkpoint size (${size})`);
+  if (!Number.isFinite(after) || after < 0) throw new Error(`checkWasm32HeapFit: invalid forward footprint (${after})`);
+  const limitBytes = opts.limitBytes ?? WASM32_HEAP_LIMIT_4G;
+  const headroomBytes = opts.headroomBytes ?? WASM32_SAFETY_HEADROOM;
+  if (!Number.isFinite(limitBytes) || limitBytes <= 0) throw new Error(`checkWasm32HeapFit: invalid limitBytes (${limitBytes})`);
+  if (!Number.isFinite(headroomBytes) || headroomBytes < 0) throw new Error(`checkWasm32HeapFit: invalid headroomBytes (${headroomBytes})`);
+  const baseBytes = opts.shared ? CONTROL_BYTES : 64;
+  const requiredBytes = baseBytes + size + after;
+  const remainingBytes = limitBytes - requiredBytes;
+  const gib = (bytes: number) => (bytes / (1024 ** 3)).toFixed(2);
+  const mib = (bytes: number) => Math.max(0, Math.round(bytes / (1024 ** 2)));
+
+  if (requiredBytes > limitBytes) {
+    const hint = opts.hasMemory64
+      ? "Use a 64-bit WebAssembly memory or choose a smaller / more quantized model."
+      : "Choose a smaller or more quantized model (such as int6/Q4_K), or switch to a browser with 64-bit WebAssembly memory (Chrome or Firefox).";
+    return {
+      status: "exceeds_limit",
+      fits: false,
+      requiredBytes,
+      limitBytes,
+      remainingBytes,
+      headroomBytes,
+      message: `This model needs ${gib(requiredBytes)} GiB, which exceeds the ${gib(limitBytes)} GiB 32-bit WebAssembly heap limit. ${hint}`,
+    };
+  }
+  if (remainingBytes < headroomBytes) {
+    return {
+      status: "near_limit",
+      fits: true,
+      requiredBytes,
+      limitBytes,
+      remainingBytes,
+      headroomBytes,
+      message: `memory: ${gib(requiredBytes)} GiB is within ${mib(remainingBytes)} MiB of the ${gib(limitBytes)} GiB 32-bit WebAssembly heap limit (recommended safety margin: ${mib(headroomBytes)} MiB); tab instability or OOM may occur.`,
+    };
+  }
+  return {
+    status: "ok",
+    fits: true,
+    requiredBytes,
+    limitBytes,
+    remainingBytes,
+    headroomBytes,
+    message: null,
   };
 }

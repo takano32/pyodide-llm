@@ -20,8 +20,8 @@ import { BATCH } from "./jobs.ts";
 export { BATCH };
 import { GPU_END_MS, GPU_BLOCK } from "./forward/choice.ts";
 import { timePrompts, timedCell, SEARCH_SECONDS, endSearch } from "./forward/paths.ts";
-import { memory64, footprint, moeOffloadResidentBytes, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0 } from "./forward/memory.ts";
-export type { KvCacheMode, KvQ8Decision, KvQ8PolicyInput, KvQ8Thresholds } from "./forward/memory.ts";
+import { memory64, footprint, moeOffloadResidentBytes, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0, WASM32_HEAP_LIMIT_2G, WASM32_HEAP_LIMIT_4G, WASM32_SAFETY_HEADROOM, checkWasm32HeapFit } from "./forward/memory.ts";
+export type { KvCacheMode, KvQ8Decision, KvQ8PolicyInput, KvQ8Thresholds, Wasm32FitStatus, Wasm32FitOptions, Wasm32FitResult } from "./forward/memory.ts";
 import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, blocksForm, GPU_ALONE } from "./forward/alone.ts";
 import { gpuOnlyWeights, gpuOnlyPlan } from "./forward/aloneplan.ts";
@@ -59,7 +59,7 @@ export type Outside = { size: number; read(offset: number, length: number): Uint
 type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntries }): Plan };
 // (T641.10: only the names the worker, the page's and the benchmark's code read; a test reads the rest of a part from
 // the part, forward/choice.ts, paths.ts, memory.ts, alone.ts)
-export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0,
+export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0, WASM32_HEAP_LIMIT_2G, WASM32_HEAP_LIMIT_4G, WASM32_SAFETY_HEADROOM, checkWasm32HeapFit,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
   createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache, recommendExpertSlots, nopeTemperatureScale, chunkedAttentionStart, Llama4KvCacheCpu, llama4LayerForwardStepCpu, llama4ForwardStepCpu, defaultGemvCpu, MlaCompressedCacheCpu, mlaForwardStepCpu, estimateRwkv7Memory, canRewindRwkv7Position, Rwkv7StateCpu, defaultRwkv7WkvCpu, rwkv7ForwardStepCpu };

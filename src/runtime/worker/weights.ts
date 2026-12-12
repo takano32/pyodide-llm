@@ -223,6 +223,10 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       throw new Error("This model needs more than 4 GB of memory, which this browser cannot give a web page (no 64-bit " +
         "WebAssembly memory: Safari has none yet). Chrome and Firefox can.");
     }
+    if (!wide) {
+      const fit = forward.checkWasm32HeapFit?.(held, after, { shared: wanted, hasMemory64: Boolean(wideKernels?.plain) });
+      if (fit?.status === "near_limit" && fit.message) console.warn(fit.message);
+    }
     // T242: where the page said which loads follow on this model, the memory is made for the largest of them (a load
     // without the kernels takes none: NumPy's weights are Python's)
     const ahead = loadsAhead && Math.max(0, ...loadsAhead.filter((without) => !without.includes("kernels"))
