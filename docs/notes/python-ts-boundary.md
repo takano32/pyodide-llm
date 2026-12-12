@@ -167,7 +167,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/folder.ts` | 75 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/heard.ts` | 76 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/hf-mirror.ts` | 235 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/history.ts` | 496 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/history.ts` | 505 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/i18n.ts` | 184 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/image-decode.ts` | 330 | Layer 3: TS/AS/WGSL 残留 | T1183 Canvas/ImageBitmap デコード補助 |
 | `src/page/image-video.ts` | 89 | Layer 3: TS/AS/WGSL 残留 | T1183 Video/カメラ入力フレーム抽出補助 |
