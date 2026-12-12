@@ -105,9 +105,11 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
   try {
     part = await (prefetched?.firstPart ?? parts.next());
   } catch (error) {
+    await parts.return?.().catch((closeError) => { console.warn(`kept: could not close kept parts iterator (${told(closeError)})`); });
     return unreadable(error);
   }
   if (part.done || part.value.length < HEADER_BYTES) {
+    if (!part.done) await parts.return?.().catch((closeError) => { console.warn(`kept: could not close kept parts iterator (${told(closeError)})`); });
     return { miss: "what is kept is empty" };
   }
   // (T326: at the context the load asks for: the header's seq_len set to it, before the memory is chosen by the header)
@@ -120,6 +122,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
   let tokenizer;
   try {
     let offset = 0;
+    let vocabulary: Uint8Array<ArrayBuffer>;
     try {
       for (; !part.done; part = await parts.next()) {
         signal.throwIfAborted();
@@ -128,10 +131,11 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
         offset += part.value.length;
         postMessage({ type: "progress", load: id, received: offset, total: manifest.bytes } satisfies Progress);
       }
+      vocabulary = await (prefetched?.vocabulary ?? kept.tokenizer());
     } catch (error) {
+      if (!part.done) await parts.return?.().catch((closeError) => { console.warn(`kept: could not close kept parts iterator (${told(closeError)})`); });
       return unreadable(error);
     }
-    const vocabulary = await (prefetched?.vocabulary ?? kept.tokenizer());
     // T329.2.2: the table of every layer's inputs is read from the kept file from now on, at once: a handle of it (the
     // only one it can have: another tab of this site may hold it). Where there is none, the table is read into the
     // memory with the rest
@@ -288,7 +292,12 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   let lastJournalAt = 0;
   const persistPartial = async () => {
     if (!keep || !keptModel || !latestState || !into.bytes || !resumeRevision) return;
-    keep.flush();
+    try {
+      keep.flush();
+    } catch (error) {
+      console.warn(`kept: could not flush partial weights (${told(error)})`);
+      return;
+    }
     await keptMod.savePartial?.(keptModel, {
       id: model.id, name: model.name, dtype: keptDtype, bytes: into.bytes,
       step: latestState.step, begin: latestState.begin, done: latestState.done, total: latestState.total,
@@ -321,8 +330,12 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       resumeProxy = pyodide.toPy({ step, begin, done, total });
     }
     const onState = keep && keptModel && resumeRevision ? (rawState: Dict<Record<string, number>>) => {
-      const state = rawState.toJs({ dict_converter: Object.fromEntries }) as { step: number; begin: number; done: number; total: number };
-      rawState.destroy();
+      let state: { step: number; begin: number; done: number; total: number };
+      try {
+        state = rawState.toJs({ dict_converter: Object.fromEntries }) as { step: number; begin: number; done: number; total: number };
+      } finally {
+        rawState.destroy();
+      }
       latestState = state;
       const now = performance.now();
       if (now - lastJournalAt >= 5000) {
@@ -375,7 +388,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // every one of these proxies keeps its Python object alive: none may be left behind (the checkpoint went to
     // weights, through the sink)
     const proxies: [Dict<Options>, Bytes, Dict<Record<string, Widened>>] = [conversion.options, conversion.tokenizer, conversion.widened];
-    let kept, template, widened;
+    let kept, template, widened, innerOk = false;
     try {
       const options = proxies[0].toJs({ dict_converter: Object.fromEntries });
       widened = proxies[2].toJs({ dict_converter: Object.fromEntries });
@@ -403,16 +416,31 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
         keptAsItCame = keepAsIs;
         kept = await keepConverted(remoteModel, placed, into.bytes, proxies[1], options, conversion.longest, signal, keepAsIs ? keep : undefined);
       }
+      innerOk = true;
     } finally {
-      proxies.forEach((proxy) => proxy.destroy());
+      let proxyWrong;
+      for (const proxy of proxies) {
+        try {
+          proxy.destroy();
+        } catch (error) {
+          proxyWrong ??= { error };
+        }
+      }
+      if (proxyWrong && innerOk) {
+        throw proxyWrong.error;
+      }
     }
     return { fromCache: false, notKept: kept, keptMiss, template, widened };
   } catch (error) {
     failed = { error };
     if (keep && latestState && latestState.done > 0 && latestState.done < latestState.total) {
       await persistPartial();
-      keep.pause();
-      pausedPartial = true;
+      try {
+        keep.pause();
+        pausedPartial = true;
+      } catch (pauseError) {
+        console.warn(`kept: could not pause partial file (${told(pauseError)}): dropping partial handle`);
+      }
     }
     throw error;
   } finally {

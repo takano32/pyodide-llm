@@ -343,6 +343,113 @@ export async function runMore() {
   ok("a conversion is made at the context asked for and keeps its longest; a kept one is read at the context asked for, up to its longest");
 }
 
+// ---- T1741: kept tokenizer read failure falls back to re-conversion (unreadable), truncated kept part closes iterator,
+// proxy destroy errors do not leak sibling proxies or mask body errors, and partial flush/pause failures preserve the original error
+{
+  const w = world();
+  w.fresh(() => notFound());
+  const play = function* (make: any): Generator<any, void, any> {
+    w.opened(make);
+    yield ["done", w.conversion()];
+  };
+  assert.equal(await w.convert(hf(), play), undefined);
+  const manifest = JSON.parse(JSON.stringify(w.kept.keeps.at(-1)));
+
+  // 1) Evicted/unreadable kept tokenizer falls back to fresh conversion instead of throwing
+  let reconverted = 0;
+  const whole = new Uint8Array(manifest.bytes);
+  whole.set(new Uint8Array(new Int32Array(HEADER).buffer));
+  w.kept.found = {
+    manifest, where: "opfs",
+    async *parts() { yield whole; },
+    tokenizer: async () => { throw new Error("tokenizer evicted"); },
+  };
+  assert.equal(await w.convert(hf(), function* (make: any) { reconverted++; w.opened(make); yield ["done", w.conversion()]; }), undefined);
+  assert.equal(reconverted, 1, "unreadable kept tokenizer must fall back to re-conversion");
+
+  // 2) Truncated kept part closes async iterator via return() and falls back to re-conversion
+  let closedTruncated = 0;
+  w.kept.found = {
+    manifest, where: "opfs",
+    parts() {
+      let yielded = false;
+      return {
+        [Symbol.asyncIterator]() { return this; },
+        async next() {
+          if (!yielded) { yielded = true; return { done: false, value: new Uint8Array(4) }; }
+          return { done: true, value: undefined };
+        },
+        async return() { closedTruncated++; return { done: true, value: undefined }; },
+      };
+    },
+    tokenizer: async () => new Uint8Array(4),
+  };
+  assert.equal(await w.convert(hf(), function* (make: any) { reconverted++; w.opened(make); yield ["done", w.conversion()]; }), undefined);
+  assert.equal(closedTruncated, 1, "truncated kept parts iterator must be closed via return()");
+  assert.equal(reconverted, 2);
+
+  // 3) Aborted signal during kept tokenizer read rethrows AbortError rather than falling back
+  const cancel = new AbortController();
+  w.kept.found = {
+    manifest, where: "opfs",
+    async *parts() { yield whole; },
+    tokenizer: async () => { cancel.abort(); throw new DOMException("aborted", "AbortError"); },
+  };
+  const abortedRes = await w.convert(hf(), () => assert.fail("aborted kept read must not re-convert"), { signal: cancel.signal });
+  assert.equal(abortedRes?.error?.name, "AbortError", "aborted kept tokenizer read must propagate AbortError");
+  w.kept.found = undefined;
+
+  // 4) When conversion.options.destroy() throws, sibling proxies (tokenizer & widened) are still destroyed
+  const conv = w.conversion();
+  const tok = w.proxy("tok", { getBuffer: () => ({ data: new Uint8Array(4), release() {} }) });
+  const wid = w.proxy("wid", { toJs: () => ({ BF16: "kernel" }) });
+  const opts = w.proxy("opts", { toJs: () => ({ dtype: "int8", bos: 1 }) });
+  const origOptsDestroy = opts.destroy.bind(opts);
+  opts.destroy = () => { origOptsDestroy(); throw new Error("opts destroy boom"); };
+  const badConv = w.proxy("badConv", {
+    get options() { return opts; },
+    get tokenizer() { return tok; },
+    get widened() { return wid; },
+    get longest() { return 32768; },
+  });
+  const destroyFailed = await w.convert(hf(), function* (make: any) { w.opened(make); yield ["done", badConv]; });
+  assert.match(destroyFailed?.error?.message ?? "", /opts destroy boom/);
+  assert.equal(tok.destroyed, 1, "tokenizer proxy must still be destroyed when options.destroy() throws");
+  assert.equal(wid.destroyed, 1, "widened proxy must still be destroyed when options.destroy() throws");
+  assert.equal(badConv.destroyed, 1, "conversion proxy must still be destroyed");
+  conv.destroy();
+
+  // 5) Partial flush()/pause() failure in catch preserves original error and drops the handle
+  const wGpu = world({ gpu: true });
+  wGpu.context.crossOriginIsolated = true;
+  wGpu.run("sharedKernels = {}; wideKernels = { plain: {}, shared: {} }; gpuAdapter = { fallback: false };");
+  wGpu.fresh(() => notFound());
+  let flushCalls = 0, pauseCalls = 0, dropCalls = 0;
+  wGpu.context.stand.kept.isPinnedRevision = () => true;
+  wGpu.context.stand.kept.openPartial = async () => undefined;
+  wGpu.context.stand.kept.savePartial = async () => {};
+  wGpu.context.stand.kept.keeper = async () => ({
+    write() {},
+    flush() { flushCalls++; throw new Error("flush disk full"); },
+    pause() { pauseCalls++; throw new Error("pause handle closed"); },
+    finish: async () => {},
+    drop: async () => { dropCalls++; },
+  });
+  const partialErr = await wGpu.convert(hf(), function* (make: any) {
+    wGpu.opened(make);
+    const badState = wGpu.proxy("badState", { toJs: () => { throw new Error("bad state toJs"); } });
+    assert.throws(() => make.on_state(badState), /bad state toJs/);
+    assert.equal(badState.destroyed, 1, "onState must destroy rawState even when toJs throws");
+    const goodState = wGpu.proxy("goodState", { toJs: () => ({ step: 1, begin: 0, done: 5, total: 10 }) });
+    make.on_state(goodState);
+    assert.equal(goodState.destroyed, 1);
+    throw new Error("primary network drop");
+  });
+  assert.match(partialErr?.error?.message ?? "", /primary network drop/, "original error must not be masked by flush/pause failure");
+  assert.ok(flushCalls >= 1 && pauseCalls === 1 && dropCalls === 1, `expected flush>=1, pause=1, drop=1; got ${flushCalls}/${pauseCalls}/${dropCalls}`);
+  ok("T1741: kept fallback, iterator close, sibling proxy release, onState cleanup, and partial flush/pause error preservation");
+}
+
 console.log(`worker-conduct-check: ${passed} checks passed`);
 // (T384: not at once, as tests/worker/worker-fetches-check.ts)
 setTimeout(() => process.stdout.write("", () => process.exit(0)), 200);
