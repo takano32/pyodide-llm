@@ -6805,6 +6805,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2662.3](T2662.md) [中][CI] `tests/gpu-worker-parts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2662.3.1](T2662.md) [中][CI] `tests/gpu-worker-parts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2662.3.2](T2662.md) [中][記録] `tests/gpu-worker-parts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2663](T2663.md) [高][CI][テスト] `tests/page-parts` 配下のテスト群の実行時間計測・フレーク監査および `tests/suite.sh` 組み込み整合検証
+  - [x] [T2663.1](T2663.md) [高][CI] `tests/page-parts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2663.1.1](T2663.md) [高][分析] `tests/page-parts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2663.1.2](T2663.md) [高][設計] `tests/page-parts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2663.2](T2663.md) [高][実装] `tests/page-parts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2663.2.1](T2663.md) [高][実装] `tests/page-parts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2663.2.2](T2663.md) [高][検証] `tests/page-parts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2663.3](T2663.md) [中][CI] `tests/page-parts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2663.3.1](T2663.md) [中][CI] `tests/page-parts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2663.3.2](T2663.md) [中][記録] `tests/page-parts` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
