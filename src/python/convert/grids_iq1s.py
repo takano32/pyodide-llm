@@ -1,5 +1,17 @@
-# convert/grids_iq1s.py (T774): IQ1_S lookup grid split from convert/grids.py.
-_IQ1S = (
+# convert/grids_iq1s.py (T774, T1537): IQ1_S lookup grid split from convert/grids.py.
+from __future__ import annotations
+
+from typing import Any, Final, TypeGuard
+
+import numpy as np
+
+IQ1S_ENTRIES: Final[int] = 2048
+IQ1S_WIDTH: Final[int] = 8
+IQ1S_EXPECTED_LEN: Final[int] = IQ1S_ENTRIES * IQ1S_WIDTH
+IQ1S_LEVELS: Final[tuple[int, int, int]] = (-1, 0, 1)
+IQ1S_VALID_DIGITS: Final[frozenset[str]] = frozenset({"0", "1", "2"})
+
+_IQ1S: Final[str] = (
     "0000000020000000110000000200000022000000101000001110000000200000202000000220000022200000110100001011000001110000"
     "2111000011210000000200002002000002020000220200001112000000220000202200000222000022220000010010001100100010101000"
     "0110100021101000121010002210100011201000100110002101100012011000201110001111100022111000102110000121100021211000"
@@ -149,3 +161,81 @@ _IQ1S = (
     "00222222202222220222222222222222"
 )
 
+
+def _is_positive_int(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _is_plain_int(value: Any) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def validate_iq1s_digits(
+    digits: Any = _IQ1S,
+    *,
+    entries: int = IQ1S_ENTRIES,
+    width: int = IQ1S_WIDTH,
+) -> str:
+    """Validate an IQ1_S digit string (exact length entries * width, characters strictly in {'0', '1', '2'})."""
+    if not _is_positive_int(entries):
+        raise ValueError(f"IQ1_S entries must be a positive integer, got {entries!r}.")
+    if not _is_positive_int(width):
+        raise ValueError(f"IQ1_S width must be a positive integer, got {width!r}.")
+    if not isinstance(digits, str):
+        raise TypeError(f"IQ1_S digits must be a str, got {type(digits).__name__}.")
+    expected_len = entries * width
+    if len(digits) != expected_len:
+        raise ValueError(f"IQ1_S digits length mismatch: got {len(digits)}, expected {expected_len} ({entries}x{width}).")
+    invalid = set(digits) - IQ1S_VALID_DIGITS
+    if invalid:
+        bad_chars = "".join(sorted(invalid))
+        raise ValueError(f"IQ1_S digits contain invalid character(s): {bad_chars!r} (allowed: '0', '1', '2').")
+    return digits
+
+
+def decode_iq1s_grid(
+    digits: Any = _IQ1S,
+    *,
+    entries: int = IQ1S_ENTRIES,
+    width: int = IQ1S_WIDTH,
+) -> np.ndarray:
+    """Validate and decode an IQ1_S digit string into an (entries, width) int8 array with values in {-1, 0, 1}."""
+    checked = validate_iq1s_digits(digits, entries=entries, width=width)
+    raw = np.frombuffer(checked.encode("ascii"), dtype=np.uint8)
+    decoded = (raw.astype(np.int8) - np.int8(ord("1"))).reshape(entries, width)
+    return decoded
+
+
+def lookup_iq1s_entry(index: Any, digits: Any = _IQ1S) -> tuple[int, ...]:
+    """Return the 8 ternary values in {-1, 0, 1} for a single validated IQ1_S grid index in [0, 2048)."""
+    if not _is_plain_int(index):
+        raise TypeError(f"IQ1_S index must be an int, got {type(index).__name__}.")
+    if index < 0 or index >= IQ1S_ENTRIES:
+        raise IndexError(f"IQ1_S index out of range: {index} (expected 0 <= index < {IQ1S_ENTRIES}).")
+    checked = _IQ1S if digits is _IQ1S else validate_iq1s_digits(digits)
+    start = index * IQ1S_WIDTH
+    return tuple(IQ1S_LEVELS[ord(ch) - ord("0")] for ch in checked[start : start + IQ1S_WIDTH])
+
+
+def validate_iq1s_indices(indices: Any) -> np.ndarray:
+    """Validate a scalar or array of IQ1_S grid indices (integer dtype, non-empty, all in [0, 2048))."""
+    if indices is None:
+        raise ValueError("IQ1_S indices cannot be None.")
+    if isinstance(indices, bool):
+        raise TypeError("IQ1_S indices must be integers, not bool.")
+    arr = np.asarray(indices)
+    if arr.size == 0:
+        raise ValueError("IQ1_S indices must be non-empty.")
+    if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.integer):
+        raise TypeError(f"IQ1_S indices must have integer dtype, got {arr.dtype}.")
+    if bool(np.any(arr < 0)) or bool(np.any(arr >= IQ1S_ENTRIES)):
+        min_val = int(arr.min())
+        max_val = int(arr.max())
+        raise IndexError(
+            f"IQ1_S indices out of range: min={min_val}, max={max_val} (expected [0, {IQ1S_ENTRIES - 1}])."
+        )
+    return arr.astype(np.uint16, copy=False)
+
+
+# Self-check built-in IQ1_S table integrity on import.
+validate_iq1s_digits(_IQ1S)
