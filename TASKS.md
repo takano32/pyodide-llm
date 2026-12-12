@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1133 [中][Python][変換] MLX 量子化モデル（`src/python/convert/mlx.py`）の 4-bit / 8-bit / `group_size` バリエーション変換テストとカタログ導線整備 — 未着手
-  - [ ] T1133.1 [中][Python] `src/python/convert/mlx.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1133.1.1 [中][分析] `src/python/convert/mlx.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1133.1.2 [中][設計] `src/python/convert/mlx.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1133.2 [中][Python] `src/python/convert/mlx.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1133.2.1 [中][実装] `src/python/convert/mlx.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1133.2.2 [中][整合] `src/python/convert/mlx.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1133.3 [低][検証] `src/python/convert/mlx.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1133.3.1 [低][テスト] `src/python/convert/mlx.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1133.3.2 [低][CI] `src/python/convert/mlx.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1134 [中][Python][変換] `src/python/convert/superblocks.py` の Q4_K / Q5_K / Q6_K / Q8_K パック・アンパック可逆性およびブロック境界パディング検証 — 未着手
   - [ ] T1134.1 [中][Python] `src/python/convert/superblocks.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1134.1.1 [中][分析] `src/python/convert/superblocks.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -16230,21 +16220,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1133 [中][Python][変換] MLX 量子化モデル（`src/python/convert/mlx.py`）の 4-bit / 8-bit / `group_size` バリエーション変換テストとカタログ導線整備 — 状態: **未着手**
-- 背景: Apple MLX コミュニティ配布モデルのブラウザ変換互換性を高める。
-
-#### T1133.1 [中][Python] `src/python/convert/mlx.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1133.1.1 [中][分析] `src/python/convert/mlx.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1133.1.2 [中][設計] `src/python/convert/mlx.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1133.2 [中][Python] `src/python/convert/mlx.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1133.2.1 [中][実装] `src/python/convert/mlx.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1133.2.2 [中][整合] `src/python/convert/mlx.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1133.3 [低][検証] `src/python/convert/mlx.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1133.3.1 [低][テスト] `src/python/convert/mlx.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1133.3.2 [低][CI] `src/python/convert/mlx.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1134 [中][Python][変換] `src/python/convert/superblocks.py` の Q4_K / Q5_K / Q6_K / Q8_K パック・アンパック可逆性およびブロック境界パディング検証 — 状態: **未着手**
 - 背景: 非 256 倍数次元を持つモデルでのスーパーブロック端数バグを防ぐ。

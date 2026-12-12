@@ -44,13 +44,15 @@ def dequantize_mlx_affine(
     """Dequantize MLX packed uint32 affine weights to float32: w = q * scale + bias."""
     if bits not in (2, 4, 8):
         raise ValueError(f"Unsupported MLX bit width: {bits}")
+    if group_size <= 0:
+        raise ValueError(f"group_size must be positive, got {group_size}")
     per_word = 32 // bits
     mask = np.uint32((1 << bits) - 1)
     w = np.asarray(weight_u32, dtype=np.uint32)
     s = np.asarray(scales, dtype=np.float32)
     b = np.asarray(biases, dtype=np.float32)
 
-    shifts = (np.arange(per_word, dtype=np.uint32) * np.uint32(bits))
+    shifts = np.arange(per_word, dtype=np.uint32) * np.uint32(bits)
     # Unpack LSB-first along last dimension: (..., packed_cols, per_word) -> (..., cols)
     unpacked = ((w[..., None] >> shifts) & mask).astype(np.float32)
     out_shape = (*w.shape[:-1], w.shape[-1] * per_word)
@@ -58,6 +60,11 @@ def dequantize_mlx_affine(
     cols = out_shape[-1]
     if cols % group_size != 0:
         raise ValueError(f"Columns ({cols}) must be a multiple of group_size ({group_size})")
+    expected_sb_shape = (*w.shape[:-1], cols // group_size)
+    if s.shape != expected_sb_shape:
+        raise ValueError(f"scales shape {s.shape} does not match expected {expected_sb_shape} for group_size={group_size}")
+    if b.shape != expected_sb_shape:
+        raise ValueError(f"biases shape {b.shape} does not match expected {expected_sb_shape} for group_size={group_size}")
     grouped = flat.reshape(*w.shape[:-1], cols // group_size, group_size)
     return (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
 
@@ -71,11 +78,17 @@ def quantize_mlx_affine(
     """Quantize a float32 tensor into MLX affine (weight_u32, scales_f32, biases_f32) format."""
     if bits not in (2, 4, 8):
         raise ValueError(f"Unsupported MLX bit width: {bits}")
+    if group_size <= 0:
+        raise ValueError(f"group_size must be positive, got {group_size}")
+    per_word = 32 // bits
+    if group_size % per_word != 0:
+        raise ValueError(f"group_size ({group_size}) must be a multiple of {per_word} for {bits}-bit packing")
     arr = np.asarray(mat, dtype=np.float32)
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("Cannot MLX-quantize non-finite weights (NaN/Inf)")
     cols = arr.shape[-1]
     if cols % group_size != 0:
         raise ValueError(f"Columns ({cols}) must be a multiple of group_size ({group_size})")
-    per_word = 32 // bits
     qmax = float((1 << bits) - 1)
     grouped = arr.reshape(*arr.shape[:-1], cols // group_size, group_size)
     mins = grouped.min(axis=-1)
@@ -112,9 +125,13 @@ class MlxSafetensorsReader:
         self.group_size = group_size
         self.bits = bits
         view = memoryview(raw)
+        if len(view) < 8:
+            raise ValueError("Truncated MLX safetensors buffer: fewer than 8 header length bytes")
         header_len = struct.unpack("<Q", view[:8])[0]
-        self.header: dict = json.loads(bytes(view[8:8 + header_len]).decode("utf-8"))
-        self.data = view[8 + header_len:]
+        if header_len == 0 or 8 + header_len > len(view):
+            raise ValueError(f"Invalid MLX safetensors header length {header_len} for buffer of {len(view)} bytes")
+        self.header: dict = json.loads(bytes(view[8 : 8 + header_len]).decode("utf-8"))
+        self.data = view[8 + header_len :]
         self._by_hf: dict[str, str] = {}
         self._quantized: set[str] = set()
         for key in self.header:
@@ -151,8 +168,25 @@ class MlxSafetensorsReader:
         return normalize_mlx_tensor(hf_name, arr)
 
 
+def resolve_mlx_quant_params(config: dict | None) -> tuple[int, int]:
+    """Extract validated `(bits, group_size)` from MLX `config.json` (`quantization` or `quantization_config`)."""
+    q: dict = {}
+    if isinstance(config, dict):
+        if isinstance(config.get("quantization"), dict):
+            q = config["quantization"]
+        elif isinstance(config.get("quantization_config"), dict):
+            q = config["quantization_config"]
+    bits = int(q.get("bits", 4))
+    group_size = int(q.get("group_size", 64))
+    if bits not in (2, 4, 8):
+        raise ValueError(f"Unsupported MLX bit width in config: {bits}")
+    if group_size <= 0 or group_size % (32 // bits) != 0:
+        raise ValueError(f"Invalid MLX group_size in config: {group_size} for bits={bits}")
+    return bits, group_size
+
+
 def is_mlx_quantized(config: dict | None, header: dict | None) -> bool:
-    """T698: detect MLX affine quantized safetensors checkpoints from config.json and header keys."""
+    """T698/T1133: detect MLX affine quantized safetensors checkpoints from config.json and header keys."""
     if not isinstance(header, dict):
         return False
     has_pairs = any(
@@ -162,9 +196,12 @@ def is_mlx_quantized(config: dict | None, header: dict | None) -> bool:
     )
     if not has_pairs:
         return False
-    if isinstance(config, dict) and isinstance(config.get("quantization"), dict):
-        q = config["quantization"]
-        return int(q.get("bits", 4)) in (4, 8) and int(q.get("group_size", 64)) > 0
+    if isinstance(config, dict):
+        q = config.get("quantization") if isinstance(config.get("quantization"), dict) else config.get("quantization_config")
+        if isinstance(q, dict):
+            bits = int(q.get("bits", 4))
+            group_size = int(q.get("group_size", 64))
+            return bits in (2, 4, 8) and group_size > 0 and group_size % (32 // bits) == 0
     return True
 
 

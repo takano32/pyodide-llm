@@ -25,7 +25,7 @@ from convert.conduct_sources import (
 )
 from convert.conversion import Conversion
 from convert.gguf import Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_weights, rope_freqs_values
-from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes
+from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes, resolve_mlx_quant_params
 from convert.sources import joined_shards
 from convert.tokenizer import Later, Only
 
@@ -214,9 +214,9 @@ def one_file(hf, config, make):
     except Exception:
         cfg, hdr = None, None
     if is_mlx_quantized(cfg, hdr):
-        q = (cfg or {}).get("quantization") or {}
+        bits, group_size = resolve_mlx_quant_params(cfg)
         raw = yield from needed(("bytes", "weights", hf["weights"]))
-        plain = mlx_to_safetensors_bytes(raw, group_size=int(q.get("group_size", 64)), bits=int(q.get("bits", 4)))
+        plain = mlx_to_safetensors_bytes(raw, group_size=group_size, bits=bits)
         n = int.from_bytes(plain[:8], "little")
         plain_base = 8 + n
         plain_header = plain[8:plain_base].decode("utf-8")
