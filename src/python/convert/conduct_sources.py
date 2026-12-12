@@ -4,14 +4,127 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import time
-from collections.abc import Callable
-from typing import Any, NamedTuple
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Final, NamedTuple
+from urllib.parse import urlsplit
 
 # The tokenizers of a model that names none, in the order they are tried: the first that is there and that the
 # converter can read.
-TOKENIZERS = ("tokenizer.json", "tokenizer.model", "spiece.model")
+TOKENIZERS: Final[tuple[str, ...]] = ("tokenizer.json", "tokenizer.model", "spiece.model")
+
+# Upper bound for split GGUF shard expansion to prevent memory exhaustion on malformed filenames.
+MAX_GGUF_SHARDS: Final[int] = 1024
+
+ALLOWED_URL_SCHEMES: Final[frozenset[str]] = frozenset({"http", "https"})
+
+_HEADER_NAME_RE: Final[re.Pattern[str]] = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
+
+
+def _has_control_chars(text: str) -> bool:
+    return any(ch in text for ch in ("\x00", "\r", "\n"))
+
+
+def _is_safe_shard_name(name: str) -> bool:
+    if not name or not name.strip() or _has_control_chars(name):
+        return False
+    if name.startswith(("/", "\\")):
+        return False
+    return ".." not in name.replace("\\", "/").split("/")
+
+
+def _coerce_path_str(value: object) -> str | None:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, os.PathLike):
+        raw = os.fspath(value)
+        return raw if isinstance(raw, str) else None
+    return None
+
+
+def _reject_json_constant(constant: str) -> Any:
+    raise ValueError(constant)
+
+
+def _decode_json_text(raw: object) -> str:
+    if isinstance(raw, str):
+        return raw
+    if isinstance(raw, (bytes, bytearray)):
+        try:
+            return bytes(raw).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Input is not valid UTF-8 JSON.") from exc
+    raise ValueError("Input is not JSON text.")
+
+
+def validate_source_url(url: object) -> str:
+    """Validate and normalize an HTTP(S) source URL, rejecting malformed schemes, hosts, or control chars."""
+    if not isinstance(url, str):
+        raise ValueError(f"Source URL must be a string, got {type(url).__name__}.")
+    if _has_control_chars(url):
+        raise ValueError("Source URL must not contain control characters.")
+    cleaned = url.strip()
+    if not cleaned:
+        raise ValueError("Source URL must not be empty.")
+    try:
+        parts = urlsplit(cleaned)
+    except ValueError as exc:
+        raise ValueError(f"Malformed source URL: {exc}") from exc
+    scheme = parts.scheme.lower()
+    if scheme not in ALLOWED_URL_SCHEMES:
+        raise ValueError(f"Unsupported URL scheme {parts.scheme!r}; expected http or https.")
+    if not parts.hostname:
+        raise ValueError("Source URL must include a valid host.")
+    return cleaned
+
+
+def validate_header_map(headers: object) -> dict[str, str]:
+    """Validate an HTTP header mapping, rejecting invalid names/values and CRLF/NUL injection."""
+    if headers is None:
+        return {}
+    if not isinstance(headers, Mapping):
+        raise ValueError(f"Headers must be a mapping, got {type(headers).__name__}.")
+    validated: dict[str, str] = {}
+    for raw_key, raw_val in headers.items():
+        if not isinstance(raw_key, str) or not raw_key.strip():
+            raise ValueError(f"Header name must be a non-empty string, got {raw_key!r}.")
+        if _has_control_chars(raw_key) or not _HEADER_NAME_RE.match(raw_key):
+            raise ValueError(f"Malformed HTTP header name: {raw_key!r}.")
+        if not isinstance(raw_val, str):
+            raise ValueError(f"Header {raw_key!r} value must be a string, got {type(raw_val).__name__}.")
+        if _has_control_chars(raw_val):
+            raise ValueError(f"Header {raw_key!r} value must not contain control characters.")
+        validated[raw_key] = raw_val
+    return validated
+
+
+def validate_source_entry(hf: object) -> dict[str, Any]:
+    """Validate a model source descriptor mapping before conversion orchestration."""
+    if not isinstance(hf, Mapping):
+        raise ValueError(f"Source entry must be a mapping, got {type(hf).__name__}.")
+    weights = hf.get("weights")
+    if isinstance(weights, (list, tuple)):
+        if not weights:
+            raise ValueError("Source entry 'weights' sequence must not be empty.")
+        for item in weights:
+            coerced = _coerce_path_str(item)
+            if coerced is None or not coerced.strip() or _has_control_chars(coerced):
+                raise ValueError(f"Malformed weights entry in source: {item!r}.")
+    else:
+        coerced = _coerce_path_str(weights)
+        if coerced is None or not coerced.strip() or _has_control_chars(coerced):
+            raise ValueError(f"Source entry must provide non-empty 'weights', got {weights!r}.")
+
+    for url_field in ("url", "base_url"):
+        if url_field in hf and hf[url_field] is not None:
+            validate_source_url(hf[url_field])
+
+    if "headers" in hf and hf["headers"] is not None:
+        validate_header_map(hf["headers"])
+
+    return dict(hf)
 
 
 class Lost(Exception):
@@ -21,9 +134,9 @@ class Lost(Exception):
 class Another(Exception):
     """This is not that kind of source: the next row of SOURCES is tried. reason: what stands where no row takes it."""
 
-    def __init__(self, reason):
+    def __init__(self, reason: str) -> None:
         super().__init__(reason)
-        self.reason = reason
+        self.reason: str = reason
 
 
 class Weights(NamedTuple):
@@ -32,13 +145,14 @@ class Weights(NamedTuple):
     conversion: made already, where the head held the configuration and the vocabulary as well (a GGUF alone).
     ahead: the bytes of the file from base on that are in hand already (T374.3: they came with the head), which the
     conversion is fed before any stream; the first stream begins where they end, and before counts them."""
-    header: Any
+
+    header: str | bytes | Mapping[str, Any] | None
     base: int
-    streams: list
+    streams: list[tuple[str, int, int]]
     before: int
     total: int
     conversion: Any = None
-    ahead: Any = b""
+    ahead: bytes | bytearray | memoryview = b""
 
 
 class Source(NamedTuple):
@@ -46,36 +160,64 @@ class Source(NamedTuple):
     opened(hf, config, make): a generator that asks for the head of the weights and returns Weights, or raises
     Another where what was answered says it is not this kind. alone: nothing but the weights is asked for (config
     is None then)."""
+
     title: str
-    takes: Callable
-    opened: Callable
+    takes: Callable[[Mapping[str, Any]], bool]
+    opened: Callable[..., Any]
     alone: bool = False
 
 
-def vocabulary_of(hf):
-    return hf.get("vocabulary") or None
+def vocabulary_of(hf: Mapping[str, Any] | None) -> Any:
+    if not isinstance(hf, Mapping):
+        return None
+    vocab = hf.get("vocabulary")
+    if isinstance(vocab, str):
+        return vocab.strip() or None
+    return vocab or None
 
 
-OVERRIDES = {"max_position_embeddings": "count", "rope_scaling_factor": "number", "eos_token_id": "tokens"}
-
-
-def integral(value):
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-OVERRIDDEN = {
-    "count": lambda value: integral(value) and value > 0,
-    "number": lambda value: isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0,
-    "tokens": lambda value: (integral(value) and value >= 0) or (
-        isinstance(value, list) and bool(value) and all(integral(one) and one >= 0 for one in value)
-    ),
+OVERRIDES: Final[dict[str, str]] = {
+    "max_position_embeddings": "count",
+    "rope_scaling_factor": "number",
+    "eos_token_id": "tokens",
 }
 
 
-def overridden(config, overrides):
+def integral(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _valid_count(value: object) -> bool:
+    return integral(value) and value > 0
+
+
+def _valid_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+
+
+def _valid_tokens(value: object) -> bool:
+    if integral(value) and value >= 0:
+        return True
+    return isinstance(value, list) and bool(value) and all(integral(one) and one >= 0 for one in value)
+
+
+OVERRIDDEN: Final[dict[str, Callable[[object], bool]]] = {
+    "count": _valid_count,
+    "number": _valid_number,
+    "tokens": _valid_tokens,
+}
+
+
+def overridden(config: str | bytes | bytearray, overrides: Mapping[str, Any] | None) -> str:
     """config.json's text with what an entry of the list sets over it (T684), once, before anything reads it."""
     if not overrides:
+        if isinstance(config, (bytes, bytearray)):
+            return _decode_json_text(config)
+        if not isinstance(config, str):
+            raise ValueError("config.json is not JSON.")
         return config
+    if not isinstance(overrides, Mapping):
+        raise ValueError(f"overrides must be a mapping, got {type(overrides).__name__}.")
     for key, value in overrides.items():
         if key not in OVERRIDES:
             raise ValueError(
@@ -85,70 +227,129 @@ def overridden(config, overrides):
         if not OVERRIDDEN[OVERRIDES[key]](value):
             raise ValueError(f"The list sets {key} over config.json to {value!r}, which is not a {OVERRIDES[key]}.")
     try:
-        original = json.loads(config)
-    except ValueError:
+        text = _decode_json_text(config)
+        original = json.loads(text, parse_constant=_reject_json_constant)
+    except (ValueError, TypeError):
         raise ValueError("config.json is not JSON.") from None
     if not isinstance(original, dict):
         raise ValueError("config.json is not the configuration of a model.")
     return json.dumps({**original, **overrides})
 
 
-def place_of(hf):
+def place_of(hf: Mapping[str, Any] | None) -> str:
     """Where config.json, the tokenizer and the template are: the original's repository, where the model names one."""
     return "vocabulary" if vocabulary_of(hf) else "weights"
 
 
-def is_gguf(hf):
-    w = hf["weights"]
+def _is_gguf_filename(item: object) -> bool:
+    coerced = _coerce_path_str(item)
+    if coerced is None or _has_control_chars(coerced):
+        return False
+    cleaned = coerced.strip()
+    if not cleaned.lower().endswith(".gguf"):
+        return False
+    basename = cleaned.replace("\\", "/").rsplit("/", 1)[-1]
+    return len(basename) > len(".gguf")
+
+
+def is_gguf(hf: Mapping[str, Any] | None) -> bool:
+    if not isinstance(hf, Mapping):
+        return False
+    w = hf.get("weights")
     if isinstance(w, (list, tuple)):
-        return len(w) > 0 and all(str(item).lower().endswith(".gguf") for item in w)
-    return str(w).lower().endswith(".gguf")
+        return len(w) > 0 and all(_is_gguf_filename(item) for item in w)
+    return _is_gguf_filename(w)
 
 
-SPLIT_GGUF_RE = re.compile(r"^(.+)-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
+SPLIT_GGUF_RE: Final[re.Pattern[str]] = re.compile(r"^(.+)-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
 
 
-def split_gguf_names(name):
+def split_gguf_names(name: str | os.PathLike[str] | Sequence[str | os.PathLike[str]] | None) -> list[str] | None:
     """T841.2/T878.1: return ordered shard filenames for explicit list weights: [...] or *-00001-of-0000N.gguf (N >= 2)."""
     if isinstance(name, (list, tuple)):
-        items = [str(item) for item in name]
+        items: list[str] = []
+        for item in name:
+            coerced = _coerce_path_str(item)
+            if coerced is None or not coerced.strip() or _has_control_chars(coerced):
+                return None
+            items.append(coerced)
         return items if len(items) >= 2 else None
-    m = SPLIT_GGUF_RE.match(str(name))
+    coerced_name = _coerce_path_str(name)
+    if coerced_name is None or _has_control_chars(coerced_name):
+        return None
+    m = SPLIT_GGUF_RE.match(coerced_name)
     if not m:
         return None
-    prefix, _part, total_s = m.group(1), int(m.group(2)), int(m.group(3))
-    if total_s < 2:
+    prefix, part, total_s = m.group(1), int(m.group(2)), int(m.group(3))
+    if not prefix.strip() or total_s < 2 or total_s > MAX_GGUF_SHARDS or part < 1 or part > total_s:
         return None
     return [f"{prefix}-{i:05d}-of-{total_s:05d}.gguf" for i in range(1, total_s + 1)]
 
 
-def shards_of(index):
+def shards_of(index: str | bytes | bytearray | None) -> list[str]:
     """The files model.safetensors.index.json names, in the order of their names (T105)."""
     try:
-        names = json.loads(index)["weight_map"].values()
+        text = _decode_json_text(index)
+        parsed = json.loads(text, parse_constant=_reject_json_constant)
+        if not isinstance(parsed, dict):
+            return []
+        weight_map = parsed.get("weight_map")
+        if not isinstance(weight_map, dict):
+            return []
+        names = weight_map.values()
     except (ValueError, TypeError, KeyError, AttributeError):
         return []
-    return sorted({name for name in names if isinstance(name, str)}, key=lambda name: name.encode("utf-16-be", "surrogatepass"))
+    return sorted(
+        {name for name in names if isinstance(name, str) and _is_safe_shard_name(name)},
+        key=lambda name: name.encode("utf-16-be", "surrogatepass"),
+    )
 
 
-def says_a_template(tokenizer_config):
+def says_a_template(tokenizer_config: str | bytes | bytearray | None) -> bool:
     """Whether tokenizer_config.json has a chat template (as the worker told: whatever JavaScript calls true)."""
-    def no_json(constant):
-        raise ValueError(constant)
-
     try:
-        template = json.loads(tokenizer_config, parse_constant=no_json).get("chat_template")
+        text = _decode_json_text(tokenizer_config)
+        parsed = json.loads(text, parse_constant=_reject_json_constant)
+        if not isinstance(parsed, dict):
+            return False
+        template = parsed.get("chat_template")
     except (ValueError, AttributeError, TypeError):
         return False
     return template is not None and template is not False and template != 0 and template != ""
 
 
-def candidates_of(hf):
-    named = (vocabulary_of(hf) or {}).get("tokenizer") or hf.get("tokenizer")
-    return [named] if isinstance(named, str) else list(named or TOKENIZERS)
+def candidates_of(hf: Mapping[str, Any] | None) -> list[str]:
+    if not isinstance(hf, Mapping):
+        return list(TOKENIZERS)
+    vocab = vocabulary_of(hf)
+    named = (vocab.get("tokenizer") if isinstance(vocab, Mapping) else None) or hf.get("tokenizer")
+    if isinstance(named, str):
+        cleaned = named.strip()
+        if cleaned and not _has_control_chars(cleaned):
+            return [cleaned]
+        return list(TOKENIZERS)
+    if isinstance(named, (list, tuple)):
+        cleaned_list = [
+            item.strip()
+            for item in named
+            if isinstance(item, str) and item.strip() and not _has_control_chars(item)
+        ]
+        if cleaned_list:
+            return cleaned_list
+    return list(TOKENIZERS)
 
 
-DEFAULT_PROGRESS_INTERVAL_S = 0.25
+DEFAULT_PROGRESS_INTERVAL_S: Final[float] = 0.25
+
+
+def _validate_finite_number(value: object, name: str, *, non_negative: bool = False) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        qualifier = " >= 0" if non_negative else ""
+        raise ValueError(f"{name} must be a finite number{qualifier}, got {value!r}")
+    numeric = float(value)
+    if non_negative and numeric < 0:
+        raise ValueError(f"{name} must be a finite number >= 0, got {value!r}")
+    return numeric
 
 
 class ProgressThrottle:
@@ -165,28 +366,29 @@ class ProgressThrottle:
         min_delta: float = 0.0,
         clock: Callable[[], float] | None = None,
     ) -> None:
-        if isinstance(min_interval_s, bool) or not isinstance(min_interval_s, (int, float)) or not math.isfinite(min_interval_s) or min_interval_s < 0:
-            raise ValueError(f"min_interval_s must be a finite number >= 0, got {min_interval_s!r}")
-        if isinstance(min_delta, bool) or not isinstance(min_delta, (int, float)) or not math.isfinite(min_delta) or min_delta < 0:
-            raise ValueError(f"min_delta must be a finite number >= 0, got {min_delta!r}")
-        self.min_interval_s = float(min_interval_s)
-        self.min_delta = float(min_delta)
+        self.min_interval_s: float = _validate_finite_number(min_interval_s, "min_interval_s", non_negative=True)
+        self.min_delta: float = _validate_finite_number(min_delta, "min_delta", non_negative=True)
+        if clock is not None and not callable(clock):
+            raise TypeError(f"clock must be callable or None, got {type(clock).__name__}")
         self._clock: Callable[[], float] = clock if clock is not None else time.monotonic
         self._last_emit: float | None = None
         self._last_progress: float | None = None
-        self._completed_emitted = False
-        self.emitted_count = 0
-        self.suppressed_count = 0
+        self._completed_emitted: bool = False
+        self.emitted_count: int = 0
+        self.suppressed_count: int = 0
 
     def should_emit(self, progress: float | None = None, *, force: bool = False) -> bool:
-        now = float(self._clock())
-        is_completion = progress is not None and progress >= 1.0
+        now = _validate_finite_number(self._clock(), "clock()")
+        validated_progress = (
+            _validate_finite_number(progress, "progress") if progress is not None else None
+        )
+        is_completion = validated_progress is not None and validated_progress >= 1.0
         if force:
-            return self._record_emit(now, progress, is_completion)
+            return self._record_emit(now, validated_progress, is_completion)
         if self._last_emit is None:
-            return self._record_emit(now, progress, is_completion)
+            return self._record_emit(now, validated_progress, is_completion)
         if is_completion and not self._completed_emitted:
-            return self._record_emit(now, progress, True)
+            return self._record_emit(now, validated_progress, True)
         if is_completion and self._completed_emitted and self.min_interval_s > 0:
             self.suppressed_count += 1
             return False
@@ -195,13 +397,13 @@ class ProgressThrottle:
             return False
         if (
             self.min_delta > 0
-            and progress is not None
+            and validated_progress is not None
             and self._last_progress is not None
-            and abs(progress - self._last_progress) < self.min_delta
+            and abs(validated_progress - self._last_progress) < self.min_delta
         ):
             self.suppressed_count += 1
             return False
-        return self._record_emit(now, progress, is_completion)
+        return self._record_emit(now, validated_progress, is_completion)
 
     def _record_emit(self, now: float, progress: float | None, is_completion: bool) -> bool:
         self._last_emit = now
@@ -212,7 +414,16 @@ class ProgressThrottle:
         self.emitted_count += 1
         return True
 
-    def call(self, fn: Callable[..., Any], *args: Any, progress: float | None = None, force: bool = False, **kwargs: Any) -> bool:
+    def call(
+        self,
+        fn: Callable[..., Any],
+        *args: Any,
+        progress: float | None = None,
+        force: bool = False,
+        **kwargs: Any,
+    ) -> bool:
+        if not callable(fn):
+            raise TypeError(f"fn must be callable, got {type(fn).__name__}")
         if not self.should_emit(progress, force=force):
             return False
         fn(*args, **kwargs)
