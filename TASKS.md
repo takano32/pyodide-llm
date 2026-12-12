@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1856 [低][WGSL][検証] `src/runtime/shaders/wgsl/dequant.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
-  - [ ] T1856.1 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1856.1.1 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1856.1.2 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1856.2 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1856.2.1 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1856.2.2 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1856.3 [低][検証] `src/runtime/shaders/wgsl/dequant.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1856.3.1 [低][テスト] `src/runtime/shaders/wgsl/dequant.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1856.3.2 [低][CI] `src/runtime/shaders/wgsl/dequant.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1857 [低][WGSL][検証] `src/runtime/shaders/wgsl/dp4a.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
   - [ ] T1857.1 [低][WebGPU] `src/runtime/shaders/wgsl/dp4a.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1857.1.1 [低][WGSL] `src/runtime/shaders/wgsl/dp4a.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -4818,21 +4808,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1856 [低][WGSL][検証] `src/runtime/shaders/wgsl/dequant.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
-- 背景: `src/runtime/shaders/wgsl/dequant.wgsl`（29行・履歴1コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。
-
-#### T1856.1 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1856.1.1 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1856.1.2 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1856.2 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1856.2.1 [低][WGSL] `src/runtime/shaders/wgsl/dequant.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1856.2.2 [低][WebGPU] `src/runtime/shaders/wgsl/dequant.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1856.3 [低][検証] `src/runtime/shaders/wgsl/dequant.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1856.3.1 [低][テスト] `src/runtime/shaders/wgsl/dequant.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1856.3.2 [低][CI] `src/runtime/shaders/wgsl/dequant.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1857 [低][WGSL][検証] `src/runtime/shaders/wgsl/dp4a.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
 - 背景: `src/runtime/shaders/wgsl/dp4a.wgsl`（42行・履歴1コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。
