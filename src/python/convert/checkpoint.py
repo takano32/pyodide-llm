@@ -3,9 +3,16 @@
 # at a time.
 from __future__ import annotations
 
+import itertools
 import math
+import os
+import re
+import secrets
 import struct
-from collections.abc import Callable, Mapping, Sequence
+import threading
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from pathlib import Path
 from typing import Any, Protocol
 
 import numpy as np
@@ -334,3 +341,113 @@ def validate_checkpoint_buffer(
     if len(buf) != expected:
         raise ValueError(f"Checkpoint byte length {len(buf)} does not match expected {expected} for dtype={dtype!r}")
     return header, expected
+_TEMP_SLUG_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_TEMP_COUNTER = itertools.count(1)
+_TEMP_COUNTER_LOCK = threading.Lock()
+
+
+def _sanitize_temp_slug(value: str | None, *, field: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError(f"{field} must be a str or None, got {type(value).__name__}")
+    cleaned = _TEMP_SLUG_RE.sub("-", value.strip()).strip(".-")
+    if not cleaned:
+        raise ValueError(f"{field} must contain at least one alphanumeric character, got {value!r}")
+    return cleaned[:48]
+
+
+def _next_temp_seq() -> int:
+    with _TEMP_COUNTER_LOCK:
+        return next(_TEMP_COUNTER)
+
+
+def staging_checkpoint_path(
+    target: str | Path,
+    *,
+    dtype: str | None = None,
+    variant: str | None = None,
+    token: str | None = None,
+) -> Path:
+    """T1591: Build a collision-free staging temp path in `target`'s directory for parallel/multi-quant conversions."""
+    if not isinstance(target, (str, Path)):
+        raise TypeError(f"target must be str or Path, got {type(target).__name__}")
+    final_path = Path(target)
+    if not str(target).strip() or not final_path.name or final_path.name in (".", ".."):
+        raise ValueError(f"Invalid checkpoint target path: {target!r}")
+
+    parts: list[str] = [f".{final_path.name}"]
+    dtype_slug = _sanitize_temp_slug(dtype, field="dtype")
+    if dtype_slug is not None:
+        parts.append(dtype_slug)
+    variant_slug = _sanitize_temp_slug(variant, field="variant")
+    if variant_slug is not None:
+        parts.append(variant_slug)
+
+    if token is not None:
+        token_slug = _sanitize_temp_slug(token, field="token")
+        assert token_slug is not None
+        parts.append(token_slug)
+    else:
+        parts.append(f"p{os.getpid()}")
+        parts.append(f"t{threading.get_ident()}")
+        parts.append(f"s{_next_temp_seq()}")
+        parts.append(secrets.token_hex(6))
+
+    parts.append("tmp")
+    return final_path.parent / ".".join(parts)
+
+
+@contextmanager
+def atomic_checkpoint_path(
+    target: str | Path,
+    *,
+    dtype: str | None = None,
+    variant: str | None = None,
+    token: str | None = None,
+) -> Iterator[Path]:
+    """T1591: Exclusively reserve a unique staging path and atomically replace `target` on success."""
+    final_path = Path(target)
+    if not isinstance(target, (str, Path)) or not str(target).strip() or not final_path.name or final_path.name in (".", ".."):
+        raise ValueError(f"Invalid checkpoint target path: {target!r}")
+    final_path.parent.mkdir(parents=True, exist_ok=True)
+
+    staging: Path | None = None
+    attempts = 1 if token is not None else 8
+    for _ in range(attempts):
+        candidate = staging_checkpoint_path(final_path, dtype=dtype, variant=variant, token=token)
+        try:
+            fd = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            if token is not None:
+                raise
+            continue
+        os.close(fd)
+        staging = candidate
+        break
+    if staging is None:
+        raise RuntimeError(f"Failed to allocate unique staging checkpoint path for {final_path}")
+
+    try:
+        yield staging
+        os.replace(staging, final_path)
+    except BaseException:
+        staging.unlink(missing_ok=True)
+        raise
+
+
+def write_checkpoint_atomic(
+    target: str | Path,
+    payload: ReadableBuffer,
+    *,
+    dtype: str | None = None,
+    variant: str | None = None,
+    token: str | None = None,
+) -> Path:
+    """T1591: Write a checkpoint byte buffer via an exclusive collision-free staging file and atomic replace."""
+    view = _as_byte_view(payload)
+    final_path = Path(target)
+    with atomic_checkpoint_path(final_path, dtype=dtype, variant=variant, token=token) as staging:
+        with open(staging, "wb") as fh:
+            fh.write(view)
+    return final_path
