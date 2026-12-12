@@ -14,12 +14,22 @@
 # base" above 0% is slower there. A base tree of before T401 says no start, and is refused. Its tool loads no jinja2
 # either (the converter draws a template with its own reader there): a start compared with one has that in it.
 set -u
-dir=$1; rounds=${2:-4}; shift 2 || true; dtypes=${*:-int8 float32}
+if [ $# -lt 1 ] || [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  echo "Usage: [FAST=1] [JOBS=N] [PROFILE=0] [START=1] bash tests/scripts/abba-convert.sh <model directory> [rounds] [dtypes...]"
+  exit 0
+fi
+if [ "${FAST:-0}" = 1 ]; then
+  default_rounds=2
+  PROFILE=${PROFILE:-0}
+else
+  default_rounds=4
+fi
+dir=$1; rounds=${2:-$default_rounds}; shift 2 || true; dtypes=${*:-int8 float32}; jobs=${JOBS:-1}
 if [ ! -d .tmp/base ]; then
   base=$(node --input-type=module -e 'import { otherTree } from "./tests/lib/other-tree.ts"; console.log(otherTree("origin/main").folder)') &&
     cp -a "$base" .tmp/base && rm -f .tmp/base/done &&
   # (the built kernels are where each tree keeps them: tests/tree.ts)
-  cp -r node_modules .tmp/base/ && mkdir -p "$(node tests/tree.ts --root .tmp/base built)" &&
+  ln -s "$PWD/node_modules" .tmp/base/node_modules && mkdir -p "$(node tests/tree.ts --root .tmp/base built)" &&
     cp "$(node tests/tree.ts built)"/*kernel* "$(node tests/tree.ts --root .tmp/base built)"/ ||  # (T430: the blocks' kernels too, since T363.5)
     { rm -rf .tmp/base; echo "abba-convert: the base tree could not be made"; exit 1; }  # (T430: not left half made)
 fi
@@ -40,17 +50,33 @@ if [ "${PROFILE:-}" = 0 ]; then sed -i 's/began = time.perf_counter(); profiler.
 mkdir -p .tmp/abba; : > .tmp/abba/lines
 # (what a run says: its MB/s, or with START=1 its start's ms)
 if [ -n "${START:-}" ]; then measure='s/^the start: \([0-9]*\) ms.*/\1/p'; else measure='s/.*(\([0-9]*\) MB\/s).*/\1/p'; fi
-run() { # tree name dtype round
-  (cd "$1" && LAYOUT=$(( (RANDOM * 32768 + RANDOM) % 2097152 + 1 )),$(( (RANDOM * 32768 + RANDOM) % 2097152 + 1 )) node tests/bench/profile-convert.ts "$OLDPWD/$dir" "$3" 2>&1 | sed -n "$measure" | head -1 | sed "s|^|$2 $3 $4 |") >> .tmp/abba/lines
+run_to() { # tree name dtype round outfile
+  (cd "$1" && LAYOUT=$(( (RANDOM * 32768 + RANDOM) % 2097152 + 1 )),$(( (RANDOM * 32768 + RANDOM) % 2097152 + 1 )) node tests/bench/profile-convert.ts "$OLDPWD/$dir" "$3" 2>&1 | sed -n "$measure" | head -1 | sed "s|^|$2 $3 $4 |") >> "$5"
 }
-# T409: each round runs one side twice (now base base now, then base now now base): the two runs of one tree in a
-# round are the control, what a measurement moves by itself within this job (tests/bench/compare-engines.ts's "one side twice")
-for r in $(seq 1 "$rounds"); do
-  for d in $dtypes; do
-    if [ $((r % 2)) = 1 ]; then run . now "$d" "$r"; run .tmp/base base "$d" "$r"; run .tmp/base base "$d" "$r"; run . now "$d" "$r"
-    else run .tmp/base base "$d" "$r"; run . now "$d" "$r"; run . now "$d" "$r"; run .tmp/base base "$d" "$r"; fi
+run_dtype() { # dtype outfile
+  local d=$1 out=$2 r
+  : > "$out"
+  for r in $(seq 1 "$rounds"); do
+    if [ $((r % 2)) = 1 ]; then
+      run_to . now "$d" "$r" "$out"; run_to .tmp/base base "$d" "$r" "$out"; run_to .tmp/base base "$d" "$r" "$out"; run_to . now "$d" "$r" "$out"
+    else
+      run_to .tmp/base base "$d" "$r" "$out"; run_to . now "$d" "$r" "$out"; run_to . now "$d" "$r" "$out"; run_to .tmp/base base "$d" "$r" "$out"
+    fi
   done
-done
+}
+# T409 / T1160: each round runs one side twice; when JOBS>1, run distinct dtypes concurrently into per-dtype files
+if [ "$jobs" -gt 1 ]; then
+  active=0
+  for d in $dtypes; do
+    run_dtype "$d" ".tmp/abba/lines.$d" &
+    active=$((active + 1))
+    if [ "$active" -ge "$jobs" ]; then wait -n; active=$((active - 1)); fi
+  done
+  wait
+  for d in $dtypes; do cat ".tmp/abba/lines.$d" >> .tmp/abba/lines; rm -f ".tmp/abba/lines.$d"; done
+else
+  for d in $dtypes; do run_dtype "$d" .tmp/abba/lines; done
+fi
 cat .tmp/abba/lines
 # (START=1: a base that says no start has nothing to be compared with)
 if [ -n "${START:-}" ] && ! grep -q '^base ' .tmp/abba/lines; then echo "abba-convert: the base tree's tool says no start (a tree of before T401)"; exit 1; fi
