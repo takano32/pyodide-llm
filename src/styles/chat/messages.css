@@ -42,6 +42,11 @@ a { color: var(--accent); }
 .markdown .code-copy-btn { pointer-events: auto; position: sticky; right: 6px; min-width: 36px; min-height: 36px; padding: 4px 10px; margin: 4px 6px 0 0; font: inherit; font-size: 0.74rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .markdown .code-copy-btn:hover { color: var(--text); border-color: var(--accent); }
 .markdown .code-copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* T991: Prevent KaTeX display formulas from widening #chat; allow smooth horizontal scrolling */
+.markdown .katex-block,
+.markdown .katex-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-block: 2px; }
+.markdown .katex-display > .katex { max-width: 100%; }
+.markdown .katex-inline { max-width: 100%; overflow-x: auto; vertical-align: middle; }
 .markdown table { border-collapse: collapse; font-size: 0.9em; }
 .markdown :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; }
 /* T520: a thought, folded above its answer: one quiet line that opens into what the model thought */
