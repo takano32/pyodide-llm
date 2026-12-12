@@ -12,6 +12,7 @@ import { STATE_BYTES, SAMPLING_BYTES, OUTLIERS_MOST, outliersOf } from "../shade
 import { perLayerParams, softcapParams } from "../shaders/steps.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { PACKINGS, isBlock, packingsOf, asTernary } from "./packings.ts";
+import { PYTHON_TOKENFORMS } from "../built/facts/tokenforms.ts";
 import type { Model, Bound, Pass } from "./device.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { gatedBy } from "./activations.ts";
@@ -145,10 +146,22 @@ export type Ran = { ids: Uint32Array<ArrayBuffer>; sampled: number; stopped: num
 // (T175's fused DP4A with the norms apart as well, RMSNORM and QUANTIZE where NORM_QUANTIZE is one: the owner's
 // Android ran a layer so in 3.36 ms against 3.67 fused, the fastest of its table, 2026-09-27; T175's condition to
 // reverse NORM_QUANTIZE, here chosen on the device)
-const TOKEN_FORMS: Candidate[] = [{ name: "llama.cpp, fused (T150)", dp4a: false, subgroups: false },
-  { name: "llama.cpp, fused (T150), subgroups", dp4a: false, subgroups: true },
-  { name: "DP4A, fused (T175)", dp4a: true, subgroups: false },
-  { name: "DP4A, fused (T175), the norms apart", dp4a: true, subgroups: false, normApart: true }];
+// T1072: Synchronized from Python fact table (scripts/python_facts.py -> built/facts/tokenforms.ts).
+const TOKEN_FORMS: readonly Candidate[] = PYTHON_TOKENFORMS.forms.map((form) =>
+  form.normApart
+    ? { name: form.name, dp4a: form.dp4a, subgroups: form.subgroups, normApart: true }
+    : { name: form.name, dp4a: form.dp4a, subgroups: form.subgroups },
+);
+function prioritizeTokenForms(
+  candidates: readonly Candidate[],
+  forceTokens?: string | null,
+  rememberedTokens?: string | null,
+): { forms: Candidate[]; kept: Candidate | undefined } {
+  const filtered = forceTokens ? candidates.filter((form) => form.name === forceTokens) : [...candidates];
+  const kept = !forceTokens ? filtered.find((form) => form.name === rememberedTokens) : undefined;
+  const forms = kept ? [kept, ...filtered.filter((form) => form !== kept)] : filtered;
+  return { forms, kept };
+}
 function tokenCandidates(m: Model) {
   const { subgroups, packed } = m.features;
   // (T226: NORM_QUANTIZE is RMSNorm's: a model with LayerNorm has its norms apart, and the form with them fused is
@@ -171,7 +184,7 @@ function tokenCandidates(m: Model) {
 // (T261.4.2: glu, the output of gate and up by the gate's activation: SwiGLU's, GEGLU (a Gemma 3's) or, T344, GEGLU of
 // the exact GELU (a Spark-X2.5's); posts, the norms behind the attention and the FFN, so that o and down write their
 // rows as they are, which RMSNORM_ADD norms into the stream)
-const GLUS: Record<Gated, FusedOutput> = { silu: "swiglu", gelu: "geglu", gelu_erf: "geglu_erf" };
+const GLUS: Record<Gated, FusedOutput> = PYTHON_TOKENFORMS.glus;
 const floatHead = (m: Model) => Boolean(m.plan.tokens?.outliers) && PACKINGS[m.plan.tokens?.classifier.packing ?? "int8"].on === "int8";
 // T334.2: each layer's width of the FFN: the model's, or a Gemma 4's wider one's (the rows of its gate's stack _double)
 const hiddensOf = (plan: Model["plan"]) => [...Array(plan.layers).keys()].map((l) => (plan.shapes[l]?.double ? (plan.matrices.w1_double?.rows ?? plan.hidden) : plan.hidden));
@@ -356,5 +369,5 @@ export const idsBytesOf = (most: number) => {
   if (!Number.isInteger(most) || most < 0) throw new Error(`idsBytesOf: invalid step count (${most})`);
   return Math.ceil(most / 2) * 8;
 };
-export { tokenCandidates, floatHead, tokenShape, tokenCodes, tokenBuffers };
+export { TOKEN_FORMS, GLUS, tokenCandidates, prioritizeTokenForms, floatHead, tokenShape, tokenCodes, tokenBuffers };
 export type { TokenBuffers, TokenForm, TokenRole, Entry, Feed, Held };

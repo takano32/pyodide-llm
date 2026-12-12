@@ -46,7 +46,7 @@ const programs = new Map([...linked.files].filter(([name]) => own(name)).map(([n
 const top = (node: any) => (node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node);
 
 // ---- a module of the worker takes of the worker's modules and of the shaders' parts
-const ALSO = ["failure.ts", "forward/reasons.ts", "forward/sparse-attn.ts"];
+const ALSO = ["failure.ts", "forward/reasons.ts", "forward/sparse-attn.ts", "built/facts/tokenforms.ts"];
 for (const [name] of programs) {
   for (const { from } of linked.files.get(name)!.takes) {
     // (T380.1: and of failure.ts, how a failure is carried, and forward/reasons.ts, the words of why a model is not on the

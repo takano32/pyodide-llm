@@ -86,13 +86,30 @@ def _verify_ssot():
         assert ggml == spec.ggml_type and size == spec.bytes_per_block, f"SSOT mismatch for {name}"
 
 
+def tokenforms():
+    """T1072: Canonical GPU token-layer form table and gated-FFN activation mapping synchronized from Python."""
+    glu_map = {"silu": "swiglu", "gelu": "geglu", "gelu_erf": "geglu_erf"}
+    known_gated = {layout.activation for layout in L.LAYOUTS.values() if layout.gated_ffn}
+    for act in glu_map:
+        assert act in known_gated, f"GPU GLU activation {act!r} not present in engine/layout.py LAYOUTS"
+    return {
+        "forms": [
+            {"name": "llama.cpp, fused (T150)", "dp4a": False, "subgroups": False, "normApart": False},
+            {"name": "llama.cpp, fused (T150), subgroups", "dp4a": False, "subgroups": True, "normApart": False},
+            {"name": "DP4A, fused (T175)", "dp4a": True, "subgroups": False, "normApart": False},
+            {"name": "DP4A, fused (T175), the norms apart", "dp4a": True, "subgroups": False, "normApart": True},
+        ],
+        "glus": glu_map,
+    }
+
+
 def facts():
     _verify_ssot()
     return {"architectures": architectures(), "tokenizers": list(conduct.TOKENIZERS),
             "blocks": {name: [ggml, size] for name, (ggml, size, _) in SUPERBLOCKS.items()},
             "converter": CONVERTER, "madeup": madeup(), "quantized": list(D.QUANTIZED), "bytes": {name: bytes_of(name) for name in D.QUANTIZED},
             "weights": WEIGHTS, "families": titles(FAMILIES.values()), "overrides": conduct.OVERRIDES,
-            "translation": translation()}
+            "translation": translation(), "tokenforms": tokenforms()}
 
 
 # (easy Japanese, which the card does not list, by the names tanakh/plamo-translate-desktop gives it)

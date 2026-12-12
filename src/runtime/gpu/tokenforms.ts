@@ -9,7 +9,7 @@ import { floatOfHalf } from "../shaders/halves.ts";
 import { roomFor } from "./block.ts";
 import { roundsMs } from "./timing.ts";
 import { chooseTokenAttention } from "./tokenattention.ts";
-import { tokenCandidates, floatHead, tokenShape, tokenCodes, tokenBuffers } from "./tokens.ts";
+import { tokenCandidates, prioritizeTokenForms, floatHead, tokenShape, tokenCodes, tokenBuffers } from "./tokens.ts";
 import { tokenPass, tokenStep, runTokens } from "./tokenrun.ts";
 import { GROUP } from "../shaders/common.ts";
 import { quantizedLikeCpu } from "../shaders/prompt.ts";
@@ -113,10 +113,7 @@ async function chooseTokens(m: Model) {
   // first layer's check below reads the types of the first layer alone)
   const blocksWrong = await within(checkTokenBlocks(m), "checking a token's matrices of llama.cpp's blocks");
   if (blocksWrong) throw new Error(`no layer of a token is right on this GPU (${blocksWrong})`);
-  let forms = tokenCandidates(m);
-  if (plan.force.tokens) forms = forms.filter((form) => form.name === plan.force.tokens);
-  const kept = !plan.force.tokens && forms.find((form) => form.name === m.remembered?.tokens);
-  if (kept) forms = [kept, ...forms.filter((form) => form !== kept)];
+  const { forms, kept } = prioritizeTokenForms(tokenCandidates(m), plan.force.tokens, m.remembered?.tokens);
   const right: TokenForm[] = [], tried: Tried[] = [];
   for (const candidate of forms) {
     // the remembered one right: no other is compiled or timed (as the matrices, T148)
