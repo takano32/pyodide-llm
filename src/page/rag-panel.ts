@@ -459,6 +459,139 @@ export class LocalRagStore {
       endLine: item.chunk.endLine,
     }));
   }
+
+  /** T1290: Time-sliced async search that yields to the event loop between chunk batches. */
+  async searchChunkedAsync(
+    query: string,
+    topK = 4,
+    options?: {
+      batchSize?: number;
+      signal?: AbortSignal;
+      yieldFn?: () => Promise<void>;
+    },
+  ): Promise<RagCitation[]> {
+    if (!this.chunks.length || topK <= 0) return [];
+    const batchSize = Math.max(16, Math.floor(options?.batchSize ?? 128));
+    const yieldStep =
+      options?.yieldFn ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const qVec = embedLightweight(query);
+    const scored: { chunk: RagChunk; score: number }[] = [];
+
+    for (let i = 0; i < this.chunks.length; i += batchSize) {
+      if (options?.signal?.aborted) {
+        throw new Error("RAG search cancelled");
+      }
+      const end = Math.min(this.chunks.length, i + batchSize);
+      for (let j = i; j < end; j += 1) {
+        const chunk = this.chunks[j];
+        if (!chunk) continue;
+        scored.push({ chunk, score: dot(qVec, chunk.vector) });
+      }
+      if (end < this.chunks.length) {
+        await yieldStep();
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, topK).map((item, idx) => ({
+      index: idx + 1,
+      docId: item.chunk.docId,
+      filename: item.chunk.filename,
+      chunkIndex: item.chunk.chunkIndex,
+      score: Math.round(item.score * 10000) / 10000,
+      snippet: item.chunk.text,
+      startLine: item.chunk.startLine,
+      endLine: item.chunk.endLine,
+    }));
+  }
+}
+
+export interface RagWorkerSearchRequest {
+  type: "rag_search";
+  requestId: string;
+  query: string;
+  topK: number;
+  mode: RagSearchMode;
+}
+
+export interface RagWorkerSearchResponse {
+  type: "rag_search_result";
+  requestId: string;
+  citations?: RagCitation[];
+  error?: string;
+}
+
+export interface RagWorkerTransport {
+  postMessage(message: RagWorkerSearchRequest): void;
+  addEventListener(
+    type: "message",
+    listener: (event: { data: unknown }) => void,
+  ): void;
+  removeEventListener(
+    type: "message",
+    listener: (event: { data: unknown }) => void,
+  ): void;
+}
+
+let workerReqSeq = 0;
+
+function isRagWorkerSearchResponse(data: unknown): data is RagWorkerSearchResponse {
+  if (typeof data !== "object" || data === null) return false;
+  return (
+    "type" in data &&
+    data.type === "rag_search_result" &&
+    "requestId" in data &&
+    typeof data.requestId === "string"
+  );
+}
+
+/** T1290: Dispatch RAG search asynchronously to a Web Worker so main-thread blocking stays 0ms. */
+export function searchOffMainThread(
+  transport: RagWorkerTransport,
+  query: string,
+  options?: {
+    topK?: number;
+    mode?: RagSearchMode;
+    signal?: AbortSignal;
+  },
+): Promise<RagCitation[]> {
+  const requestId = `rag_req_${++workerReqSeq}`;
+  const topK = options?.topK ?? 4;
+  const mode = options?.mode ?? "hybrid";
+
+  if (options?.signal?.aborted) {
+    return Promise.reject(new Error("RAG worker search aborted"));
+  }
+
+  return new Promise<RagCitation[]>((resolve, reject) => {
+    const cleanup = () => {
+      transport.removeEventListener("message", onMessage);
+      options?.signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(new Error("RAG worker search aborted"));
+    };
+    const onMessage = (event: { data: unknown }) => {
+      if (!isRagWorkerSearchResponse(event.data)) return;
+      if (event.data.requestId !== requestId) return;
+      cleanup();
+      if (event.data.error) {
+        reject(new Error(event.data.error));
+      } else {
+        resolve(event.data.citations ?? []);
+      }
+    };
+    transport.addEventListener("message", onMessage);
+    options?.signal?.addEventListener("abort", onAbort, { once: true });
+    transport.postMessage({
+      type: "rag_search",
+      requestId,
+      query,
+      topK,
+      mode,
+    });
+  });
 }
 
 export const localRagStore = new LocalRagStore();
