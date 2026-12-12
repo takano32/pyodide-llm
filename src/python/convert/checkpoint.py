@@ -8,6 +8,8 @@ import numpy as np
 from engine.dtypes import KINDS, dtype_of
 from engine.layout import check_suited, file_size, form_of, placed, tensor_rows
 
+from convert.weight_stats import analyze_packed_binary, analyze_packed_ternary
+
 
 def checkpoint_size(header, dtype, form=None):
     """The bytes of a checkpoint with this header, dtype and form (FORM: what the rows take besides the header)."""
@@ -17,7 +19,7 @@ def checkpoint_size(header, dtype, form=None):
 class Writer:
     """Puts pieces of the tensors of tensor_rows(), in any order, where they belong in the checkpoint buffer."""
 
-    def __init__(self, out, header, dtype, form=None, sink=None, quantize_rows=None, said=None):
+    def __init__(self, out, header, dtype, form=None, sink=None, quantize_rows=None, said=None, on_weight_stats=None):
         """out: a buffer of the checkpoint's size, or None with sink: an object with open(size, header, dtype,
         form) and write(offset, array of bytes), for a checkpoint that lives outside Python (T93: the WebAssembly
         memory of src/runtime/forward.ts, which the header and the rest size, T115). Pyodide's own memory never shrinks,
@@ -30,7 +32,7 @@ class Writer:
         # quantize_rows: the dtypes' packing on the SIMD kernels (llm.kernel_quantizer), the same bytes
         # several times faster, for rows of whole groups of 32; NumPy's (the dtype's pack) for anything else, and
         # where there are no kernels
-        self.dtype, self.sink, self.quantize_rows = dtype_of(dtype), sink, quantize_rows
+        self.dtype, self.sink, self.quantize_rows, self.on_weight_stats = dtype_of(dtype), sink, quantize_rows, on_weight_stats
         form = form_of(form)
         rows = tensor_rows(header, form)
         check_suited(rows, self.dtype)
@@ -103,7 +105,11 @@ class Writer:
             assert kind.pack is not None
             packed, scales = kind.pack(rows)
         self.put(place.offset + kind.stored_bytes(first, place.group)[0], packed)
-        self.put(place.scales + kind.scale * (first // place.group), np.asarray(scales, dtype=kind.scale_type))
+        scale_arr = np.asarray(scales, dtype=kind.scale_type)
+        self.put(place.scales + kind.scale * (first // place.group), scale_arr)
+        if self.on_weight_stats is not None and kind.name in ("binary", "ternary"):
+            analyzer = analyze_packed_binary if kind.name == "binary" else analyze_packed_ternary
+            self.on_weight_stats(analyzer(packed, scale_arr, tensor_name=getattr(place.row, "name", "")))
 
 
 HEADER_BYTES = 28  # 7 little-endian int32 fields: dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len
