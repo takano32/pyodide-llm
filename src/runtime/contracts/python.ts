@@ -18,27 +18,28 @@ import type { Dtype, Form } from "./form.ts";
 import type { Tensors } from "./plan.ts";
 import type { Request } from "./conduct.ts";
 
-// what keeps a Python object alive until it is let go of
+/** Pyodide `PyProxy` handle; callers must invoke `destroy()` to release the pinned Python object. */
 export type Proxy = { destroy(): void };
-// Python's bytes as JavaScript sees them in place (getBuffer("u8")): a view that dies when Pyodide's memory grows,
-// so it is taken anew for every use and released
+
+/** Zero-copy view into Python buffer memory (`getBuffer("u8")`); invalidated on WASM growth and must be `release()`d. */
 export type View = { data: Uint8Array<ArrayBuffer>; release(): void };
-// a bytearray, a bytes, a NumPy array of bytes
+
+/** Proxy for a Python byte-buffer object (`bytes`, `bytearray`, or NumPy `uint8` array). */
 export type Bytes = Proxy & { getBuffer(type: "u8"): View };
-// a dict, read as an object; a list or a tuple, read as an array
+
+/** Proxy for a Python `dict` convertible to a plain JS object `T` via `Object.fromEntries`. */
 export type Dict<T> = Proxy & { toJs(options: { dict_converter: typeof Object.fromEntries }): T };
+
+/** Proxy for a Python `list` or `tuple` convertible to a JS array `T`. */
 export type List<T> = Proxy & { toJs(options?: { depth: number }): T };
 
-// A generator of Python's as JavaScript has it: next(sent) is send(sent); return() closes it (its finally runs)
+/** Proxy for a Python generator yielding `Given` values, accepting `Sent` via `next()`, and closing via `return()`. */
 export type Generator<Given, Sent = undefined> = Proxy & { next(sent?: Sent): { done?: boolean; value: Given }; return(): unknown };
 
-// what an engine is made with besides its files, and what a conversion says of the model it made (its options): the
-// form (contracts/form.ts), the dtype, and whatever else the two Pythons hand one another by name (the tokenizer's
-// kind, the stop tokens, RoPE's scaling...), which JavaScript carries and does not read. template: a conversion's,
-// for the page (the format of one turn), taken out before the engine gets the rest
+/** Model initialization/conversion options bag combining `Form` fields, optional `dtype`/`template`, and Python pass-through keys. */
 export type Options = Partial<Form> & { dtype?: Dtype; template?: string } & Record<string, unknown>;
 
-// Python's Llama (src/python/engine/model.py) of the model that is loaded
+/** Proxy for `engine/model.py`'s `Llama` instance; callers must `release()` (if present) and `destroy()` on unload. */
 export type Llama = Proxy & {
   // the engine's word of how it runs ("NumPy", "int8, relaxed SIMD"...)
   backend: string;
@@ -54,26 +55,23 @@ export type Llama = Proxy & {
   release?(): Promise<unknown> | undefined;
 };
 
-// T648.4: what the worker reads of the model loaded now, whichever engine answers: Python's Llama, or a translator of
-// Firefox Translations (src/python/engine/translating.py's Translation, which has these names and no more)
+/** Common runtime interface shared by loaded inference engines (`Llama` and `engine/translating.py`'s `Translation`). */
 export type Answering = Pick<Llama, "backend" | "seq_len" | "generate" | "stats" | "release" | "destroy">;
 
-// src/python/engine/translating.py: translation(model, source, target, language, **options), a translator of a model's
-// bytes and its vocabularies' (sentencepiece models), into language (its BCP 47 code); sentences: the source's sentences
-// of a text (the worker's Intl.Segmenter)
+/** Proxy for `src/python/engine/translating.py` exposing Firefox Translations model construction. */
 export type TranslatingModule = Proxy & {
   translation: { callKwargs(model: Bytes, source: Bytes, target: Bytes, language: string, options: { kernels?: string; disable?: string[]; sentences?: (text: string) => string[]; shortlist?: Bytes }): Answering };
 };
 
-// T669: src/python/engine/document.py: page_translation(model, text, **asked), a PLaMo 3 Translate's translation of a
-// text a chunk at a time: a piece of text, or what goes on besides as a tuple (its first, the kind: "chunk" index
-// count, "withdrawn" characters, "cut" reason)
+/** Structured progress/control event tuple emitted by `engine/document.py`'s `page_translation()`. */
 export type Translated = ["chunk", number, number] | ["withdrawn", number] | ["cut", string];
+
+/** Proxy for `src/python/engine/document.py` streaming chunked document translation. */
 export type DocumentModule = Proxy & {
   page_translation: { callKwargs(model: Answering, text: string, asked: object): Generator<string | List<Translated>> };
 };
 
-// T284/T887.2: src/python/engine/mmproj.py: prepare_vision_inputs, generate_with_embeddings, generate_with_image
+/** Proxy for `src/python/engine/mmproj.py` providing multimodal image/video preprocessing and generation. */
 export type VisionModule = Proxy & {
   prepare_vision_inputs(rgba: Bytes, width: number, height: number, mmproj: Bytes): Dict<Record<string, unknown>>;
   generate_with_embeddings: { callKwargs(model: Answering, prompt: string, embeddings: Bytes, numTokens: number, projectionDim: number, settings: object): Generator<string> };
@@ -81,7 +79,7 @@ export type VisionModule = Proxy & {
   generate_with_video: { callKwargs(model: Answering, prompt: string, frames: Bytes[], width: number, height: number, mmproj: Bytes, settings: object): Generator<string> };
 };
 
-// src/python/llm.py, the engine's window
+/** Proxy for `src/python/llm.py`, the worker's entry point for model construction and checkpoint tensor layout queries. */
 export type EngineWindow = Proxy & {
   // Llama(checkpoint, tokenizer, **options): checkpoint is None where the weights are outside Python (external=)
   Llama: { callKwargs(checkpoint: Bytes | null, tokenizer: Bytes, options: Options & { external?: unknown; kernels?: string; disable?: string[] }): Llama };
@@ -95,31 +93,31 @@ export type EngineWindow = Proxy & {
   checkpoint_dtype(header: readonly number[], size: number, form?: Partial<Form> & Record<string, unknown>): Dtype;
 };
 
-// src/python/llama2_convert.py, the converter's window
+/** Proxy for `src/python/llama2_convert.py` exposing SIMD kernel readers for quantized checkpoint conversion. */
 export type ConverterWindow = Proxy & {
   // T273: the readers of the stored types that have a kernel, by the type's name
   kernel_readers(kernels: string): Proxy;
 };
 
-// What a conversion ends with (convert/conversion.py's Conversion): the checkpoint went to the sink as it came
-// (T385: widened, how each stored type that has a kernel's reader was read: "kernel" or "NumPy")
-// (T326: longest, the longest context the checkpoint may be read at with its header's seq_len set to it, kept.ts's contextRead())
+/** Proxy for `convert/conversion.py`'s `Conversion` result carrying emitted options, tokenizer bytes, widening stats, and `longest` context. */
 export type Conversion = Proxy & { options: Dict<Options>; tokenizer: Bytes; widened: Dict<Record<string, Widened>>; longest: number };
+
+/** Execution backend that widened a quantized tensor type during conversion (`"kernel"` SIMD or `"NumPy"` fallback). */
 export type Widened = "kernel" | "NumPy";
 
-// src/python/convert/conduct.py: conduct(hf, **make), a generator of requests (contracts/conduct.ts), each a tuple
+/** Proxy for `src/python/convert/conduct.py` creating the conversion request generator. */
 export type ConductModule = Proxy & { conduct: Proxy & { callKwargs(hf: Proxy, make: object): Conduct } };
+
+/** Generator proxy yielded by `ConductModule.conduct`, emitting `Request` tuples until `"done"` or `"missing"`. */
 export type Conduct = Generator<List<Request>, unknown>;
 
-// Where the converter writes a checkpoint (convert/checkpoint.py's Writer, sink=): open() once the size is known (and
-// again where another tokenizer is tried), then write() for every piece. header: the 7 ints; form: FORM as a dict, with
-// the family's own options of the engine (T334.3's review: a Gemma 2's score_softcap, which the worker asks first)
+/** Streaming checkpoint writer passed to Python `Writer(sink=)`: `open()` initializes header/form before sequential `write()` chunks. */
 export type Sink = {
   open(bytes: number, header: List<number[]>, dtype: Dtype, form: Dict<Partial<Form> & Record<string, unknown>>): void;
   write(offset: number, array: Bytes): void;
 };
 
-// Pyodide, as far as the worker calls it
+/** Minimal subset of the runtime Pyodide instance API invoked by the model worker. */
 export type Pyodide = {
   version: string;
   pyimport(name: "llm"): EngineWindow;
@@ -138,5 +136,6 @@ export type Pyodide = {
   // Emscripten's module: its memory, which only grows
   _module?: { HEAPU8?: { length: number } };
 };
-// pyodide.mjs, as the loader imports it
+
+/** Loader module shape for `pyodide.mjs` providing `loadPyodide()`. */
 export type PyodideModule = { loadPyodide(): Promise<Pyodide> };

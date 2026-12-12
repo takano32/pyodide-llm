@@ -10,81 +10,131 @@
 // to say. What the tables of src/benchmark/tables/ (JavaScript) read of a result is not held to them.
 
 // ---- what answers nothing
-// T177: the stage a step is at, for the page to show: at / of where the step knows how many it has, part (0 to 1) of
-// the stage where that is known
+/** Progress aside announcing the current benchmark `stage`, optional `at`/`of` counters, and fractional `part` in `[0, 1]`. */
 export type Staged = { stage: string; at?: number; of?: number; part?: number; alive?: undefined; lost?: undefined };
-// still at it (the page stops a section that says nothing for 5 minutes)
+
+/** Heartbeat aside posted periodically so the benchmark page does not time out an active worker after 5 minutes. */
 export type Alive = { alive: true; stage?: undefined; lost?: undefined };
-// the GPU's device was lost, and why: "<the reason>: <the device's words>" (never empty, which is how the page tells it
-// from an answer: by whether there is one)
+
+/** Out-of-band WebGPU device-loss notification formatted as `"<reason>: <message>"` (always non-empty). */
 export type Lost = { lost: `${string}: ${string}`; stage?: undefined; alive?: undefined };
+
+/** Union of non-terminal worker notifications filtered out by the page's `ask()` helper. */
 export type Aside = Staged | Alive | Lost;
 
 // ---- an answer: the step it answers (the workers that say it), and its result or what failed
 type Answering = { step?: string; stage?: undefined; alive?: undefined; lost?: undefined };
+
+/** Successful benchmark step response carrying `result` and `error: undefined`. */
 export type Answered<Result> = Answering & { result: Result; error?: undefined };
+
+/** Failed benchmark step response carrying an `error` message and `result: undefined`. */
 export type Failed = Answering & { error: string; result?: undefined };
+
+/** Terminal response to a benchmark step: either `Answered<Result>` or `Failed`. */
 export type Answer<Result> = Answered<Result> | Failed;
-// what a worker posts: an answer, or something that answers nothing
+
+/** Any message posted by a benchmark worker: a terminal `Answer<Result>` or a non-terminal `Aside`. */
 export type Said<Result> = Answer<Result> | Aside;
 
 // ---- sections.ts: this browser, the CPU, the line
-// a file fetched for the line: where it is, how many bytes of it, and (false) that a range of it cannot be asked for
+/** Target asset descriptor (`url`, expected `bytes`, optional `range: false` capability flag) for network line tests. */
 export type Fetched = { url: string; bytes: number; range?: boolean };
+
+/** Command union accepted by `benchmark/sections.ts` (`device`, `cpu`, and `line` probes). */
 export type ToSections = { step: "device" } | { step: "cpu"; threads?: number[] } | { step: "line"; site: Fetched; hf: Fetched; rates?: number[]; seconds?: number };
+
+/** Browser capability and hardware snapshot returned by the `"device"` benchmark step. */
 export type DeviceFound = { crossOriginIsolated: boolean; sharedMemory: boolean; simd: boolean; relaxedSimd: boolean; memory64: boolean; webgpu: boolean;
   opfs: boolean; syncHandle: boolean; waitAsync: boolean; cores: number | null; memoryGB: number | null; usage?: number; quota?: number };
-// a ceiling of the CPU (T163): its rate, or why there is none; cutShort: the loop did not do its work
+
+/** Single CPU micro-benchmark ceiling measurement keyed by unit `Rate`, or an `error` / `none` explanation. */
 export type CpuCeiling<Rate extends string> = ({ [Key in Rate]: number } & { passes: number; ratio: number; unsteady?: boolean; error?: undefined; none?: undefined; cutShort?: undefined })
   | ({ [Key in Rate]?: undefined } & { error: string; cutShort?: boolean; none?: undefined })
   | ({ [Key in Rate]?: undefined } & { none: string; error?: undefined; cutShort?: undefined });
+
+/** Aggregate CPU memory-read (`GBps`) and SIMD compute (`GMACs`) ceiling measurements. */
 export type CpuCeilings = { read?: ({ threads: number } & CpuCeiling<"GBps">)[]; dot?: CpuCeiling<"GMACs">; dotRegisters?: CpuCeiling<"GMACs">; fma?: CpuCeiling<"GMACs">; error?: string };
-// a row of the CPU's table: a count of software threads asked for, and what it measured (none: why it did not)
+
+/** CPU scaling measurement row for `asked` threads: measured latencies/bandwidth or `none` if unavailable. */
 export type CpuRow = { asked: number; threads: number; none: string; msPerToken?: undefined; GBps?: undefined; finite?: undefined; promptMsPerToken?: undefined }
   | { asked: number; threads: number; msPerToken: number; GBps: number; promptMsPerToken: number; finite: boolean; none?: undefined };
-// T270: a kernel on one thread: the weights it multiplies (or the values a rotated basis turns), their bytes and the copies
-// read in turn, the tokens of a pass, and its time as a ceiling's (ms of passes passes), or none (why it cannot run
-// here) or error
+
+/** Single-thread WASM SIMD kernel micro-benchmark row (`int8`, `ternary`, or `rotate` weights) with timing or skip/error status. */
 export type CpuKernelRow = { kernel: string; weights: "int8" | "ternary" | "rotate"; relaxed: boolean; tokens: number; values: number; bytes: number; copies: number;
   ms?: number; passes?: number; ratio?: number; unsteady?: boolean; none?: string; error?: string; cutShort?: boolean };
+
+/** Collection of single-thread CPU kernel benchmark rows and their shared matrix `[rows, n]` shape. */
 export type CpuKernels = { shape?: [rows: number, n: number]; rows: CpuKernelRow[]; error?: string };
+
+/** Result of the `"cpu"` benchmark step: either a `none` reason or full scaling rows, ceilings, and optional kernel timings. */
 export type CpuFound = { none: string; rows?: undefined; ceilings?: undefined; kernels?: undefined }
   | { backend: string; shared: boolean; megabytes: number; tokenMegabytes: number; layerWeights: number; rows: CpuRow[]; ceilings: CpuCeilings; kernels?: CpuKernels; none?: undefined };
-// a fetch of the line, measured, or what failed
+
+/** Measured HTTP transfer latency/throughput for a line benchmark probe, or an `error` string. */
 export type LineFetched = { status: number; headersMs: number; firstByteMs: number; bytes: number; MBps: number; error?: undefined }
   | { error: string; status?: undefined; headersMs?: undefined; firstByteMs?: undefined; bytes?: undefined; MBps?: undefined };
+
+/** Rate-paced download probe result at target `rate`, either `slower: true` or a `LineFetched` measurement. */
 export type LinePaced = { rate: number; slower: true; error?: undefined } | ({ rate: number; slower?: undefined } & LineFetched);
+
+/** Combined `"line"` benchmark result covering site origin, Hugging Face origin, and paced transfer probes. */
 export type LineFound = { site: LineFetched | null; hf: LineFetched | null; paced: LinePaced[] };
+
+/** Result map indexed by `ToSections["step"]` for `benchmark/sections.js`. */
 export type SectionsResults = { device: DeviceFound; cpu: CpuFound; line: LineFound };
 
 // ---- storage.ts: the private file system
+/** Command union accepted by `benchmark/storage.ts` (`info` probe or `run` OPFS I/O test of `mib` MiB). */
 export type ToStorage = { step: "info" } | { step: "run"; mib: number };
+
+/** OPFS availability, `SyncAccessHandle` support, and storage quota/usage snapshot. */
 export type StorageInfo = { opfs: boolean; syncHandle: boolean; usage?: number; quota?: number; estimate?: string };
+
+/** Elapsed write and flush durations in seconds for one OPFS write pattern. */
 export type StorageWrites = { seconds: number; flushSeconds: number };
+
+/** Full OPFS read/write/flush/reopen benchmark result for a `mib`-sized file (`read.wrong === 0` verifies integrity). */
 export type StorageRun = { mib: number; pieces: number; openSeconds: number; secondHandle: string; truncateSeconds: number; sequential: StorageWrites;
   scattered: StorageWrites; scatteredFlushEach: StorageWrites; read: { seconds: number; wrong: number }; reopen: string };
+
+/** Result map indexed by `ToStorage["step"]` for `benchmark/storage.js`. */
 export type StorageResults = { info: StorageInfo; run: StorageRun };
 
 // ---- memory.ts: how much this page can hold (src/benchmark/page-memory.ts asks)
+/** Command requesting `benchmark/memory.ts` to grow WASM/buffer allocations up to `to` (capped by `limit`). */
 export type ToMemory = { step: "grow"; to: number; limit: number };
+
+/** Outcome of a memory-growth probe reporting bytes `held`, observed `maximum`, and optional `refused` message. */
 export type MemoryGrown = { held: number; maximum: number | null; refused?: string };
+
+/** Result map indexed by `ToMemory["step"]` for `benchmark/memory.js`. */
 export type MemoryResults = { grow: MemoryGrown };
 
 // ---- waiter.ts: the other end of the GPU worker's bridge; it is told once and answers once, with no step
+/** One-shot message starting the Atomics bridge waiter over `memory` for `rounds` iterations with optional `timeoutMs`. */
 export type ToWaiter = { memory: SharedArrayBuffer; rounds: number; timeoutMs?: number };
+
+/** Round-trip latency result from `benchmark/waiter.ts` in `microseconds` plus optional timeout metadata. */
 export type Waited = { microseconds: number; timedOut?: boolean; completedRounds?: number };
 
 // ---- gpu.ts: the GPU, a step at a time (its head says what each does)
+/** Supported reference model presets for the `/benchmark/` GPU token benchmark. */
 export type GpuModel = "llm-jp-3 150M" | "Llama 3.2 1B" | "Llama 3.2 3B";
+
+/** Command union accepted by `benchmark/gpu.ts` covering adapter info, correctness checks, and micro/macro benchmarks. */
 export type ToBenchGpu = { step: "info" } | { step: "check" } | { step: "bandwidth"; shape: [rows: number, n: number] }
   | { step: "token"; model: GpuModel; kind?: "widen" | "packed"; sample?: boolean } | { step: "layer" } | { step: "layer steps" } | { step: "generate" }
   | { step: "overhead" } | { step: "prompt"; counts?: number[] } | { step: "ceilings" } | { step: "ternary" } | { step: "nan" } | { step: "bridge"; memory: SharedArrayBuffer; rounds: number };
-// the adapter: whether a worker has WebGPU at all, and what the adapter says of itself
+
+/** WebGPU adapter identity, buffer/workgroup limits, subgroup size range, enabled features, and packed-int8 capability. */
 export type GpuAbout = { adapter: string; fallback: boolean | null; maxStorageBufferBindingSize: number; maxBufferSize: number; maxComputeWorkgroupsPerDimension: number;
   maxComputeWorkgroupStorageSize: number; maxComputeInvocationsPerWorkgroup: number; subgroupSizes: [number, number] | null; features: string[]; wgsl: string[]; packed: boolean };
+
+/** Result of the GPU `"info"` step indicating whether the worker exposes WebGPU plus partial `GpuAbout` details. */
 export type GpuInfo = { worker: boolean } & Partial<GpuAbout>;
-// a verdict of the check, of a shader or a form by its name: ok, how far off at the worst, and what its kind of check
-// says besides (error: it could not be checked)
+
+/** Numerical verification verdict for one shader or layer form, including `ok`, `worstRelative` error, and step-specific diagnostics. */
 export type Verdict = { ok: boolean; worstRelative: number; error?: string;
   // a matrix × vector's (T149), a tiled shader's quantizing (T146)
   wrotePastTheRows?: boolean; apart?: number; far?: boolean;
@@ -96,76 +146,121 @@ export type Verdict = { ok: boolean; worstRelative: number; error?: string;
   // the sampling's and the generated tokens' (T151, T225): the tokens checked, those right by an edge only, what was wrong,
   // the layer the tokens ran and how each step held
   tokens?: number; edge?: number; problems?: string[]; layer?: string; steps?: string };
+
+/** Map from shader/form check name to its `Verdict`. */
 export type Verdicts = Record<string, Verdict>;
-// a row of the layer's table (T150, T175): a form, and its time where it ran (none, error: why it did not)
+
+/** Single transformer-layer benchmark row for one shader `form` with dispatch count, latency, bandwidth, or skip/error status. */
 export type LayerRow = { form: string; check: string; base: string; fused: boolean; subgroups: boolean; normApart?: boolean; none?: string; error?: string;
   dispatches?: number; msPerLayer?: number; layers?: number; GBps?: number; ratio?: number; unsteady?: boolean };
-// what a token costs besides its weights (ms each)
+
+/** Fixed per-token WebGPU submission and readback overhead breakdown in milliseconds. */
 export type Overhead = { dispatches: number; emptyDispatches: number; submitOnly: number; submitAndWait: number; readToken: number; readLogits: number; vocab: number };
-// a ceiling of the device (T168): its rate by its unit's name, or none (why it was not measured) or error
+
+/** Single GPU hardware ceiling measurement (`GFLOPS`, `GOPS`, `GBps`, or `MiB`), or `none`/`error` if unmeasured. */
 export type GpuCeiling = { none?: string; error?: string; unsteady?: boolean; GFLOPS?: number; GOPS?: number; GBps?: number; MiB?: number;
   shape?: string; shapes?: { shape: string; GFLOPS: number }[]; loops?: number; dispatches?: number; ratio?: number };
+
+/** Aggregate GPU compute and memory ceilings (`f32`, `f16`, `dot4`, `shared`, `global`) with `fallback` adapter flag. */
 export type GpuCeilings = { fallback: boolean; f32: GpuCeiling; f16: GpuCeiling; dot4: GpuCeiling; shared: GpuCeiling; global: GpuCeiling };
-// a prompt all at once: a row a shader and a count of tokens (none, error: why there is no time)
+
+/** Single batched prompt-prefill measurement row for one tiled `shader` and `tokens` count. */
 export type PromptRow = { shader: string; none?: string; error?: string; packed?: boolean; half?: boolean; again?: boolean;
   tokens?: number; ms?: number; msPerToken?: number; GFLOPS?: number };
+
+/** Result of the GPU `"prompt"` step containing prefill rows and model weight-size context. */
 export type PromptFound = { rows: PromptRow[]; layers: number; weights: number; GB: number };
-// one matrix times a vector by every shader (T149), and the CPU's kernel on the same bytes
+
+/** Matrix-vector bandwidth row for one GPU shader with `GBps`, `msEach`, or skip/error diagnostics. */
 export type BandwidthRow = { shader: string; check: string; again?: boolean; none?: string; error?: string;
   GBps?: number; msEach?: number; dispatches?: number; ratio?: number; unsteady?: boolean };
+
+/** Reference CPU matrix-vector bandwidth measurement (`GBps`, `msEach`, `threads`) on the same bytes. */
 export type CpuBandwidth = { GBps: number; msEach: number; threads: number };
+
+/** Result of the GPU `"bandwidth"` step comparing all GPU mat-vec shaders against `cpu`. */
 export type Bandwidth = { rows: BandwidthRow[]; copies?: number; quantize?: { msEach?: number; unsteady?: boolean; error?: string };
   widen?: BandwidthRow; packed?: BandwidthRow; cpu: CpuBandwidth };
-// a whole token's work of a model's shapes (error: the device did not hold or take the weights)
+
+/** Full-model single-token GPU benchmark result for `model` (or `error` when the device cannot fit/run it). */
 export type TokenFound = { model: GpuModel; error?: string; kind?: "widen" | "packed"; sample?: boolean; GB?: number; msPerToken?: number;
   tokPerSecond?: number; GBps?: number; dispatches?: number };
-// T295: a row of the layer's architecture-variants table (Llama baseline vs Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8 dispatches)
+
+/** Architecture-variant layer overhead row comparing dispatch count and `deltaMs` against the Llama baseline. */
 export type LayerVariantRow = { variant: string; added: number; dispatches?: number; msPerLayer?: number; deltaMs?: number; layers?: number;
   GBps?: number; ratio?: number; unsteady?: boolean; error?: string };
-// T1452 / T951.2.3: WebGPU compute pipeline compilation timing & layout cache stats for cold-start tracking.
+
+/** WebGPU compute pipeline compilation timing and bind-group layout cache hit/miss statistics. */
 export type PipelineCompileStats = { pipelineCount: number; compileMs: number; layoutHits?: number; layoutMisses?: number };
+
+/** Result of the GPU `"layer"` step including form rows, optional architecture `variants`, and `compileStats`. */
 export type LayerFound = { model: string; pos: number; layers: number; copies: number; GB: number; rows: LayerRow[];
   variants?: { form: string; rows: LayerVariantRow[] }; compileStats?: PipelineCompileStats };
-// T202: a time of the steps' table: ms each of n, or why there is none
+
+/** Generic timing summary (`ms`, sample count `n`, spread `ratio`, `unsteady` flag, or `error`/`none`). */
 export type Timing = { ms?: number; n?: number; ratio?: number; unsteady?: boolean; error?: string; none?: string };
-// a form whose layer the steps' table breaks down: how many of each step it dispatches, and the whole layer's time
+
+/** Layer form entry in the `"layer steps"` breakdown including per-step dispatch counts. */
 export type StepsForm = Timing & { form: string; check: string; normApart: boolean; dispatches?: number; steps?: { step: string; count: number }[] };
-// a step timed alone: its name, its kind ("matrix", "attention", "small", "alone", "floor") and the matrix it reads
+
+/** Isolated timing entry for a single layer sub-step (`kind` such as `"matrix"`, `"attention"`, `"small"`, `"alone"`, `"floor"`). */
 export type StepTimed = Timing & { step: string; kind: string; matrix?: string };
-// T208: the whole layer by the GPU's own clock
+
+/** Hardware GPU timestamp-query measurements for whole layer forms (or `none`/`error` when unsupported). */
 export type Timestamps = { none?: string; error?: string; layers?: number; rounds?: number; forms?: { form: string; ms: number; span: number }[] };
-// T224: a token's attention alone, by the cache's length
+
+/** Single attention kernel timing row across increasing KV-cache sequence lengths. */
 export type AttentionRow = { attention: string; tiles?: boolean; times: Timing[] };
+
+/** Attention latency scaling results across `positions` lengths, with cache memory footprint metadata. */
 export type AttentionLengths = { error?: string; positions?: number[]; rows?: AttentionRow[]; base?: number; MB?: number; bytes?: number[] };
+
+/** Result of the `"layer steps"` step detailing chosen form, isolated sub-steps, optional GPU timestamps, and attention length scaling. */
 export type LayerStepsFound = { model: string; pos: number; layers: number; copies: number; GB: number; dp4a: boolean; chosen: { by: string; why?: string; fastest?: string };
   forms: StepsForm[]; steps: StepTimed[]; cycleMB?: number; spares?: number; caches?: { count: number; MB: number }; timestamps?: Timestamps; lengths: AttentionLengths };
-// T151, T191: tokens generated on the GPU. A token's work without the reading back, by a sampler
+
+/** Pure GPU token-compute duration excluding CPU readback. */
 export type TokenWork = { ms: number; tokens?: number; ratio?: number; unsteady?: boolean };
-// the sampling alone: SAMPLE's one workgroup, and in chunks with its last stage (pick) alone; over: the tokens over the floor
+
+/** Timing summary for an isolated GPU sampling stage (`msEach`, `unsteady`, or `error`). */
 export type SamplingTimed = { error?: string; msEach?: number; unsteady?: boolean };
+
+/** Isolated GPU sampling benchmark combining single-workgroup and chunked (`pick`) sampler timings. */
 export type SamplingAlone = SamplingTimed & { over: number; chunks: SamplingTimed & { pick: SamplingTimed } };
+
+/** Result of the GPU `"generate"` step measuring multi-token submission batching and optional isolated `sampling`. */
 export type GenerateFound = { model: string; layer: string; layers: number; vocab: number; GB: number; dispatches: number; chunkDispatches: number; tokens: number;
   settings: { temperature: number; topp: number; penalty: number }; work?: TokenWork; chunkWork?: TokenWork;
   rows: { perSubmission: number; msPerToken: number; fixedMs?: number; chunks: number }[]; sampling?: SamplingAlone & { vocab: number; flat: SamplingAlone } };
-// T270: ternary weights beside int8's, a row a form of a table (what: a token's matrix × vector, a prompt's tile, a
-// layer of a token): the shape it ran on, its weights and the bytes they take (a dispatch's, of tokens tokens), and ms a
-// dispatch where it ran (none: why it cannot run here; wrong: the check found it wrong; error: what failed)
+
+/** Side-by-side ternary vs int8 GPU benchmark row for a `"matrix"`, `"tile"`, or `"layer"` workload. */
 export type TernaryRow = { what: "matrix" | "tile" | "layer"; form: string; ternary: boolean; shape: string; tokens: number; weights?: number; bytes?: number;
   copies?: number; layerDispatches?: number; none?: string; wrong?: string; error?: string; ms?: number; dispatches?: number; ratio?: number; unsteady?: boolean };
+
+/** Result of the GPU `"ternary"` benchmark step. */
 export type TernaryFound = { rows: TernaryRow[]; pos?: number; none?: string };
-// T263: what a case of NaN and infinities (shaders/bench.ts's NAN_CASES, by its name) made on this device: kind as the case
-// has it, got the u32 the thread wrote (an f32's bits, a float16's in the low 16, or a flag), stored the f32 as an f32
-// store wrote it (the float ones'), or none (why it did not run here) or error (what failed)
+
+/** Single WebGPU NaN/infinity semantics probe outcome (`got` raw bits/flag, optional `stored` f32, or `none`/`error`). */
 export type NanGot = { name: string; kind: "float" | "half" | "flag"; got?: number; stored?: number; none?: string; error?: string };
+
+/** Result of the GPU `"nan"` compliance probe containing all `NanGot` cases. */
 export type NanFound = { cases: NanGot[] };
-// the bridge: whether this worker has Atomics.waitAsync to answer the waiter with
+
+/** Result of the GPU `"bridge"` step reporting whether `Atomics.waitAsync` is available in the worker. */
 export type Bridged = { waitAsync: boolean };
+
+/** Result map indexed by `ToBenchGpu["step"]` for `benchmark/gpu.js`. */
 export type BenchGpuResults = { info: GpuInfo; check: Verdicts; bandwidth: Bandwidth; token: TokenFound; layer: LayerFound; "layer steps": LayerStepsFound;
   generate: GenerateFound; overhead: Overhead; prompt: PromptFound; ceilings: GpuCeilings; ternary: TernaryFound; nan: NanFound; bridge: Bridged };
 
 // ---- nextgen.ts: MXFP4, Ergo MoE, Sparse Attention, and ViT WebGPU vs CPU micro-benchmarks (T895)
+/** Command message accepted by `benchmark/nextgen.ts` with optional iteration `rounds`. */
 export type ToNextgen = { step: "nextgen"; rounds?: number };
+
+/** Identifier of a next-generation kernel micro-benchmark (`mxfp4`, `ergo-moe`, `sparse-attn`, or `vit`). */
 export type NextgenKernel = "mxfp4" | "ergo-moe" | "sparse-attn" | "vit";
+
+/** CPU vs WebGPU micro-benchmark comparison row for one `NextgenKernel` and tensor `shape`. */
 export type NextgenRow = {
   kernel: NextgenKernel;
   label: string;
@@ -181,15 +276,19 @@ export type NextgenRow = {
   gpuError?: string;
   speedup?: number;
 };
+
+/** Result of the `"nextgen"` benchmark step with adapter metadata, `webgpu` flag, and kernel `rows`. */
 export type NextgenFound = {
   adapter?: string;
   fallback?: boolean | null;
   webgpu: boolean;
   rows: NextgenRow[];
 };
+
+/** Result map indexed by `ToNextgen["step"]` for `benchmark/nextgen.js`. */
 export type NextgenResults = { nextgen: NextgenFound };
 
-// what a worker's steps are asked and answer, by the worker: for the page's ask()
+/** Master map pairing each benchmark worker script name with its `{ to, results }` request/response contract for `ask()`. */
 export type Asked = { "benchmark/sections.js": { to: ToSections; results: SectionsResults }; "benchmark/storage.js": { to: ToStorage; results: StorageResults };
   "benchmark/memory.js": { to: ToMemory; results: MemoryResults }; "benchmark/gpu.js": { to: ToBenchGpu; results: BenchGpuResults };
   "benchmark/nextgen.js": { to: ToNextgen; results: NextgenResults } };

@@ -9,21 +9,17 @@
 // A key that is added: plan.py's dict, this file, and whatever reads it in forward/ (AGENTS.md, 物を足す手順, "worker の知らせ・計画の鍵・GPU の計画の鍵を足す").
 import type { Arch, Convolution, GatedResidual, Linear, Moe, NgramPle, SparseAttn } from "./form.ts";
 
-// Where a tensor of the checkpoint is (engine/checkpoint.py's Tensor.plan()), counted from the start of the file:
-// kind: how its values are stored (int8, int6 and ternary: values, then a scale a group at scales, a float32 but ternary's,
-// which is a float16: T533); group: the
-// values a scale is for (0: no scales); scales: where the scales are (of llama.cpp's blocks, T363: where the blocks end)
-// T363.5: a row may be of a kind of its own (the form's kinds): one of llama.cpp's blocks by its type's name, 256
-// weights a group with the scales inside; and "u8", the bytes of the codebooks a file with such rows carries. A stack
-// with a kind for each layer says "layers" and, under layers, each layer's kind and place, one after the other (a key
-// of such a stack alone)
+/** Storage encoding tag for a checkpoint tensor or per-layer slice (native dtypes, `"u8"`, `"layers"`, or GGUF K/IQ blocks). */
 export type Stored = "f32" | "f16" | "int8" | "int6" | "ternary" | "binary" | "u8" | "layers"
   | "Q2_K" | "Q3_K" | "Q4_K" | "Q5_K" | "Q6_K" | "IQ2_XXS" | "IQ2_XS" | "IQ3_XXS" | "IQ1_S" | "IQ3_S" | "IQ2_S" | "IQ4_XS" | "IQ1_M";
+
+/** Byte layout of a single layer entry inside a heterogeneous `"layers"` tensor stack (`group === 0` means unscaled). */
 export type Part = { kind: Stored; offset: number; group: number; scales: number };
+
+/** Checkpoint tensor descriptor from `Tensor.plan()` with file-relative byte `offset`, `shape`, quantization `group`, and `scales` offset. */
 export type Tensor = { kind: Stored; offset: number; shape: number[]; group: number; scales: number; layers?: Part[] };
 
-// The rows of the layouts (engine/layout.py), by their names. A model has those of its own layout; the classifier
-// of a model that has none of its own is its embedding under both names.
+/** Canonical tensor role name across all supported model layouts in `engine/layout.py`. */
 export type TensorName =
   | "token_embedding_table" | "wcls" | "rms_final_weight" | "freq_cis_real" | "freq_cis_imag"
   | "rms_att_weight" | "rms_ffn_weight" | "wq" | "wk" | "wv" | "wo" | "w1" | "w2" | "w3"
@@ -53,39 +49,33 @@ export type TensorName =
   // T836.1: Sparse MoE router, routed expert FFN stacks, and optional shared expert FFN stacks
   | "moe_router" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3";
 
-// the activation of an FFN (engine/layout.py's SILU, GELU and, T342, GELU_ERF: the exact GELU, by erf; T283, RELU2: the
-// square of a ReLU)
+/** Feed-forward activation function identifier matching `engine/layout.py`. */
 export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2";
 
-// where every tensor of a model is: the plan's, and what Python's external_tensors() places before a model is built
+/** Map from canonical `TensorName` to its checkpoint `Tensor` descriptor; only tensors present in the model appear. */
 export type Tensors = Partial<Record<TensorName, Tensor>>;
 
-// The few arrays Python computes, as bytes: the RoPE tables of a file that has none of its own (float32), those of a
-// model's local layers (T261, which no file has), and the signs of a rotated basis for every width a matrix reads (T237)
+/** Python-computed binary side tables (RoPE trig tables and rotated-basis sign vectors) passed into external memory. */
 export type Derived = { freq_cis_real?: Uint8Array; freq_cis_imag?: Uint8Array; local_cis_real?: Uint8Array; local_cis_imag?: Uint8Array;
   [signs: `signs.${number}`]: Uint8Array };
 
-// T359.5: what an engine has to know of a layer: its kind ("attention", or the layout's kind of a layer that keeps a
-// state), its place among the layers of its kind, whether RoPE turns its q and k. T261: how many of the last
-// positions it attends, its own among them (0: all of them), and whether RoPE turns it by the model's local tables
-// (local_cis_real and local_cis_imag of the derived arrays) in place of the others: two facts, which a Gemma 3's
-// sliding-attention layers have together
+/** Layer mechanism discriminant used by `forward/kinds.ts` to route per-layer execution and state ownership. */
 export type LayerKind = "attention" | "linear" | "convolution";
-// T331: and the size of its heads (head), how many values of a head RoPE turns (rotary), whether its attention's tensors
-// are the wide ones (wide: the stacks of the names with "_wide") and its place in its attention's stacks (stack); whether
-// its FFN's are the ones twice as wide (double: "_double") and its place in its FFN's stacks (ffn). A layer of a model
-// whose layers are all alike has the model's head and rotary, its place and its number
+
+/** Per-layer execution descriptor specifying kind, stack indices, RoPE/window rules, head geometry, and KV-sharing (`kept === -1` when shared). */
 export type Layer = { kind: LayerKind; place: number; rope: boolean; window: number; local: boolean;
   head: number; kv_heads: number; rotary: number; wide: boolean; stack: number; double: boolean; ffn: number;
   // T330: its place in the stacks of k, v and the norm of k's heads (-1: it reads another layer's keys and values), and
   // the place among the layers of its kind of the layer whose keys and values it attends over (its own, or that one's)
   kept: number; reads: number };
 
-// the widths of a linear-attention layer: what the convolution runs over, q or k, and v (which the output matrix reads)
+/** Buffer widths of a linear-attention layer: convolution input (`mixed`), query/key projection (`keys`), and output (`read`). */
 export type LinearWidths = { mixed: number; keys: number; read: number };
-// T359.5: the widths an engine sizes its buffers by, which are not in the header (T331: q and kv of the widest heads)
+
+/** Precomputed buffer widths (`q`, `kv`, optional `linear`, and sorted `rotated` widths) used to size runtime frames. */
 export type Widths = { q: number; kv: number; linear: LinearWidths | null; rotated: number[] };
 
+/** Complete execution plan built by `engine/plan.py`'s `forward_plan()` and consumed verbatim by `createForward()`. */
 export type Plan = {
   // the architecture's name, for a person who looks at a plan: no engine reads it (T375.2: its facts are below)
   arch: Arch;

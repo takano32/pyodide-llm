@@ -19,32 +19,31 @@ import type { Dtype } from "./form.ts";
 import type { Options } from "./python.ts";
 import type { PYTHON_OVERRIDES } from "../built/facts/overrides.ts";
 
-// An item of src/models.ts as the page weighed it (src/page/address.ts's weighed()), or one the page made of a folder,
-// of two files, of a repository or of two URLs: as far as the worker reads it (T368.3; the list's own shape is that
-// file's, and has more). One of five kinds, told apart by hf, file, url and translation:
+/** Discriminated union of model sources accepted by the worker, distinguished by `hf`, `file`, `url`, and `translation`. */
 export type Listed = OfThisSite | OfTwoFiles | OfTwoUrls | OfHuggingFace | OfTranslation;
 // what every kind has: an id (an item's of the list; "local" for one the page made), its name, and what its engine
 // is made with (for a model that is converted, over what its conversion says: an item's options win)
 type Named = { id: string; name: string; options?: Options };
-// a model of this site: its parts under models/ (<checkpoint>.000, ...), their bytes together, its tokenizer's file
+
+/** Site-hosted model stored in sharded parts under `models/` with total `bytes` and `tokenizer` filename. */
 export type OfThisSite = Named & { checkpoint: string; tokenizer: string; bytes: number; options: Options; hf?: undefined; file?: undefined; url?: undefined; translation?: undefined };
-// two files of the visitor's disk, a llama2.c checkpoint (bytes: its size) and its tokenizer.bin, read where they are
+
+/** Local user-selected llama2.c checkpoint `file` and `tokenizerFile` read directly from disk. */
 export type OfTwoFiles = Named & { file: File; tokenizerFile: File; bytes: number; hf?: undefined; url?: undefined; translation?: undefined };
-// the same at two URLs (?checkpoint=&tokenizer=; T653: or an entry of the list, whose tokenizer is a name of this
-// site's models/); bytes: the worker's own, what the server says the checkpoint's size is
+
+/** Remote checkpoint and tokenizer URL pair (`?checkpoint=&tokenizer=`) with optional server-reported `bytes`. */
 export type OfTwoUrls = Named & { url: { checkpoint: string; tokenizer: string }; bytes?: number; tokenizer?: undefined; hf?: undefined; file?: undefined; translation?: undefined };
-// A Hugging Face model, converted in the worker. hf: the names of its files, which Python's conduct reads
-// (src/python/convert/conduct.py), and where they are: huggingface.co's repository and revision (vocabulary: another
-// repository for the vocabulary, the config and the template, T136), or files: the Files of a folder of the visitor's
-// disk (T374.2.2). conversion: the dtype asked for (none: the worker chooses, T115) and the context it is cut to (T281:
-// a visit's ?context= over the entry's), longest (T281): the model's own context where the entry says it; blocks
-// (T363.5): a GGUF's K- and i-quantized tensors are kept as the file has them, llama.cpp's blocks, and not widened.
-// shares: the other ids of the list that are the same conversion (kept.ts). T684, vocabulary.overrides: what an entry
-// of the list sets over that repository's config.json (an entry alone: ?hf= and folders name no vocabulary), its keys
-// those of Python's table (convert/conduct.py's OVERRIDES, which refuses any other by its name), each of its kind
+
+/** Multimodal vision projector (`mmproj`) artifact descriptor from Hugging Face (`bytes > 0`). */
 export type Mmproj = { repo: string; revision: string; file: string; bytes: number };
+
+/** Single RGBA image frame transferred to the worker with dimensions and target `mmproj` descriptor. */
 export type ImageInput = { rgba: Uint8ClampedArray | Uint8Array; width: number; height: number; mmproj: Mmproj };
+
+/** Sequence of RGBA video frames transferred to the worker with optional `maxFrames` sampling cap. */
 export type VideoInput = { frames: Array<Uint8ClampedArray | Uint8Array>; width: number; height: number; mmproj: Mmproj; maxFrames?: number };
+
+/** Hugging Face repository or local folder descriptor consumed by `convert/conduct.py`. */
 export type Hf = {
   repo?: string;
   revision?: string;
@@ -57,38 +56,44 @@ export type Hf = {
 };
 // (the values of the kinds of OVERRIDES: a whole number above 0, a number above 0, a token's id or ids)
 type Overridden = { count: number; number: number; tokens: number | number[] };
+
+/** Typed config overrides restricted to the keys and value kinds declared in `PYTHON_OVERRIDES`. */
 export type ConfigOverrides = { -readonly [Key in keyof typeof PYTHON_OVERRIDES]?: Overridden[(typeof PYTHON_OVERRIDES)[Key]] };
+
+/** Hugging Face or local-folder model source converted in-worker with optional `conversion` settings and cache `shares`. */
 export type OfHuggingFace = Named & { hf: Hf; conversion?: { dtype?: Dtype; max_seq_len?: number; blocks?: boolean; longest?: number }; shares?: string[]; file?: undefined; url?: undefined; translation?: undefined };
-// T648.4: a translation model of this site (Firefox Translations', `make models`), which answers a text with its
-// translation: under models/translations/<folder>/, its model's file in parts of 8 MiB (bytes: their size together),
-// the sentencepiece models of the source's vocabulary and the target's (one file where the two are one), whole, and
-// the two languages, BCP 47 codes (from: what the source's sentences are cut by)
-// shortlist (T650): the model's shortlist on the site (its file and bytes), whose rows alone the output layer then has
+
+/** Site-hosted Firefox Translations model bundle (sharded `model`, source/target SentencePiece vocabularies, BCP 47 codes, optional `shortlist`). */
 export type Translation = { folder: string; model: string; source: string; target: string; from: string; to: string; shortlist?: { file: string; bytes: number } };
+
+/** Model entry referencing a `Translation` bundle and its total byte length. */
 export type OfTranslation = Named & { translation: Translation; bytes: number; hf?: undefined; file?: undefined; url?: undefined };
 
-// T93 stage 2: what the page asks about the number of threads: fixed (?threads=N), the count it remembers for this
-// device and model, and the logical cores to search from
+/** Thread-count request hints passed on load: explicit `fixed` override, `remembered` count, and logical-core `hint`. */
 export type ThreadsAsked = { fixed?: number; remembered?: number; hint?: number };
-// what /benchmark/'s CPU section measured here, which a model on the GPU alone is held against (T156); ternary (T313):
-// how many times as fast its kernels of ternary weights ran as int8's beside them, a token's and a prompt's tile's
+
+/** Measured CPU throughput from `/benchmark/` used to decide whether CPU beats GPU-only execution. */
 export type CpuSpeed = { GBps?: number; threads?: number; promptGMACs?: number; ternary?: TernaryTimes };
+
+/** Relative speedup ratios of ternary SIMD kernels versus int8 kernels for single-token and prompt tiles. */
 export type TernaryTimes = { token?: number; prompt?: number };
-// how the page is used: the tokens of its prompts and those written, decayed (T156)
+
+/** Decayed prompt and generated-token usage counters guiding GPU-vs-CPU routing heuristics. */
 export type Usage = { prompt: number; written: number };
-// T156: the worker's verdict that the CPU is faster here than this model on the GPU alone, under the device's key
+
+/** Cached verdict that CPU outperformed GPU-only execution for a device `key` and `cpu` measurement. */
 export type Alone = { key: string; cpu: CpuSpeed };
-// what the page kept of the GPU's choices for this model (T148, T152)
+
+/** Persisted GPU shader choices and optional CPU-faster `alone` verdict stored per model on the page. */
 export type GpuRemembered = { key?: string; matrices?: string; attention?: string; tokens?: string; tokenAttention?: string; alone?: Alone };
+
+/** GPU tuning context passed with a load request (`remembered` choices, `cpu` speed, and `usage` profile). */
 export type GpuAsked = { remembered?: GpuRemembered; cpu?: CpuSpeed; usage?: Usage };
 
-// What a load asks for: the model, the page's own address (its ?without=, ?kernel=, ?gpuTest= and the like), the
-// site's root (T367.3: models/ is under it), and T242, ahead: the switches of each load that will follow on this
-// model, where it is the only one this worker loads (/benchmark/)
+/** Common payload for `"init"` and `"load"` messages carrying the target `model`, URL `search`, monotonically increasing `load` id, and tuning hints. */
 export type Asked = { root?: string; search: string; model: Listed; load: number; threads?: ThreadsAsked; gpu?: GpuAsked; ahead?: string[][] };
 
-// The settings of an answer (src/python/engine/sampler.py's Sampling and generate()'s own): the worker hands them to
-// Python as they are. steps: 0 for as many as the context holds. echo: the prompt is written back first.
+/** Generation sampling parameters forwarded verbatim to Python `Sampling` / `generate()` (`steps: 0` fills context). */
 export type Sampled = {
   steps?: number;
   temperature?: number;
@@ -111,20 +116,16 @@ export type Sampled = {
   logit_bias?: Record<string, number>;
 };
 
-// T669: what a translation by PLaMo 3 Translate is asked with (engine/document.py's page_translation()): the language to
-// translate into (a code of engine/pfml.py's LANGUAGES, its easy Japanese, or "auto": Japanese into English, any other
-// into Japanese) and the form of a translation into Japanese (none: the model's own). T670: a context (a text about the
-// whole, every chunk's) and a glossary ([term, translation] pairs: src/page/translating.ts's glossaryOf()), each where
-// the page's field has one
+/** Chunked PLaMo 3 translation request options (`target` language or `"auto"`, optional `form`, `context`, and `[term, translation]` `glossary`). */
 export type Translate = { target: string; form?: string; context?: string; glossary?: [string, string][] };
 
-// T45: a round of ?bench=1 (src/benchmark/tables/rounds.ts): the switches it leaves out; skip: the words of its row where the
-// device does not run it (T214)
+/** Single `?bench=1` comparison round specifying disabled feature switches (`without`) and optional `skip` reason. */
 export type Round = { name: string; without: string[]; skip?: string };
 
-// T945.2.1: Decoded mono Float32 PCM audio clip transferred to the worker.
+/** Decoded mono Float32 PCM audio clip transferred to the worker with `sampleRate` (Hz), `duration` (s), and display `name`. */
 export type AudioInput = { pcm: Float32Array; sampleRate: number; duration: number; name: string };
 
+/** Discriminated union of all command messages sent from the page to `src/runtime/worker.ts`. */
 export type ToWorker =
   // the first load of a worker, and every load after it
   | ({ type: "init" } & Asked)
@@ -138,10 +139,10 @@ export type ToWorker =
   // T184: the model page's own path, timed: prompts of counts tokens, and sampled tokens written
   | { type: "paths"; load: number; prompt: string; counts: number[]; sampled: number };
 
-// the seconds of a load's parts (worker/clock.ts): Pyodide once a session, the others per model
+/** Phase durations in seconds for a model load (`pyodide` once per session; `download`, `construct`, optional `convert` per load). */
 export type LoadSeconds = { pyodide: number; download: number; construct: number; convert?: number };
 
-// the engine's stats of an answer (src/python/engine/generation.py)
+/** Generation telemetry returned by `engine/generation.py` upon closing a generation stream. */
 export type Stats = {
   tokens: number;
   seconds: number;
@@ -164,25 +165,27 @@ export type Stats = {
   prefix_reused_tokens?: number;
 };
 
-// a row of the rounds: one that ran (its tokens, tok/s, the engine's word of how it ran, the seconds of its load), or
-// one skipped (T214: why)
+/** Result row for one `?bench=1` round, either measured throughput or a `skip` reason. */
 export type BenchRow =
   | { name: string; without: string[]; skip?: undefined; tokens: number; speed: number; backend: string; seconds: number }
   | { name: string; without: string[]; skip: string };
 
-// T184: runs of a side as a cell (forward/paths.ts's timedCell()), or why it has none, or that it is the CPU's
+/** Timed throughput cell (`speed`, `low`/`high` bounds, or `skip`/`same` annotation) for one execution path. */
 export type PathCell = { speed?: number; low?: number; high?: number; gpuTokens?: number; unsteady?: boolean; skip?: string; same?: string };
+
+/** Comparison row of CPU, GPU, and chosen execution speeds for a given `tokens` workload. */
 export type PathRow = { what?: string; tokens: number; chosen?: PathCell; cpu: PathCell; gpu: PathCell };
-// how the number of threads the path ran on came about (T190)
+
+/** Audit trail explaining how the thread count for a timed path run was chosen (`remembered`, `searched`, `alone`, or `stopped`). */
 export type PathThreads = { alone?: string; unfinished?: number; remembered?: boolean; searched?: [number, number, number][]; stopped?: boolean };
 
-// during a load (and, without a load's number, while Pyodide loads and while the page's path is timed)
+/** Transient status message emitted during loading or timing; carries `load` when scoped to a specific load. */
 export type Status = { type: "status"; load?: number; text: string };
-// converted: the share of a conversion done; perSecond: the bytes arriving
+
+/** Download/conversion progress update for `load` (`received`/`total` bytes, optional `converted` ratio and `perSecond` rate). */
 export type Progress = { type: "progress"; load: number; received: number; total: number; converted?: number; perSecond?: number };
-// A load ended (each round of the benchmark too). gpu: what the status line says of the GPU now. overlapped: a
-// download of this site ran while Pyodide loaded. Of a conversion (worker/convert.ts): fromCache, keptIn (where it was
-// kept), notKept (why not), keptMiss (why what was kept was not used), template (its chat_template's one turn)
+
+/** Terminal load-completion message carrying backend info, `seq_len`, timing, memory/thread/GPU status, and conversion metadata. */
 export type Ready = {
   type: "ready";
   load: number;
@@ -202,17 +205,26 @@ export type Ready = {
   // T385: of a conversion, how each stored type that has a kernel's reader was read ("kernel" or "NumPy": tests/browser/e2e.ts)
   widened?: Record<string, "kernel" | "NumPy">;
 };
+
+/** Streamed decoded text fragment emitted during active generation. */
 export type Token = { type: "token"; load?: undefined; text: string };
-// T669: of a translation, as it goes (none ends the worker's work): a chunk of count begins (index from 0); the last
-// characters written are taken back, code points as Python counts them (a character past U+FFFF is one, where a
-// JavaScript string has two units); a translation was cut here (why, engine/document.py's reason, the page does not say)
+
+/** Translation progress event marking start of chunk `index` (0-based) out of `count` total chunks. */
 export type Chunk = { type: "chunk"; load?: undefined; index: number; count: number };
+
+/** Translation rollback event instructing the page to erase the last `characters` Unicode code points. */
 export type Withdrawn = { type: "withdrawn"; load?: undefined; characters: number };
+
+/** Translation truncation marker emitted when `engine/document.py` cuts output at a boundary. */
 export type CutHere = { type: "cut"; load?: undefined };
-// an answer ended (also one stopped): the threads in use, the prompt's tokens and the steps the GPU took, its note
+
+/** Terminal generation-completion message combining `Stats` with active `threads` and GPU token counts. */
 export type Done = { type: "done"; load?: undefined; threads: number; gpuTokens: number; gpuSampled: number; gpu: string | undefined } & Stats;
+
+/** Terminal `?bench=1` result message carrying all completed/skipped `BenchRow` entries. */
 export type Bench = { type: "bench"; load: number; rows: BenchRow[]; pyodide?: string };
-// T184: either error, or the rest (worker/timing.ts's timedPaths())
+
+/** Terminal path-timing report carrying either `error` or measured CPU/GPU `rows`, thread selection, and GPU diagnostics. */
 export type Paths = {
   type: "paths";
   load: number;
@@ -224,8 +236,8 @@ export type Paths = {
   status?: string;
   rows?: PathRow[];
 };
-// reloading (T156): no error of its own, the model is loaded again on the CPU; else stack, weights (the bytes of the
-// weights' memory) and pyodide (the runtime did not load); memory and heap where the memory ran out (T90)
+
+/** Terminal error report for a load or generation; `reloading: true` signals automatic CPU fallback reload. */
 export type Failed = {
   type: "error";
   load: number | undefined;
@@ -237,8 +249,11 @@ export type Failed = {
   memory?: boolean;
   heap?: number;
 };
-// T93: the number of threads found for this device and model (model: its id), and T114: every comparison on the way
+
+/** Notification of the selected worker thread `count` for `model` and whether it came from `"remembered"` or `"hint"`. */
 export type Threads = { type: "threads"; load?: undefined; model: string; count: number; from: "remembered" | "hint"; hint: number };
+
+/** Telemetry event comparing two candidate thread counts (`best` vs `candidate`) during adaptive thread search. */
 export type ThreadsCompared = {
   type: "threads-compared";
   load?: undefined;
@@ -251,7 +266,8 @@ export type ThreadsCompared = {
   whileGpu: boolean;
   tokens: number;
 };
-// T148: the GPU is ready, with what it chose (the page shows it and remembers it), or it will not be
+
+/** Notification that the GPU worker initialized successfully with its chosen shader forms and device `key`. */
 export type GpuChose = {
   type: "gpu";
   load: number;
@@ -265,16 +281,20 @@ export type GpuChose = {
   tokenAttention?: string;
   tablePieces?: number;
 };
+
+/** Notification that the GPU worker declined or fell back to CPU, carrying the user-facing status `note`. */
 export type GpuSaid = { type: "gpu"; load: number; note: string; matrices?: undefined };
-// T156: the CPU is faster here than this model on the GPU alone (kept once its load on the CPU is ready)
+
+/** Notification carrying a newly measured `Alone` verdict that CPU is faster than GPU-only execution. */
 export type GpuAlone = { type: "gpu-alone"; load: number; alone: Alone };
-// T439: the worker went on without a file of its build that is gone, on a slower path (worker/outdated.ts): once a
-// worker at most, whatever else is going on, and of no load (the page is of a build the site no longer serves)
+
+/** One-shot visit notification that a build asset returned 404 and the worker fell back to a slower path (T439). */
 export type Updated = { type: "updated"; load?: undefined };
 
+/** Discriminated union of all messages posted by `src/runtime/worker.ts` back to the page. */
 export type FromWorker = Status | Progress | Ready | Token | Chunk | Withdrawn | CutHere | Done | Bench | Paths | Failed | Threads | ThreadsCompared | GpuChose | GpuSaid | GpuAlone | Updated;
 
-// The model's worker as a page has it: a Worker that takes ToWorker and reports FromWorker
+/** Strongly typed `Worker` facade constraining `postMessage` to `ToWorker` and `onmessage` to `FromWorker`. */
 export type ModelWorker = Omit<Worker, "postMessage" | "onmessage"> & {
   postMessage(message: ToWorker): void;
   onmessage: ((event: MessageEvent<FromWorker>) => void) | null;

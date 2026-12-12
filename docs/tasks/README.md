@@ -12135,6 +12135,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1797.3](T1797.md) [低][検証] 「### T1797 [低][ランタイム][性能] 小モデル（stories260…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1797.3.1](T1797.md) [低][テスト] 「### T1797 [低][ランタイム][性能] 小モデル（stories260…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1797.3.2](T1797.md) [低][CI] 「### T1797 [低][ランタイム][性能] 小モデル（stories260…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1798](T1798.md) [低][ランタイム][保守] `src/runtime/contracts/` の全インターフェースに JSDoc 契約仕様と不変条件コメントを整備
+  - [x] [T1798.1](T1798.md) [低][ランタイム] `src/runtime/contracts/` の現状分析・境界条件洗い出しと設計
+    - [x] [T1798.1.1](T1798.md) [低][分析] `src/runtime/contracts/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1798.1.2](T1798.md) [低][設計] `src/runtime/contracts/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1798.2](T1798.md) [低][ランタイム] `src/runtime/contracts/` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1798.2.1](T1798.md) [低][実装] `src/runtime/contracts/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1798.2.2](T1798.md) [低][整合] `src/runtime/contracts/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1798.3](T1798.md) [低][検証] `src/runtime/contracts/` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1798.3.1](T1798.md) [低][テスト] `src/runtime/contracts/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1798.3.2](T1798.md) [低][CI] `src/runtime/contracts/` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1802](T1802.md) [中][WebGPU][検証] `src/runtime/gpu/attention.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1802.1](T1802.md) [中][WebGPU] `src/runtime/gpu/attention.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1802.1.1](T1802.md) [中][WGSL] `src/runtime/gpu/attention.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

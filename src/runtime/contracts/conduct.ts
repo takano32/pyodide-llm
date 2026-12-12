@@ -7,12 +7,13 @@
 // A request comes as a tuple, its kind first. tests/contracts/contracts-check.ts holds the kinds and their lengths here to
 // the tuples conduct.py yields and to the answers of both answerers.
 
-// which repository a file is asked of: the model's, or the one it names for its vocabulary (T136)
+/** Repository role queried by conversion conduct: model weights or separate vocabulary repo (T136). */
 export type Where = "weights" | "vocabulary";
 
-// a part of the weights handed to the conversion (Python's Conversion.feed, a proxy): the share converted so far
+/** Callback receiving a chunk of model weights (Python `Conversion.feed` proxy); returns conversion progress in `[0, 1]`. */
 export type Feed = (part: Uint8Array) => number;
 
+/** Discriminated request tuple yielded by `convert/conduct.py`; element 0 identifies the operation and invariants. */
 export type Request =
   // a file as text, or as bytes: undefined where it is not there
   | ["text", where: Where, name: string]
@@ -27,11 +28,16 @@ export type Request =
   | ["done", conversion: unknown]
   | ["missing", where: Where, name: string];
 
+/** Discriminant tag (element 0) of a conversion conduct `Request`. */
 export type RequestKind = Request[0];
+
+/** Narrows `Request` to the tuple variant matching kind `K`. */
 export type RequestOf<K extends RequestKind> = Extract<Request, [K, ...unknown[]]>;
+
+/** Byte-range response tuple `[bytes, total]` where `total` is the full file size in bytes when known. */
 export type RangeAnswer = [bytes: Uint8Array, total: number | undefined];
 
-// What each request is answered with (a file that is not there: undefined, which is None in Python; null is not)
+/** Handlers answering each `Request` kind; missing files must return `undefined` (mapped to Python `None`, never `null`). */
 export type Answers = {
   text(where: Where, name: string): Promise<string | undefined> | string | undefined;
   bytes(where: Where, name: string): Promise<Uint8Array | undefined> | undefined;
@@ -40,10 +46,8 @@ export type Answers = {
   stream(where: Where, name: string, begin: number, end: number, before: number, total: number, feed: Feed): Promise<undefined> | undefined;
 };
 
-// An answerer: the answers, and the error of a conduct that ended for want of a file, in the words of whoever knows
-// the place (undefined: the loop has a sentence of its own)
+/** Conversion source adapter pairing `answers` with an optional domain-specific `missing` error factory. */
 export type Answerer = { answers: Answers; missing(where: Where, name: string): Error | undefined };
 
-// What an answerer tells of a stream: the size of what is streamed once it is known, the bytes in so far, and a part
-// handed to the conversion (feed() returns the share converted)
+/** Streaming progress sink notified of total byte length, cumulative bytes arrived, and per-chunk conversion callbacks. */
 export type Progress = { of(total: number): void; arriving(bytes: number): void; converting(feed: () => number): void };

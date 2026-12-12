@@ -15,26 +15,19 @@ import type { GatedResidual, Moe, SparseAttn } from "../form.ts";
 
 import type { Activation, LayerKind, TensorName } from "../plan.ts";
 
-// T547.1: how a matrix's or a table's values are packed at their addresses, the checkpoint's own (jobs.ts's PACKED
-// names): int8, int6 (T155: widened to int8 as it goes up), ternary (T232: two bits a weight, as they are) or Q4_K
-// (T547.2.3: llama.cpp's blocks of 256, as they are, their scales in them)
+/** Quantization/packing encoding supported by GPU weight buffers (native int8/int6/ternary/binary or GGUF K/IQ blocks). */
 export type GpuPacking = "int8" | "int6" | "ternary" | "binary" | "Q4_K" | "Q2_K" | "Q3_K" | "Q5_K" | "Q6_K" | "IQ2_XXS" | "IQ2_XS" | "IQ2_S" | "IQ3_XXS" | "IQ3_S" | "IQ1_S" | "IQ1_M" | "IQ4_XS";
-// a matrix of every layer: rows of n values, packed so, and for every layer [where its values are, where its scales
-// are (T547.2.3: unread where they are in its blocks: Q4_K's)]. T545: of: the kind of the layers it is a matrix of (an LFM2's q is its attending layers', its matrix in its
-// convolution layers'), whose places index layers; none: every layer's. T547.3.1: packing "layers", a stack whose
-// layers are each of a packing of its own (Saluki's, llama.cpp's types a tensor), and packings, each layer's by its place
-// T334.1: at, every layer's place in the matrix's stack (-1: none of it), where the stack is of some layers whatever
-// their kinds (a Gemma 4's narrow and wide heads', and its FFN's of the narrower), whose places index layers then
+
+/** Per-layer weight matrix descriptor (`rows x n`, packing, and `[values, scales]` offsets per layer; `at[l] === -1` skips layer `l`). */
 export type Matrix = { rows: number; n: number; packing: GpuPacking | "layers"; packings?: GpuPacking[]; layers: [number, number][]; of?: LayerKind; at?: number[] };
-// a table (the classifier, the embedding): as a matrix, at [values, scales]
+
+/** Single 2D lookup/projection table descriptor (classifier or embedding) with `[values, scales]` byte offsets. */
 export type Table = { rows: number; n: number; packing: GpuPacking; at: [number, number] };
-// a vector of every layer: where it is, and its size a layer (T545: of, as a matrix's)
-// T334.1: count, the layers of its stack where those are some of the layers alone, whatever their kinds (a Gemma 4's
-// norms of its narrow heads and of its wide ones)
+
+/** Contiguous float32 vector stack descriptor with base byte offset `at`, per-layer element `size`, and optional layer kind/count. */
 export type Vector = { at: number; size: number; of?: LayerKind; count?: number };
 
-// The vectors a model has (gpufit.ts's gpuVectors()): the norms' weights always; LayerNorm's biases (T154), Qwen2's
-// biases of q, k and v and Qwen3's norms of a head (T153), a GPT-2's biases after its matrices, where the model has them
+/** Collection of norm, bias, convolution, gate, and per-layer vector descriptors uploaded to the GPU worker. */
 export type Vectors = {
   attention: Vector;
   ffn: Vector;
@@ -71,13 +64,10 @@ export type Vectors = {
   layerScale?: Vector;
 };
 
-// T625: a plan's matrices, by the names of the plan's tensors, and only those the model has
+/** Partial map of GPU-resident `Matrix` descriptors keyed by canonical `TensorName`. */
 export type Matrices = Partial<Record<TensorName, Matrix>>;
 
-// T152: what the worker takes for a generation's steps (gpuside.ts's gpuTokensPlan()): the classifier and, where it is
-// another table, the embedding; the final norm (its bias and GPT-2's positions: 0 where the model has none); whether
-// the classifier has outlier channels (T92) and which; where the ids go; the most steps of a submission. T334.2: the
-// cap of the logits (a Gemma 4's: cap * tanh(logits / cap) before the sampling; 0: none)
+/** GPU token-generation plan describing classifier/embedding tables, final norm, outlier channels, output `ids` offset, and `most` steps per submission. */
 export type Tokens = {
   classifier: Table;
   embedding: Table | null;
@@ -91,14 +81,13 @@ export type Tokens = {
   softcap: number;
 };
 
-// T210: the tables of a model on the GPU alone, which come with the checkpoint's bytes
+/** Classifier and optional separate embedding `Table` descriptors for GPU-only (`direct`) checkpoint streaming. */
 export type Tables = { classifier: Table; embedding: Table | null };
 
-// the words of the control area a request is answered in (jobs.ts's GPU_DONE, GPU_FAILED, GPU_BEAT, GPU_WANTED)
+/** Int32 word indices in the shared control area (`done`, `failed`, `beat`, `wanted`) synchronizing `forward.ts` with the GPU worker. */
 export type Words = { done: number; failed: number; beat: number; wanted: number };
 
-// What the tests ask for (the page's ?gpuTest=: fallback, always, quick, only; tests/gpu/gpu-check.ts: the rest). Nothing
-// of it is set for a visitor.
+/** Test/diagnostic override flags (`?gpuTest=`); all fields are unset in normal user sessions. */
 export type Force = {
   fallback?: boolean;
   always?: boolean;
@@ -115,21 +104,16 @@ export type Force = {
   stateBytes?: number;
 };
 
-// what the page kept of an earlier visit on this device (T148, T152, T296): the shaders chosen then, under the device's key
+/** Cached shader-selection choices persisted per adapter `key` across visits to skip redundant shader timing. */
 export type Remembered = { key?: string; matrices?: string; attention?: string; tokens?: string; tokenAttention?: string; alone?: unknown };
 
-// T568.4: the numbers of the kinds of layers that keep a state, each under its kind's name (forward/kinds.ts's gpu.plan()
-// says its own: forward/convolution.ts, linear.ts), null where the model has none of that kind. A new kind's numbers are
-// a key here
+/** Stateful-layer sizing numbers (`convolution`, `linear`) carried on `Started`; `null` when absent from the model. */
 export type KindNumbers = {
   convolution: { taps: number } | null;
   linear: { keyHeads: number; valueHeads: number; keyDim: number; valueDim: number; taps: number } | null;
 };
 
-// The plan of { type: "start" }: the model's sizes, what RoPE turns, its norm and residual, and addresses in the
-// shared memory (the matrices, the vectors, rows: the rows forward.ts embeds, cos and sin: RoPE's tables, staging:
-// where a block's keys and values come back, and T545 the state of the layers that keep one after them: where it goes
-// up from too, T271.2)
+/** Complete GPU worker initialization plan sent with `{ type: "start" }`, holding geometry, shared-memory offsets, and control words. */
 export type Started = KindNumbers & {
   dim: number;
   hidden: number;
@@ -200,23 +184,23 @@ export type Started = KindNumbers & {
   gatedResidual?: GatedResidual | null;
 };
 
-// The plan of { type: "open" } (gpuOnlyPlan()): the layers and their matrices by where they are in the checkpoint
-// (T271.4: kinds and places, as Started's, where some layers are of another kind than attention: a Qwen3.5's)
+/** Pre-download GPU-only plan sent with `{ type: "open" }` so buffers can be allocated before checkpoint weights stream in. */
 export type Opened = { layers: number; matrices: Matrices; tables: Tables; force: Force; remembered: Remembered | undefined; kinds?: LayerKind[];
   places?: number[] };
 
-// forward.ts's cache of the keys and values a generation's steps go up from: where each attending layer's are now (T261.4.2,
-// places: the address of position 0's keys and values, position p's p rows after; or, where ring is not 0, a ring of so
-// many positions that holds position p at p mod ring, T510.1), and whether they are float16. T334.2: and the bytes of a
-// position of each (row: a Gemma 4's layers are of their own widths)
+/** Shared-memory KV-cache location for one attending layer (`ring === 0` is linear; otherwise ring-buffered mod `ring`). */
 export type CachePlace = { keys: number; values: number; ring: number; row: number };
-// T334.1: a layer's heads and places in a Started plan (its shapes)
+
+/** Per-layer head geometry, stack indices, and RoPE width carried inside `Started.shapes`. */
 export type LayerShape = { head: number; kvHeads: number; wide: boolean; stack: number; kept: number; reads: number; double: boolean; turned: number };
+
+/** CPU KV-cache layout (`places` per attending layer and float16 `half` flag) uploaded before GPU token steps. */
 export type Cache = { places: CachePlace[]; half: boolean };
-// the sampling of the steps (the engine's settings; T546: topK, minP and presence too, 0 where none; stops: the stop
-// tokens)
+
+/** Token-sampling parameters forwarded to the GPU sampler (`topK`, `minP`, `presence` are `0` when disabled). */
 export type Sampling = { temperature: number; topp: number; penalty: number; topK: number; minP: number; presence: number; stops: number[] };
 
+/** Discriminated union of all messages sent from `forward.ts` / `worker/weights.ts` to `src/runtime/gpu.ts`. */
 export type ToGpu =
   | { type: "open"; plan: Opened; flow: SharedArrayBuffer }
   | { type: "weights"; offset: number; bytes: Uint8Array }
@@ -229,12 +213,13 @@ export type ToGpu =
   | { type: "keys"; serial: number; count: number; pos: number }
   | { type: "stop" };
 
-// what a form (a shader's way with the matrices, the attention, a token's layer) came to where it was tried: its ms,
-// or that it was remembered, or why it is none
+/** Outcome of evaluating one candidate shader form during startup (`ms`, `remembered`, or `none` rejection reason). */
 export type Tried = { name: string; ms?: number; remembered?: boolean; none?: string };
-// T152, T224: the layer of a token chosen and its ms a step, the attention of a token, the pieces of the classifier
+
+/** Selected GPU token-generation layer/attention shader forms, timing, and diagnostic trial summaries. */
 export type TokensChosen = { form: string; ms: number | undefined; forms: Tried[]; remembered: boolean; pieces: number; attention: string; attentions: Tried[] };
 
+/** Discriminated union of all status, readiness, error, and shutdown messages posted by `src/runtime/gpu.ts`. */
 export type FromGpu =
   | { type: "progress" }
   // form, attention, forms, remembered: gpu/forms.ts's formsSaid(); blocks: what a whole block of count tokens takes

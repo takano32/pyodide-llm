@@ -8,44 +8,40 @@
 //
 // A key that is added here is added in layout.py's FORM first (AGENTS.md, 物を足す手順, "ファイルの形式を変える・行を足す").
 
-// how a row of the file is stored (src/python/engine/dtypes.py's DTYPES; a file has one for its matrices)
+/** Weight matrix storage dtype matching `engine/dtypes.py`'s `DTYPES`. */
 export type Dtype = "float32" | "float16" | "int8" | "int6" | "ternary" | "binary";
 
-// T229: the linear-attention layers of a Qwen3.5 (layout.py's LINEAR): every "every"-th layer attends over all the
-// positions, the others keep a state of key_heads and value_heads heads of these sizes, after a convolution of conv taps
+/** Qwen3.5 linear-attention (Gated DeltaNet) layer parameters; every `every`-th layer uses full attention, all dims > 0. */
 export type Linear = { every: number; key_heads: number; value_heads: number; key_dim: number; value_dim: number; conv: number };
 
-// T260: the layers of an LFM2: a letter a layer ("c" a convolution layer, "a" one that attends) and the taps
+/** LFM2 short-convolution layer specification: `layers` has one `"c"`/`"a"` char per layer and `taps >= 1`. */
 export type Convolution = { layers: string; taps: number };
 
-// T237: a rotated basis: the block of the Walsh-Hadamard transform and, for every width a matrix reads, its signs
-// (bits; the plan carries them as bytes under derived, and of this only the block)
+/** Walsh-Hadamard rotated basis metadata: transform `block` size (> 0) and per-width sign arrays. */
 export type Rotated = { block: number; signs: Record<string, unknown> };
 
-// T836.1: Sparse MoE parameters (layout.py's MOE): routed experts, top_k active, optional shared expert
+/** Sparse MoE configuration matching `layout.py`'s `MOE`: routed/shared expert counts, `top_k`, and routing options. */
 export type Moe = {
   experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean;
   router?: "softmax" | "sigmoid"; routed_scaling_factor?: number; expert_norm?: boolean; dense_layers?: number[];
 };
 
-// T837.1.1: Qwen Sparse Attention block Indexer parameters (layout.py's SPARSE_ATTN)
+/** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */
 export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number };
 
-// T838.1: Gated Residuals multi-stream parameters (layout.py's GATED_RESIDUAL)
+/** Multi-stream Gated Residual configuration (`streams` and low-rank `rank`) matching `layout.py`'s `GATED_RESIDUAL`. */
 export type GatedResidual = { streams: number; rank: number };
 
-// T839.1: N-gram Embedding (PLE) OPFS on-demand table parameters (layout.py's NGRAM_PLE)
+/** On-demand OPFS N-gram per-layer embedding (PLE) table specification matching `layout.py`'s `NGRAM_PLE`. */
 export type NgramPle = { n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4" };
 
-// the architecture's name, a key of layout.py's LAYOUTS
+/** Supported model architecture identifier matching keys of `layout.py`'s `LAYOUTS`. */
 export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";
 
-// The numbers of the layers that keep a state, each under its kind's name (forward/kinds.ts): what a form says of
-// them, and a plan after it by the same names (contracts/plan.ts)
-// (tiled, T363: of the linear-attention layers, whose output matrix then reads its value heads in llama.cpp's order)
-// (T623: Form's own keys, written once there)
+/** Subset of `Form` carrying stateful-layer parameters (`linear`, `convolution`, and GGUF `tiled` head ordering). */
 export type Stateful = Partial<Pick<Form, "linear" | "convolution" | "tiled">>;
 
+/** Complete checkpoint form metadata mirroring `layout.py`'s `FORM`; `null` or `0` disables optional features. */
 export type Form = {
   // Qwen2: q, k and v have a bias (and every matrix of a GPT-2)
   bias: boolean;
