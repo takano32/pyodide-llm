@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1999 [低][WASM][ドキュメント] `docs/notes/adding/kernel.md` に WASM64・`wasm-opt` 予算・Relaxed SIMD 対称テスト手順を追記 — 未着手
-  - [ ] T1999.1 [低][WASM] `docs/notes/adding/kernel.md` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1999.1.1 [低][WASM] `docs/notes/adding/kernel.md` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1999.1.2 [低][性能] `docs/notes/adding/kernel.md` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1999.2 [低][WASM] `docs/notes/adding/kernel.md` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1999.2.1 [低][WASM] `docs/notes/adding/kernel.md` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1999.2.2 [低][性能] `docs/notes/adding/kernel.md` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1999.3 [低][検証] `docs/notes/adding/kernel.md` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1999.3.1 [低][テスト] `docs/notes/adding/kernel.md` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1999.3.2 [低][ベンチマーク] `docs/notes/adding/kernel.md` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T2000 [低][WASM][検証] 全 21 WASM バイナリの `wasm-validate`（wabt / wasm-tools）完全準拠チェックを CI に追加 — 未着手
   - [ ] T2000.1 [低][WASM] `wasm-validate` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T2000.1.1 [低][WASM] `wasm-validate` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4168,21 +4158,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1999 [低][WASM][ドキュメント] `docs/notes/adding/kernel.md` に WASM64・`wasm-opt` 予算・Relaxed SIMD 対称テスト手順を追記 — 状態: **未着手**
-- 背景: 新カーネル追加ガイドを最新化する。
-
-#### T1999.1 [低][WASM] `docs/notes/adding/kernel.md` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1999.1.1 [低][WASM] `docs/notes/adding/kernel.md` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1999.1.2 [低][性能] `docs/notes/adding/kernel.md` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1999.2 [低][WASM] `docs/notes/adding/kernel.md` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1999.2.1 [低][WASM] `docs/notes/adding/kernel.md` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1999.2.2 [低][性能] `docs/notes/adding/kernel.md` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1999.3 [低][検証] `docs/notes/adding/kernel.md` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1999.3.1 [低][テスト] `docs/notes/adding/kernel.md` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1999.3.2 [低][ベンチマーク] `docs/notes/adding/kernel.md` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T2000 [低][WASM][検証] 全 21 WASM バイナリの `wasm-validate`（wabt / wasm-tools）完全準拠チェックを CI に追加 — 状態: **未着手**
 - 背景: 仕様違反バイナリの生成を確実に防ぐ。
