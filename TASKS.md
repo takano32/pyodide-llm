@@ -102,16 +102,6 @@
   - [ ] T2606.3 [低][CI] `scripts/build_wgsl.py` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2606.3.1 [低][CI] `scripts/build_wgsl.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2606.3.2 [低][記録] `scripts/build_wgsl.py` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T2607 [低][ツール][スクリプト] `scripts/build_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
-  - [ ] T2607.1 [低][CI] `scripts/build_wgsl.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2607.1.1 [低][分析] `scripts/build_wgsl.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2607.1.2 [低][設計] `scripts/build_wgsl.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2607.2 [低][実装] `scripts/build_wgsl.ts` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2607.2.1 [低][実装] `scripts/build_wgsl.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2607.2.2 [低][検証] `scripts/build_wgsl.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2607.3 [低][CI] `scripts/build_wgsl.ts` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2607.3.1 [低][CI] `scripts/build_wgsl.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2607.3.2 [低][記録] `scripts/build_wgsl.ts` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2608 [低][ツール][スクリプト] `scripts/calc_imatrix.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
   - [ ] T2608.1 [低][CI] `scripts/calc_imatrix.py` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2608.1.1 [低][分析] `scripts/calc_imatrix.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1483,21 +1473,6 @@
 #### T2606.3 [低][CI] `scripts/build_wgsl.py` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2606.3.1 [低][CI] `scripts/build_wgsl.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2606.3.2 [低][記録] `scripts/build_wgsl.py` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T2607 [低][ツール][スクリプト] `scripts/build_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
-- 背景: `scripts/build_wgsl.ts`（71行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
-
-#### T2607.1 [低][CI] `scripts/build_wgsl.ts` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2607.1.1 [低][分析] `scripts/build_wgsl.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2607.1.2 [低][設計] `scripts/build_wgsl.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2607.2 [低][実装] `scripts/build_wgsl.ts` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2607.2.1 [低][実装] `scripts/build_wgsl.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2607.2.2 [低][検証] `scripts/build_wgsl.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2607.3 [低][CI] `scripts/build_wgsl.ts` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2607.3.1 [低][CI] `scripts/build_wgsl.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2607.3.2 [低][記録] `scripts/build_wgsl.ts` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2608 [低][ツール][スクリプト] `scripts/calc_imatrix.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
 - 背景: `scripts/calc_imatrix.py`（155行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
