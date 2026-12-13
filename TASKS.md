@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2641 [低][CI][ワークフロー] `.github/workflows/threads.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
-  - [ ] T2641.1 [低][CI] `.github/workflows/threads.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2641.1.1 [低][分析] `.github/workflows/threads.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2641.1.2 [低][設計] `.github/workflows/threads.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2641.2 [低][実装] `.github/workflows/threads.yml` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2641.2.1 [低][実装] `.github/workflows/threads.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2641.2.2 [低][検証] `.github/workflows/threads.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2641.3 [低][CI] `.github/workflows/threads.yml` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2641.3.1 [低][CI] `.github/workflows/threads.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2641.3.2 [低][記録] `.github/workflows/threads.yml` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2685 [低][CI][ツール] `Makefile` ターゲット一覧と依存関係グラフの健全性検証（`make -n` ドライランテスト） — 未着手
   - [ ] T2685.1 [低][CI] `Makefile` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2685.1.1 [低][分析] `Makefile` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1258,21 +1248,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2641 [低][CI][ワークフロー] `.github/workflows/threads.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
-- 背景: `.github/workflows/threads.yml`（56行・履歴12コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。
-
-#### T2641.1 [低][CI] `.github/workflows/threads.yml` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2641.1.1 [低][分析] `.github/workflows/threads.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2641.1.2 [低][設計] `.github/workflows/threads.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2641.2 [低][実装] `.github/workflows/threads.yml` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2641.2.1 [低][実装] `.github/workflows/threads.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2641.2.2 [低][検証] `.github/workflows/threads.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2641.3 [低][CI] `.github/workflows/threads.yml` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2641.3.1 [低][CI] `.github/workflows/threads.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2641.3.2 [低][記録] `.github/workflows/threads.yml` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2685 [低][CI][ツール] `Makefile` ターゲット一覧と依存関係グラフの健全性検証（`make -n` ドライランテスト） — 状態: **未着手**
 - 背景: Makefile 編集ミスによるビルド破損を防ぐ。

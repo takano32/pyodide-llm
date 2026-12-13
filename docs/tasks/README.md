@@ -20565,6 +20565,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2640.3](T2640.md) [中][CI] `.github/workflows/tests.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2640.3.1](T2640.md) [中][CI] `.github/workflows/tests.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2640.3.2](T2640.md) [中][記録] `.github/workflows/tests.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2641](T2641.md) [低][CI][ワークフロー] `.github/workflows/threads.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2641.1](T2641.md) [低][CI] `.github/workflows/threads.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2641.1.1](T2641.md) [低][分析] `.github/workflows/threads.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2641.1.2](T2641.md) [低][設計] `.github/workflows/threads.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2641.2](T2641.md) [低][実装] `.github/workflows/threads.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2641.2.1](T2641.md) [低][実装] `.github/workflows/threads.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2641.2.2](T2641.md) [低][検証] `.github/workflows/threads.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2641.3](T2641.md) [低][CI] `.github/workflows/threads.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2641.3.1](T2641.md) [低][CI] `.github/workflows/threads.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2641.3.2](T2641.md) [低][記録] `.github/workflows/threads.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2642](T2642.md) [高][CI][テスト] `tests/unit` 配下のテスト群の実行時間計測・フレーク監査および `tests/suite.sh` 組み込み整合検証
   - [x] [T2642.1](T2642.md) [高][CI] `tests/unit` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2642.1.1](T2642.md) [高][分析] `tests/unit` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
