@@ -6,9 +6,13 @@ while re-exporting all sandbox symbols for backwards compatibility.
 """
 from __future__ import annotations
 
+import ast
+import decimal
 import math
+import operator
 import re
 from collections.abc import Callable, Iterable, Sequence
+from decimal import Decimal
 from typing import Any
 
 from engine.tool_calling import (
@@ -34,9 +38,18 @@ from engine.tools_sandbox import (
     validate_python_ast,
 )
 
+MAX_DECIMAL_EXPONENT = 1_000
+MAX_DECIMAL_PRECISION = 50
+MAX_DECIMAL_DEPTH = 24
+MAX_DECIMAL_EXPR_LENGTH = 256
+
 __all__ = [
     "DEFAULT_MAX_RECURSION_DEPTH",
     "FORBIDDEN_NAMES",
+    "MAX_DECIMAL_DEPTH",
+    "MAX_DECIMAL_EXPONENT",
+    "MAX_DECIMAL_EXPR_LENGTH",
+    "MAX_DECIMAL_PRECISION",
     "MAX_LITERAL_EXPONENT",
     "CodeRequest",
     "DEFAULT_ALLOWED_MODULES",
@@ -49,7 +62,9 @@ __all__ = [
     "extract_python_requests",
     "format_execution_feedback",
     "register_code_interpreter",
+    "register_decimal_calculator",
     "run_code_interpreter_loop",
+    "safe_decimal_calculate",
     "validate_python_ast",
 ]
 
@@ -70,6 +85,222 @@ def _validate_sandbox_limits(timeout_sec: float, max_output_bytes: int) -> None:
         raise ValueError("timeout_sec must be a positive finite number.")
     if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or max_output_bytes <= 0:
         raise ValueError("max_output_bytes must be a positive integer.")
+
+
+_DEC_BIN_OPS: dict[type[ast.operator], Callable[[Decimal, Decimal], Decimal]] = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+}
+_DEC_UNARY_OPS: dict[type[ast.unaryop], Callable[[Decimal], Decimal]] = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+_DEC_CONSTS: dict[str, Decimal] = {
+    "pi": Decimal("3.1415926535897932384626433832795028841971693993751"),
+    "e": Decimal("2.71828182845904523536028747135266249775724709369995"),
+}
+
+
+def _decimal_error(message: str) -> dict[str, Any]:
+    return {"ok": False, "result": "", "error": message}
+
+
+def _bounded_decimal_pow(base: Decimal, exp: Decimal, max_exponent: int) -> Decimal:
+    if not base.is_finite() or not exp.is_finite():
+        raise ValueError("Non-finite operand in exponentiation.")
+    if abs(exp) > max_exponent:
+        raise ValueError(f"Exponent {exp} exceeds safe limit ({max_exponent}).")
+    if base == 0 and exp < 0:
+        raise ZeroDivisionError("Zero cannot be raised to a negative power.")
+    if base < 0 and exp != exp.to_integral_value():
+        raise ValueError("Negative base with non-integer exponent is not supported.")
+    return base**exp
+
+
+def _format_decimal_result(value: Decimal) -> str:
+    if value == 0:
+        return "0"
+    normalized = value.normalize()
+    text = format(normalized, "f") if abs(normalized.adjusted()) < 30 else str(normalized)
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def safe_decimal_calculate(
+    expression: str,
+    *,
+    precision: int = MAX_DECIMAL_PRECISION,
+    max_exponent: int = MAX_DECIMAL_EXPONENT,
+    max_depth: int = MAX_DECIMAL_DEPTH,
+    max_length: int = MAX_DECIMAL_EXPR_LENGTH,
+) -> dict[str, Any]:
+    """Evaluate a high-precision Decimal math expression with DoS & zero-division guards.
+
+    Returns a structured dict `{"ok": bool, "result": str, "error": str}` without raising
+    unhandled exceptions on division by zero, modulo by zero, huge exponents (`10**10**10`,
+    `pow(10, 1000000)`), deep nesting, or invalid syntax.
+    """
+    if not isinstance(expression, str) or not expression.strip():
+        return _decimal_error("Expression must be a non-empty string.")
+    if len(expression) > max_length:
+        return _decimal_error(f"Expression length exceeds safe limit ({max_length} characters).")
+    if isinstance(precision, bool) or not isinstance(precision, int) or not (1 <= precision <= 200):
+        return _decimal_error("precision must be an integer between 1 and 200.")
+    if isinstance(max_exponent, bool) or not isinstance(max_exponent, int) or max_exponent <= 0:
+        return _decimal_error("max_exponent must be a positive integer.")
+    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth <= 0:
+        return _decimal_error("max_depth must be a positive integer.")
+
+    try:
+        tree = ast.parse(expression, mode="eval")
+    except (SyntaxError, RecursionError) as exc:
+        return _decimal_error(f"Invalid expression syntax: {exc}")
+
+    def _eval(node: ast.AST, depth: int = 0) -> Decimal:
+        if depth > max_depth:
+            raise ValueError(f"Expression nesting depth exceeds safe limit ({max_depth}).")
+        if isinstance(node, ast.Expression):
+            return _eval(node.body, depth + 1)
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise ValueError("Only numeric literals are allowed.")
+            if isinstance(node.value, float) and not math.isfinite(node.value):
+                raise ValueError("Non-finite numeric literal.")
+            return Decimal(str(node.value))
+        if isinstance(node, ast.Name):
+            if node.id in _DEC_CONSTS:
+                return _DEC_CONSTS[node.id]
+            raise ValueError(f"Unknown identifier: '{node.id}'")
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _DEC_UNARY_OPS:
+            return _DEC_UNARY_OPS[type(node.op)](_eval(node.operand, depth + 1))
+        if isinstance(node, ast.BinOp):
+            left = _eval(node.left, depth + 1)
+            right = _eval(node.right, depth + 1)
+            if isinstance(node.op, ast.Pow):
+                return _bounded_decimal_pow(left, right, max_exponent)
+            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)):
+                if right == 0:
+                    raise ZeroDivisionError("Division or modulo by zero is not allowed.")
+                if isinstance(node.op, ast.Div):
+                    return left / right
+                if isinstance(node.op, ast.FloorDiv):
+                    return left // right
+                return left % right
+            if type(node.op) in _DEC_BIN_OPS:
+                return _DEC_BIN_OPS[type(node.op)](left, right)
+            raise ValueError(f"Unsupported operator: {type(node.op).__name__}")
+        if isinstance(node, ast.Call):
+            if not isinstance(node.func, ast.Name) or node.keywords:
+                raise ValueError("Only simple positional function calls are allowed.")
+            fname = node.func.id
+            if fname == "Decimal":
+                if len(node.args) != 1:
+                    raise ValueError("Decimal() requires exactly 1 argument.")
+                arg0 = node.args[0]
+                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                    val = Decimal(arg0.value.strip())
+                    if not val.is_finite():
+                        raise ValueError("Non-finite Decimal value.")
+                    return val
+                return _eval(arg0, depth + 1)
+
+            args = [_eval(arg, depth + 1) for arg in node.args]
+            if fname == "abs" and len(args) == 1:
+                return abs(args[0])
+            if fname == "min" and len(args) >= 1:
+                return min(args)
+            if fname == "max" and len(args) >= 1:
+                return max(args)
+            if fname == "sqrt" and len(args) == 1:
+                if args[0] < 0:
+                    raise ValueError("Cannot take sqrt of a negative number.")
+                return args[0].sqrt()
+            if fname == "round" and len(args) in (1, 2):
+                if len(args) == 1:
+                    return args[0].to_integral_value(rounding=decimal.ROUND_HALF_EVEN)
+                ndigits = int(args[1])
+                if args[1] != ndigits or abs(ndigits) > precision:
+                    raise ValueError("Invalid round() precision.")
+                quant = Decimal(1).scaleb(-ndigits)
+                return args[0].quantize(quant, rounding=decimal.ROUND_HALF_EVEN)
+            if fname == "pow" and len(args) in (2, 3):
+                powered = _bounded_decimal_pow(args[0], args[1], max_exponent)
+                if len(args) == 3:
+                    mod = args[2]
+                    if mod == 0:
+                        raise ZeroDivisionError("Modulo by zero in pow().")
+                    if (
+                        args[0] != args[0].to_integral_value()
+                        or args[1] != args[1].to_integral_value()
+                        or mod != mod.to_integral_value()
+                        or args[1] < 0
+                    ):
+                        raise ValueError("3-argument pow() requires integer base, non-negative exponent, and integer modulus.")
+                    return Decimal(pow(int(args[0]), int(args[1]), int(mod)))
+                return powered
+            raise ValueError(f"Unsupported function call or arity: '{fname}'")
+        raise ValueError(f"Disallowed expression syntax: {type(node).__name__}")
+
+    try:
+        with decimal.localcontext() as ctx:
+            ctx.prec = precision
+            ctx.traps[decimal.DivisionByZero] = True
+            ctx.traps[decimal.InvalidOperation] = True
+            ctx.traps[decimal.Overflow] = True
+            result = _eval(tree)
+            if not result.is_finite():
+                return _decimal_error("Calculation produced a non-finite result.")
+            return {"ok": True, "result": _format_decimal_result(result), "error": ""}
+    except (
+        ZeroDivisionError,
+        decimal.DivisionByZero,
+        decimal.InvalidOperation,
+        decimal.Overflow,
+        ArithmeticError,
+        ValueError,
+        RecursionError,
+    ) as exc:
+        return _decimal_error(str(exc) or type(exc).__name__)
+
+
+def register_decimal_calculator(
+    registry: ToolRegistry,
+    *,
+    precision: int = MAX_DECIMAL_PRECISION,
+    max_exponent: int = MAX_DECIMAL_EXPONENT,
+    max_depth: int = MAX_DECIMAL_DEPTH,
+) -> ToolRegistry:
+    """Register the bounded high-precision Decimal calculator tool into a ToolRegistry."""
+    definition = ToolDefinition(
+        name="calculate_decimal",
+        description=(
+            "Evaluate a high-precision Decimal arithmetic expression safely with zero-division "
+            "and exponent-bounds protection."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "expression": {
+                    "type": "string",
+                    "description": "Arithmetic expression to evaluate using Decimal precision.",
+                }
+            },
+            "required": ["expression"],
+        },
+    )
+
+    def _handler(expression: str) -> dict[str, Any]:
+        return safe_decimal_calculate(
+            expression,
+            precision=precision,
+            max_exponent=max_exponent,
+            max_depth=max_depth,
+        )
+
+    registry.register(definition, _handler)
+    return registry
 
 
 def extract_python_requests(
