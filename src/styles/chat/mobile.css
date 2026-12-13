@@ -523,3 +523,35 @@ footer,
     border: 1px solid var(--line);
   }
 }
+
+/* T2897: Mobile PWA standalone mode (display: standalone) safe-area insets & back-gesture / overscroll compatibility */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  header {
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+  }
+  #chat {
+    padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+  footer {
+    padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+  }
+  .history-drawer {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    overscroll-behavior: contain;
+  }
+  .scroll-to-bottom-btn {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}

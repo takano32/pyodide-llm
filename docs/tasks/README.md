@@ -23095,6 +23095,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2896.3](T2896.md) [低][検証] `?model=...&locale=ja` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2896.3.1](T2896.md) [低][テスト] `?model=...&locale=ja` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2896.3.2](T2896.md) [低][ブラウザ] `?model=...&locale=ja` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2897](T2897.md) [低][UX] モバイル PWA 風ホーム画面追加時（`display: standalone`）のセーフエリア・戻る操作互換確認
+  - [x] [T2897.1](T2897.md) [低][UI] `display: standalone` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2897.1.1](T2897.md) [低][モバイル] `display: standalone` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2897.1.2](T2897.md) [低][a11y] `display: standalone` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2897.2](T2897.md) [低][UI] `display: standalone` の DOM / CSS / イベント制御実装改修
+    - [x] [T2897.2.1](T2897.md) [低][実装] `display: standalone` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2897.2.2](T2897.md) [低][i18n] `display: standalone` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2897.3](T2897.md) [低][検証] `display: standalone` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2897.3.1](T2897.md) [低][テスト] `display: standalone` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2897.3.2](T2897.md) [低][ブラウザ] `display: standalone` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2928](T2928.md) [高][Python優先][境界] Python/TS 境界監査（Layer 2）: `src/page/choose.ts / choosing.ts / picker-state.ts` の責務配置と不要 TS ロジックの Python 移行可否精査
   - [x] [T2928.1](T2928.md) [高][Python優先] `src/page/choose.ts / choosing.ts / picker-state.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2928.1.1](T2928.md) [高][分析] `src/page/choose.ts / choosing.ts / picker-state.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

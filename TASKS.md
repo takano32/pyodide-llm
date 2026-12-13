@@ -122,16 +122,6 @@
   - [ ] T2895.3 [低][検証] `tabindex` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T2895.3.1 [低][テスト] `tabindex` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T2895.3.2 [低][ブラウザ] `tabindex` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T2897 [低][UX] モバイル PWA 風ホーム画面追加時（`display: standalone`）のセーフエリア・戻る操作互換確認 — 未着手
-  - [ ] T2897.1 [低][UI] `display: standalone` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T2897.1.1 [低][モバイル] `display: standalone` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T2897.1.2 [低][a11y] `display: standalone` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T2897.2 [低][UI] `display: standalone` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T2897.2.1 [低][実装] `display: standalone` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T2897.2.2 [低][i18n] `display: standalone` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T2897.3 [低][検証] `display: standalone` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T2897.3.1 [低][テスト] `display: standalone` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T2897.3.2 [低][ブラウザ] `display: standalone` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T2898 [低][UX] 長文チャット（100 ターン超）時の DOM ノード数増加によるスクロール性能劣化計測と仮想化/折りたたみ検討 — 未着手
   - [ ] T2898.1 [低][UI] 「### T2898 [低][UX] 長文チャット（100 ターン超）時の DOM…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T2898.1.1 [低][モバイル] 「### T2898 [低][UX] 長文チャット（100 ターン超）時の DOM…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -793,21 +783,6 @@
 #### T2895.3 [低][検証] `tabindex` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T2895.3.1 [低][テスト] `tabindex` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T2895.3.2 [低][ブラウザ] `tabindex` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T2897 [低][UX] モバイル PWA 風ホーム画面追加時（`display: standalone`）のセーフエリア・戻る操作互換確認 — 状態: **未着手**
-- 背景: Service Worker なしでもホーム画面起動が崩れないようにする。
-
-#### T2897.1 [低][UI] `display: standalone` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T2897.1.1 [低][モバイル] `display: standalone` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T2897.1.2 [低][a11y] `display: standalone` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T2897.2 [低][UI] `display: standalone` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T2897.2.1 [低][実装] `display: standalone` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T2897.2.2 [低][i18n] `display: standalone` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T2897.3 [低][検証] `display: standalone` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T2897.3.1 [低][テスト] `display: standalone` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T2897.3.2 [低][ブラウザ] `display: standalone` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T2898 [低][UX] 長文チャット（100 ターン超）時の DOM ノード数増加によるスクロール性能劣化計測と仮想化/折りたたみ検討 — 状態: **未着手**
 - 背景: 長期セッションでのモバイル動作軽快さを維持する。
