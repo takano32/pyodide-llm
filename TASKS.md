@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1988 [低][WASM][性能] WASM `ceilings` 計測の L1/L2/L3/DRAM 階層別帯域カーブ出力追加 — 未着手
-  - [ ] T1988.1 [低][WASM] `ceilings` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1988.1.1 [低][WASM] `ceilings` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1988.1.2 [低][性能] `ceilings` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1988.2 [低][WASM] `ceilings` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1988.2.1 [低][WASM] `ceilings` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1988.2.2 [低][性能] `ceilings` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1988.3 [低][検証] `ceilings` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1988.3.1 [低][テスト] `ceilings` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1988.3.2 [低][ベンチマーク] `ceilings` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1989 [低][WASM][保守] AssemblyScript ソースの共通型・定数ヘッダ整理と重複ヘルパ削減 — 未着手
   - [ ] T1989.1 [低][WASM] 「### T1989 [低][WASM][保守] AssemblyScript ソ…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1989.1.1 [低][WASM] 「### T1989 [低][WASM][保守] AssemblyScript ソ…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4278,21 +4268,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1988 [低][WASM][性能] WASM `ceilings` 計測の L1/L2/L3/DRAM 階層別帯域カーブ出力追加 — 状態: **未着手**
-- 背景: 端末のキャッシュ階層特性を `/benchmark/` で可視化する。
-
-#### T1988.1 [低][WASM] `ceilings` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1988.1.1 [低][WASM] `ceilings` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1988.1.2 [低][性能] `ceilings` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1988.2 [低][WASM] `ceilings` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1988.2.1 [低][WASM] `ceilings` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1988.2.2 [低][性能] `ceilings` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1988.3 [低][検証] `ceilings` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1988.3.1 [低][テスト] `ceilings` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1988.3.2 [低][ベンチマーク] `ceilings` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1989 [低][WASM][保守] AssemblyScript ソースの共通型・定数ヘッダ整理と重複ヘルパ削減 — 状態: **未着手**
 - 背景: 31 カーネルファイルの保守性を高める。

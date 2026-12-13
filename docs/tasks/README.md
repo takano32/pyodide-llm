@@ -14035,6 +14035,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1987.3](T1987.md) [低][検証] 「### T1987 [低][WASM][メモリ] WASM スレッド毎ローカルバ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1987.3.1](T1987.md) [低][テスト] 「### T1987 [低][WASM][メモリ] WASM スレッド毎ローカルバ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1987.3.2](T1987.md) [低][ベンチマーク] 「### T1987 [低][WASM][メモリ] WASM スレッド毎ローカルバ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1988](T1988.md) [低][WASM][性能] WASM `ceilings` 計測の L1/L2/L3/DRAM 階層別帯域カーブ出力追加
+  - [x] [T1988.1](T1988.md) [低][WASM] `ceilings` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1988.1.1](T1988.md) [低][WASM] `ceilings` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1988.1.2](T1988.md) [低][性能] `ceilings` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1988.2](T1988.md) [低][WASM] `ceilings` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1988.2.1](T1988.md) [低][WASM] `ceilings` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1988.2.2](T1988.md) [低][性能] `ceilings` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1988.3](T1988.md) [低][検証] `ceilings` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1988.3.1](T1988.md) [低][テスト] `ceilings` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1988.3.2](T1988.md) [低][ベンチマーク] `ceilings` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T2001](T2001.md) [中][UI][保守] `src/page/address.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2001.1](T2001.md) [中][UI] `src/page/address.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2001.1.1](T2001.md) [中][モバイル] `src/page/address.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
