@@ -19825,6 +19825,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2566.3](T2566.md) [低][検証] `hf-qwen2.5-coder-0.5b-instruct` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2566.3.1](T2566.md) [低][テスト] `hf-qwen2.5-coder-0.5b-instruct` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2566.3.2](T2566.md) [低][CI] `hf-qwen2.5-coder-0.5b-instruct` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2567](T2567.md) [低][カタログ][検証] カタログモデル `hf-bitnet-b1.58-2b-4t` / `hf-pythia-1b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証
+  - [x] [T2567.1](T2567.md) [低][カタログ] `hf-bitnet-b1.58-2b-4t` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2567.1.1](T2567.md) [低][検証] `hf-bitnet-b1.58-2b-4t` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2567.1.2](T2567.md) [低][ライセンス] `hf-bitnet-b1.58-2b-4t` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2567.2](T2567.md) [低][カタログ] `hf-bitnet-b1.58-2b-4t` のカタログ定義修正と生成物再ビルド
+    - [x] [T2567.2.1](T2567.md) [低][Python] `hf-bitnet-b1.58-2b-4t` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2567.2.2](T2567.md) [低][UI] `hf-bitnet-b1.58-2b-4t` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2567.3](T2567.md) [低][検証] `hf-bitnet-b1.58-2b-4t` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2567.3.1](T2567.md) [低][テスト] `hf-bitnet-b1.58-2b-4t` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2567.3.2](T2567.md) [低][CI] `hf-bitnet-b1.58-2b-4t` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
