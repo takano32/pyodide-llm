@@ -1,5 +1,3 @@
-from collections.abc import Iterator
-
 """T1590: Zero-variance (all-zero, constant, subnormal, mixed-zero) quantization resilience tests.
 
 Verifies that every quantization, packing, dequantization, and weight-statistics routine in
@@ -12,7 +10,7 @@ Verifies that every quantization, packing, dequantization, and weight-statistics
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import numpy as np
 import pytest
