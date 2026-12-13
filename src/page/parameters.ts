@@ -78,3 +78,347 @@ export function addressOf(current: Model, href: string): string {
   const cleared = addressWith(href, Object.fromEntries(MODEL_NAMES.map((name) => [name, null])));
   return addressWith(cleared, said);
 }
+
+export const SHARE_SUPPORTED_LOCALES = ["ja", "en"] as const;
+export type ShareLocale = (typeof SHARE_SUPPORTED_LOCALES)[number];
+
+export interface ShareableSettings {
+  model?: string;
+  locale?: ShareLocale;
+  context?: number;
+  bits?: 6 | 8;
+  threads?: number;
+  temperature?: number;
+  topp?: number;
+  steps?: number;
+  seed?: number;
+  reasoning?: boolean;
+}
+
+const SAFE_MODEL_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
+const SAFE_INT_RE = /^\d+$/;
+const SAFE_FLOAT_RE = /^\d+(?:\.\d+)?$/;
+const UNSAFE_SCHEME_RE = /(?:javascript|data|vbscript):/i;
+const HTML_UNSAFE_RE = /[<>"'`]/;
+
+export const SHARE_PARAM_BOUNDS = {
+  context: { min: 128, max: 1_048_576 },
+  threads: { min: 1, max: 128 },
+  steps: { min: 0, max: 65_536 },
+  seed: { min: 0, max: 2_147_483_647 },
+  temperature: { min: 0, max: 2 },
+  topp: { min: 0, max: 1 },
+} as const;
+
+function hasControlCharacters(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function hasUnsafeCharacters(value: string): boolean {
+  return hasControlCharacters(value) || HTML_UNSAFE_RE.test(value) || UNSAFE_SCHEME_RE.test(value);
+}
+
+export function isSafeModelId(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes("..") || hasUnsafeCharacters(trimmed)) return false;
+  return SAFE_MODEL_ID_RE.test(trimmed);
+}
+
+export function parseSafeLocale(value: string | null | undefined): ShareLocale | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || hasUnsafeCharacters(trimmed)) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (/^ja(?:-[a-z0-9]{2,8})?$/.test(lower)) return "ja";
+  if (/^en(?:-[a-z0-9]{2,8})?$/.test(lower)) return "en";
+  return undefined;
+}
+
+function parseSafeBoundedInt(
+  value: string | null | undefined,
+  min: number,
+  max: number,
+): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || hasUnsafeCharacters(trimmed) || !SAFE_INT_RE.test(trimmed)) return undefined;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) return undefined;
+  return parsed;
+}
+
+function parseSafeBoundedFloat(
+  value: string | null | undefined,
+  min: number,
+  max: number,
+): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || hasUnsafeCharacters(trimmed) || !SAFE_FLOAT_RE.test(trimmed)) return undefined;
+  const parsed = Number.parseFloat(trimmed);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) return undefined;
+  return parsed;
+}
+
+function parseSafeBits(value: string | null | undefined): 6 | 8 | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (trimmed === "6") return 6;
+  if (trimmed === "8") return 8;
+  return undefined;
+}
+
+function parseSafeBooleanFlag(value: string | null | undefined): boolean | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed === "1" || trimmed === "true") return true;
+  if (trimmed === "0" || trimmed === "false") return false;
+  return undefined;
+}
+
+function extractHashSearchParams(hash: string): URLSearchParams {
+  if (!hash) return new URLSearchParams();
+  let raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (raw.startsWith("?")) raw = raw.slice(1);
+  if (!raw || !raw.includes("=")) return new URLSearchParams();
+  return new URLSearchParams(raw);
+}
+
+export function sanitizeShareSettings(settings: ShareableSettings): ShareableSettings {
+  const clean: ShareableSettings = {};
+  if (typeof settings.model === "string" && isSafeModelId(settings.model)) {
+    clean.model = settings.model.trim();
+  }
+  if (typeof settings.locale === "string") {
+    const locale = parseSafeLocale(settings.locale);
+    if (locale) clean.locale = locale;
+  }
+  if (
+    typeof settings.context === "number" &&
+    Number.isSafeInteger(settings.context) &&
+    settings.context >= SHARE_PARAM_BOUNDS.context.min &&
+    settings.context <= SHARE_PARAM_BOUNDS.context.max
+  ) {
+    clean.context = settings.context;
+  }
+  if (settings.bits === 6 || settings.bits === 8) {
+    clean.bits = settings.bits;
+  }
+  if (
+    typeof settings.threads === "number" &&
+    Number.isSafeInteger(settings.threads) &&
+    settings.threads >= SHARE_PARAM_BOUNDS.threads.min &&
+    settings.threads <= SHARE_PARAM_BOUNDS.threads.max
+  ) {
+    clean.threads = settings.threads;
+  }
+  if (
+    typeof settings.temperature === "number" &&
+    Number.isFinite(settings.temperature) &&
+    settings.temperature >= SHARE_PARAM_BOUNDS.temperature.min &&
+    settings.temperature <= SHARE_PARAM_BOUNDS.temperature.max
+  ) {
+    clean.temperature = settings.temperature;
+  }
+  if (
+    typeof settings.topp === "number" &&
+    Number.isFinite(settings.topp) &&
+    settings.topp >= SHARE_PARAM_BOUNDS.topp.min &&
+    settings.topp <= SHARE_PARAM_BOUNDS.topp.max
+  ) {
+    clean.topp = settings.topp;
+  }
+  if (
+    typeof settings.steps === "number" &&
+    Number.isSafeInteger(settings.steps) &&
+    settings.steps >= SHARE_PARAM_BOUNDS.steps.min &&
+    settings.steps <= SHARE_PARAM_BOUNDS.steps.max
+  ) {
+    clean.steps = settings.steps;
+  }
+  if (
+    typeof settings.seed === "number" &&
+    Number.isSafeInteger(settings.seed) &&
+    settings.seed >= SHARE_PARAM_BOUNDS.seed.min &&
+    settings.seed <= SHARE_PARAM_BOUNDS.seed.max
+  ) {
+    clean.seed = settings.seed;
+  }
+  if (typeof settings.reasoning === "boolean") {
+    clean.reasoning = settings.reasoning;
+  }
+  return clean;
+}
+
+export function assertValidShareSettings(settings: ShareableSettings): ShareableSettings {
+  const clean = sanitizeShareSettings(settings);
+  if (settings.model !== undefined && clean.model === undefined) {
+    throw new Error("Invalid or unsafe model parameter");
+  }
+  if (settings.locale !== undefined && clean.locale === undefined) {
+    throw new Error("Invalid or unsupported locale parameter");
+  }
+  if (settings.context !== undefined && clean.context === undefined) {
+    throw new Error("Context length parameter out of range");
+  }
+  if (settings.bits !== undefined && clean.bits === undefined) {
+    throw new Error("Quantization bits parameter must be 6 or 8");
+  }
+  if (settings.threads !== undefined && clean.threads === undefined) {
+    throw new Error("Threads parameter out of range");
+  }
+  if (settings.temperature !== undefined && clean.temperature === undefined) {
+    throw new Error("Temperature parameter out of range");
+  }
+  if (settings.topp !== undefined && clean.topp === undefined) {
+    throw new Error("Top-p parameter out of range");
+  }
+  if (settings.steps !== undefined && clean.steps === undefined) {
+    throw new Error("Steps parameter out of range");
+  }
+  if (settings.seed !== undefined && clean.seed === undefined) {
+    throw new Error("Seed parameter out of range");
+  }
+  return clean;
+}
+
+export function parseShareParams(input: string | URL | URLSearchParams): ShareableSettings {
+  let queryParams: URLSearchParams;
+  let hashParams: URLSearchParams;
+  if (input instanceof URLSearchParams) {
+    queryParams = input;
+    hashParams = new URLSearchParams();
+  } else if (input instanceof URL) {
+    queryParams = input.searchParams;
+    hashParams = extractHashSearchParams(input.hash);
+  } else {
+    try {
+      const parsed = new URL(input, "https://example.invalid");
+      queryParams = parsed.searchParams;
+      hashParams = extractHashSearchParams(parsed.hash);
+    } catch {
+      return {};
+    }
+  }
+
+  const read = (key: string): string | null => queryParams.get(key) ?? hashParams.get(key);
+  const rawModel = read("model");
+  const parsed: ShareableSettings = {};
+
+  if (typeof rawModel === "string" && isSafeModelId(rawModel)) {
+    parsed.model = rawModel.trim();
+  }
+  const locale = parseSafeLocale(read("locale"));
+  if (locale !== undefined) parsed.locale = locale;
+
+  const context = parseSafeBoundedInt(
+    read("context"),
+    SHARE_PARAM_BOUNDS.context.min,
+    SHARE_PARAM_BOUNDS.context.max,
+  );
+  if (context !== undefined) parsed.context = context;
+
+  const bits = parseSafeBits(read("bits"));
+  if (bits !== undefined) parsed.bits = bits;
+
+  const threads = parseSafeBoundedInt(
+    read("threads"),
+    SHARE_PARAM_BOUNDS.threads.min,
+    SHARE_PARAM_BOUNDS.threads.max,
+  );
+  if (threads !== undefined) parsed.threads = threads;
+
+  const temperature = parseSafeBoundedFloat(
+    read("temperature"),
+    SHARE_PARAM_BOUNDS.temperature.min,
+    SHARE_PARAM_BOUNDS.temperature.max,
+  );
+  if (temperature !== undefined) parsed.temperature = temperature;
+
+  const topp = parseSafeBoundedFloat(
+    read("topp"),
+    SHARE_PARAM_BOUNDS.topp.min,
+    SHARE_PARAM_BOUNDS.topp.max,
+  );
+  if (topp !== undefined) parsed.topp = topp;
+
+  const steps = parseSafeBoundedInt(
+    read("steps"),
+    SHARE_PARAM_BOUNDS.steps.min,
+    SHARE_PARAM_BOUNDS.steps.max,
+  );
+  if (steps !== undefined) parsed.steps = steps;
+
+  const seed = parseSafeBoundedInt(
+    read("seed"),
+    SHARE_PARAM_BOUNDS.seed.min,
+    SHARE_PARAM_BOUNDS.seed.max,
+  );
+  if (seed !== undefined) parsed.seed = seed;
+
+  const reasoning = parseSafeBooleanFlag(read("reasoning"));
+  if (reasoning !== undefined) parsed.reasoning = reasoning;
+
+  return parsed;
+}
+
+const SHARE_PARAM_KEYS = [
+  "model",
+  "locale",
+  "context",
+  "bits",
+  "threads",
+  "temperature",
+  "topp",
+  "steps",
+  "seed",
+  "reasoning",
+] as const;
+
+export function serializeShareSettings(
+  baseHref: string,
+  settings: ShareableSettings,
+  options?: { target?: "query" | "hash"; strict?: boolean },
+): string {
+  const clean = options?.strict
+    ? assertValidShareSettings(settings)
+    : sanitizeShareSettings(settings);
+  const target = options?.target ?? "query";
+  const dummyOrigin = "https://example.invalid";
+  const isAbsolute = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(baseHref);
+  const url = new URL(baseHref, dummyOrigin);
+
+  const entries: Array<[string, string | undefined]> = [
+    ["model", clean.model],
+    ["locale", clean.locale],
+    ["context", clean.context !== undefined ? String(clean.context) : undefined],
+    ["bits", clean.bits !== undefined ? String(clean.bits) : undefined],
+    ["threads", clean.threads !== undefined ? String(clean.threads) : undefined],
+    ["temperature", clean.temperature !== undefined ? String(clean.temperature) : undefined],
+    ["topp", clean.topp !== undefined ? String(clean.topp) : undefined],
+    ["steps", clean.steps !== undefined ? String(clean.steps) : undefined],
+    ["seed", clean.seed !== undefined ? String(clean.seed) : undefined],
+    ["reasoning", clean.reasoning !== undefined ? (clean.reasoning ? "1" : "0") : undefined],
+  ];
+
+  if (target === "hash") {
+    const hashParams = extractHashSearchParams(url.hash);
+    for (const key of SHARE_PARAM_KEYS) hashParams.delete(key);
+    for (const [key, val] of entries) {
+      if (val !== undefined) hashParams.set(key, val);
+    }
+    const serialized = hashParams.toString();
+    url.hash = serialized ? `#${serialized}` : "";
+  } else {
+    for (const key of SHARE_PARAM_KEYS) url.searchParams.delete(key);
+    for (const [key, val] of entries) {
+      if (val !== undefined) url.searchParams.set(key, val);
+    }
+  }
+
+  return isAbsolute ? url.href : `${url.pathname}${url.search}${url.hash}`;
+}
