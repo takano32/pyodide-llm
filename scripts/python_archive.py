@@ -17,10 +17,13 @@ otherwise (another version of zlib may deflate to other bytes: a deployment is b
 
 No binary is committed: the archives are built before every build and every `npm run dev` (package.json), and by
 `make python`. Only the standard library is used."""
+from __future__ import annotations
+
 import ast
 import io
 import sys
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
 
 # an archive's name -> its module's window and its package's folder
@@ -28,10 +31,33 @@ ARCHIVES = {"engine.zip": ("llm.py", "engine"), "converter.zip": ("llama2_conver
 DATE = (1980, 1, 1, 0, 0, 0)  # the first date a zip can say
 
 
+def _resolve_dir(raw: str | Path) -> Path:
+    here = Path(__file__).resolve().parent.parent
+    path = Path(raw)
+    return path.resolve() if path.is_absolute() else (here / path).resolve()
+
+
+def _write_if_changed(target: Path, data: bytes) -> None:
+    if not target.is_file() or target.read_bytes() != data:
+        target.write_bytes(data)
+
+
 def names(sources, window, package):
     """The files of one archive, as their paths from the sources' folder with "/" between, in order."""
     sources = Path(sources)
-    parts = [path.relative_to(sources).as_posix() for path in (sources / package).rglob("*.py") if "__pycache__" not in path.parts and path.is_file()]
+    if not sources.is_dir():
+        raise FileNotFoundError(f"Source directory does not exist: {sources}")
+    window_path = sources / window
+    if not window_path.is_file():
+        raise FileNotFoundError(f"Entry module does not exist: {window_path}")
+    package_dir = sources / package
+    if not package_dir.is_dir():
+        raise FileNotFoundError(f"Package directory does not exist: {package_dir}")
+    parts = [
+        path.relative_to(sources).as_posix()
+        for path in package_dir.rglob("*.py")
+        if "__pycache__" not in path.parts and path.is_file()
+    ]
     return sorted([window, *parts])
 
 
@@ -49,16 +75,24 @@ def archive(sources, window, package):
 
 
 def main(sources="src/python", out="src/runtime/built"):
-    here = Path(__file__).resolve().parent.parent
-    sources, out = (here / sources).resolve(), (here / out).resolve()
-    out.mkdir(parents=True, exist_ok=True)
+    sources, out = _resolve_dir(sources), _resolve_dir(out)
+    if not sources.is_dir():
+        raise FileNotFoundError(f"Source directory does not exist: {sources}")
+    if out.exists() and not out.is_dir():
+        raise NotADirectoryError(f"Output path is not a directory: {out}")
+    built: list[tuple[str, int, bytes]] = []
     for name, (window, package) in ARCHIVES.items():
+        file_list = names(sources, window, package)
         made = archive(sources, window, package)
-        (out / name).write_bytes(made)
-        print(f"{name}: {len(names(sources, window, package))} files, {len(made):,} bytes")
+        built.append((name, len(file_list), made))
+    out.mkdir(parents=True, exist_ok=True)
+    for name, count, made in built:
+        _write_if_changed(out / name, made)
+        print(f"{name}: {count} files, {len(made):,} bytes")
     # (T628.1: and the facts of the Python the TypeScript reads, beside the archives: a build's and the development
     # server's start make them so, as `make kernels` does)
     import python_facts
+
     print(f"facts: {python_facts.write(out)}")
 
 
@@ -68,7 +102,20 @@ FEATURE_BUCKETS: tuple[str, ...] = ("core", "converter", "gpu", "benchmark", "ui
 
 _GPU_STEMS = {"gpu_layouts", "mmproj", "vit_preprocess"}
 _BENCHMARK_STEMS = {"benchmark", "bench", "metrics", "calibration", "perplexity"}
-_UI_STEMS = {"asr", "decide", "rag_hybrid", "rag", "structured_doc", "structured_doc_types", "structured_doc_glossary", "structured_doc_parsers", "pfml", "translate", "markdown", "support_report"}
+_UI_STEMS = {
+    "asr",
+    "decide",
+    "rag_hybrid",
+    "rag",
+    "structured_doc",
+    "structured_doc_types",
+    "structured_doc_glossary",
+    "structured_doc_parsers",
+    "pfml",
+    "translate",
+    "markdown",
+    "support_report",
+}
 
 
 def classify_feature_bucket(rel_path: str) -> str:
@@ -88,6 +135,8 @@ def classify_feature_bucket(rel_path: str) -> str:
 def feature_names(sources: str | Path) -> dict[str, list[str]]:
     """Partition all `.py` files under `sources` into the 5 functional buckets deterministically."""
     root = Path(sources)
+    if not root.is_dir():
+        raise FileNotFoundError(f"Source directory does not exist: {root}")
     buckets: dict[str, list[str]] = {b: [] for b in FEATURE_BUCKETS}
     for path in sorted(root.rglob("*.py")):
         if "__pycache__" in path.parts or not path.is_file():
@@ -111,19 +160,25 @@ def archive_files(sources: str | Path, rel_paths: list[str]) -> bytes:
     return held.getvalue()
 
 
-def build_feature_archives(sources: str | Path = "src/python", out: str | Path = "src/runtime/built/features") -> dict[str, bytes]:
+def build_feature_archives(
+    sources: str | Path = "src/python",
+    out: str | Path = "src/runtime/built/features",
+) -> dict[str, bytes]:
     """Write reproducible 5-way functional ZIPs (`core.zip`..`ui.zip`) into `out`."""
-    here = Path(__file__).resolve().parent.parent
-    src_dir = (here / sources).resolve() if not Path(sources).is_absolute() else Path(sources).resolve()
-    out_dir = (here / out).resolve() if not Path(out).is_absolute() else Path(out).resolve()
+    src_dir = _resolve_dir(sources)
+    out_dir = _resolve_dir(out)
+    if not src_dir.is_dir():
+        raise FileNotFoundError(f"Source directory does not exist: {src_dir}")
+    if out_dir.exists() and not out_dir.is_dir():
+        raise NotADirectoryError(f"Output path is not a directory: {out_dir}")
+    buckets = feature_names(src_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     result: dict[str, bytes] = {}
-    for bucket, files in feature_names(src_dir).items():
+    for bucket, files in buckets.items():
         data = archive_files(src_dir, files)
-        (out_dir / f"{bucket}.zip").write_bytes(data)
+        _write_if_changed(out_dir / f"{bucket}.zip", data)
         result[f"{bucket}.zip"] = data
     return result
-
 
 
 # T1023: Explicit byte budgets & purity/compression audit gates for main and 5-way Python ZIPs
@@ -169,8 +224,9 @@ def audit_archives(
     feature_budgets: dict[str, int] | None = None,
 ) -> dict[str, object]:
     """Audit main & 5-way feature ZIPs for byte budgets, deflate-9 ratio, docstring share, and test leakage."""
-    here = Path(__file__).resolve().parent.parent
-    src_dir = (here / sources).resolve() if not Path(sources).is_absolute() else Path(sources).resolve()
+    src_dir = _resolve_dir(sources)
+    if not src_dir.is_dir():
+        raise FileNotFoundError(f"Source directory does not exist: {src_dir}")
     a_budgets = archive_budgets if archive_budgets is not None else ARCHIVE_BUDGET_BYTES
     f_budgets = feature_budgets if feature_budgets is not None else FEATURE_BUDGET_BYTES
 
@@ -215,7 +271,9 @@ def audit_archives(
     violations: list[str] = []
     for rep in [*main_reports, *feature_reports]:
         if not rep["within_budget"]:
-            violations.append(f"{rep['name']} exceeds budget ({rep['compressed_bytes']} > {rep['budget_bytes']})")
+            violations.append(
+                f"{rep['name']} exceeds budget ({rep['compressed_bytes']} > {rep['budget_bytes']})"
+            )
         if rep["forbidden_files"]:
             violations.append(f"{rep['name']} contains forbidden files: {rep['forbidden_files']}")
 
@@ -227,22 +285,55 @@ def audit_archives(
     }
 
 
-if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "--audit":
-        src_arg = sys.argv[2] if len(sys.argv) >= 3 else "src/python"
-        report = audit_archives(src_arg)
+def cli(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+
+    if args and args[0] == "--audit":
+        if len(args) > 2:
+            print("ERROR: --audit accepts at most one sources directory argument", file=sys.stderr)
+            return 2
+        src_arg = args[1] if len(args) == 2 else "src/python"
+        try:
+            report = audit_archives(src_arg)
+        except (FileNotFoundError, NotADirectoryError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
         for group in ("main", "features"):
-            for row in report[group]:
-                print(
-                    f"[{group}] {row['name']}: {row['compressed_bytes']:,} / {row['budget_bytes']:,} B "
-                    f"(raw {row['raw_bytes']:,} B, ratio {row['compression_ratio']:.2f}, "
-                    f"docs {row['docstring_share']*100:.1f}%, files {row['file_count']})"
-                )
+            rows = report[group]
+            if isinstance(rows, list):
+                for row in rows:
+                    print(
+                        f"[{group}] {row['name']}: {row['compressed_bytes']:,} / {row['budget_bytes']:,} B "
+                        f"(raw {row['raw_bytes']:,} B, ratio {row['compression_ratio']:.2f}, "
+                        f"docs {row['docstring_share'] * 100:.1f}%, files {row['file_count']})"
+                    )
         if not report["ok"]:
-            for v in report["violations"]:
-                print(f"ERROR: {v}", file=sys.stderr)
-            sys.exit(1)
-        sys.exit(0)
-    if len(sys.argv) > 3:
-        sys.exit(__doc__)
-    main(*sys.argv[1:])
+            violations = report["violations"]
+            if isinstance(violations, list):
+                for v in violations:
+                    print(f"ERROR: {v}", file=sys.stderr)
+            return 1
+        return 0
+
+    if any(arg.startswith("-") for arg in args):
+        bad = next(arg for arg in args if arg.startswith("-"))
+        print(f"ERROR: unknown option: {bad}", file=sys.stderr)
+        return 2
+
+    if len(args) > 2:
+        print("ERROR: expected at most 2 positional arguments: [sources [out]]", file=sys.stderr)
+        return 2
+
+    try:
+        main(*args)
+    except (FileNotFoundError, NotADirectoryError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(cli())
