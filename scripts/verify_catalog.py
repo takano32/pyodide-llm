@@ -9,9 +9,11 @@ and optional `family`/`arch` non-empty strings).
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -336,7 +338,7 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
     if default_model not in id_set:
         errors.append(f'defaultModel "{default_model}" not found in catalog.models')
 
-    for old_id, target_id in former_ids.items():
+    for old_id, target_id in sorted(former_ids.items()):
         if target_id not in id_set:
             errors.append(f'formerIds["{old_id}"] -> "{target_id}" not found in catalog.models')
 
@@ -404,7 +406,7 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
 
     errors.extend(
         f'formerIds["{old_id}"]: deprecated id still active in catalog.models'
-        for old_id in former_ids
+        for old_id in sorted(former_ids)
         if old_id in id_set
     )
 
@@ -459,7 +461,7 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
         if len(revs) > 1:
             errors.append(f'hf.repo "{repo}": conflicting revisions {sorted(revs)}')
 
-    for (repo, _rev, _w), group_ids in weight_groups.items():
+    for (repo, _rev, _w), group_ids in sorted(weight_groups.items()):
         if len(group_ids) > 1:
             group_set = set(group_ids)
             for gid in group_ids:
@@ -498,10 +500,49 @@ def verify_catalog(catalog_path: Path = CATALOG_PATH, schema_path: Path = SCHEMA
     }
 
 
-def main() -> None:
-    res = verify_catalog()
-    print(f"verify_catalog: ok ({res['totalModels']} models, default={res['defaultModel']})")
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Validate catalog/models.json against catalog/schema.json and semantic invariants."
+    )
+    parser.add_argument(
+        "--catalog",
+        type=Path,
+        default=CATALOG_PATH,
+        help="Path to catalog JSON file (default: catalog/models.json)",
+    )
+    parser.add_argument(
+        "--schema",
+        type=Path,
+        default=SCHEMA_PATH,
+        help="Path to catalog JSON Schema file (default: catalog/schema.json)",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable deterministic JSON output",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        res = verify_catalog(catalog_path=args.catalog, schema_path=args.schema)
+    except (OSError, json.JSONDecodeError, ValueError, AssertionError) as exc:
+        if args.json:
+            print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, sort_keys=True))
+        else:
+            print(f"verify_catalog: error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        payload = {"ok": True, "totalModels": res["totalModels"], "defaultModel": res["defaultModel"]}
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+    else:
+        print(f"verify_catalog: ok ({res['totalModels']} models, default={res['defaultModel']})")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

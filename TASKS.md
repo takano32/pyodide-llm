@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2625 [低][ツール][スクリプト] `scripts/verify_catalog.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
-  - [ ] T2625.1 [低][CI] `scripts/verify_catalog.py` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2625.1.1 [低][分析] `scripts/verify_catalog.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2625.1.2 [低][設計] `scripts/verify_catalog.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2625.2 [低][実装] `scripts/verify_catalog.py` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2625.2.1 [低][実装] `scripts/verify_catalog.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2625.2.2 [低][検証] `scripts/verify_catalog.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2625.3 [低][CI] `scripts/verify_catalog.py` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2625.3.1 [低][CI] `scripts/verify_catalog.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2625.3.2 [低][記録] `scripts/verify_catalog.py` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2629 [低][CI][ワークフロー] `.github/workflows/catalog-links.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
   - [ ] T2629.1 [低][CI] `.github/workflows/catalog-links.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2629.1.1 [低][分析] `.github/workflows/catalog-links.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1328,21 +1318,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2625 [低][ツール][スクリプト] `scripts/verify_catalog.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
-- 背景: `scripts/verify_catalog.py`（49行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
-
-#### T2625.1 [低][CI] `scripts/verify_catalog.py` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2625.1.1 [低][分析] `scripts/verify_catalog.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2625.1.2 [低][設計] `scripts/verify_catalog.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2625.2 [低][実装] `scripts/verify_catalog.py` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2625.2.1 [低][実装] `scripts/verify_catalog.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2625.2.2 [低][検証] `scripts/verify_catalog.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2625.3 [低][CI] `scripts/verify_catalog.py` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2625.3.1 [低][CI] `scripts/verify_catalog.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2625.3.2 [低][記録] `scripts/verify_catalog.py` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2629 [低][CI][ワークフロー] `.github/workflows/catalog-links.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
 - 背景: `.github/workflows/catalog-links.yml`（86行・履歴3コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。

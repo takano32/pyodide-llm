@@ -20405,6 +20405,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2624.3](T2624.md) [中][CI] `scripts/validate_wgsl.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2624.3.1](T2624.md) [中][CI] `scripts/validate_wgsl.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2624.3.2](T2624.md) [中][記録] `scripts/validate_wgsl.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2625](T2625.md) [低][ツール][スクリプト] `scripts/verify_catalog.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2625.1](T2625.md) [低][CI] `scripts/verify_catalog.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2625.1.1](T2625.md) [低][分析] `scripts/verify_catalog.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2625.1.2](T2625.md) [低][設計] `scripts/verify_catalog.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2625.2](T2625.md) [低][実装] `scripts/verify_catalog.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2625.2.1](T2625.md) [低][実装] `scripts/verify_catalog.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2625.2.2](T2625.md) [低][検証] `scripts/verify_catalog.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2625.3](T2625.md) [低][CI] `scripts/verify_catalog.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2625.3.1](T2625.md) [低][CI] `scripts/verify_catalog.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2625.3.2](T2625.md) [低][記録] `scripts/verify_catalog.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2626](T2626.md) [中][ツール][スクリプト] `scripts/verify_catalog.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2626.1](T2626.md) [中][CI] `scripts/verify_catalog.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2626.1.1](T2626.md) [中][分析] `scripts/verify_catalog.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
