@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import html as _html
 import json
+import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ from engine.embeddings import cosine_similarity, hash_embed, l2_normalize
 DEFAULT_MAX_CHUNKS: int = 20_000
 DEFAULT_MAX_INDEX_BYTES: int = 32 * 1024 * 1024  # 32 MiB soft ceiling for browser tab safety
 
+_LOGGER = logging.getLogger(__name__)
+
 
 class IndexCancelledError(RuntimeError):
     """Raised when incremental RAG indexing is cancelled by the caller."""
@@ -31,6 +34,17 @@ class IndexCancelledError(RuntimeError):
 
 class IndexBudgetError(MemoryError):
     """Raised when adding a document would exceed VectorIndex memory or chunk limits."""
+
+
+@dataclass(frozen=True)
+class ReindexEvent:
+    """Notification metadata emitted when VectorIndex re-indexes after an embedding dimension change (T2829)."""
+
+    previous_dim: int
+    new_dim: int
+    reindexed_chunks: int
+    reason: str
+    message: str
 
 
 @dataclass(frozen=True)
@@ -153,6 +167,7 @@ class VectorIndex:
         dim: int = 256,
         max_chunks: int = DEFAULT_MAX_CHUNKS,
         max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
+        on_reindex: Callable[[ReindexEvent], None] | None = None,
     ) -> None:
         if max_chunks <= 0:
             raise ValueError("max_chunks must be positive")
@@ -164,9 +179,24 @@ class VectorIndex:
         self._embed_fn: Callable[[str], np.ndarray] = (
             embed_fn if embed_fn is not None else (lambda s: hash_embed(s, dim=dim))
         )
+        self._on_reindex = on_reindex
+        self._last_reindex_event: ReindexEvent | None = None
+        self._reindex_events: list[ReindexEvent] = []
         self._chunks: list[DocumentChunk] = []
         self._vectors: np.ndarray | None = None
         self._text_bytes: int = 0
+
+    @property
+    def dim(self) -> int:
+        return self._dim
+
+    @property
+    def last_reindex_event(self) -> ReindexEvent | None:
+        return self._last_reindex_event
+
+    @property
+    def reindex_events(self) -> list[ReindexEvent]:
+        return list(self._reindex_events)
 
     @property
     def chunks(self) -> list[DocumentChunk]:
@@ -192,6 +222,73 @@ class VectorIndex:
         text_bytes = sum(len(c.text.encode("utf-8")) for c in new_chunks)
         vec_bytes = len(new_chunks) * vec_dim * 4
         return text_bytes + vec_bytes + len(new_chunks) * 96
+
+    def _embed_normalized(self, text: str) -> np.ndarray:
+        return l2_normalize(np.asarray(self._embed_fn(text), dtype=np.float32).reshape(-1))
+
+    def _auto_reindex(self, new_dim: int, *, reason: str) -> ReindexEvent:
+        prev_dim = int(self._vectors.shape[1]) if self._vectors is not None and self._vectors.ndim == 2 else self._dim
+        if self._chunks:
+            re_vecs: list[np.ndarray] = []
+            for chunk in self._chunks:
+                vec = self._embed_normalized(chunk.text)
+                if vec.shape[0] != new_dim:
+                    raise ValueError(
+                        f"Inconsistent embedder output during re-index: expected {new_dim}, got {vec.shape[0]}"
+                    )
+                re_vecs.append(vec)
+            new_mat = np.stack(re_vecs, axis=0).astype(np.float32)
+            projected_bytes = self._text_bytes + int(new_mat.nbytes) + len(self._chunks) * 96
+            if projected_bytes > self._max_index_bytes:
+                raise IndexBudgetError(
+                    f"Index memory budget exceeded ({projected_bytes} B > {self._max_index_bytes} B) during re-index."
+                )
+            self._vectors = new_mat
+        else:
+            self._vectors = None
+        self._dim = new_dim
+        event = ReindexEvent(
+            previous_dim=prev_dim,
+            new_dim=new_dim,
+            reindexed_chunks=len(self._chunks),
+            reason=reason,
+            message=(
+                f"Embedding dimension mismatch ({prev_dim} -> {new_dim}); "
+                f"automatically re-indexed {len(self._chunks)} chunk(s)."
+            ),
+        )
+        self._last_reindex_event = event
+        self._reindex_events.append(event)
+        _LOGGER.warning("%s", event.message)
+        if self._on_reindex is not None:
+            self._on_reindex(event)
+        return event
+
+    def set_embed_fn(
+        self,
+        embed_fn: Callable[[str], np.ndarray],
+        *,
+        dim: int | None = None,
+        reindex_immediately: bool = False,
+    ) -> ReindexEvent | None:
+        """Switch the active embedding function and optionally re-index existing chunks immediately (T2829)."""
+        self._embed_fn = embed_fn
+        if reindex_immediately and self._chunks:
+            probe_dim = dim if dim is not None else int(self._embed_normalized(self._chunks[0].text).shape[0])
+            if self._vectors is None or self._vectors.shape[1] != probe_dim:
+                return self._auto_reindex(probe_dim, reason="model_switched")
+            self._dim = probe_dim
+            return None
+        if dim is not None:
+            self._dim = dim
+        return None
+
+    def reindex(self, *, reason: str = "manual") -> ReindexEvent | None:
+        """Explicitly re-embed all currently stored chunks with the active embed_fn."""
+        if not self._chunks:
+            return None
+        probe_dim = int(self._embed_normalized(self._chunks[0].text).shape[0])
+        return self._auto_reindex(probe_dim, reason=reason)
 
     def add_document(
         self,
@@ -255,14 +352,13 @@ class VectorIndex:
 
         mat = np.stack(vecs, axis=0).astype(np.float32)
         if self._vectors is not None and self._vectors.shape[0] > 0 and mat.shape[1] != self._vectors.shape[1]:
-            raise ValueError(
-                f"Embedding dimension mismatch: {mat.shape[1]} != {self._vectors.shape[1]}"
-            )
+            self._auto_reindex(int(mat.shape[1]), reason="add_document_dim_mismatch")
 
         # Atomic commit: replace existing doc_id only after all embeddings succeed.
         self.remove_document(doc_id)
         if self._vectors is None or self._vectors.shape[0] == 0:
             self._vectors = mat
+            self._dim = int(mat.shape[1])
         else:
             self._vectors = np.concatenate([self._vectors, mat], axis=0)
         self._chunks.extend(new_chunks)
@@ -399,7 +495,9 @@ class VectorIndex:
         """Return top-k chunks ranked by cosine similarity."""
         if top_k <= 0 or not self._chunks or self._vectors is None:
             return []
-        q_vec = l2_normalize(np.asarray(self._embed_fn(query), dtype=np.float32).reshape(-1))
+        q_vec = self._embed_normalized(query)
+        if self._vectors.shape[0] > 0 and q_vec.shape[0] != self._vectors.shape[1]:
+            self._auto_reindex(int(q_vec.shape[0]), reason="search_dim_mismatch")
         scores = cosine_similarity(q_vec, self._vectors)
         k = min(top_k, len(self._chunks))
         order = np.argsort(-scores, kind="stable")[:k]
