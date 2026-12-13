@@ -23365,6 +23365,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2921.3](T2921.md) [低][検証] `docs/notes/learned/cpu-kernels.md` のリンク・台帳・テスト自動ゲート通過確認
     - [x] [T2921.3.1](T2921.md) [低][テスト] `docs/notes/learned/cpu-kernels.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
     - [x] [T2921.3.2](T2921.md) [低][完了] `docs/notes/learned/cpu-kernels.md` の完了記録と回帰防止状態確認
+- [x] [T2922](T2922.md) [低][ドキュメント][鮮度] `docs/notes/learned/hf-and-conversion.md` の現行コードベース・ファイルパス・コマンド手順との照合および最新化
+  - [x] [T2922.1](T2922.md) [低][調査] `docs/notes/learned/hf-and-conversion.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T2922.1.1](T2922.md) [低][分析] `docs/notes/learned/hf-and-conversion.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T2922.1.2](T2922.md) [低][分類] `docs/notes/learned/hf-and-conversion.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T2922.2](T2922.md) [低][更新] `docs/notes/learned/hf-and-conversion.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T2922.2.1](T2922.md) [低][実装] `docs/notes/learned/hf-and-conversion.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T2922.2.2](T2922.md) [低][整合] `docs/notes/learned/hf-and-conversion.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T2922.3](T2922.md) [低][検証] `docs/notes/learned/hf-and-conversion.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T2922.3.1](T2922.md) [低][テスト] `docs/notes/learned/hf-and-conversion.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T2922.3.2](T2922.md) [低][完了] `docs/notes/learned/hf-and-conversion.md` の完了記録と回帰防止状態確認
 - [x] [T2928](T2928.md) [高][Python優先][境界] Python/TS 境界監査（Layer 2）: `src/page/choose.ts / choosing.ts / picker-state.ts` の責務配置と不要 TS ロジックの Python 移行可否精査
   - [x] [T2928.1](T2928.md) [高][Python優先] `src/page/choose.ts / choosing.ts / picker-state.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2928.1.1](T2928.md) [高][分析] `src/page/choose.ts / choosing.ts / picker-state.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
