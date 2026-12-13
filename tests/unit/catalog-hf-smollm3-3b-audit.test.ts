@@ -1,0 +1,254 @@
+// T2485: Audit & regression tests for catalog model `hf-smollm3-3b`
+// (Hugging Face SmolLM3 3B (no thinking)) — split catalog consistency, pinned GGUF & vocabulary HF URLs,
+// Apache 2.0 license attribution, /no_think date-formatted template & cache-sharing config,
+// and desktop-gpu / 8 GB+ memory & WebGPU buffer compatibility.
+
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { CATALOG_INDEX, CATALOG_RECIPES, loadModelEntry } from "../../src/models/catalog.ts";
+import { filled } from "../../src/models/filled.ts";
+import { LICENSE_TEXTS, LICENSES, NOTICES } from "../../src/models/licenses.ts";
+import { entryOf, sourceOf, sources } from "../../src/models/listed.ts";
+import {
+  asksBefore,
+  devicesOf,
+  exceedsMaxBuffer,
+  fits,
+  MOBILE_MAX_BUFFER_BYTES,
+  memoryWarning,
+  modelBytes,
+  PAGE_MEMORY,
+  requiredMemoryGb,
+  weightsFor,
+} from "../../src/models/memory.ts";
+import {
+  assessCompatibility,
+  deviceClassOf,
+  normalizeModelMeta,
+} from "../../src/models/picker-meta.ts";
+
+const ROOT = process.cwd();
+const MODELS_JSON_PATH = path.resolve(ROOT, "catalog/models.json");
+const MODEL_ID = "hf-smollm3-3b";
+const SIBLING_ID = "hf-smollm3-3b-thinking";
+const EXPECTED_DOWNLOAD_BYTES = 3_275_574_624;
+const EXPECTED_CONVERTED_BYTES = 3_500_000_000;
+const EXPECTED_ORIGINAL_REPO = "HuggingFaceTB/SmolLM3-3B";
+const EXPECTED_GGUF_REPO = "ggml-org/SmolLM3-3B-GGUF";
+const EXPECTED_GGUF_REVISION = "4965cb60b150737b68a0408c36aeefb65078f894";
+const EXPECTED_VOCAB_REVISION = "a07cc9a04f16550a088caea529712d1d335b0ac1";
+const EXPECTED_LICENSE = "Apache License 2.0";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function loadRawCatalogModel(id: string): {
+  model: Record<string, unknown>;
+  licenses: Record<string, unknown>;
+} {
+  const parsed: unknown = JSON.parse(fs.readFileSync(MODELS_JSON_PATH, "utf8"));
+  if (!isRecord(parsed) || !Array.isArray(parsed.models) || !isRecord(parsed.licenses)) {
+    throw new Error("catalog/models.json missing expected top-level fields");
+  }
+  const found = parsed.models.find((item) => isRecord(item) && item.id === id);
+  if (!isRecord(found)) {
+    throw new Error(`Model ${id} not found in catalog/models.json`);
+  }
+  return { model: found, licenses: parsed.licenses };
+}
+
+describe("T2485: catalog model hf-smollm3-3b (Hugging Face SmolLM3 3B (no thinking)) audit", () => {
+  const entry = loadModelEntry(MODEL_ID);
+  const indexItem = CATALOG_INDEX.models.find((m) => m.id === MODEL_ID);
+  const raw = loadRawCatalogModel(MODEL_ID);
+
+  it("matches across catalog/models.json, split generated artifacts, and sibling sharing metadata", () => {
+    expect(entry).toBeDefined();
+    expect(indexItem).toBeDefined();
+    if (!entry || !indexItem) return;
+
+    expect(entryOf(MODEL_ID)).toEqual(entry);
+    expect(entry.id).toBe(MODEL_ID);
+    expect(entry.name).toBe("Hugging Face SmolLM3 3B (no thinking)");
+    expect(entry.japanese).toBe(true);
+    expect(entry.thinks).toBeUndefined();
+    expect(entry.group).toBe("hf");
+    expect(indexItem.group).toBe("hf");
+    expect(indexItem.japanese).toBe(true);
+    expect(indexItem.thinking).toBe(false);
+    expect(indexItem.vision).toBe(false);
+    expect(indexItem.tags).toEqual(["japanese", "gguf"]);
+    expect(indexItem.download).toBe(EXPECTED_DOWNLOAD_BYTES);
+    expect(entry.download).toBe(EXPECTED_DOWNLOAD_BYTES);
+    expect(entry.converted).toBe(EXPECTED_CONVERTED_BYTES);
+    expect(indexItem.deviceClass).toBe("desktop-gpu");
+    expect(deviceClassOf(indexItem.download)).toBe("desktop-gpu");
+
+    expect(entry.family).toBe("smollm3");
+    expect(entry.architecture).toBe("smollm3");
+    expect(entry.params_b).toBe(3);
+    expect(entry.context_length).toBe(65536);
+    expect(entry.shares).toEqual([SIBLING_ID, MODEL_ID]);
+    expect(loadModelEntry(SIBLING_ID)).toBeDefined();
+
+    // Source catalog/models.json stays in sync with generated index & recipes.
+    expect(raw.model.name).toBe(entry.name);
+    expect(raw.model.download).toBe(EXPECTED_DOWNLOAD_BYTES);
+    expect(raw.model.converted).toBe(EXPECTED_CONVERTED_BYTES);
+    expect(raw.model.original).toBe(EXPECTED_ORIGINAL_REPO);
+    expect(raw.model.note).toBe(indexItem.note);
+    expect(entry.note).toContain("3.3 GB");
+    expect(entry.note).toContain("3.5 GB");
+    expect(entry.note).toContain("GGUF");
+    expect(entry.note).toContain("desktop only");
+  });
+
+  it("resolves pinned Hugging Face GGUF weights and separate tokenizer.json URLs safely", () => {
+    expect(entry).toBeDefined();
+    if (!entry) return;
+
+    expect(entry.checkpoint).toBeUndefined();
+    expect(entry.url).toBeUndefined();
+    expect(entry.original).toBe(EXPECTED_ORIGINAL_REPO);
+    expect(entry.hf).toEqual({
+      repo: EXPECTED_GGUF_REPO,
+      revision: EXPECTED_GGUF_REVISION,
+      weights: "SmolLM3-Q8_0.gguf",
+      vocabulary: {
+        repo: EXPECTED_ORIGINAL_REPO,
+        revision: EXPECTED_VOCAB_REVISION,
+        tokenizer: "tokenizer.json",
+      },
+    });
+    expect(sourceOf(entry)).toBe(EXPECTED_GGUF_REPO);
+
+    const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+    const shaPattern = /^[0-9a-f]{40}$/;
+    const safeFilename = /^[A-Za-z0-9._-]+$/;
+
+    expect(entry.hf?.repo).toMatch(repoPattern);
+    expect(entry.hf?.revision).toMatch(shaPattern);
+    expect(entry.hf?.weights).toMatch(safeFilename);
+    expect(entry.hf?.vocabulary?.repo).toMatch(repoPattern);
+    expect(entry.hf?.vocabulary?.revision).toMatch(shaPattern);
+    expect(entry.hf?.vocabulary?.tokenizer).toMatch(safeFilename);
+
+    const weightsUrl = new URL(
+      `https://huggingface.co/${EXPECTED_GGUF_REPO}/resolve/${EXPECTED_GGUF_REVISION}/${entry.hf?.weights}`,
+    );
+    expect(weightsUrl.protocol).toBe("https:");
+    expect(weightsUrl.hostname).toBe("huggingface.co");
+    expect(weightsUrl.pathname).toBe(
+      `/${EXPECTED_GGUF_REPO}/resolve/${EXPECTED_GGUF_REVISION}/SmolLM3-Q8_0.gguf`,
+    );
+
+    const vocabUrl = new URL(
+      `https://huggingface.co/${EXPECTED_ORIGINAL_REPO}/resolve/${EXPECTED_VOCAB_REVISION}/${entry.hf?.vocabulary?.tokenizer}`,
+    );
+    expect(vocabUrl.protocol).toBe("https:");
+    expect(vocabUrl.hostname).toBe("huggingface.co");
+    expect(vocabUrl.pathname).toBe(
+      `/${EXPECTED_ORIGINAL_REPO}/resolve/${EXPECTED_VOCAB_REVISION}/tokenizer.json`,
+    );
+  });
+
+  it("maintains consistent Apache License 2.0 attribution across both original and GGUF repos", () => {
+    expect(entry).toBeDefined();
+    if (!entry) return;
+
+    for (const repo of [EXPECTED_ORIGINAL_REPO, EXPECTED_GGUF_REPO]) {
+      expect(LICENSES[repo]).toBe(EXPECTED_LICENSE);
+      expect(CATALOG_RECIPES.licenses[repo]).toBe(EXPECTED_LICENSE);
+      expect(raw.licenses[repo]).toBe(EXPECTED_LICENSE);
+      expect(NOTICES[repo]).toBeUndefined();
+      expect(LICENSE_TEXTS[repo]).toBeUndefined();
+    }
+
+    const allSources = sources();
+    const originalGroup = allSources.find((item) => item.repo === EXPECTED_ORIGINAL_REPO);
+    const ggufGroup = allSources.find((item) => item.repo === EXPECTED_GGUF_REPO);
+    expect(originalGroup?.license).toBe(EXPECTED_LICENSE);
+    expect(originalGroup?.names).toContain("Hugging Face SmolLM3 3B (no thinking)");
+    expect(ggufGroup?.license).toBe(EXPECTED_LICENSE);
+    expect(ggufGroup?.names).toContain("Hugging Face SmolLM3 3B (no thinking) (GGUF)");
+
+    const pickerMeta = normalizeModelMeta(entry);
+    expect(pickerMeta.sourceRepo).toBe(EXPECTED_GGUF_REPO);
+    expect(pickerMeta.license).toBe(EXPECTED_LICENSE);
+    expect(pickerMeta.makerId).toBe("hugging-face");
+    expect(pickerMeta.familyId).toBe("smollm3");
+  });
+
+  it("configures SmolLM3 BOS/stop tokens, specials, and /no_think date template formatting", () => {
+    expect(entry).toBeDefined();
+    if (!entry) return;
+
+    expect(entry.hf?.vocabulary?.tokenizer).toBe("tokenizer.json");
+    expect(entry.conversion).toEqual({});
+    expect(entry.options?.bos).toBe(128011);
+    expect(entry.options?.stop_tokens).toEqual([128000, 128001, 128011, 128012]);
+    expect(entry.options?.specials).toContain("<think>");
+    expect(entry.options?.specials).toContain("</think>");
+    expect(entry.options?.specials).toContain("<|im_start|>");
+    expect(entry.options?.specials).toContain("<|im_end|>");
+    expect(entry.options?.specials).toHaveLength(10);
+
+    expect(entry.generation).toEqual({
+      steps: 0,
+      temperature: 0.6,
+      topp: 0.95,
+      repetition_penalty: 1,
+    });
+    expect(entry.prompt).toBe("What will be popular next? Name three things.");
+    expect(entry.placeholder).toContain("capital of Japan");
+
+    expect(entry.template).toContain("Reasoning Mode: /no_think");
+    expect(entry.template).toContain("{date:%d %B %Y}");
+    expect(entry.template).toContain("<|im_start|>assistant\n<think>\n\n</think>\n");
+
+    const rendered = filled(entry.template ?? "", entry.prompt, new Date("2026-12-13T00:00:00Z"));
+    expect(rendered).toContain("Today Date: 13 December 2026");
+    expect(rendered).toContain(`<|im_start|>user\n${entry.prompt}<|im_end|>`);
+    expect(rendered).toMatch(/<think>\n\n<\/think>\n$/);
+  });
+
+  it("prompts before 3.3 GB download, requires 8 GB+ desktop RAM, and checks WebGPU buffer limits", () => {
+    expect(entry).toBeDefined();
+    if (!entry) return;
+
+    expect(modelBytes(entry, true)).toBe(EXPECTED_CONVERTED_BYTES);
+    expect(modelBytes(entry, false)).toBe(EXPECTED_CONVERTED_BYTES);
+    expect(asksBefore(entry)).toBe(true);
+    expect(weightsFor(entry, null, 2)).toBe("int6");
+    expect(weightsFor(entry, null, 8)).toBeUndefined();
+
+    // 3.5 GB + 300 MB PAGE_MEMORY = 3.8 GB > 2,048 MiB (4 GB half-budget); fits 8 GB+.
+    expect(EXPECTED_CONVERTED_BYTES + PAGE_MEMORY).toBeGreaterThan(2048 * 1024 * 1024);
+    for (const lowGb of [1, 2, 4]) {
+      expect(fits(entry, lowGb, true)).toBe(false);
+      expect(memoryWarning(entry, lowGb).length).toBeGreaterThan(0);
+    }
+
+    for (const memGb of [8, 16, undefined]) {
+      expect(fits(entry, memGb, true)).toBe(true);
+      expect(fits(entry, memGb, false)).toBe(true);
+      expect(memoryWarning(entry, memGb)).toBe("");
+    }
+
+    expect(devicesOf(entry)).toEqual(["desktop only"]);
+    expect(requiredMemoryGb(entry)).toBe(8);
+    expect(exceedsMaxBuffer(entry, MOBILE_MAX_BUFFER_BYTES)).toBe(true);
+    expect(exceedsMaxBuffer(entry, 4 * 1024 * 1024 * 1024)).toBe(false);
+
+    const desktop16gb = assessCompatibility(entry, {
+      deviceMemoryGb: 16,
+      isMobile: false,
+      hasWebGpu: true,
+      maxBufferSize: 4 * 1024 * 1024 * 1024,
+    });
+    expect(desktop16gb.level).toBe("comfortable");
+    expect(desktop16gb.bufferWarning).toBeUndefined();
+  });
+});
