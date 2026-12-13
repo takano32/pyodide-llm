@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2085 [低][CSS][保守] `src/styles/decide.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
-  - [ ] T2085.1 [低][UI] `src/styles/decide.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T2085.1.1 [低][モバイル] `src/styles/decide.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T2085.1.2 [低][a11y] `src/styles/decide.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T2085.2 [低][UI] `src/styles/decide.css` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T2085.2.1 [低][実装] `src/styles/decide.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T2085.2.2 [低][i18n] `src/styles/decide.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T2085.3 [低][検証] `src/styles/decide.css` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T2085.3.1 [低][テスト] `src/styles/decide.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T2085.3.2 [低][ブラウザ] `src/styles/decide.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T2087 [低][CSS][保守] `src/styles/picker/detail.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
   - [ ] T2087.1 [低][UI] `src/styles/picker/detail.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T2087.1.1 [低][モバイル] `src/styles/picker/detail.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -3698,21 +3688,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2085 [低][CSS][保守] `src/styles/decide.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
-- 背景: `src/styles/decide.css`（52行・履歴4コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
-
-#### T2085.1 [低][UI] `src/styles/decide.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T2085.1.1 [低][モバイル] `src/styles/decide.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T2085.1.2 [低][a11y] `src/styles/decide.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T2085.2 [低][UI] `src/styles/decide.css` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T2085.2.1 [低][実装] `src/styles/decide.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T2085.2.2 [低][i18n] `src/styles/decide.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T2085.3 [低][検証] `src/styles/decide.css` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T2085.3.1 [低][テスト] `src/styles/decide.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T2085.3.2 [低][ブラウザ] `src/styles/decide.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T2087 [低][CSS][保守] `src/styles/picker/detail.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
 - 背景: `src/styles/picker/detail.css`（171行・履歴1コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
