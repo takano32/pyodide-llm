@@ -14625,6 +14625,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2046.3](T2046.md) [低][検証] `src/page/multitab-sync.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2046.3.1](T2046.md) [低][テスト] `src/page/multitab-sync.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2046.3.2](T2046.md) [低][ブラウザ] `src/page/multitab-sync.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2047](T2047.md) [低][UI][保守] `src/page/offline.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2047.1](T2047.md) [低][UI] `src/page/offline.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2047.1.1](T2047.md) [低][モバイル] `src/page/offline.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2047.1.2](T2047.md) [低][a11y] `src/page/offline.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2047.2](T2047.md) [低][UI] `src/page/offline.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2047.2.1](T2047.md) [低][実装] `src/page/offline.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2047.2.2](T2047.md) [低][i18n] `src/page/offline.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2047.3](T2047.md) [低][検証] `src/page/offline.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2047.3.1](T2047.md) [低][テスト] `src/page/offline.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2047.3.2](T2047.md) [低][ブラウザ] `src/page/offline.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2048](T2048.md) [中][UI][保守] `src/page/openai-client.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2048.1](T2048.md) [中][UI] `src/page/openai-client.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2048.1.1](T2048.md) [中][モバイル] `src/page/openai-client.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
