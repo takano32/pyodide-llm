@@ -96,10 +96,11 @@
       </section>
       <div class="report" hidden>
         <h2>Results</h2>
-        <p><button id="copy" type="button">Copy the results</button> <button id="copy-json" type="button">Copy JSON</button> <button id="download-json" type="button">Download JSON</button> <a id="issue" target="_blank" rel="noopener">Report them as an issue</a>
+        <p><button id="copy" type="button">Copy the results</button> <button id="copy-markdown-table" type="button" aria-label="Copy benchmark summary as Markdown table">Copy Markdown table</button> <button id="copy-json" type="button">Copy JSON</button> <button id="download-json" type="button">Download JSON</button> <a id="issue" target="_blank" rel="noopener">Report them as an issue</a>
           <span id="long" class="about" hidden>(long: the issue gets a summary, and the whole results go to your clipboard: paste them into the issue)</span>
           <span id="longer" class="about" hidden>(too long even for a summary: the issue gets only a request for the results, and the whole results go to your clipboard: paste them into the issue)</span></p>
-        <p id="clipboard" role="status" hidden>This browser did not let the page write to your clipboard. The whole
+        <p id="copy-status" class="about" role="status" aria-live="polite" hidden></p>
+        <p id="clipboard" role="status" aria-live="polite" hidden>This browser did not let the page write to your clipboard. The whole
           results are in the box below, and the page tried to select them: copy them by hand (on a phone, a long press on
           the text may bring up Copy) and paste them into the issue.</p>
         <pre id="markdown"></pre>

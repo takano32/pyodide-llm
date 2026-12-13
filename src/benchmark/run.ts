@@ -2,7 +2,7 @@
 // loaded again by the page-memory section, and ?run=.
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 import { forgetMark, readMark } from "./page-memory.ts";
-import { cpuSpeed, CPU_SPEED_KEY, gpuMarkdown, memoryResult, STATE } from "../bench.ts";
+import { copyBenchmarkMarkdownTable, cpuSpeed, CPU_SPEED_KEY, gpuMarkdown, memoryResult, STATE } from "../bench.ts";
 import { $, parameters, ALL, QUICK, setQuickMode, told } from "./dom.ts";
 import { SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
@@ -126,6 +126,34 @@ function toClipboard() {
   }
 }
 $("copy").onclick = toClipboard;
+const copyMdBtn = document.getElementById("copy-markdown-table");
+if (copyMdBtn instanceof HTMLButtonElement) {
+  copyMdBtn.onclick = () => {
+    const said = $("clipboard");
+    const status = document.getElementById("copy-status");
+    said.hidden = true;
+    if (status instanceof HTMLElement) {
+      status.hidden = true;
+      status.textContent = "";
+    }
+    const text = latestExport.markdownTable || ($("markdown").textContent ?? "");
+    void copyBenchmarkMarkdownTable(text, {
+      clipboard: navigator.clipboard,
+      onFallback: () => {
+        said.hidden = false;
+        const selection = getSelection();
+        selection?.removeAllRanges();
+        selection?.selectAllChildren($("markdown"));
+        said.scrollIntoView({ block: "nearest" });
+      },
+    }).then((res) => {
+      if (res.ok && status instanceof HTMLElement) {
+        status.textContent = "Copied Markdown table to clipboard.";
+        status.hidden = false;
+      }
+    });
+  };
+}
 $("copy-json").onclick = () => {
   const said = $("clipboard");
   said.hidden = true;

@@ -35,3 +35,5 @@ export type { Measured, Whole } from "./benchmark/tables/whole.ts";
 export { nextgenResult, nextgenSummary } from "./benchmark/tables/nextgen.ts";
 export { deviceKeyOf, benchmarkJsonOf } from "./benchmark/tables/export.ts";
 export type { BenchmarkExport } from "./benchmark/tables/export.ts";
+export { escapeMarkdownCell, formatMetricValue, formatBenchmarkMarkdownTable, rowsFromBenchmarkExport, copyBenchmarkMarkdownTable } from "./benchmark/tables/markdown-table.ts";
+export type { BenchmarkMarkdownRow, BenchmarkMarkdownTableOptions, ClipboardCopyResult, ClipboardWriter } from "./benchmark/tables/markdown-table.ts";
