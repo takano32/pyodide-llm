@@ -7,10 +7,12 @@ Split into:
 """
 from __future__ import annotations
 
+import copy
 import csv
 import io
 import json
 import re
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
@@ -46,6 +48,7 @@ _MAX_CONSECUTIVE_WS = 4
 _MAX_NUMBER_DIGITS = 24
 _MAX_STACK_DEPTH = 48
 _MAX_SCHEMA_NODES = 1024
+_MAX_GRAMMAR_CACHE_ENTRIES = 128
 
 
 
@@ -132,20 +135,110 @@ class GrammarState:
         return len(self.branches) == 0
 
 
+@dataclass(frozen=True)
+class _CompiledGrammarPlan:
+    """Immutable compiled schema IR and shared automaton transition caches."""
+
+    schema: dict[str, Any]
+    nodes: tuple[_CompiledNode | None, ...]
+    root_id: int
+    initial_state: GrammarState
+    char_cache: dict[tuple[GrammarState, str], GrammarState]
+    first_chars_cache: dict[GrammarState, frozenset[str]]
+
+
 class JsonSchemaGrammar:
     """Incremental JSON Schema state-machine parser for constrained token decoding."""
 
-    def __init__(self, schema: dict[str, Any], *, max_string_length: int | None = None) -> None:
-        self.schema = validate_schema(schema)
+    _compiled_cache: OrderedDict[tuple[str, int | None], _CompiledGrammarPlan] = OrderedDict()
+    _cache_hits: int = 0
+    _cache_misses: int = 0
+    _cache_evictions: int = 0
+
+    @classmethod
+    def cache_stats(cls) -> dict[str, int]:
+        """Return bounded grammar compilation cache telemetry."""
+        return {
+            "hits": cls._cache_hits,
+            "misses": cls._cache_misses,
+            "evictions": cls._cache_evictions,
+            "size": len(cls._compiled_cache),
+            "maxsize": _MAX_GRAMMAR_CACHE_ENTRIES,
+        }
+
+    @classmethod
+    def clear_cache(cls) -> None:
+        """Clear all cached compiled grammar plans and reset cache telemetry."""
+        cls._compiled_cache.clear()
+        cls._cache_hits = 0
+        cls._cache_misses = 0
+        cls._cache_evictions = 0
+
+    @staticmethod
+    def _schema_cache_key(
+        schema: dict[str, Any],
+        max_string_length: int | None,
+    ) -> tuple[str, int | None] | None:
+        if not isinstance(schema, dict):
+            return None
+        try:
+            canonical = json.dumps(schema, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        except (TypeError, ValueError):
+            return None
+        return (canonical, max_string_length)
+
+    def __init__(
+        self,
+        schema: dict[str, Any],
+        *,
+        max_string_length: int | None = None,
+        use_cache: bool = True,
+    ) -> None:
         self._default_max_str = max_string_length
-        self._nodes: list[_CompiledNode | None] = []
-        self._ref_nodes: dict[str, int] = {}
+        cache_key = self._schema_cache_key(schema, max_string_length) if use_cache else None
+        cached = self._compiled_cache.get(cache_key) if cache_key is not None else None
+        if cached is not None:
+            assert cache_key is not None
+            type(self)._compiled_cache.move_to_end(cache_key)
+            type(self)._cache_hits += 1
+            self.cache_hit = True
+            self.schema = copy.deepcopy(cached.schema)
+            self._nodes: list[_CompiledNode | None] | tuple[_CompiledNode | None, ...] = cached.nodes
+            self._ref_nodes: dict[str, int] = {}
+            self._root_id = cached.root_id
+            self._initial_state = cached.initial_state
+            self._char_cache = cached.char_cache
+            self._first_chars_cache = cached.first_chars_cache
+            return
+
+        if use_cache:
+            type(self)._cache_misses += 1
+        self.cache_hit = False
+        self.schema = validate_schema(schema)
+        self._nodes = []
+        self._ref_nodes = {}
         self._root_id = self._compile(self.schema)
         self._initial_state = GrammarState(frozenset({((("val", self._root_id),), 0)}))
-        self._char_cache: dict[tuple[GrammarState, str], GrammarState] = {}
-        self._first_chars_cache: dict[GrammarState, frozenset[str]] = {}
+        self._char_cache = {}
+        self._first_chars_cache = {}
+
+        if cache_key is not None:
+            plan = _CompiledGrammarPlan(
+                schema=copy.deepcopy(self.schema),
+                nodes=tuple(self._nodes),
+                root_id=self._root_id,
+                initial_state=self._initial_state,
+                char_cache=self._char_cache,
+                first_chars_cache=self._first_chars_cache,
+            )
+            self._nodes = plan.nodes
+            type(self)._compiled_cache[cache_key] = plan
+            if len(type(self)._compiled_cache) > _MAX_GRAMMAR_CACHE_ENTRIES:
+                type(self)._compiled_cache.popitem(last=False)
+                type(self)._cache_evictions += 1
 
     def _add_node(self, node: _CompiledNode) -> int:
+        assert isinstance(self._nodes, list)
         if len(self._nodes) >= _MAX_SCHEMA_NODES:
             raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
         idx = len(self._nodes)
@@ -163,6 +256,7 @@ class JsonSchemaGrammar:
                 return existing
             if len(self._nodes) >= _MAX_SCHEMA_NODES:
                 raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
+            assert isinstance(self._nodes, list)
             slot = len(self._nodes)
             self._nodes.append(None)
             self._ref_nodes[ref] = slot
