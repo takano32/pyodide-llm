@@ -18175,6 +18175,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2401.3](T2401.md) [低][検証] `tiny-lm` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2401.3.1](T2401.md) [低][テスト] `tiny-lm` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2401.3.2](T2401.md) [低][CI] `tiny-lm` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2402](T2402.md) [低][カタログ][検証] カタログモデル `firefox-en-ja`（Mozilla Firefox Translations English → Japanese）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証
+  - [x] [T2402.1](T2402.md) [低][カタログ] `firefox-en-ja` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2402.1.1](T2402.md) [低][検証] `firefox-en-ja` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2402.1.2](T2402.md) [低][ライセンス] `firefox-en-ja` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2402.2](T2402.md) [低][カタログ] `firefox-en-ja` のカタログ定義修正と生成物再ビルド
+    - [x] [T2402.2.1](T2402.md) [低][Python] `firefox-en-ja` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2402.2.2](T2402.md) [低][UI] `firefox-en-ja` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2402.3](T2402.md) [低][検証] `firefox-en-ja` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2402.3.1](T2402.md) [低][テスト] `firefox-en-ja` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2402.3.2](T2402.md) [低][CI] `firefox-en-ja` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
