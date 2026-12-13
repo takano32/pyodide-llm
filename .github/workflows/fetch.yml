@@ -1,4 +1,4 @@
-# T107: how fast the page fetches a model from Hugging Face with parts of 4, 8 and 16 MiB over 4 to 12 connections
+# T107, T2633: how fast the page fetches a model from Hugging Face with parts of 4, 8 and 16 MiB over 4 to 12 connections
 # at once, against the deployed site. Every setting runs several times, the order turned around from one round to
 # the next, so that a slow minute of huggingface.co falls on all of them alike. By hand only; the table goes to the
 # summary.
@@ -16,6 +16,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: fetch-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   fetch:
@@ -36,6 +40,7 @@ jobs:
           python: '3.14'
 
       - name: The facts of the Python the list reads
+        timeout-minutes: 10
         shell: bash
         run: |
           python -m pip install --quiet numpy
@@ -50,19 +55,26 @@ jobs:
           npx playwright-core install --with-deps chromium
 
       - name: Fetch, convert and run, setting after setting
+        timeout-minutes: 140
         shell: bash
         env:
           SITE: ${{ inputs.url || 'https://takano32.github.io/pyodide-llm/' }}
+          ROUNDS: ${{ inputs.rounds }}
+          MODEL: ${{ matrix.model }}
           E2E_TIMEOUT: '1200'
           E2E_RESULTS: results.jsonl
         run: |
+          if ! [[ "$ROUNDS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error title=Invalid rounds input::inputs.rounds must be a positive integer (got: $ROUNDS)"
+            exit 1
+          fi
           settings=()
           for connections in 4 6 8 12; do
             for parts in 4 8 16; do
               settings+=("hfParts=$parts&hfConnections=$connections")
             done
           done
-          for round in $(seq 1 ${{ inputs.rounds }}); do
+          for round in $(seq 1 "$ROUNDS"); do
             if (( round % 2 == 0 )); then
               order=$(printf '%s\n' "${settings[@]}" | tac)
             else
@@ -71,13 +83,16 @@ jobs:
             for setting in $order; do
               echo "round $round, $setting"
               # to a file first: a pipe that closes early would end e2e.ts before it records the run
-              E2E_QUERY="$setting" node tests/browser/e2e.ts "${{ matrix.model }}" chromium "$SITE" > run.log 2>&1 || true
+              if ! E2E_QUERY="$setting" node tests/browser/e2e.ts "$MODEL" chromium "$SITE" > run.log 2>&1; then
+                echo "::warning title=Fetch benchmark failed::model=$MODEL round=$round setting=$setting"
+              fi
               head -2 run.log
             done
           done
 
       - name: The table
         if: always()
+        timeout-minutes: 5
         run: node tests/lib/fetch-table.ts results.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results
