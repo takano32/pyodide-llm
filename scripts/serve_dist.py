@@ -78,7 +78,11 @@ def resolve_safe_path(root: Path, raw_url_path: str) -> tuple[Path | None, HTTPS
         return None, HTTPStatus.FORBIDDEN
 
     if candidate.is_dir():
-        index_file = candidate / "index.html"
+        index_file = (candidate / "index.html").resolve()
+        try:
+            index_file.relative_to(root_resolved)
+        except ValueError:
+            return None, HTTPStatus.FORBIDDEN
         if index_file.is_file():
             return index_file, HTTPStatus.OK
         # Directory listing strictly disabled
@@ -142,6 +146,8 @@ def create_server(
     fallback: bool = True,
     max_port_attempts: int = DEFAULT_PORT_FALLBACK_ATTEMPTS,
 ) -> ThreadingHTTPServer:
+    if not (0 <= port <= 65535):
+        raise ValueError(f"port must be between 0 and 65535, got {port}")
     handler = make_handler(root)
     if port == 0 or not fallback:
         return ThreadingHTTPServer((host, port), handler)
@@ -168,7 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--port",
         type=int,
-        default=int(os.environ.get("PORT", "8080")),
+        default=None,
         help="Bind port (default: $PORT or 8080)",
     )
     parser.add_argument(
@@ -179,11 +185,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    server = create_server(args.root, host=args.host, port=args.port)
+    if not args.host or not args.host.strip():
+        parser.error("--host must be non-empty")
+
+    if args.port is None:
+        raw_port = os.environ.get("PORT", "8080")
+        try:
+            port = int(raw_port)
+        except ValueError:
+            parser.error(f"invalid PORT environment variable: {raw_port!r}")
+    else:
+        port = args.port
+
+    if not (0 <= port <= 65535):
+        parser.error(f"--port must be between 0 and 65535 (got {port})")
+
+    if not args.root.is_dir():
+        parser.error(f"--root must be an existing directory: {args.root}")
+
+    server = create_server(args.root, host=args.host, port=port)
     actual_port = server.server_address[1]
-    if args.port != 0 and actual_port != args.port:
+    if port != 0 and actual_port != port:
         print(
-            f"serve_dist: port {args.port} in use, fell back to http://{args.host}:{actual_port} "
+            f"serve_dist: port {port} in use, fell back to http://{args.host}:{actual_port} "
             f"(root={args.root.resolve()})"
         )
     else:
