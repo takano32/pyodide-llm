@@ -21125,6 +21125,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2697.3](T2697.md) [低][CI] `tests/unit/test_python_ts_boundary.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2697.3.1](T2697.md) [低][CI] `tests/unit/test_python_ts_boundary.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2697.3.2](T2697.md) [低][記録] `tests/unit/test_python_ts_boundary.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2698](T2698.md) [低][CI][テスト] `scripts/gen_changelog.py` の大規模タスク数（1500〜3000 件）処理性能と出力可読性検証
+  - [x] [T2698.1](T2698.md) [低][CI] `scripts/gen_changelog.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2698.1.1](T2698.md) [低][分析] `scripts/gen_changelog.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2698.1.2](T2698.md) [低][設計] `scripts/gen_changelog.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2698.2](T2698.md) [低][実装] `scripts/gen_changelog.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2698.2.1](T2698.md) [低][実装] `scripts/gen_changelog.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2698.2.2](T2698.md) [低][検証] `scripts/gen_changelog.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2698.3](T2698.md) [低][CI] `scripts/gen_changelog.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2698.3.1](T2698.md) [低][CI] `scripts/gen_changelog.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2698.3.2](T2698.md) [低][記録] `scripts/gen_changelog.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2701](T2701.md) [中][実機][Android] Android Chrome (Xiaomi 13T Pro): 初回訪問〜モデルロード〜日本語チャット完走 E2E
   - [x] [T2701.1](T2701.md) [中][準備] 「### T2701 [中][実機][Android] Android Chrom…」 の検証手順・テストケース・計測条件確定
     - [x] [T2701.1.1](T2701.md) [中][設計] 「### T2701 [中][実機][Android] Android Chrom…」 の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
