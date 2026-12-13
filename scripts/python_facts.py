@@ -37,6 +37,7 @@
 #   translation    (src/page/targets.ts, T669) engine/pfml.py's LANGUAGES (code, English name, own name) in the card's
 #                  order with easy Japanese last, the forms of a translation into Japanese and the language that has
 #                  them, and engine/document.py's AUTOMATIC: what the page offers PLaMo 3 Translate to translate into
+import argparse
 import base64
 import json
 import re
@@ -158,25 +159,56 @@ HEAD = """// src/runtime/built/facts/{name}.ts: written by scripts/python_facts.
 """
 
 
-def write(folder=HERE / "src" / "runtime" / "built"):
-    folder = Path(folder) / "facts"
-    folder.mkdir(parents=True, exist_ok=True)
-    # (the one module of before T628.3, gone)
-    (folder.parent / "facts.ts").unlink(missing_ok=True)
+def render_fact_files() -> dict[str, bytes]:
+    """Render deterministic UTF-8 LF-normalized TypeScript modules for every fact section."""
     generated = facts()
-    expected_files = {f"{name}.ts" for name in generated}
-    # T1222: prune stale fact modules left behind when a section is removed
-    for existing in folder.glob("*.ts"):
-        if existing.name not in expected_files:
-            existing.unlink()
+    rendered: dict[str, bytes] = {}
     for name, value in generated.items():
         text = HEAD.format(name=name) + f"export const PYTHON_{name.upper()} = " + json.dumps(value, indent=1) + " as const;\n"
-        raw = text.replace("\r\n", "\n").encode("utf-8")
-        target = folder / f"{name}.ts"
+        rendered[f"{name}.ts"] = text.replace("\r\n", "\n").encode("utf-8")
+    return rendered
+
+
+def write(folder=HERE / "src" / "runtime" / "built"):
+    base = Path(folder)
+    if base.exists() and not base.is_dir():
+        raise NotADirectoryError(f"target path is not a directory: {base}")
+    facts_dir = base / "facts"
+    if facts_dir.exists() and not facts_dir.is_dir():
+        raise NotADirectoryError(f"facts path is not a directory: {facts_dir}")
+    facts_dir.mkdir(parents=True, exist_ok=True)
+    # (the one module of before T628.3, gone)
+    (facts_dir.parent / "facts.ts").unlink(missing_ok=True)
+    rendered = render_fact_files()
+    expected_files = set(rendered)
+    # T1222: prune stale fact modules left behind when a section is removed
+    for existing in facts_dir.glob("*.ts"):
+        if existing.name not in expected_files:
+            existing.unlink()
+    for fname, raw in rendered.items():
+        target = facts_dir / fname
         # (written only where it changes: a file its build reads is not made new for nothing)
         if not target.exists() or target.read_bytes() != raw:
             target.write_bytes(raw)
-    return folder
+    return facts_dir
+
+
+def check(folder=HERE / "src" / "runtime" / "built") -> list[str]:
+    """Verify `folder/facts/*.ts` matches rendered Python facts with zero drift."""
+    facts_dir = Path(folder) / "facts"
+    if not facts_dir.is_dir():
+        return [f"facts directory not found: {facts_dir}"]
+    rendered = render_fact_files()
+    expected_files = set(rendered)
+    actual_files = {p.name for p in facts_dir.glob("*.ts") if p.is_file()}
+    issues = [f"stale fact file: {stale}" for stale in sorted(actual_files - expected_files)]
+    for fname in sorted(expected_files):
+        target = facts_dir / fname
+        if not target.is_file():
+            issues.append(f"missing fact file: {fname}")
+        elif target.read_bytes() != rendered[fname]:
+            issues.append(f"out-of-sync fact file: {fname}")
+    return issues
 
 
 def audit_unused_exports(
@@ -215,13 +247,60 @@ def audit_unused_exports(
     return counts, unused
 
 
-if __name__ == "__main__":
-    if "--audit" in sys.argv[1:]:
-        counts, unused = audit_unused_exports()
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Generate, check, or audit TypeScript fact modules from Python SSOT tables."
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--audit",
+        action="store_true",
+        help="Audit generated fact modules for unused exported symbols.",
+    )
+    mode.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify generated fact modules match Python tables without modifying files.",
+    )
+    parser.add_argument(
+        "folder",
+        nargs="?",
+        type=Path,
+        default=HERE / "src" / "runtime" / "built",
+        help="Output base directory containing the `facts/` subdirectory (default: src/runtime/built).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.audit:
+        try:
+            counts, unused = audit_unused_exports(facts_dir=args.folder / "facts")
+        except (FileNotFoundError, NotADirectoryError, OSError) as exc:
+            print(f"python_facts audit error: {exc}", file=sys.stderr)
+            return 1
         if unused:
             for fname, sym in unused:
                 print(f"UNUSED fact export: {fname}: {sym}", file=sys.stderr)
-            raise SystemExit(1)
+            return 1
         print(f"python_facts audit: ok ({len(counts)} exports, 0 unused)")
-    else:
-        print(write(*(Path(arg) for arg in sys.argv[1:2])))
+        return 0
+    if args.check:
+        issues = check(args.folder)
+        if issues:
+            for issue in issues:
+                print(f"python_facts check failed: {issue}", file=sys.stderr)
+            return 1
+        print(f"python_facts check: ok ({len(render_fact_files())} files, 0 drift)")
+        return 0
+    try:
+        print(write(args.folder))
+    except (NotADirectoryError, IsADirectoryError, OSError) as exc:
+        print(f"python_facts write error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
