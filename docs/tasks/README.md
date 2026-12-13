@@ -14605,6 +14605,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2044.3](T2044.md) [低][検証] `src/page/model.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2044.3.1](T2044.md) [低][テスト] `src/page/model.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2044.3.2](T2044.md) [低][ブラウザ] `src/page/model.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2045](T2045.md) [低][UI][保守] `src/page/multitab-locks.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2045.1](T2045.md) [低][UI] `src/page/multitab-locks.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2045.1.1](T2045.md) [低][モバイル] `src/page/multitab-locks.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2045.1.2](T2045.md) [低][a11y] `src/page/multitab-locks.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2045.2](T2045.md) [低][UI] `src/page/multitab-locks.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2045.2.1](T2045.md) [低][実装] `src/page/multitab-locks.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2045.2.2](T2045.md) [低][i18n] `src/page/multitab-locks.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2045.3](T2045.md) [低][検証] `src/page/multitab-locks.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2045.3.1](T2045.md) [低][テスト] `src/page/multitab-locks.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2045.3.2](T2045.md) [低][ブラウザ] `src/page/multitab-locks.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2046](T2046.md) [中][UI][保守] `src/page/multitab-sync.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2046.1](T2046.md) [中][UI] `src/page/multitab-sync.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2046.1.1](T2046.md) [中][モバイル] `src/page/multitab-sync.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
