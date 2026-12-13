@@ -1,4 +1,4 @@
-# T93, part 2, T1402: can the site be cross-origin isolated on GitHub Pages with a service worker (public/coi-test/)?
+# T93, part 2, T1402, T2630: can the site be cross-origin isolated on GitHub Pages with a service worker (public/coi-test/)?
 # Verifies COOP/COEP headers, crossOriginIsolated, and SharedArrayBuffer across browsers on demand and on a weekly schedule.
 name: Cross-origin isolation
 
@@ -17,6 +17,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: coi-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   isolation:
@@ -39,20 +43,29 @@ jobs:
         with:
           python: ''
 
-      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262, T2630: bounded timeout, apt timeouts, and bounded retry for transient browser download failures
       - name: Install the test tools and the browsers
         timeout-minutes: 20
         shell: bash
         run: |
+          set -euo pipefail
           bash tests/scripts/apt-timeouts.sh
           npm ci
-          npx playwright-core install --with-deps chromium firefox webkit
+          RETRY_ATTEMPTS=3 RETRY_DELAY=10 bash tests/scripts/retry.sh npx playwright-core install --with-deps chromium firefox webkit
 
       - name: Check
+        timeout-minutes: 10
         shell: bash
         env:
+          MATRIX_OS: ${{ matrix.os }}
+          BROWSERS: ${{ matrix.browsers }}
           SITE: ${{ inputs.url || 'https://takano32.github.io/pyodide-llm/' }}
           STRICT: ${{ inputs.strict == true && '--strict' || '' }}
         run: |
-          echo "### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
-          node tests/contracts/coi-check.ts $STRICT "$SITE" ${{ matrix.browsers }} | tee -a "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          echo "### $MATRIX_OS" >> "$GITHUB_STEP_SUMMARY"
+          read -r -a browser_args <<< "$BROWSERS"
+          if ! node tests/contracts/coi-check.ts ${STRICT:+"$STRICT"} "$SITE" "${browser_args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"; then
+            echo "::error title=Cross-origin isolation check failed ($MATRIX_OS)::coi-check.ts failed for $SITE"
+            exit 1
+          fi
