@@ -14795,6 +14795,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2063.3](T2063.md) [低][検証] `src/page/shortcuts.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2063.3.1](T2063.md) [低][テスト] `src/page/shortcuts.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2063.3.2](T2063.md) [低][ブラウザ] `src/page/shortcuts.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2064](T2064.md) [低][UI][保守] `src/page/store.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2064.1](T2064.md) [低][UI] `src/page/store.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2064.1.1](T2064.md) [低][モバイル] `src/page/store.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2064.1.2](T2064.md) [低][a11y] `src/page/store.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2064.2](T2064.md) [低][UI] `src/page/store.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2064.2.1](T2064.md) [低][実装] `src/page/store.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2064.2.2](T2064.md) [低][i18n] `src/page/store.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2064.3](T2064.md) [低][検証] `src/page/store.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2064.3.1](T2064.md) [低][テスト] `src/page/store.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2064.3.2](T2064.md) [低][ブラウザ] `src/page/store.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2065](T2065.md) [中][UI][保守] `src/page/structured-doc.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2065.1](T2065.md) [中][UI] `src/page/structured-doc.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2065.1.1](T2065.md) [中][モバイル] `src/page/structured-doc.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
