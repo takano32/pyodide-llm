@@ -1,4 +1,12 @@
-/* src/styles/chat/overlays.css: Runtime banners, recovery toasts, and boot phase stepper */
+/* src/styles/chat/overlays.css: Runtime banners, recovery toasts, boot phase stepper, and unified overlay motion (T2900) */
+
+/* T2900: Unified modal/drawer/popover/toast motion tokens (150ms-200ms ease-out) */
+:root {
+  --overlay-motion-fast: 150ms;
+  --overlay-motion-duration: 180ms;
+  --overlay-motion-slow: 200ms;
+  --overlay-motion-ease: ease-out;
+}
 
 /* T1315: Compact private/incognito and non-persistent storage warning banner */
 .ephemeral-storage-banner {
@@ -12,6 +20,8 @@
   background: var(--warn-bg, #fff7ed);
   color: var(--warn-fg, #7c2d12);
   border-bottom: 1px solid var(--warn-border, #fdba74);
+  transition: opacity var(--overlay-motion-duration) var(--overlay-motion-ease),
+    transform var(--overlay-motion-duration) var(--overlay-motion-ease);
 }
 .ephemeral-storage-dismiss {
   flex-shrink: 0;
@@ -22,6 +32,8 @@
   color: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+  transition: background-color var(--overlay-motion-fast) var(--overlay-motion-ease),
+    border-color var(--overlay-motion-fast) var(--overlay-motion-ease);
 }
 @media (max-width: 640px) {
   .ephemeral-storage-dismiss {
@@ -55,6 +67,8 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
   font-size: 0.875rem;
   line-height: 1.4;
+  transition: opacity var(--overlay-motion-duration) var(--overlay-motion-ease),
+    transform var(--overlay-motion-duration) var(--overlay-motion-ease);
 }
 .recovery-toast-actions {
   display: flex;
@@ -70,6 +84,8 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+  transition: background-color var(--overlay-motion-fast) var(--overlay-motion-ease),
+    border-color var(--overlay-motion-fast) var(--overlay-motion-ease);
 }
 @media (max-width: 640px) {
   .recovery-toast {
@@ -105,6 +121,8 @@
   border-radius: 999px;
   border: 1px solid var(--border, #cbd5e1);
   opacity: 0.65;
+  transition: opacity var(--overlay-motion-fast) var(--overlay-motion-ease),
+    border-color var(--overlay-motion-fast) var(--overlay-motion-ease);
 }
 .boot-phase-step[data-state="active"] {
   opacity: 1;
@@ -128,11 +146,6 @@
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .boot-skeleton-bar {
-    animation: none;
-  }
-}
 
 /* T1377: Diagnostics expanded-prompt preview box */
 .prompt-preview-box {
@@ -141,6 +154,7 @@
   border: 1px solid var(--border, #cbd5e1);
   border-radius: 0.5rem;
   background: var(--surface, #f8fafc);
+  transition: border-color var(--overlay-motion-fast) var(--overlay-motion-ease);
 }
 .prompt-preview-summary {
   padding: 0.5rem 0.75rem;
@@ -164,4 +178,40 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border-top: 1px solid var(--border, #cbd5e1);
+}
+
+/* T2900: Unified modal, drawer, and popover surface transitions (150ms-200ms ease-out) */
+[role="dialog"],
+[data-overlay="modal"],
+[data-overlay="drawer"],
+[data-overlay="popover"] {
+  transition: opacity var(--overlay-motion-duration) var(--overlay-motion-ease),
+    transform var(--overlay-motion-duration) var(--overlay-motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --overlay-motion-fast: 0ms;
+    --overlay-motion-duration: 0ms;
+    --overlay-motion-slow: 0ms;
+  }
+
+  .boot-skeleton-bar {
+    animation: none;
+  }
+
+  .ephemeral-storage-banner,
+  .ephemeral-storage-dismiss,
+  .recovery-toast,
+  .recovery-toast-btn,
+  .recovery-toast-close,
+  .boot-phase-step,
+  .prompt-preview-box,
+  [role="dialog"],
+  [data-overlay="modal"],
+  [data-overlay="drawer"],
+  [data-overlay="popover"] {
+    transition: none;
+    animation: none;
+  }
 }
