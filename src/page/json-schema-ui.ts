@@ -1048,3 +1048,285 @@ export function buildStructuredPreviewPanel(
 
   return container;
 }
+
+
+export type LiveJsonValidationState = "streaming" | "valid" | "invalid";
+
+export interface LiveJsonValidationResult {
+  state: LiveJsonValidationState;
+  bracketDepth: number;
+  completePercent: number;
+  badgeLabel: string;
+  error?: string;
+}
+
+export interface LiveJsonValidationOptions {
+  isComplete?: boolean;
+}
+
+function matchesJsonSchemaType(value: unknown, expectedType: string): boolean {
+  if (expectedType === "null") return value === null;
+  if (expectedType === "boolean") return typeof value === "boolean";
+  if (expectedType === "string") return typeof value === "string";
+  if (expectedType === "number") return typeof value === "number" && Number.isFinite(value);
+  if (expectedType === "integer") return typeof value === "number" && Number.isInteger(value);
+  if (expectedType === "array") return Array.isArray(value);
+  if (expectedType === "object") return isPlainRecord(value);
+  return true;
+}
+
+function validateValueAgainstSchema(
+  value: unknown,
+  schema: Record<string, unknown>,
+  pathLabel: string,
+): string | null {
+  if ("enum" in schema && Array.isArray(schema.enum)) {
+    const matched = schema.enum.some((entry) => Object.is(entry, value));
+    if (!matched) {
+      return `${pathLabel} must match one of the allowed enum values.`;
+    }
+  }
+
+  if ("type" in schema && schema.type !== undefined) {
+    if (typeof schema.type === "string") {
+      if (!matchesJsonSchemaType(value, schema.type)) {
+        return `${pathLabel} expected type "${schema.type}".`;
+      }
+    } else if (Array.isArray(schema.type)) {
+      const ok = schema.type.some(
+        (t) => typeof t === "string" && matchesJsonSchemaType(value, t),
+      );
+      if (!ok) {
+        return `${pathLabel} did not match any allowed type.`;
+      }
+    }
+  }
+
+  if (typeof value === "number") {
+    if (typeof schema.minimum === "number" && value < schema.minimum) {
+      return `${pathLabel} must be >= ${schema.minimum}.`;
+    }
+    if (typeof schema.maximum === "number" && value > schema.maximum) {
+      return `${pathLabel} must be <= ${schema.maximum}.`;
+    }
+  }
+
+  if (Array.isArray(value) && isPlainRecord(schema.items)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const itemErr = validateValueAgainstSchema(value[i], schema.items, `${pathLabel}[${i}]`);
+      if (itemErr !== null) {
+        return itemErr;
+      }
+    }
+  }
+
+  if (isPlainRecord(value)) {
+    if (Array.isArray(schema.required)) {
+      for (const reqKey of schema.required) {
+        if (typeof reqKey === "string" && !(reqKey in value)) {
+          return `${pathLabel} is missing required property "${reqKey}".`;
+        }
+      }
+    }
+    const props = isPlainRecord(schema.properties) ? schema.properties : null;
+    if (props !== null) {
+      for (const [k, propSchema] of Object.entries(props)) {
+        if (k in value && isPlainRecord(propSchema)) {
+          const propErr = validateValueAgainstSchema(value[k], propSchema, `${pathLabel}.${k}`);
+          if (propErr !== null) {
+            return propErr;
+          }
+        }
+      }
+      if (schema.additionalProperties === false) {
+        for (const key of Object.keys(value)) {
+          if (!(key in props)) {
+            return `${pathLabel} contains unexpected property "${key}".`;
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+function estimateStreamingPercent(
+  trimmed: string,
+  bracketDepth: number,
+  maxDepth: number,
+  schema?: Record<string, unknown> | null,
+): number {
+  if (schema && Array.isArray(schema.required) && schema.required.length > 0) {
+    let found = 0;
+    let total = 0;
+    for (const key of schema.required) {
+      if (typeof key === "string") {
+        total += 1;
+        if (trimmed.includes(`"${key}"`)) {
+          found += 1;
+        }
+      }
+    }
+    if (total > 0) {
+      const ratio = found / total;
+      return Math.max(10, Math.min(95, Math.round(15 + ratio * 75)));
+    }
+  }
+  const closedRatio = maxDepth > 0 ? (maxDepth - bracketDepth) / maxDepth : 0;
+  return Math.max(10, Math.min(95, Math.round(25 + closedRatio * 65)));
+}
+
+/** T2844: Validate partial/streaming JSON and emit a completion conformance badge state. */
+export function validateStreamingJson(
+  chunk: string,
+  schema: Record<string, unknown> | null = null,
+  options: LiveJsonValidationOptions = {},
+): LiveJsonValidationResult {
+  const trimmed = chunk.trim();
+  const isComplete = options.isComplete === true;
+
+  if (!trimmed) {
+    if (isComplete) {
+      return {
+        state: "invalid",
+        bracketDepth: 0,
+        completePercent: 0,
+        badgeLabel: "Invalid JSON",
+        error: "Empty JSON output.",
+      };
+    }
+    return {
+      state: "streaming",
+      bracketDepth: 0,
+      completePercent: 0,
+      badgeLabel: "Streaming JSON (0%)",
+    };
+  }
+
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  let maxDepth = 0;
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    if (ch === "{") {
+      stack.push("}");
+      if (stack.length > maxDepth) maxDepth = stack.length;
+      continue;
+    }
+    if (ch === "[") {
+      stack.push("]");
+      if (stack.length > maxDepth) maxDepth = stack.length;
+      continue;
+    }
+    if (ch === "}" || ch === "]") {
+      const expected = stack.pop();
+      if (expected !== ch) {
+        return {
+          state: "invalid",
+          bracketDepth: stack.length,
+          completePercent: 0,
+          badgeLabel: "Invalid JSON",
+          error: `Unexpected closing token "${ch}" at position ${i}.`,
+        };
+      }
+    }
+  }
+
+  const bracketDepth = stack.length;
+
+  if (bracketDepth === 0 && !inString) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        state: "invalid",
+        bracketDepth: 0,
+        completePercent: 0,
+        badgeLabel: "Invalid JSON",
+        error: msg,
+      };
+    }
+
+    if (schema !== null) {
+      const schemaError = validateValueAgainstSchema(parsed, schema, "$");
+      if (schemaError !== null) {
+        return {
+          state: "invalid",
+          bracketDepth: 0,
+          completePercent: 100,
+          badgeLabel: "Schema mismatch",
+          error: schemaError,
+        };
+      }
+      return {
+        state: "valid",
+        bracketDepth: 0,
+        completePercent: 100,
+        badgeLabel: "100% Schema Valid",
+      };
+    }
+
+    return {
+      state: "valid",
+      bracketDepth: 0,
+      completePercent: 100,
+      badgeLabel: "100% Valid JSON",
+    };
+  }
+
+  const partialPercent = estimateStreamingPercent(trimmed, bracketDepth, maxDepth, schema);
+  if (isComplete) {
+    return {
+      state: "invalid",
+      bracketDepth,
+      completePercent: partialPercent,
+      badgeLabel: "Incomplete JSON",
+      error: "Stream ended before JSON closed.",
+    };
+  }
+
+  return {
+    state: "streaming",
+    bracketDepth,
+    completePercent: partialPercent,
+    badgeLabel: `Streaming JSON (${partialPercent}%)`,
+  };
+}
+
+/** T2844: Map a LiveJsonValidationResult to badge presentation tone and text. */
+export function formatLiveValidationBadge(result: LiveJsonValidationResult): {
+  text: string;
+  tone: "neutral" | "success" | "error";
+} {
+  if (result.state === "valid") {
+    return { text: result.badgeLabel, tone: "success" };
+  }
+  if (result.state === "invalid") {
+    return { text: result.badgeLabel, tone: "error" };
+  }
+  return { text: result.badgeLabel, tone: "neutral" };
+}
