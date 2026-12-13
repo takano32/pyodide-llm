@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2533 [低][カタログ][検証] カタログモデル `hf-rakutenai-7b` / `hf-cat-translate-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 未着手
-  - [ ] T2533.1 [低][カタログ] `hf-rakutenai-7b` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2533.1.1 [低][検証] `hf-rakutenai-7b` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2533.1.2 [低][ライセンス] `hf-rakutenai-7b` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2533.2 [低][カタログ] `hf-rakutenai-7b` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2533.2.1 [低][Python] `hf-rakutenai-7b` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2533.2.2 [低][UI] `hf-rakutenai-7b` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2533.3 [低][検証] `hf-rakutenai-7b` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2533.3.1 [低][テスト] `hf-rakutenai-7b` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2533.3.2 [低][CI] `hf-rakutenai-7b` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2534 [低][カタログ][検証] カタログモデル `hf-tanuki-8b-dpo-v1.0` / `hf-qwen2.5-7b-instruct` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 未着手
   - [ ] T2534.1 [低][カタログ] `hf-tanuki-8b-dpo-v1.0` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T2534.1.1 [低][検証] `hf-tanuki-8b-dpo-v1.0` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -2068,21 +2058,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2533 [低][カタログ][検証] カタログモデル `hf-rakutenai-7b` / `hf-cat-translate-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 状態: **未着手**
-- 背景: `catalog/models.json` の該当エントリ群についてスキーマ整合・推奨量子化・取得ソース健全性を検証する。
-
-#### T2533.1 [低][カタログ] `hf-rakutenai-7b` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2533.1.1 [低][検証] `hf-rakutenai-7b` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2533.1.2 [低][ライセンス] `hf-rakutenai-7b` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2533.2 [低][カタログ] `hf-rakutenai-7b` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2533.2.1 [低][Python] `hf-rakutenai-7b` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2533.2.2 [低][UI] `hf-rakutenai-7b` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2533.3 [低][検証] `hf-rakutenai-7b` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2533.3.1 [低][テスト] `hf-rakutenai-7b` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2533.3.2 [低][CI] `hf-rakutenai-7b` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2534 [低][カタログ][検証] カタログモデル `hf-tanuki-8b-dpo-v1.0` / `hf-qwen2.5-7b-instruct` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 状態: **未着手**
 - 背景: `catalog/models.json` の該当エントリ群についてスキーマ整合・推奨量子化・取得ソース健全性を検証する。
