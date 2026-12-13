@@ -139,7 +139,7 @@ def index_text():
     def key(p):
         return tuple(int(part) for part in p.stem[1:].split("."))
     for p in sorted(TASKS.glob("T[0-9]*.md"), key=key):
-        heads = [l for l in p.read_text().split("\n") if HEADING.match(l)]
+        heads = [l for l in p.read_text(encoding="utf-8").split("\n") if HEADING.match(l)]
         if not heads:
             rows.append(f"- [x] [{p.stem}]({p.name})")
             continue
@@ -175,7 +175,7 @@ def index_text():
 
 
 def split():
-    before = LEDGER.read_text().split("\n")
+    before = LEDGER.read_text(encoding="utf-8").split("\n")
     lines = without_toc(before)
     kept, moved = [], {}
     for block in blocks(lines):
@@ -194,35 +194,35 @@ def split():
     TASKS.mkdir(parents=True, exist_ok=True)
     for name, body in moved.items():
         path = TASKS / f"{name}.md"
-        old = path.read_text().rstrip("\n").split("\n") + [""] if path.exists() else []
-        path.write_text("\n".join(old + body).rstrip("\n") + "\n")
-    LEDGER.write_text("\n".join(with_toc(kept)))
-    INDEX.write_text(index_text())
+        old = path.read_text(encoding="utf-8").rstrip("\n").split("\n") + [""] if path.exists() else []
+        path.write_text("\n".join(old + body).rstrip("\n") + "\n", encoding="utf-8")
+    LEDGER.write_text("\n".join(with_toc(kept)), encoding="utf-8")
+    INDEX.write_text(index_text(), encoding="utf-8")
     # every line of TASKS.md before (without its toc) is in exactly one place now
-    after = without_toc(LEDGER.read_text().split("\n"))
+    after = without_toc(LEDGER.read_text(encoding="utf-8").split("\n"))
     spread = list(after)
     for name in moved:
-        spread += (TASKS / f"{name}.md").read_text().split("\n")
+        spread += (TASKS / f"{name}.md").read_text(encoding="utf-8").split("\n")
     from collections import Counter
     want, have = Counter(l for l in lines if l.strip()), Counter(l for l in spread if l.strip())
     missing = want - have
     if missing:
         sys.exit(f"ledger: {sum(missing.values())} lines went missing, e.g. {next(iter(missing))[:80]!r}")
     print(f"ledger: moved {len(moved)} files' worth of done tasks; TASKS.md is "
-          f"{len(LEDGER.read_text().encode())} bytes (was {len(chr(10).join(before).encode())})")
+          f"{len(LEDGER.read_text(encoding='utf-8').encode())} bytes (was {len(chr(10).join(before).encode())})")
 
 
 def index():
-    LEDGER.write_text("\n".join(with_toc(LEDGER.read_text().split("\n"))))
-    INDEX.write_text(index_text())
+    LEDGER.write_text("\n".join(with_toc(LEDGER.read_text(encoding="utf-8").split("\n"))), encoding="utf-8")
+    INDEX.write_text(index_text(), encoding="utf-8")
 
 
 def check():
-    lines = LEDGER.read_text().split("\n")
+    lines = LEDGER.read_text(encoding="utf-8").split("\n")
     wrong = []
     if lines != with_toc(lines):
         wrong.append("TASKS.md's table of contents")
-    if INDEX.exists() and INDEX.read_text() != index_text():
+    if INDEX.exists() and INDEX.read_text(encoding="utf-8") != index_text():
         wrong.append("docs/tasks/README.md")
     still = [m.group(1) for l in lines if (m := TOP_HEADING.match(l)) and done(l)]
     if still:
@@ -238,7 +238,7 @@ def split_subtasks(task_id):
     if not src.exists():
         sys.exit(f"ledger: {src} not found")
     kept, subs = [], {}
-    for block in blocks(src.read_text().split("\n")):
+    for block in blocks(src.read_text(encoding="utf-8").split("\n")):
         m = HEADING.match(block[0])
         if m and "." in m.group(1) and parent(m.group(1)) == task_id:
             subs.setdefault(m.group(1), []).extend(block)
@@ -247,10 +247,10 @@ def split_subtasks(task_id):
     if not subs:
         print(f"ledger: {task_id}.md has no separate subtask headings to split")
         return
-    src.write_text("\n".join(kept).rstrip("\n") + "\n")
+    src.write_text("\n".join(kept).rstrip("\n") + "\n", encoding="utf-8")
     for sub_id, body in subs.items():
-        (TASKS / f"{sub_id}.md").write_text("\n".join(body).rstrip("\n") + "\n")
-    INDEX.write_text(index_text())
+        (TASKS / f"{sub_id}.md").write_text("\n".join(body).rstrip("\n") + "\n", encoding="utf-8")
+    INDEX.write_text(index_text(), encoding="utf-8")
     print(f"ledger: split {len(subs)} subtask file(s) from {task_id}.md")
 
 
