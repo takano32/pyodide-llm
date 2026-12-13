@@ -14155,6 +14155,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1999.3](T1999.md) [低][検証] `docs/notes/adding/kernel.md` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1999.3.1](T1999.md) [低][テスト] `docs/notes/adding/kernel.md` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1999.3.2](T1999.md) [低][ベンチマーク] `docs/notes/adding/kernel.md` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T2000](T2000.md) [低][WASM][検証] 全 21 WASM バイナリの `wasm-validate`（wabt / wasm-tools）完全準拠チェックを CI に追加
+  - [x] [T2000.1](T2000.md) [低][WASM] `wasm-validate` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T2000.1.1](T2000.md) [低][WASM] `wasm-validate` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T2000.1.2](T2000.md) [低][性能] `wasm-validate` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T2000.2](T2000.md) [低][WASM] `wasm-validate` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T2000.2.1](T2000.md) [低][WASM] `wasm-validate` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T2000.2.2](T2000.md) [低][性能] `wasm-validate` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T2000.3](T2000.md) [低][検証] `wasm-validate` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T2000.3.1](T2000.md) [低][テスト] `wasm-validate` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T2000.3.2](T2000.md) [低][ベンチマーク] `wasm-validate` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T2001](T2001.md) [中][UI][保守] `src/page/address.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2001.1](T2001.md) [中][UI] `src/page/address.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2001.1.1](T2001.md) [中][モバイル] `src/page/address.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
