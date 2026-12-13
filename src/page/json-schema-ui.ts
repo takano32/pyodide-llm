@@ -1,5 +1,5 @@
-// src/page/json-schema-ui.ts (T1282): JSON Schema preset selector (table extraction, classification, summary)
-// and instant pre-send syntax/structure error highlighting in the settings panel.
+// src/page/json-schema-ui.ts (T1282, T2840): JSON Schema preset selector (table extraction, classification, summary),
+// instant pre-send syntax/structure error highlighting, and sample JSON / TypeScript type schema inference.
 
 export type JsonSchemaPresetId = "none" | "table_extraction" | "classification" | "summary";
 
@@ -75,6 +75,10 @@ const VALID_JSON_SCHEMA_TYPES = new Set([
 export type JsonSchemaValidationResult =
   | { ok: true; schema: Record<string, unknown> | null }
   | { ok: false; error: string; line?: number; column?: number };
+
+export type JsonSchemaInferResult =
+  | { ok: true; source: "json" | "typescript"; schema: Record<string, unknown> }
+  | { ok: false; error: string };
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -170,6 +174,547 @@ export function validateJsonSchemaText(raw: string): JsonSchemaValidationResult 
   return { ok: true, schema: parsed };
 }
 
+function mergeSchemas(schemas: Record<string, unknown>[]): Record<string, unknown> {
+  const unique: Record<string, unknown>[] = [];
+  const seen = new Set<string>();
+  for (const s of schemas) {
+    const key = JSON.stringify(s);
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(s);
+    }
+  }
+  if (unique.length === 0) {
+    return {};
+  }
+  if (unique.length === 1) {
+    const first = unique[0];
+    return first !== undefined ? first : {};
+  }
+  const simpleTypes: string[] = [];
+  let allSimple = true;
+  for (const s of unique) {
+    const keys = Object.keys(s);
+    if (keys.length === 1 && typeof s.type === "string") {
+      simpleTypes.push(s.type);
+    } else {
+      allSimple = false;
+      break;
+    }
+  }
+  if (allSimple) {
+    return { type: Array.from(new Set(simpleTypes)) };
+  }
+  return { anyOf: unique };
+}
+
+function inferSchemaFromJsonValue(value: unknown): Record<string, unknown> {
+  if (value === null) {
+    return { type: "null" };
+  }
+  if (typeof value === "boolean") {
+    return { type: "boolean" };
+  }
+  if (typeof value === "number") {
+    return { type: Number.isInteger(value) ? "integer" : "number" };
+  }
+  if (typeof value === "string") {
+    return { type: "string" };
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return { type: "array", items: {} };
+    }
+    if (value.every((item) => isPlainRecord(item))) {
+      const mergedProps: Record<string, Record<string, unknown>[]> = {};
+      const keyCounts = new Map<string, number>();
+      for (const item of value) {
+        if (!isPlainRecord(item)) {
+          continue;
+        }
+        for (const [k, v] of Object.entries(item)) {
+          keyCounts.set(k, (keyCounts.get(k) ?? 0) + 1);
+          const list = mergedProps[k] ?? [];
+          list.push(inferSchemaFromJsonValue(v));
+          mergedProps[k] = list;
+        }
+      }
+      const properties: Record<string, unknown> = {};
+      const required: string[] = [];
+      for (const [k, schemas] of Object.entries(mergedProps)) {
+        properties[k] = mergeSchemas(schemas);
+        if (keyCounts.get(k) === value.length) {
+          required.push(k);
+        }
+      }
+      return {
+        type: "array",
+        items: {
+          type: "object",
+          properties,
+          required,
+          additionalProperties: false,
+        },
+      };
+    }
+    const itemSchemas = value.map((item) => inferSchemaFromJsonValue(item));
+    return {
+      type: "array",
+      items: mergeSchemas(itemSchemas),
+    };
+  }
+  if (isPlainRecord(value)) {
+    const properties: Record<string, unknown> = {};
+    const required: string[] = [];
+    for (const [k, v] of Object.entries(value)) {
+      properties[k] = inferSchemaFromJsonValue(v);
+      required.push(k);
+    }
+    return {
+      type: "object",
+      properties,
+      required,
+      additionalProperties: false,
+    };
+  }
+  return {};
+}
+
+function stripTypeScriptComments(input: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < input.length) {
+    const ch = input[i];
+    const next = input[i + 1];
+    if (quote !== null) {
+      out += ch;
+      if (ch === "\\" && next !== undefined) {
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < input.length && input[i] !== "\n") {
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < input.length && !(input[i] === "*" && input[i + 1] === "/")) {
+        i += 1;
+      }
+      i += 2;
+      out += " ";
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function findMatchingBrace(text: string, openIndex: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+function splitTopLevel(text: string, delimiters: Set<string>): string[] {
+  const parts: string[] = [];
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let angleDepth = 0;
+  let quote: string | null = null;
+  let start = 0;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") braceDepth += 1;
+    else if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+    else if (ch === "[") bracketDepth += 1;
+    else if (ch === "]") bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === "<") angleDepth += 1;
+    else if (ch === ">") angleDepth = Math.max(0, angleDepth - 1);
+
+    if (
+      braceDepth === 0 &&
+      bracketDepth === 0 &&
+      parenDepth === 0 &&
+      angleDepth === 0 &&
+      ch !== undefined &&
+      delimiters.has(ch)
+    ) {
+      const piece = text.slice(start, i).trim();
+      if (piece.length > 0) {
+        parts.push(piece);
+      }
+      start = i + 1;
+    }
+  }
+  const tail = text.slice(start).trim();
+  if (tail.length > 0) {
+    parts.push(tail);
+  }
+  return parts;
+}
+
+function extractBalancedTypeDeclEnd(text: string, startIndex: number): number {
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let angleDepth = 0;
+  let quote: string | null = null;
+
+  for (let i = startIndex; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote !== null) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") braceDepth += 1;
+    else if (ch === "}") braceDepth = Math.max(0, braceDepth - 1);
+    else if (ch === "[") bracketDepth += 1;
+    else if (ch === "]") bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (ch === "(") parenDepth += 1;
+    else if (ch === ")") parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === "<") angleDepth += 1;
+    else if (ch === ">") angleDepth = Math.max(0, angleDepth - 1);
+
+    if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0 && angleDepth === 0 && ch === ";") {
+      return i;
+    }
+  }
+  return text.length;
+}
+
+function parseTsTypeExpr(
+  rawExpr: string,
+  env: Map<string, string>,
+  visiting: Set<string>,
+): Record<string, unknown> {
+  let expr = rawExpr.trim();
+  if (!expr) {
+    throw new Error("Empty TypeScript type expression.");
+  }
+
+  if (expr.startsWith("readonly ")) {
+    expr = expr.slice("readonly ".length).trim();
+  }
+
+  // Strip outer parentheses if balanced across the entire expression
+  if (expr.startsWith("(") && expr.endsWith(")")) {
+    const inner = expr.slice(1, -1);
+    if (splitTopLevel(inner, new Set(["|"])).length >= 1) {
+      let depth = 0;
+      let balanced = true;
+      for (let i = 0; i < expr.length - 1; i += 1) {
+        if (expr[i] === "(") depth += 1;
+        else if (expr[i] === ")") depth -= 1;
+        if (depth === 0 && i < expr.length - 1) {
+          balanced = false;
+          break;
+        }
+      }
+      if (balanced) {
+        expr = inner.trim();
+      }
+    }
+  }
+
+  const unionParts = splitTopLevel(expr, new Set(["|"]));
+  if (unionParts.length > 1) {
+    const literalStrings: string[] = [];
+    const literalNumbers: number[] = [];
+    let allStrings = true;
+    let allNumbers = true;
+
+    for (const part of unionParts) {
+      const strMatch = part.match(/^"(.*)"$|^'(.*)'$/);
+      if (strMatch) {
+        literalStrings.push(strMatch[1] ?? strMatch[2] ?? "");
+      } else {
+        allStrings = false;
+      }
+      if (/^-?\d+(?:\.\d+)?$/.test(part)) {
+        literalNumbers.push(Number(part));
+      } else {
+        allNumbers = false;
+      }
+    }
+    if (allStrings) {
+      return { type: "string", enum: literalStrings };
+    }
+    if (allNumbers) {
+      return {
+        type: literalNumbers.every((n) => Number.isInteger(n)) ? "integer" : "number",
+        enum: literalNumbers,
+      };
+    }
+    const branchSchemas = unionParts.map((part) => parseTsTypeExpr(part, env, visiting));
+    return mergeSchemas(branchSchemas);
+  }
+
+  if (expr.endsWith("[]")) {
+    const elemExpr = expr.slice(0, -2).trim();
+    return {
+      type: "array",
+      items: parseTsTypeExpr(elemExpr, env, visiting),
+    };
+  }
+
+  const arrayGeneric = expr.match(/^(?:Array|ReadonlyArray)<([\s\S]+)>$/);
+  if (arrayGeneric?.[1]) {
+    return {
+      type: "array",
+      items: parseTsTypeExpr(arrayGeneric[1], env, visiting),
+    };
+  }
+
+  const recordGeneric = expr.match(/^Record<([\s\S]+)>$/);
+  if (recordGeneric?.[1]) {
+    const args = splitTopLevel(recordGeneric[1], new Set([","]));
+    if (args.length === 2 && args[1] !== undefined) {
+      return {
+        type: "object",
+        additionalProperties: parseTsTypeExpr(args[1], env, visiting),
+      };
+    }
+  }
+
+  if (expr.startsWith("{") && expr.endsWith("}")) {
+    const body = expr.slice(1, -1).trim();
+    const properties: Record<string, unknown> = {};
+    const required: string[] = [];
+    if (body.length > 0) {
+      const entries = splitTopLevel(body, new Set([";", ",", "\n"]));
+      for (const entry of entries) {
+        const cleaned = entry.replace(/^readonly\s+/, "").trim();
+        const colonIdx = cleaned.indexOf(":");
+        if (colonIdx <= 0) {
+          throw new Error(`Invalid TypeScript property declaration: "${entry}".`);
+        }
+        let rawKey = cleaned.slice(0, colonIdx).trim();
+        const rawType = cleaned.slice(colonIdx + 1).trim();
+        let isOptional = false;
+        if (rawKey.endsWith("?")) {
+          isOptional = true;
+          rawKey = rawKey.slice(0, -1).trim();
+        }
+        const quotedKey = rawKey.match(/^"(.*)"$|^'(.*)'$/);
+        const key = quotedKey ? (quotedKey[1] ?? quotedKey[2] ?? "") : rawKey;
+        if (!key) {
+          throw new Error(`Invalid TypeScript property name in: "${entry}".`);
+        }
+        properties[key] = parseTsTypeExpr(rawType, env, visiting);
+        if (!isOptional) {
+          required.push(key);
+        }
+      }
+    }
+    return {
+      type: "object",
+      properties,
+      required,
+      additionalProperties: false,
+    };
+  }
+
+  const strLit = expr.match(/^"(.*)"$|^'(.*)'$/);
+  if (strLit) {
+    return { type: "string", enum: [strLit[1] ?? strLit[2] ?? ""] };
+  }
+  if (expr === "true" || expr === "false") {
+    return { type: "boolean", enum: [expr === "true"] };
+  }
+  if (/^-?\d+(?:\.\d+)?$/.test(expr)) {
+    const num = Number(expr);
+    return { type: Number.isInteger(num) ? "integer" : "number", enum: [num] };
+  }
+
+  if (expr === "string") return { type: "string" };
+  if (expr === "number") return { type: "number" };
+  if (expr === "integer") return { type: "integer" };
+  if (expr === "boolean") return { type: "boolean" };
+  if (expr === "null" || expr === "undefined") return { type: "null" };
+  if (expr === "Date") return { type: "string", format: "date-time" };
+  if (expr === "object") return { type: "object" };
+  if (expr === "unknown" || expr === "any") return {};
+
+  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expr)) {
+    const referenced = env.get(expr);
+    if (referenced !== undefined) {
+      if (visiting.has(expr)) {
+        return { type: "object" };
+      }
+      visiting.add(expr);
+      const resolved = parseTsTypeExpr(referenced, env, visiting);
+      visiting.delete(expr);
+      return resolved;
+    }
+  }
+
+  throw new Error(`Unsupported TypeScript type expression: "${expr}".`);
+}
+
+function inferSchemaFromTypeScript(raw: string): Record<string, unknown> {
+  const cleaned = stripTypeScriptComments(raw).trim();
+  const env = new Map<string, string>();
+  let rootName: string | null = null;
+  let pos = 0;
+
+  while (pos < cleaned.length) {
+    while (pos < cleaned.length && /\s|;/.test(cleaned[pos] ?? "")) {
+      pos += 1;
+    }
+    if (pos >= cleaned.length) {
+      break;
+    }
+    const rest = cleaned.slice(pos);
+    const ifaceMatch = rest.match(/^(?:export\s+)?interface\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:extends\s+[^{]+)?\{/);
+    if (ifaceMatch?.[1]) {
+      const openIdx = pos + ifaceMatch[0].length - 1;
+      const closeIdx = findMatchingBrace(cleaned, openIdx);
+      if (closeIdx < 0) {
+        throw new Error(`Unclosed brace in interface "${ifaceMatch[1]}".`);
+      }
+      env.set(ifaceMatch[1], cleaned.slice(openIdx, closeIdx + 1));
+      rootName = ifaceMatch[1];
+      pos = closeIdx + 1;
+      continue;
+    }
+    const typeMatch = rest.match(/^(?:export\s+)?type\s+([A-Za-z_][A-Za-z0-9_]*)\s*=/);
+    if (typeMatch?.[1]) {
+      const exprStart = pos + typeMatch[0].length;
+      const exprEnd = extractBalancedTypeDeclEnd(cleaned, exprStart);
+      const exprBody = cleaned.slice(exprStart, exprEnd).trim();
+      if (!exprBody) {
+        throw new Error(`Empty type alias "${typeMatch[1]}".`);
+      }
+      env.set(typeMatch[1], exprBody);
+      rootName = typeMatch[1];
+      pos = exprEnd + 1;
+      continue;
+    }
+    if (env.size === 0 && rest.startsWith("{")) {
+      const closeIdx = findMatchingBrace(cleaned, pos);
+      if (closeIdx < 0) {
+        throw new Error("Unclosed brace in object type definition.");
+      }
+      return parseTsTypeExpr(cleaned.slice(pos, closeIdx + 1), env, new Set());
+    }
+    throw new Error("Could not parse input as JSON or TypeScript interface/type definition.");
+  }
+
+  if (rootName === null) {
+    throw new Error("No TypeScript interface or type definition found.");
+  }
+  const rootExpr = env.get(rootName);
+  if (rootExpr === undefined) {
+    throw new Error(`Missing root type "${rootName}".`);
+  }
+  return parseTsTypeExpr(rootExpr, env, new Set([rootName]));
+}
+
+/** T2840: Infer a JSON Schema from either a sample JSON value or a TypeScript interface/type definition. */
+export function inferJsonSchemaFromSample(input: string): JsonSchemaInferResult {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { ok: false, error: "Provide a sample JSON snippet or TypeScript interface/type." };
+  }
+
+  const looksLikeTsDecl = /^(?:export\s+)?(?:interface|type)\s+[A-Za-z_]/m.test(trimmed);
+  if (!looksLikeTsDecl) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      return {
+        ok: true,
+        source: "json",
+        schema: inferSchemaFromJsonValue(parsed),
+      };
+    } catch {
+      // Fall through to TypeScript type parser when input is not valid JSON.
+    }
+  }
+
+  try {
+    return {
+      ok: true,
+      source: "typescript",
+      schema: inferSchemaFromTypeScript(trimmed),
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: msg };
+  }
+}
+
 export function formatJsonSchemaPreset(presetId: JsonSchemaPresetId): string {
   const preset = JSON_SCHEMA_PRESETS[presetId];
   return preset.schema ? JSON.stringify(preset.schema, null, 2) : "";
@@ -226,6 +771,21 @@ export function mountJsonSchemaUI(): void {
   inputEl.addEventListener("input", () => {
     syncValidation();
   });
+
+  const sampleEl = document.getElementById("json-schema-sample");
+  const inferBtnEl = document.getElementById("json-schema-infer-btn");
+  if (sampleEl instanceof HTMLTextAreaElement && inferBtnEl instanceof HTMLButtonElement) {
+    inferBtnEl.addEventListener("click", () => {
+      const inferred = inferJsonSchemaFromSample(sampleEl.value);
+      if (inferred.ok) {
+        inputEl.value = JSON.stringify(inferred.schema, null, 2);
+        syncValidation();
+      } else {
+        errorEl.textContent = inferred.error;
+        errorEl.hidden = false;
+      }
+    });
+  }
 
   syncValidation();
 }
