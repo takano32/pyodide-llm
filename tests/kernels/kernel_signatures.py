@@ -101,7 +101,8 @@ def python_module_source():
     rule = re.search(r"^\S*simdkernel\.so:.*\n\t\S*python3? (\S+\.py)", Path(HERE, "Makefile").read_text(encoding="utf-8"), re.M)
     assert rule, "the Makefile has no rule that builds simdkernel.so with a Python script: where is Python's module built?"
     script = os.path.join(HERE, rule.group(1))
-    made = re.findall(r'side_module\(here / "([^"]+)", out / "simdkernel\.so"', Path(script).read_text(encoding="utf-8"))
+    script_text = Path(script).read_text(encoding="utf-8")
+    made = re.findall(r'(?:side_module\(here / "|BuildTarget\(")([^"]+)",\s*(?:out / )?"simdkernel\.so"', script_text)
     assert len(made) == 1, f"{rule.group(1)} builds simdkernel.so {len(made)} times: which source is Python's?"
     return os.path.join(os.path.dirname(script), made[0])
 

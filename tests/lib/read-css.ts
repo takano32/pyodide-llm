@@ -6,7 +6,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const IMPORT_RE = /^@import\s+["']([^"']+)["']\s*;/gm;
 
 /**
- * Reads a CSS entry file and recursively inlines local relative `@import "./..."`
+ * Reads a CSS entry file and recursively inlines local relative CSS `@import`
  * partials so contract and unit tests inspect the full resolved stylesheet bundle
  * while source files remain modular.
  */

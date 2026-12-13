@@ -6,8 +6,8 @@
 // the model.
 import { DEFAULT_MODEL, entryOf } from "../models.ts";
 import { fromUrl, requested } from "./address.ts";
-import { opensWith } from "./model.ts";
 import { recalled } from "./remembered.ts";
+import { opensWith } from "./model.ts";
 
 export type SampleLocale = "ja" | "en";
 export type SampleCategory = "coding" | "summary" | "translation" | "reasoning";
