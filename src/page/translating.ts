@@ -7,6 +7,7 @@ import { PYTHON_TRANSLATION } from "../runtime/built/facts/translation.ts";
 import type { Translate } from "../runtime/contracts/messages.ts";
 
 const { languages, forms, formed, automatic } = PYTHON_TRANSLATION;
+const ENGLISH_CODE = languages.find(([, english]) => english === "English")?.[0] ?? "en";
 type Form = (typeof forms)[number];
 
 /** The languages the field offers, in its order, with their words (the owner, 2026-11-26: the English name and the
@@ -105,8 +106,10 @@ export interface OneClickTranslationHandoff {
 }
 
 const MAX_ONE_CLICK_TRANSLATE_CHARS = 12_000;
+const DEFAULT_SELECTION_TRANSLATE_MAX_CHARS = 4_000;
 const JA_SCRIPT_RE = /[぀-ゟ゠-ヿ㐀-䶿一-鿿]/g;
 const LATIN_SCRIPT_RE = /[A-Za-z]/g;
+const CONTROL_AND_ZERO_WIDTH_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200d\ufeff]/g;
 
 /** T1372: Infer whether an external document or assistant reply should be translated EN->JA or JA->EN. */
 export function detectTranslationDirection(text: string): TranslationDirection {
@@ -149,4 +152,91 @@ export function formatOneClickTranslateLabel(
   return locale === "ja"
     ? { label: "英語に翻訳", ariaLabel: "この日本語テキストをオフラインで英語に翻訳" }
     : { label: "Translate to English", ariaLabel: "Translate this Japanese text to English offline" };
+}
+
+export interface ExtractedSelectionText {
+  text: string;
+  truncated: boolean;
+  originalChars: number;
+  empty: boolean;
+}
+
+export interface SelectionTranslationShortcut {
+  ok: boolean;
+  text: string;
+  truncated: boolean;
+  originalChars: number;
+  direction: TranslationDirection;
+  request: Translate;
+  preferredModelId: string;
+  buttonLabel: string;
+  buttonAriaLabel: string;
+}
+
+function sliceCodePoints(text: string, maxUnits: number): string {
+  if (text.length <= maxUnits) return text;
+  let end = maxUnits;
+  if (end > 0) {
+    const last = text.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) {
+      end -= 1;
+    }
+  }
+  return text.slice(0, end).trimEnd();
+}
+
+/** T2886: Sanitize and bound a partial text selection from chat output before translation. */
+export function extractSelectedTextForTranslation(
+  selectionText: string,
+  maxChars: number = DEFAULT_SELECTION_TRANSLATE_MAX_CHARS,
+): ExtractedSelectionText {
+  if (!Number.isInteger(maxChars) || maxChars <= 0) {
+    throw new Error(`maxChars must be a positive integer, got ${maxChars}`);
+  }
+  const cleaned = selectionText
+    .replace(/\r\n?/g, "\n")
+    .replace(CONTROL_AND_ZERO_WIDTH_RE, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (!cleaned) {
+    return { text: "", truncated: false, originalChars: 0, empty: true };
+  }
+  const truncated = cleaned.length > maxChars;
+  const text = truncated ? sliceCodePoints(cleaned, maxChars) : cleaned;
+  return {
+    text,
+    truncated,
+    originalChars: cleaned.length,
+    empty: text.length === 0,
+  };
+}
+
+/** T2886: Build a partial-selection translation shortcut payload (direction, request, model, and accessible label). */
+export function buildSelectionTranslationShortcut(
+  selectionText: string,
+  options?: {
+    maxChars?: number;
+    direction?: TranslationDirection;
+    form?: string | null;
+    locale?: "ja" | "en";
+  },
+): SelectionTranslationShortcut {
+  const extracted = extractSelectedTextForTranslation(selectionText, options?.maxChars);
+  const direction = options?.direction ?? detectTranslationDirection(extracted.text);
+  const targetCode = direction === "en-to-ja" ? formed : ENGLISH_CODE;
+  const request = translateAsked(targetCode, options?.form);
+  const preferredModelId = direction === "en-to-ja" ? "firefox-en-ja" : "firefox-ja-en";
+  const locale = options?.locale ?? "ja";
+  const { label, ariaLabel } = formatOneClickTranslateLabel(direction, locale);
+  return {
+    ok: !extracted.empty,
+    text: extracted.text,
+    truncated: extracted.truncated,
+    originalChars: extracted.originalChars,
+    direction,
+    request,
+    preferredModelId,
+    buttonLabel: label,
+    buttonAriaLabel: ariaLabel,
+  };
 }
