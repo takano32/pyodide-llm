@@ -13265,6 +13265,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1910.3](T1910.md) [低][検証] `kernels/build.py` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1910.3.1](T1910.md) [低][テスト] `kernels/build.py` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1910.3.2](T1910.md) [低][ベンチマーク] `kernels/build.py` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1911](T1911.md) [低][WASM][カーネル] `kernels/ceilings.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1911.1](T1911.md) [低][WASM] `kernels/ceilings.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1911.1.1](T1911.md) [低][WASM] `kernels/ceilings.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1911.1.2](T1911.md) [低][性能] `kernels/ceilings.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1911.2](T1911.md) [低][WASM] `kernels/ceilings.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1911.2.1](T1911.md) [低][WASM] `kernels/ceilings.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1911.2.2](T1911.md) [低][性能] `kernels/ceilings.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1911.3](T1911.md) [低][検証] `kernels/ceilings.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1911.3.1](T1911.md) [低][テスト] `kernels/ceilings.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1911.3.2](T1911.md) [低][ベンチマーク] `kernels/ceilings.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1913](T1913.md) [中][WASM][カーネル] `kernels/kernel/activations.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1913.1](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1913.1.1](T1913.md) [中][WASM] `kernels/kernel/activations.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
