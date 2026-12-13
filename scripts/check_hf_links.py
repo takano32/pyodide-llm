@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""scripts/check_hf_links.py (T968.1, T1414, T1142): Python SSOT Hugging Face catalog link checker.
+"""scripts/check_hf_links.py (T968.1, T1414, T1142, T2609): Python SSOT Hugging Face catalog link checker.
 
 Lightweight HEAD reachability, gated-repo, and repo-redirect/rename detector for all
 Hugging Face entries in `catalog/models.json`.
 
 Usage:
-  python3 scripts/check_hf_links.py [--concurrency 12] [--timeout 15000] [--limit N] [--json] [--summary] [--json-out PATH] [--dry-run]
+  python3 scripts/check_hf_links.py [--catalog PATH] [--concurrency 12] [--timeout 15000] [--limit N] [--json] [--summary] [--json-out PATH] [--dry-run]
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -99,8 +100,16 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
     """Collect and deduplicate all Hugging Face file targets referenced in `catalog/models.json`."""
     entries: list[dict[str, Any]]
     if models is None:
+        if not catalog_path.exists():
+            raise FileNotFoundError(f"Catalog file does not exist: {catalog_path}")
+        if catalog_path.is_dir():
+            raise IsADirectoryError(f"Catalog path is a directory: {catalog_path}")
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        if not isinstance(catalog, dict):
+            raise ValueError(f"Catalog JSON root must be an object: {catalog_path}")
         raw_models = catalog.get("models")
+        if raw_models is not None and not isinstance(raw_models, list):
+            raise ValueError(f"Catalog 'models' field must be a list: {catalog_path}")
         entries = raw_models if isinstance(raw_models, list) else []
     else:
         entries = list(models)
@@ -123,6 +132,8 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
         by_url[url] = HfTarget(url=url, repo=repo, revision=revision, file=file, kinds=[kind], modelIds=[model_id])
 
     for entry in entries:
+        if not isinstance(entry, dict):
+            continue
         hf = entry.get("hf")
         if not isinstance(hf, dict):
             continue
@@ -290,8 +301,13 @@ def build_report(outcomes: list[CheckOutcome]) -> dict[str, Any]:
     }
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(
+    argv: list[str] | None = None,
+    *,
+    probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
+) -> None:
     parser = argparse.ArgumentParser(description="Check Hugging Face catalog links")
+    parser.add_argument("--catalog", type=Path, default=CATALOG_PATH, help="Path to catalog models.json")
     parser.add_argument("--concurrency", type=int, default=12)
     parser.add_argument("--timeout", type=int, default=15000, help="Request timeout in milliseconds")
     parser.add_argument("--limit", type=int, default=0, help="Check only the first N targets (0 = all)")
@@ -301,38 +317,73 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--dry-run", action="store_true", help="Collect targets without network calls")
     args = parser.parse_args(argv)
 
-    targets = collect_hf_targets()
-    if args.limit > 0:
-        targets = targets[: args.limit]
+    if args.concurrency < 1:
+        parser.error("--concurrency must be >= 1")
+    if args.timeout <= 0:
+        parser.error("--timeout must be > 0")
+    if args.limit < 0:
+        parser.error("--limit must be >= 0")
 
-    if args.dry_run:
-        if args.json:
-            print(json.dumps({"checked": 0, "targets": len(targets), "sample": [asdict(t) for t in targets[:3]]}))
-        else:
-            print(f"check_hf_links: dry-run ok ({len(targets)} unique HF file targets collected)")
-        return
+    try:
+        targets = collect_hf_targets(catalog_path=args.catalog)
+        if args.limit > 0:
+            targets = targets[: args.limit]
 
-    outcomes = check_hf_targets(targets, concurrency=args.concurrency, timeout_ms=args.timeout)
-    report = build_report(outcomes)
+        if args.dry_run:
+            if args.json:
+                print(
+                    json.dumps(
+                        {"checked": 0, "targets": len(targets), "sample": [asdict(t) for t in targets[:3]]},
+                        sort_keys=True,
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                print(f"check_hf_links: dry-run ok ({len(targets)} unique HF file targets collected)")
+            return
 
-    if args.json_out is not None:
-        args.json_out.parent.mkdir(parents=True, exist_ok=True)
-        args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-
-    if args.summary:
-        summary_md = format_markdown_summary(outcomes)
-        summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
-        if summary_file:
-            with Path(summary_file).open("a", encoding="utf-8") as fh:
-                fh.write(summary_md)
-
-    if args.json:
-        print(json.dumps(report, indent=2))
-    else:
-        print(
-            f"check_hf_links: {report['ok']}/{report['checked']} ok, "
-            f"{report['warned']} redirected, {report['failed']} failed (gated: {report['gated']})"
+        outcomes = check_hf_targets(
+            targets,
+            concurrency=args.concurrency,
+            timeout_ms=args.timeout,
+            probe_fn=probe_fn,
         )
+        report = build_report(outcomes)
+
+        if args.json_out is not None:
+            if args.json_out.exists() and args.json_out.is_dir():
+                raise IsADirectoryError(f"Output path is a directory: {args.json_out}")
+            args.json_out.parent.mkdir(parents=True, exist_ok=True)
+            args.json_out.write_text(
+                json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+
+        if args.summary:
+            summary_md = format_markdown_summary(outcomes)
+            summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+            if summary_file:
+                with Path(summary_file).open("a", encoding="utf-8") as fh:
+                    fh.write(summary_md)
+
+        if args.json:
+            print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False))
+        else:
+            print(
+                f"check_hf_links: {report['ok']}/{report['checked']} ok, "
+                f"{report['warned']} redirected, {report['failed']} failed (gated: {report['gated']})"
+            )
+    except (
+        FileNotFoundError,
+        IsADirectoryError,
+        NotADirectoryError,
+        json.JSONDecodeError,
+        UnicodeDecodeError,
+        ValueError,
+        OSError,
+    ) as exc:
+        print(f"check_hf_links: error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
 
     if report["failed"] > 0:
         raise SystemExit(1)
