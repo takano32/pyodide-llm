@@ -443,3 +443,42 @@ ${softmaxTerms("begin", "end")}
 }`;
 
 export { SAMPLER_COMMON, SAMPLER_DRAW, largestLogit, softmaxTerms };
+
+export interface SamplingReadbackComparison {
+  fullLogitsBytes: number;
+  gpuArgmaxBytes: number;
+  gpuTopKBytes: number;
+  argmaxReductionRatio: number;
+  topKReductionRatio: number;
+}
+
+const LOGIT_F32_BYTES = 4;
+const GPU_ARGMAX_BYTES = 4;
+const GPU_TOPK_ENTRY_BYTES = 8;
+
+/**
+ * T1896: Quantify GPU->CPU readback byte savings of on-GPU sampling (4B argmax token ID or
+ * 8B/entry top-k index+logit pairs) vs reading back the full f32 vocabulary logits tensor.
+ */
+export function compareSamplingReadback(vocabSize: number, topK = 1): SamplingReadbackComparison {
+  if (!Number.isSafeInteger(vocabSize) || vocabSize < 1) {
+    throw new Error(`compareSamplingReadback: vocabSize must be a positive safe integer, got ${String(vocabSize)}`);
+  }
+  if (!Number.isSafeInteger(topK) || topK < 1 || topK > vocabSize) {
+    throw new Error(
+      `compareSamplingReadback: topK must be a safe integer in [1, ${vocabSize}], got ${String(topK)}`,
+    );
+  }
+  const fullLogitsBytes = vocabSize * LOGIT_F32_BYTES;
+  const gpuTopKBytes = topK * GPU_TOPK_ENTRY_BYTES;
+  if (!Number.isSafeInteger(fullLogitsBytes) || !Number.isSafeInteger(gpuTopKBytes)) {
+    throw new Error(`compareSamplingReadback: byte count exceeds safe integer range for vocabSize=${vocabSize}`);
+  }
+  return {
+    fullLogitsBytes,
+    gpuArgmaxBytes: GPU_ARGMAX_BYTES,
+    gpuTopKBytes,
+    argmaxReductionRatio: fullLogitsBytes / GPU_ARGMAX_BYTES,
+    topKReductionRatio: fullLogitsBytes / gpuTopKBytes,
+  };
+}
