@@ -270,10 +270,22 @@ def quantize_checkpoint(
     imatrix_path: str | Path | None = None,
 ) -> dict[str, int]:
     """Quantize a float32 legacy checkpoint and return imatrix match/fallback layer statistics."""
-    data = np.memmap(input_path, dtype=np.uint8, mode="r")  # one tensor in memory at a time
+    if dtype not in ("int8", "int6"):
+        raise ValueError(f"Unsupported target dtype: {dtype!r} (expected 'int8' or 'int6')")
+    in_path = Path(input_path)
+    out_path = Path(output_path)
+    if not in_path.is_file():
+        raise FileNotFoundError(f"Input checkpoint not found: {in_path}")
+    if in_path.resolve() == out_path.resolve():
+        raise ValueError("input and output paths must be different")
+    if in_path.stat().st_size < 28:
+        raise ValueError("not a float32 legacy checkpoint: file shorter than 28-byte header")
+
+    data = np.memmap(in_path, dtype=np.uint8, mode="r")  # one tensor in memory at a time
     header = struct.unpack_from("<7i", data[:28].tobytes(), 0)
     rows = tensor_rows(header)
-    assert file_size(rows, dtype_of("float32")) == len(data), "not a float32 legacy checkpoint"
+    if file_size(rows, dtype_of("float32")) != len(data):
+        raise ValueError("not a float32 legacy checkpoint")
 
     imatrix: ImatrixData | None = read_imatrix(imatrix_path) if imatrix_path is not None else None
     active_importance: list[np.ndarray | None] = [None]
@@ -339,8 +351,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.bench_ppl:
+        if args.max_ppl_delta is not None and not math.isfinite(args.max_ppl_delta):
+            parser.error("--max-ppl-delta must be a finite number")
         formats = [f.strip() for f in args.bench_formats.split(",") if f.strip()]
-        report = run_ppl_bench(formats, max_ppl_delta_pct=args.max_ppl_delta, seed=args.seed)
+        try:
+            report = run_ppl_bench(formats, max_ppl_delta_pct=args.max_ppl_delta, seed=args.seed)
+        except ValueError as exc:
+            parser.error(str(exc))
         if args.json:
             print(json.dumps(report, indent=2))
         else:
@@ -359,7 +376,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if not args.input or not args.output:
         parser.error("the following arguments are required: input, output (unless --bench-ppl is set)")
-    quantize_checkpoint(args.input, args.output, args.dtype, imatrix_path=args.imatrix)
+    if not Path(args.input).is_file():
+        parser.error(f"input checkpoint not found: {args.input}")
+    if Path(args.input).resolve() == Path(args.output).resolve():
+        parser.error("input and output paths must be different")
+    if args.imatrix is not None and not Path(args.imatrix).is_file():
+        parser.error(f"imatrix file not found: {args.imatrix}")
+    try:
+        quantize_checkpoint(args.input, args.output, args.dtype, imatrix_path=args.imatrix)
+    except ValueError as exc:
+        parser.error(str(exc))
     return 0
 
 

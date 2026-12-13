@@ -20355,6 +20355,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2619.3](T2619.md) [低][CI] `scripts/python_facts.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2619.3.1](T2619.md) [低][CI] `scripts/python_facts.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2619.3.2](T2619.md) [低][記録] `scripts/python_facts.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2620](T2620.md) [低][ツール][スクリプト] `scripts/quantize.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2620.1](T2620.md) [低][CI] `scripts/quantize.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2620.1.1](T2620.md) [低][分析] `scripts/quantize.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2620.1.2](T2620.md) [低][設計] `scripts/quantize.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2620.2](T2620.md) [低][実装] `scripts/quantize.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2620.2.1](T2620.md) [低][実装] `scripts/quantize.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2620.2.2](T2620.md) [低][検証] `scripts/quantize.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2620.3](T2620.md) [低][CI] `scripts/quantize.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2620.3.1](T2620.md) [低][CI] `scripts/quantize.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2620.3.2](T2620.md) [低][記録] `scripts/quantize.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2622](T2622.md) [中][ツール][スクリプト] `scripts/summarize_benchmarks.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2622.1](T2622.md) [中][CI] `scripts/summarize_benchmarks.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2622.1.1](T2622.md) [中][分析] `scripts/summarize_benchmarks.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
