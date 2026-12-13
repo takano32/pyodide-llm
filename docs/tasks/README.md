@@ -20545,6 +20545,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2638.3](T2638.md) [低][CI] `.github/workflows/quant-quality.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2638.3.1](T2638.md) [低][CI] `.github/workflows/quant-quality.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2638.3.2](T2638.md) [低][記録] `.github/workflows/quant-quality.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2639](T2639.md) [低][CI][ワークフロー] `.github/workflows/slow.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2639.1](T2639.md) [低][CI] `.github/workflows/slow.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2639.1.1](T2639.md) [低][分析] `.github/workflows/slow.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2639.1.2](T2639.md) [低][設計] `.github/workflows/slow.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2639.2](T2639.md) [低][実装] `.github/workflows/slow.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2639.2.1](T2639.md) [低][実装] `.github/workflows/slow.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2639.2.2](T2639.md) [低][検証] `.github/workflows/slow.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2639.3](T2639.md) [低][CI] `.github/workflows/slow.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2639.3.1](T2639.md) [低][CI] `.github/workflows/slow.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2639.3.2](T2639.md) [低][記録] `.github/workflows/slow.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2640](T2640.md) [高][CI][ワークフロー] `.github/workflows/tests.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
   - [x] [T2640.1](T2640.md) [高][CI] `.github/workflows/tests.yml` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2640.1.1](T2640.md) [高][分析] `.github/workflows/tests.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
