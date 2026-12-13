@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2198 [低][品質][保守] `Object.fromEntries` / 動的キーアクセスに対するプロトタイプ汚染防御（`Object.hasOwn` / `Map` 化）監査 — 未着手
-  - [ ] T2198.1 [低][監査] `Object.fromEntries` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T2198.1.1 [低][分析] `Object.fromEntries` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T2198.1.2 [低][設計] `Object.fromEntries` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T2198.2 [低][実装] `Object.fromEntries` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T2198.2.1 [低][実装] `Object.fromEntries` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T2198.2.2 [低][ゲート] `Object.fromEntries` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T2198.3 [低][検証] `Object.fromEntries` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T2198.3.1 [低][テスト] `Object.fromEntries` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T2198.3.2 [低][ビルド] `Object.fromEntries` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T2199 [低][品質][保守] 正規表現のリテラル・事前コンパイル化によるホットパスでの再生成排除監査 — 未着手
   - [ ] T2199.1 [低][監査] 「### T2199 [低][品質][保守] 正規表現のリテラル・事前コンパイル化…」 の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T2199.1.1 [低][分析] 「### T2199 [低][品質][保守] 正規表現のリテラル・事前コンパイル化…」 の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -3608,21 +3598,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2198 [低][品質][保守] `Object.fromEntries` / 動的キーアクセスに対するプロトタイプ汚染防御（`Object.hasOwn` / `Map` 化）監査 — 状態: **未着手**
-- 背景: 外部 JSON / モデルメタデータ読込時の安全性を高める。
-
-#### T2198.1 [低][監査] `Object.fromEntries` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T2198.1.1 [低][分析] `Object.fromEntries` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T2198.1.2 [低][設計] `Object.fromEntries` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T2198.2 [低][実装] `Object.fromEntries` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T2198.2.1 [低][実装] `Object.fromEntries` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T2198.2.2 [低][ゲート] `Object.fromEntries` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T2198.3 [低][検証] `Object.fromEntries` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T2198.3.1 [低][テスト] `Object.fromEntries` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T2198.3.2 [低][ビルド] `Object.fromEntries` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T2199 [低][品質][保守] 正規表現のリテラル・事前コンパイル化によるホットパスでの再生成排除監査 — 状態: **未着手**
 - 背景: ストリーミング処理中の不要 GC を抑える。

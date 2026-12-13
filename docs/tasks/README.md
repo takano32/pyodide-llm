@@ -16135,6 +16135,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2197.3](T2197.md) [低][検証] `===` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T2197.3.1](T2197.md) [低][テスト] `===` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T2197.3.2](T2197.md) [低][ビルド] `===` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2198](T2198.md) [低][品質][保守] `Object.fromEntries` / 動的キーアクセスに対するプロトタイプ汚染防御（`Object.hasOwn` / `Map` 化）監査
+  - [x] [T2198.1](T2198.md) [低][監査] `Object.fromEntries` の該当箇所全数抽出とリスク分類
+    - [x] [T2198.1.1](T2198.md) [低][分析] `Object.fromEntries` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2198.1.2](T2198.md) [低][設計] `Object.fromEntries` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2198.2](T2198.md) [低][実装] `Object.fromEntries` のリファクタリング適用とラチェット更新
+    - [x] [T2198.2.1](T2198.md) [低][実装] `Object.fromEntries` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2198.2.2](T2198.md) [低][ゲート] `Object.fromEntries` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2198.3](T2198.md) [低][検証] `Object.fromEntries` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2198.3.1](T2198.md) [低][テスト] `Object.fromEntries` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2198.3.2](T2198.md) [低][ビルド] `Object.fromEntries` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T2201](T2201.md) [中][履歴回収][検証] 過去タスク `T101`（[性能] Memory64 で 4GB を超えるモデルを載せる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
   - [x] [T2201.1](T2201.md) [中][調査] `T101` の現行コード・テスト・アーカイブ履歴との差分照合
     - [x] [T2201.1.1](T2201.md) [中][分析] `T101` に記載されたパス・数値・残課題・暫定対応の実態確認
