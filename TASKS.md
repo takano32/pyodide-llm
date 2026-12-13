@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2076 [低][カタログ][保守] `src/models/filled.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
-  - [ ] T2076.1 [低][カタログ] `src/models/filled.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2076.1.1 [低][検証] `src/models/filled.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2076.1.2 [低][ライセンス] `src/models/filled.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2076.2 [低][カタログ] `src/models/filled.ts` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2076.2.1 [低][Python] `src/models/filled.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2076.2.2 [低][UI] `src/models/filled.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2076.3 [低][検証] `src/models/filled.ts` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2076.3.1 [低][テスト] `src/models/filled.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2076.3.2 [低][CI] `src/models/filled.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2079 [低][カタログ][保守] `src/models/listed.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
   - [ ] T2079.1 [低][カタログ] `src/models/listed.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T2079.1.1 [低][検証] `src/models/listed.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -3738,21 +3728,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2076 [低][カタログ][保守] `src/models/filled.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
-- 背景: `src/models/filled.ts`（35行・履歴3コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
-
-#### T2076.1 [低][カタログ] `src/models/filled.ts` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2076.1.1 [低][検証] `src/models/filled.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2076.1.2 [低][ライセンス] `src/models/filled.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2076.2 [低][カタログ] `src/models/filled.ts` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2076.2.1 [低][Python] `src/models/filled.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2076.2.2 [低][UI] `src/models/filled.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2076.3 [低][検証] `src/models/filled.ts` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2076.3.1 [低][テスト] `src/models/filled.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2076.3.2 [低][CI] `src/models/filled.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2079 [低][カタログ][保守] `src/models/listed.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
 - 背景: `src/models/listed.ts`（50行・履歴6コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
