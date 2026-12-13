@@ -15,8 +15,9 @@
 - **pip**: `actions/setup-python@v7` with `cache: pip` (`cache-dependency-path: pyproject.toml`) in `.github/actions/setup/action.yml`.
 - **npm**: `actions/setup-node@v7` with `cache: npm` in `.github/actions/setup/action.yml`.
 - **WASM kernels**: `kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}` (`src/runtime/built`, ~1.6 MiB). On cache hit, only `python3 scripts/python_archive.py` runs (~0.3s) so `engine.zip` / `converter.zip` / `facts` stay fresh even when `src/python/` changes.
-- **Test models**: `models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}` (`public/models`).
-- **`naga-cli`**: `naga-cli-${{ runner.os }}-31.0.1` (`.tmp/naga`).
+- **Test models**: `models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}` (`public/models`, `translations`, and root test `.bin`/`.f16`/`.f32` checkpoints & tokenizers).
+- **`naga-cli`**: `naga-cli-${{ runner.os }}-31.0.1` (`.tmp/naga`, used in `.github/workflows/tests.yml`).
+- **Playwright Chromium**: `playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}` (`~/.cache/ms-playwright`, used in `.github/workflows/slow.yml`).
 
 ## 3. Regression Baselines & Expected Duration Targets
 
@@ -53,3 +54,9 @@
   2. When remaining total exceeds the **8 GiB** soft cap, evicts oldest `last_accessed_at` entries while keeping at least 1 newest entry per active family (`models-v3-`, `kernels-`, `naga-cli-`).
 - Dry-run audit: `python3 scripts/prune_ci_caches.py`
 - Apply cleanup: `python3 scripts/prune_ci_caches.py --apply`
+
+## 6. 照合メモ（T2919）
+
+- 現行ワークフロー（`.github/workflows/` 全 15 ファイル）と `.github/actions/setup/action.yml`・`scripts/prune_ci_caches.py`・`scripts/validate_wgsl.ts` を照合済み。
+- `15/15` ワークフローの `GITHUB_STEP_SUMMARY` 出力、`actions/setup-python@v7`・`actions/setup-node@v7`・`actions/cache@v4`、各キャッシュキー（`kernels-` / `models-v3-` / `naga-cli-` / `playwright-chromium-`）、`validate_wgsl.ts`（355 generated shaders + 25 `.wgsl` modules）がいずれも現行実装と一致。
+- ワークフロー整合チェック: `node tests/checks/workflows-check.ts` および `python3 scripts/ci/check_workflows.py`（`npm run contracts` にも含まれる）。
