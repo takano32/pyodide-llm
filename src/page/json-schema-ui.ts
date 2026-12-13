@@ -789,3 +789,262 @@ export function mountJsonSchemaUI(): void {
 
   syncValidation();
 }
+
+
+export interface StructuredTablePreview {
+  columns: string[];
+  rows: string[][];
+  title?: string;
+}
+
+function formatTableCell(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  try {
+    return JSON.stringify(value) ?? "";
+  } catch {
+    return String(value);
+  }
+}
+
+function normalizeStructuredInput(data: unknown): unknown {
+  if (typeof data !== "string") {
+    return data;
+  }
+  const trimmed = data.trim();
+  if (!trimmed) {
+    return "";
+  }
+  if (
+    trimmed.startsWith("{") ||
+    trimmed.startsWith("[") ||
+    trimmed === "null" ||
+    trimmed === "true" ||
+    trimmed === "false" ||
+    /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(trimmed)
+  ) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return data;
+    }
+  }
+  return data;
+}
+
+/** T2841: Project structured JSON output (object arrays, single objects, or table_extraction) into table columns and rows. */
+export function structuredResultToTableRows(data: unknown): StructuredTablePreview {
+  const value = normalizeStructuredInput(data);
+
+  if (isPlainRecord(value)) {
+    const rawCols = value.columns;
+    const rawRows = value.rows;
+    if (
+      Array.isArray(rawCols) &&
+      Array.isArray(rawRows) &&
+      rawCols.every((c) => typeof c === "string")
+    ) {
+      const columns = [...rawCols];
+      const rows = rawRows.map((row) => {
+        if (Array.isArray(row)) {
+          return columns.map((_, idx) => formatTableCell(row[idx]));
+        }
+        if (isPlainRecord(row)) {
+          return columns.map((col) => formatTableCell(row[col]));
+        }
+        return columns.map((_, idx) => (idx === 0 ? formatTableCell(row) : ""));
+      });
+      return typeof value.title === "string"
+        ? { title: value.title, columns, rows }
+        : { columns, rows };
+    }
+
+    const columns = Object.keys(value);
+    if (columns.length === 0) {
+      return { columns: [], rows: [] };
+    }
+    const row = columns.map((col) => formatTableCell(value[col]));
+    return { columns, rows: [row] };
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return { columns: [], rows: [] };
+    }
+
+    if (value.some((item) => isPlainRecord(item))) {
+      const columns: string[] = [];
+      const seen = new Set<string>();
+      for (const item of value) {
+        if (!isPlainRecord(item)) {
+          continue;
+        }
+        for (const key of Object.keys(item)) {
+          if (!seen.has(key)) {
+            seen.add(key);
+            columns.push(key);
+          }
+        }
+      }
+      const rows = value.map((item) => {
+        if (isPlainRecord(item)) {
+          return columns.map((col) => formatTableCell(item[col]));
+        }
+        return columns.map((_, idx) => (idx === 0 ? formatTableCell(item) : ""));
+      });
+      return { columns, rows };
+    }
+
+    if (value.every((item) => Array.isArray(item))) {
+      let maxCols = 0;
+      for (const row of value) {
+        if (Array.isArray(row) && row.length > maxCols) {
+          maxCols = row.length;
+        }
+      }
+      const columns = Array.from({ length: maxCols }, (_, idx) => `col_${idx + 1}`);
+      const rows = value.map((row) =>
+        Array.isArray(row)
+          ? columns.map((_, idx) => formatTableCell(row[idx]))
+          : columns.map(() => ""),
+      );
+      return { columns, rows };
+    }
+
+    return {
+      columns: ["value"],
+      rows: value.map((item) => [formatTableCell(item)]),
+    };
+  }
+
+  return {
+    columns: ["value"],
+    rows: [[formatTableCell(value)]],
+  };
+}
+
+/** T2841: Escape a single CSV cell according to RFC 4180. */
+export function escapeCsvCell(cell: string): string {
+  if (cell.includes('"') || cell.includes(",") || cell.includes("\n") || cell.includes("\r")) {
+    return `"${cell.replaceAll('"', '""')}"`;
+  }
+  return cell;
+}
+
+/** T2841: Serialize structured output to RFC 4180 CSV with CRLF line endings. */
+export function structuredResultToCsv(data: unknown): string {
+  const table = structuredResultToTableRows(data);
+  if (table.columns.length === 0 && table.rows.length === 0) {
+    return "";
+  }
+  const headerLine = table.columns.map(escapeCsvCell).join(",");
+  const rowLines = table.rows.map((row) => row.map(escapeCsvCell).join(","));
+  return [headerLine, ...rowLines].join("\r\n");
+}
+
+/** T2841: Format structured output as deterministic, pretty-printed JSON for download. */
+export function formatStructuredJsonExport(data: unknown): string {
+  if (data === undefined) {
+    return "";
+  }
+  const normalized = normalizeStructuredInput(data);
+  return `${JSON.stringify(normalized, null, 2) ?? ""}\n`;
+}
+
+export interface StructuredExportOptions {
+  baseFilename?: string;
+  onDownload?: (filename: string, content: string, mimeType: string) => void;
+}
+
+function triggerBrowserDownload(filename: string, content: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+/** T2841: Build a DOM table preview with one-click JSON and CSV download buttons. */
+export function buildStructuredPreviewPanel(
+  data: unknown,
+  options: StructuredExportOptions = {},
+): HTMLElement {
+  const container = document.createElement("div");
+  container.className = "structured-output-preview";
+
+  const baseName = (options.baseFilename ?? "structured-output").replace(/[^A-Za-z0-9._-]+/g, "-") || "structured-output";
+  const dispatchDownload = options.onDownload ?? triggerBrowserDownload;
+  const tableData = structuredResultToTableRows(data);
+
+  if (tableData.title) {
+    const heading = document.createElement("div");
+    heading.className = "structured-output-title";
+    heading.textContent = tableData.title;
+    container.appendChild(heading);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "structured-output-actions";
+
+  const jsonBtn = document.createElement("button");
+  jsonBtn.type = "button";
+  jsonBtn.className = "structured-export-json";
+  jsonBtn.textContent = "Download JSON";
+  jsonBtn.addEventListener("click", () => {
+    dispatchDownload(`${baseName}.json`, formatStructuredJsonExport(data), "application/json;charset=utf-8");
+  });
+
+  const csvBtn = document.createElement("button");
+  csvBtn.type = "button";
+  csvBtn.className = "structured-export-csv";
+  csvBtn.textContent = "Download CSV";
+  csvBtn.addEventListener("click", () => {
+    dispatchDownload(`${baseName}.csv`, structuredResultToCsv(data), "text/csv;charset=utf-8");
+  });
+
+  actions.appendChild(jsonBtn);
+  actions.appendChild(csvBtn);
+  container.appendChild(actions);
+
+  if (tableData.columns.length > 0) {
+    const table = document.createElement("table");
+    table.className = "structured-output-table";
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const col of tableData.columns) {
+      const th = document.createElement("th");
+      th.textContent = col;
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    for (const row of tableData.rows) {
+      const tr = document.createElement("tr");
+      for (const cell of row) {
+        const td = document.createElement("td");
+        td.textContent = cell;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    container.appendChild(table);
+  }
+
+  return container;
+}
