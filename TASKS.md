@@ -102,16 +102,6 @@
   - [ ] T2892.3 [低][検証] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T2892.3.1 [低][テスト] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T2892.3.2 [低][ブラウザ] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T2915 [低][ドキュメント][鮮度] `docs/notes/adding/test-fixtures.md` の現行コードベース・ファイルパス・コマンド手順との照合および最新化 — 未着手
-  - [ ] T2915.1 [低][調査] `docs/notes/adding/test-fixtures.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
-    - [ ] T2915.1.1 [低][分析] `docs/notes/adding/test-fixtures.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
-    - [ ] T2915.1.2 [低][分類] `docs/notes/adding/test-fixtures.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 未着手
-  - [ ] T2915.2 [低][更新] `docs/notes/adding/test-fixtures.md` のドキュメント最新化または残課題のコード修正 — 未着手
-    - [ ] T2915.2.1 [低][実装] `docs/notes/adding/test-fixtures.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 未着手
-    - [ ] T2915.2.2 [低][整合] `docs/notes/adding/test-fixtures.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 未着手
-  - [ ] T2915.3 [低][検証] `docs/notes/adding/test-fixtures.md` のリンク・台帳・テスト自動ゲート通過確認 — 未着手
-    - [ ] T2915.3.1 [低][テスト] `docs/notes/adding/test-fixtures.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 未着手
-    - [ ] T2915.3.2 [低][完了] `docs/notes/adding/test-fixtures.md` の完了記録と回帰防止状態確認 — 未着手
 - [ ] T2916 [低][ドキュメント][鮮度] `docs/notes/benchmarks/2026-12-03-iphone-safari.md` の現行コードベース・ファイルパス・コマンド手順との照合および最新化 — 未着手
   - [ ] T2916.1 [低][調査] `docs/notes/benchmarks/2026-12-03-iphone-safari.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
     - [ ] T2916.1.1 [低][分析] `docs/notes/benchmarks/2026-12-03-iphone-safari.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
@@ -553,21 +543,6 @@
 #### T2892.3 [低][検証] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T2892.3.1 [低][テスト] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T2892.3.2 [低][ブラウザ] 「### T2892 [低][UX] ライトテーマでのボーダー・ボタンホバー・フォ…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T2915 [低][ドキュメント][鮮度] `docs/notes/adding/test-fixtures.md` の現行コードベース・ファイルパス・コマンド手順との照合および最新化 — 状態: **未着手**
-- 背景: `docs/notes/adding/test-fixtures.md`（15行・履歴2コミット）内のコード参照・数値・手順が最新 `main` と一致しているか検証し更新する。
-
-#### T2915.1 [低][調査] `docs/notes/adding/test-fixtures.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 状態: **未着手**
-##### T2915.1.1 [低][分析] `docs/notes/adding/test-fixtures.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 状態: **未着手**
-##### T2915.1.2 [低][分類] `docs/notes/adding/test-fixtures.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 状態: **未着手**
-
-#### T2915.2 [低][更新] `docs/notes/adding/test-fixtures.md` のドキュメント最新化または残課題のコード修正 — 状態: **未着手**
-##### T2915.2.1 [低][実装] `docs/notes/adding/test-fixtures.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 状態: **未着手**
-##### T2915.2.2 [低][整合] `docs/notes/adding/test-fixtures.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 状態: **未着手**
-
-#### T2915.3 [低][検証] `docs/notes/adding/test-fixtures.md` のリンク・台帳・テスト自動ゲート通過確認 — 状態: **未着手**
-##### T2915.3.1 [低][テスト] `docs/notes/adding/test-fixtures.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 状態: **未着手**
-##### T2915.3.2 [低][完了] `docs/notes/adding/test-fixtures.md` の完了記録と回帰防止状態確認 — 状態: **未着手**
 
 ### T2916 [低][ドキュメント][鮮度] `docs/notes/benchmarks/2026-12-03-iphone-safari.md` の現行コードベース・ファイルパス・コマンド手順との照合および最新化 — 状態: **未着手**
 - 背景: `docs/notes/benchmarks/2026-12-03-iphone-safari.md`（156行・履歴1コミット）内のコード参照・数値・手順が最新 `main` と一致しているか検証し更新する。
