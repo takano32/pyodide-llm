@@ -19945,6 +19945,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2578.3](T2578.md) [低][検証] `hf-qwen2.5-coder-7b-instruct` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2578.3.1](T2578.md) [低][テスト] `hf-qwen2.5-coder-7b-instruct` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2578.3.2](T2578.md) [低][CI] `hf-qwen2.5-coder-7b-instruct` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2579](T2579.md) [低][カタログ][検証] カタログモデル `hf-deepseek-r1-llama-8b` / `hf-llama-3.1-8b-instruct` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証
+  - [x] [T2579.1](T2579.md) [低][カタログ] `hf-deepseek-r1-llama-8b` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2579.1.1](T2579.md) [低][検証] `hf-deepseek-r1-llama-8b` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2579.1.2](T2579.md) [低][ライセンス] `hf-deepseek-r1-llama-8b` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2579.2](T2579.md) [低][カタログ] `hf-deepseek-r1-llama-8b` のカタログ定義修正と生成物再ビルド
+    - [x] [T2579.2.1](T2579.md) [低][Python] `hf-deepseek-r1-llama-8b` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2579.2.2](T2579.md) [低][UI] `hf-deepseek-r1-llama-8b` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2579.3](T2579.md) [低][検証] `hf-deepseek-r1-llama-8b` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2579.3.1](T2579.md) [低][テスト] `hf-deepseek-r1-llama-8b` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2579.3.2](T2579.md) [低][CI] `hf-deepseek-r1-llama-8b` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
