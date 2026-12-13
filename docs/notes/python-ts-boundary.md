@@ -1,4 +1,4 @@
-# Python / TypeScript・WASM・WGSL 3層境界仕様（T966.1 / T1415 更新）
+# Python / TypeScript・WASM・WGSL 3層境界仕様（T966.1 / T1415 / T2927 更新）
 
 本プロジェクト（`pyodide-llm`）の「なるべく Python、速度を犠牲にできない計算ホットパスと極薄ブラウザ接着のみ TS／AssemblyScript／WGSL」方針に基づく全 TS／TSX ファイルの分類台帳。
 
@@ -30,13 +30,13 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 
 | 層 | ファイル数 | 行数 |
 |---|---:|---:|
-| Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,156 |
-| Layer 1: ビルド時 Python 生成 | 48 | 11,465 |
-| Layer 2: Python テスト統一 | 387 | 67,840 |
-| Layer 2: Worker Pyodide | 100 | 23,085 |
-| Layer 3: TS/AS/WGSL 残留 | 171 | 24,834 |
+| Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,239 |
+| Layer 1: ビルド時 Python 生成 | 48 | 13,360 |
+| Layer 2: Python テスト統一 | 387 | 69,655 |
+| Layer 2: Worker Pyodide | 101 | 29,516 |
+| Layer 3: TS/AS/WGSL 残留 | 171 | 33,959 |
 | 整理対象 (T977.2) | 6 | 24 |
-| **合計** | **734** | **129,404** |
+| **合計** | **735** | **148,753** |
 
 ## 全ファイル分類表
 
@@ -49,9 +49,9 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `kernels/blocks/row.ts` | 77 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/blocks/tile.ts` | 260 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/blocks/token.ts` | 177 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
-| `kernels/blocks/token_relaxed.ts` | 8 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
+| `kernels/blocks/token_relaxed.ts` | 6 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/blocks/types.ts` | 378 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
-| `kernels/blocks_relaxed.ts` | 7 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
+| `kernels/blocks_relaxed.ts` | 8 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/ceilings.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/ceilings_relaxed.ts` | 52 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel.ts` | 47 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
@@ -61,7 +61,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `kernels/kernel/math.ts` | 91 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel/matmul.ts` | 354 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel/nextgen.ts` | 130 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
-| `kernels/kernel/quantize.ts` | 260 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
+| `kernels/kernel/quantize.ts` | 262 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel/sample.ts` | 337 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel/stateful.ts` | 229 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
 | `kernels/kernel_relaxed.ts` | 20 | Layer 3: TS/AS/WGSL 残留 | WASM SIMD128 計算ホットパス |
@@ -79,10 +79,10 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `packages/runtime/src/index.ts` | 3 | 整理対象 (T977.2) | モノレポ参照・旧 TS テスト設定整理 |
 | `schema/generated/packings.ts` | 251 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `schema/generated/packings_as.ts` | 123 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
-| `scripts/export_catalog.ts` | 73 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `scripts/update_catalog_entry.ts` | 180 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `scripts/validate_wgsl.ts` | 588 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `src/bench.ts` | 36 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
+| `scripts/export_catalog.ts` | 140 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
+| `scripts/update_catalog_entry.ts` | 331 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
+| `scripts/validate_wgsl.ts` | 1053 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
+| `src/bench.ts` | 39 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `src/benchmark/components/BenchProgress.tsx` | 20 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
 | `src/benchmark/cpu.ts` | 27 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/dom.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
@@ -93,8 +93,8 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/benchmark/model.ts` | 100 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/nextgen.ts` | 17 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/page-memory.ts` | 106 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
-| `src/benchmark/report.ts` | 31 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
-| `src/benchmark/run.ts` | 169 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
+| `src/benchmark/report.ts` | 35 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
+| `src/benchmark/run.ts` | 197 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/running.ts` | 43 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/section.ts` | 192 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/storage.ts` | 37 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
@@ -102,9 +102,9 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/benchmark/tables/cells.ts` | 52 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/cpu.ts` | 210 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/device.ts` | 24 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
-| `src/benchmark/tables/export.ts` | 86 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
+| `src/benchmark/tables/export.ts` | 97 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/generate.ts` | 62 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
-| `src/benchmark/tables/gpu.ts` | 203 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
+| `src/benchmark/tables/gpu.ts` | 218 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/gpusection.ts` | 202 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/layersteps.ts` | 188 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/memory.ts` | 40 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
@@ -114,273 +114,273 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/benchmark/tables/path.ts` | 116 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/prompt.ts` | 90 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/report.ts` | 107 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
-| `src/benchmark/tables/rounds.ts` | 103 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
+| `src/benchmark/tables/rounds.ts` | 157 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/sections.ts` | 29 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/storage.ts` | 57 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
-| `src/benchmark/tables/summary.ts` | 138 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
+| `src/benchmark/tables/summary.ts` | 141 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/ternary.ts` | 82 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/warnings.ts` | 75 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/whole.ts` | 62 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/wake.ts` | 80 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/globals.d.ts` | 17 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `src/models.ts` | 9 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
-| `src/models/builders.ts` | 369 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
+| `src/models/builders.ts` | 373 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/models/catalog.ts` | 65 | Layer 3: TS/AS/WGSL 残留 | 生成済み JSON の極薄読込層 |
 | `src/models/filled.ts` | 35 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/models/formats.ts` | 347 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/models/licenses.ts` | 6 | Layer 3: TS/AS/WGSL 残留 | 生成済み JSON の極薄読込層 |
 | `src/models/listed.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | 生成済み JSON の極薄読込層 |
 | `src/models/memory.ts` | 152 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
-| `src/models/picker-meta.ts` | 571 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
+| `src/models/picker-meta.ts` | 590 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/models/sampling.ts` | 51 | Layer 1: ビルド時 Python 生成 | T968.3 モデルカタログ生成正本化 |
 | `src/page/address.ts` | 63 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/answer.ts` | 60 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/asr-panel.ts` | 198 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/audio.ts` | 672 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/branches.ts` | 325 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/audio.ts` | 1262 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/branches.ts` | 359 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/checkpoint-transfer-format.ts` | 167 | Layer 2: Worker Pyodide | T1182 チェックポイント形式整形サブモジュール |
 | `src/page/checkpoint-transfer-io.ts` | 319 | Layer 3: TS/AS/WGSL 残留 | T1182 OPFS/ダウンロード I/O 接着 |
-| `src/page/checkpoint-transfer-ui.ts` | 119 | Layer 3: TS/AS/WGSL 残留 | T1182 メインスレッド DOM 描画サブモジュール |
+| `src/page/checkpoint-transfer-ui.ts` | 164 | Layer 3: TS/AS/WGSL 残留 | T1182 メインスレッド DOM 描画サブモジュール |
 | `src/page/checkpoint-transfer.ts` | 64 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/choose.ts` | 225 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/choosing.ts` | 47 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/code-interpreter.ts` | 157 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/compare.ts` | 198 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/components/HistoryDrawer.tsx` | 298 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/components/ModelCard.tsx` | 176 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/components/ModelDetails.tsx` | 144 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/components/ModelPicker.tsx` | 508 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
+| `src/page/choose.ts` | 343 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/choosing.ts` | 92 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/code-interpreter.ts` | 354 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/compare.ts` | 313 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/components/HistoryDrawer.tsx` | 305 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
+| `src/page/components/ModelCard.tsx` | 179 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
+| `src/page/components/ModelDetails.tsx` | 147 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
+| `src/page/components/ModelPicker.tsx` | 547 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
 | `src/page/components/ModelPickerFilters.tsx` | 264 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/components/OfflineBanner.tsx` | 54 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
+| `src/page/components/OfflineBanner.tsx` | 55 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
 | `src/page/components/StatusIndicator.tsx` | 20 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/composer.ts` | 108 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/context-meter.ts` | 80 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/composer.ts` | 119 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/context-meter.ts` | 419 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/decide-runtime.ts` | 315 | Layer 2: Worker Pyodide | T966.2 engine/decide.py 正本化・極薄 RPC 接着 |
 | `src/page/decide.tsx` | 577 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/diagnostics.ts` | 389 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/dom.ts` | 30 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/draw.ts` | 271 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/diagnostics.ts` | 642 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/dom.ts` | 35 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/draw.ts` | 328 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/embed-bridge.ts` | 459 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/embed-element.ts` | 395 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/embed-element.ts` | 483 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/fields.ts` | 115 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/first.ts` | 27 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/folder.ts` | 75 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/heard.ts` | 76 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/hf-mirror.ts` | 235 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/history.ts` | 505 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/hf-mirror.ts` | 243 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/history.ts` | 869 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/i18n.ts` | 184 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/image-decode.ts` | 330 | Layer 3: TS/AS/WGSL 残留 | T1183 Canvas/ImageBitmap デコード補助 |
-| `src/page/image-video.ts` | 89 | Layer 3: TS/AS/WGSL 残留 | T1183 Video/カメラ入力フレーム抽出補助 |
-| `src/page/image.ts` | 359 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/image-video.ts` | 323 | Layer 3: TS/AS/WGSL 残留 | T1183 Video/カメラ入力フレーム抽出補助 |
+| `src/page/image.ts` | 441 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/isolation.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/lines.ts` | 91 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/list.ts` | 219 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/local-loader.ts` | 178 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/locales/en.ts` | 36 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
-| `src/page/locales/ja.ts` | 36 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
-| `src/page/lora.ts` | 147 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/main.ts` | 114 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/markdown-enhance.ts` | 178 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/markdown.ts` | 76 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/mobile-ui.ts` | 543 | Layer 3: TS/AS/WGSL 残留 | T978 モバイル統合 `+` 添付シート・`visualViewport` キーボード退避 DOM 接着 |
+| `src/page/lines.ts` | 121 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/list.ts` | 244 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/local-loader.ts` | 435 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/locales/en.ts` | 97 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
+| `src/page/locales/ja.ts` | 97 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
+| `src/page/lora.ts` | 171 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/main.ts` | 120 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/markdown-enhance.ts` | 702 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/markdown.ts` | 110 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/mobile-ui.ts` | 1096 | Layer 3: TS/AS/WGSL 残留 | T978 モバイル統合 `+` 添付シート・`visualViewport` キーボード退避 DOM 接着 |
 | `src/page/model.ts` | 113 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/multitab-locks.ts` | 203 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/multitab-sync.ts` | 336 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/offline.ts` | 63 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/openai-client.ts` | 423 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/opening.ts` | 10 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/opfs-repair.ts` | 353 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/parameters.ts` | 80 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/persistence.ts` | 111 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/picker-state.ts` | 86 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/multitab-sync.ts` | 487 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/offline.ts` | 220 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/openai-client.ts` | 617 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/opening.ts` | 134 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/opfs-repair.ts` | 575 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/parameters.ts` | 424 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/persistence.ts` | 598 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/picker-state.ts` | 292 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/presets.ts` | 427 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/rag-panel.ts` | 493 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/receiver.ts` | 357 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/rag-panel.ts` | 983 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/receiver.ts` | 404 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/recovery.ts` | 116 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/remaining.ts` | 42 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/remembered.ts` | 110 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/remaining.ts` | 142 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/remembered.ts` | 159 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/repository.ts` | 243 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/settings.ts` | 166 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/shiki-langs.ts` | 27 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/shortcuts.ts` | 196 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/settings.ts` | 295 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/shiki-langs.ts` | 30 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/shortcuts.ts` | 270 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/sources-list.ts` | 41 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `src/page/store.ts` | 9 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/structured-doc.ts` | 341 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
-| `src/page/support-report.ts` | 342 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/support-report.ts` | 769 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/target.ts` | 55 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/thermal-badge.ts` | 34 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/thought.ts` | 54 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/tool-card.ts` | 75 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/translating.ts` | 94 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/voice.ts` | 356 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/translating.ts` | 242 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/voice.ts` | 657 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/wake-guard.ts` | 134 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/runtime/benchmark/gpu.ts` | 133 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/gpu/ceilings.ts` | 110 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/check.ts` | 236 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/gpu/device.ts` | 497 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
+| `src/runtime/benchmark/gpu/device.ts` | 505 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/generate.ts` | 422 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/generatecheck.ts` | 492 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/gpu/halves.ts` | 87 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/gpu/layer.ts` | 424 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/layercheck.ts` | 379 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/gpu/layerparts-types.ts` | 88 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
-| `src/runtime/benchmark/gpu/layerparts.ts` | 439 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
-| `src/runtime/benchmark/gpu/matvec.ts` | 196 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
+| `src/runtime/benchmark/gpu/layerparts.ts` | 456 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
+| `src/runtime/benchmark/gpu/matvec.ts` | 199 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/models.ts` | 20 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/nan.ts` | 54 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
-| `src/runtime/benchmark/gpu/prompt.ts` | 88 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
+| `src/runtime/benchmark/gpu/prompt.ts` | 115 | Layer 3: TS/AS/WGSL 残留 | WebGPU 実測ランナー・デバイス接着 |
 | `src/runtime/benchmark/gpu/ternary.ts` | 327 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/madeup.ts` | 33 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/madeup.ts` | 60 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/memory.ts` | 61 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/nextgen-cases.ts` | 402 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
-| `src/runtime/benchmark/nextgen-format.ts` | 147 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 結果整形・GPUディスパッチ共通ヘルパ |
+| `src/runtime/benchmark/nextgen-cases.ts` | 407 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
+| `src/runtime/benchmark/nextgen-format.ts` | 179 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 結果整形・GPUディスパッチ共通ヘルパ |
 | `src/runtime/benchmark/nextgen.ts` | 86 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/reader.ts` | 26 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/sections-ceilings.ts` | 207 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: CPU 上限計測ランナー |
+| `src/runtime/benchmark/reader.ts` | 64 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/sections-ceilings.ts` | 217 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: CPU 上限計測ランナー |
 | `src/runtime/benchmark/sections-kernels.ts` | 103 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: カーネル行計測ランナー |
-| `src/runtime/benchmark/sections-line.ts` | 96 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: 回線・ペース読込計測ランナー |
+| `src/runtime/benchmark/sections-line.ts` | 105 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: 回線・ペース読込計測ランナー |
 | `src/runtime/benchmark/sections.ts` | 260 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/storage.ts` | 179 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/waiter.ts` | 15 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/built.ts` | 54 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/contracts/benchmark.ts` | 193 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/conduct.ts` | 45 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/form.ts` | 81 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/gpu/protocol.ts` | 246 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/messages.ts` | 281 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/plan.ts` | 153 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/contracts/python.ts` | 142 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
-| `src/runtime/failure.ts` | 129 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
-| `src/runtime/forward.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/benchmark/waiter.ts` | 55 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/built.ts` | 72 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/contracts/benchmark.ts` | 294 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/conduct.ts` | 53 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/form.ts` | 77 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/gpu/protocol.ts` | 231 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/messages.ts` | 301 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/plan.ts` | 143 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/contracts/python.ts` | 141 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
+| `src/runtime/failure.ts` | 165 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/forward.ts` | 173 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
 | `src/runtime/forward/alone.ts` | 425 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/aloneplan.ts` | 159 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/architectures.ts` | 32 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/attention.ts` | 251 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/backend.ts` | 143 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/blocks.ts` | 42 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/cache.ts` | 169 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/choice.ts` | 142 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/control.ts` | 42 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/convolution.ts` | 64 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/aloneplan.ts` | 358 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/architectures.ts` | 77 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/attention.ts` | 249 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/backend.ts` | 224 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/blocks.ts` | 124 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/cache.ts` | 327 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/choice.ts` | 182 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/control.ts` | 82 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/convolution.ts` | 196 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/engine-descriptor.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | T1321 GPU モデル記述子（Shape/Placed）純粋構築 |
-| `src/runtime/forward/engine-facade.ts` | 146 | Layer 3: TS/AS/WGSL 残留 | T1321 Engine ライフサイクル・外部推論 API ファサード |
-| `src/runtime/forward/engine-types.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/engine.ts` | 383 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/engine-facade.ts` | 155 | Layer 3: TS/AS/WGSL 残留 | T1321 Engine ライフサイクル・外部推論 API ファサード |
+| `src/runtime/forward/engine-types.ts` | 255 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/engine.ts` | 384 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/engineloop.ts` | 307 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/ergo.ts` | 179 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/ergo.ts` | 284 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/expert-cache.ts` | 233 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/ffn.ts` | 241 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/gated-residual.ts` | 111 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/gpu-recovery.ts` | 74 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/gpufit.ts` | 323 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/gated-residual.ts` | 183 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/gpu-recovery.ts` | 118 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/gpufit.ts` | 327 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/gpuside.ts` | 593 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/gpusidehelpers.ts` | 226 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/gpusidehelpers.ts` | 311 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/kinds.ts` | 127 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/linear.ts` | 185 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/linear.ts` | 448 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/llama4.ts` | 354 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/memory.ts` | 606 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/memory.ts` | 939 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/mla.ts` | 247 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/ngram-ple.ts` | 126 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/pairs.ts` | 73 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/paths.ts` | 85 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/perlayer.ts` | 98 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/ngram-ple.ts` | 198 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/pairs.ts` | 148 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/paths.ts` | 168 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/perlayer.ts` | 311 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/reasons.ts` | 87 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/rwkv7.ts` | 391 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/sizes.ts` | 61 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/sizes.ts` | 158 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/sparse-attn.ts` | 216 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
-| `src/runtime/forward/staging.ts` | 61 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/staging.ts` | 158 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/tensors.ts` | 220 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/threads.ts` | 375 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/globals.d.ts` | 8 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/gpu.ts` | 84 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/gpu/activations.ts` | 12 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/attention.ts` | 255 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/block-cache.ts` | 127 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu.ts` | 321 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/gpu/activations.ts` | 21 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/attention.ts` | 256 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/block-cache.ts` | 324 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/block-layers.ts` | 156 | Layer 2: Worker Pyodide | T1056 ブロック層バインド・入力ステージング分離 |
-| `src/runtime/gpu/block-logits.ts` | 144 | Layer 2: Worker Pyodide | T1056 バッチ分類ロジット GPU/CPU 実行分離 |
+| `src/runtime/gpu/block-logits.ts` | 146 | Layer 2: Worker Pyodide | T1056 バッチ分類ロジット GPU/CPU 実行分離 |
 | `src/runtime/gpu/block.ts` | 465 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/convolution.ts` | 86 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/device.ts` | 389 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/extensions-chunk.ts` | 40 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/convolution.ts` | 160 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/device.ts` | 451 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/extensions-chunk.ts` | 191 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extensions.ts` | 351 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/forms.ts` | 338 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/kinds.ts` | 148 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/lazy-extensions.ts` | 37 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/lazy-extensions.ts` | 168 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/linear.ts` | 200 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/moe.ts` | 111 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/mxfp4.ts` | 66 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/moe.ts` | 290 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/mxfp4.ts` | 204 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/packings.ts` | 83 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/pipeline-cache.ts` | 457 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/pipeline-cache.ts` | 662 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/reference.ts` | 245 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/requests.ts` | 119 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/start.ts` | 148 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/timing.ts` | 64 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/start.ts` | 249 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/timing.ts` | 142 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/tokenattention.ts` | 231 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/tokenforms.ts` | 403 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/tokenforms.ts` | 424 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/tokenrun.ts` | 325 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/tokens.ts` | 340 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/tokens.ts` | 377 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/vision.ts` | 246 | Layer 2: Worker Pyodide | T1057 ViT WebGPU ランナー本体・VRAM解放管理 |
 | `src/runtime/gpu/vision/cpu-ref.ts` | 121 | Layer 2: Worker Pyodide | T1057 ViT CPU リファレンス分離 |
-| `src/runtime/gpu/vision/passes.ts` | 175 | Layer 2: Worker Pyodide | T1057 ViT パッチ埋込・アテンション・プロジェクタパス分離 |
+| `src/runtime/gpu/vision/passes.ts` | 181 | Layer 2: Worker Pyodide | T1057 ViT パッチ埋込・アテンション・プロジェクタパス分離 |
 | `src/runtime/gpu/vision/shaders.ts` | 287 | Layer 2: Worker Pyodide | T1057 ViT WGSL 定義・2D RoPE・型定義分離 |
-| `src/runtime/gpu/weights-route.ts` | 116 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/weights.ts` | 520 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/helper.ts` | 53 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/jobs.ts` | 580 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
-| `src/runtime/jspi.ts` | 45 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/gpu/weights-route.ts` | 243 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/weights.ts` | 595 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/helper.ts` | 94 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/jobs.ts` | 600 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
+| `src/runtime/jspi.ts` | 73 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
 | `src/runtime/kept.ts` | 200 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
-| `src/runtime/kept/cache.ts` | 91 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
-| `src/runtime/kept/opfs.ts` | 711 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
-| `src/runtime/kept/place.ts` | 51 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/kept/cache.ts` | 127 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/kept/opfs.ts` | 906 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/kept/place.ts` | 184 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
 | `src/runtime/schemas.ts` | 370 | Layer 1: ビルド時 Python 生成 | T968.2 gen_schema.py 拡張・契約自動生成 |
 | `src/runtime/shaders.ts` | 73 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
 | `src/runtime/shaders/attention.ts` | 432 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/attentionvec.ts` | 438 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/bench.ts` | 342 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/common.ts` | 65 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/common.ts` | 135 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
 | `src/runtime/shaders/engine.ts` | 78 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
 | `src/runtime/shaders/fused.ts` | 383 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/fuseddp4a.ts` | 314 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/gated-residual.ts` | 19 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
-| `src/runtime/shaders/halves.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
-| `src/runtime/shaders/key.ts` | 75 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
-| `src/runtime/shaders/kv-q8-0.ts` | 165 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/gated-residual.ts` | 40 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/halves.ts` | 75 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/key.ts` | 147 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/kv-q8-0.ts` | 221 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/matvec.ts` | 512 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/mlx4.ts` | 88 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/moe.ts` | 163 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/mxfp4.ts` | 91 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/mlx4.ts` | 142 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/moe.ts` | 268 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/mxfp4.ts` | 136 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
 | `src/runtime/shaders/prompt.ts` | 384 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/prompttiles.ts` | 384 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/rotate.ts` | 123 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/rotate.ts` | 163 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/run.ts` | 362 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/sample.ts` | 445 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/sparse-attn.ts` | 71 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/sample.ts` | 484 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/sparse-attn.ts` | 115 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/stages.ts` | 423 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
 | `src/runtime/shaders/stateful.ts` | 302 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/steps.ts` | 474 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/superblocks.ts` | 493 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
-| `src/runtime/shaders/vit.ts` | 81 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
-| `src/runtime/shaders/wgsl-bundle.ts` | 28 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
-| `src/runtime/updated.ts` | 89 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
-| `src/runtime/worker.ts` | 288 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/shaders/steps.ts` | 483 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/superblocks.ts` | 502 | Layer 1: ビルド時 Python 生成 | T972.1 決定論的 WGSL 生成器（device-key バイト一致） |
+| `src/runtime/shaders/vit.ts` | 143 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/shaders/wgsl-bundle.ts` | 29 | Layer 3: TS/AS/WGSL 残留 | 静的 WGSL バンドル・デバイス鍵・極薄ラッパ |
+| `src/runtime/updated.ts` | 106 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
+| `src/runtime/worker.ts` | 293 | Layer 2: Worker Pyodide | T971 ストレージ計画・RPC コントローラ集約（I/O 接着のみ残留） |
 | `src/runtime/worker/alone.ts` | 302 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/clock.ts` | 35 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/clock.ts` | 193 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/conduct.ts` | 200 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/convert.ts` | 472 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/extensions.ts` | 159 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/head.ts` | 46 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/convert.ts` | 482 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/extensions.ts` | 412 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/head.ts` | 142 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/kv-snapshot.ts` | 364 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/load.ts` | 199 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/load.ts` | 202 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/loaded.ts` | 51 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
-| `src/runtime/worker/outdated.ts` | 42 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/pool.ts` | 131 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
-| `src/runtime/worker/pyodide.ts` | 283 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
-| `src/runtime/worker/ranges.ts` | 198 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/request.ts` | 74 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/outdated.ts` | 78 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/pool.ts` | 316 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/pyodide.ts` | 367 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/ranges.ts` | 343 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/request.ts` | 107 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/runtime.ts` | 267 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/sources.ts` | 345 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/timing.ts` | 150 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/translate.ts` | 101 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/timing.ts` | 233 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/translate.ts` | 209 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/vision.ts` | 498 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/weights.ts` | 435 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/service-worker.d.ts` | 10 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
@@ -399,9 +399,9 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/bench/gpu.ts` | 122 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/gpuplan.ts` | 78 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/layersteps.ts` | 164 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/bench/nextgen-check.ts` | 138 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/nextgen-check.ts` | 223 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/path.ts` | 93 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/bench/profile-convert.ts` | 67 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/profile-convert.ts` | 80 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/profile.ts` | 76 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/q8r-bench-threads.ts` | 101 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/q8r-bench.ts` | 132 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -411,14 +411,14 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/bench/sample-bench.ts` | 285 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/sample-gpu-bench.ts` | 155 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/sections.ts` | 246 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/bench/six-bench.ts` | 113 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/six-bench.ts` | 116 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/speed.ts` | 36 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/summary.ts` | 125 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/bench/ternary-bench.ts` | 483 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/ternary-bench.ts` | 487 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/ternary-browser-bench.ts` | 216 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/ternary-read-bench.ts` | 37 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/ternary.ts` | 90 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/bench/tile-bench.ts` | 222 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/tile-bench.ts` | 226 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/warnings.ts` | 184 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/browser/blocks-in-browser.ts` | 202 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/browser/branches-templates-e2e.ts` | 40 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
@@ -443,42 +443,42 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/browser/vision-cancel-in-browser.ts` | 162 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/browser/wide-in-browser.ts` | 141 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/browser/wllama-in-browser.ts` | 222 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
-| `tests/checks/bundle-budget-check.ts` | 95 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/bundle-budget-check.ts` | 115 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/ci-check.ts` | 106 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/ci-runs.ts` | 60 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/ci-runs.ts` | 114 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/ci-wait-check.ts` | 57 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/ci.ts` | 377 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/dist-check.ts` | 316 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/ci.ts` | 392 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/dist-check.ts` | 376 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/dist-rules-check.ts` | 150 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/dist-same-check.ts` | 160 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/dist-same.ts` | 123 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/docs-check.ts` | 65 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/imports-check.ts` | 101 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/imports.ts` | 113 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/names-follow-check.ts` | 87 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/names-follow-check.ts` | 93 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/names.ts` | 147 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/same-syntax-check.ts` | 55 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/same-syntax.ts` | 93 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/silent-check.ts` | 374 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/silent-check.ts` | 373 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/silent.ts` | 114 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/tree-check.ts` | 258 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/workflows-check.ts` | 249 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/asr-panel-check.ts` | 33 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/audio-input-check.ts` | 347 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/audio-input-check.ts` | 348 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/backend-check.ts` | 90 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/bench-quick-check.ts` | 56 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/bos-check.ts` | 169 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/branches-check.ts` | 75 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/cancel-load-check.ts` | 85 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/catalog-check.ts` | 41 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/cancel-load-check.ts` | 114 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/catalog-check.ts` | 65 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/catalog-update-check.ts` | 59 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/checkpoint-transfer-check.ts` | 180 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/checkpoint-transfer-check.ts` | 222 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/code-interpreter-check.ts` | 78 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/coi-check.ts` | 39 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/coi-check.ts` | 60 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/coi-js-check.ts` | 296 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/compare-check.ts` | 99 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/compare-check.ts` | 100 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/conducting-check.ts` | 145 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/context-meter-check.ts` | 43 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/context-meter-check.ts` | 44 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/contract-runner.ts` | 110 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/contracts/contracts-check.ts` | 203 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/contracts-core.test.ts` | 3 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
@@ -489,41 +489,41 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/contracts/csp-check.ts` | 90 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/contracts/decide-live-check.ts` | 87 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/device-key-check.ts` | 446 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/diagnostics-check.ts` | 93 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/embed-component-check.ts` | 155 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/diagnostics-check.ts` | 151 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/embed-component-check.ts` | 281 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/error-recovery-check.ts` | 103 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/f16-clamp-audit-check.ts` | 93 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/contracts/failure-check.ts` | 205 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/fakes-check.ts` | 410 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/fetching-check.ts` | 406 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/forward-modules-check.ts` | 262 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/forward-modules-check.ts` | 369 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/hf-links-check.ts` | 15 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/history-check.ts` | 91 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/i18n-check.ts` | 76 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/i18n-check.ts` | 129 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/jspi-check.ts` | 31 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/kernel-exports-parity-check.ts` | 227 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
+| `tests/contracts/kernel-exports-parity-check.ts` | 253 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/contracts/llama4-check.ts` | 405 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/local-mirror-check.ts` | 129 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/local-mirror-check.ts` | 130 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/lora-check.ts` | 60 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/markdown-check.ts` | 122 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/markdown-enhance-check.ts` | 33 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/markdown-check.ts` | 128 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/markdown-enhance-check.ts` | 102 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/mla-check.ts` | 312 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/mobile-resilience-check.ts` | 244 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/mobile-ui-check.ts` | 164 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
+| `tests/contracts/mobile-resilience-check.ts` | 282 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/mobile-ui-check.ts` | 165 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/contracts/models-check-more.ts` | 140 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/models-check.ts` | 10 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/models-shared.ts` | 438 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/multimodal-ux-check.ts` | 272 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/multimodal-ux-check.ts` | 301 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/multitab-check.ts` | 252 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/offline-ux-check.ts` | 90 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/openai-client-check.ts` | 144 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/opfs-thermal-check.ts` | 226 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/opfs-thermal-check.ts` | 227 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/page-modules-check.ts` | 247 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/page-parts-check.ts` | 63 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/page-parts-contracts.ts` | 70 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/paths-check.ts` | 127 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/picker-meta-check.ts` | 128 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/picker-ui-check.ts` | 153 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/picker-meta-check.ts` | 150 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/picker-ui-check.ts` | 183 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/plan-facts-check.ts` | 188 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/plan-keys-check.ts` | 31 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/plan-keys-more.ts` | 416 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -532,7 +532,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/contracts/pyodide-optional-check.ts` | 26 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/pyodide-wheel-check.ts` | 114 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/python-archive-check.ts` | 323 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/rag-panel-check.ts` | 119 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/rag-panel-check.ts` | 120 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/reasons-check.ts` | 156 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/receivers-check.ts` | 53 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/repository-check.ts` | 319 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -541,19 +541,19 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/contracts/schemas-check.ts` | 28 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/serving-check.ts` | 317 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/shaders-catalogue-check.ts` | 238 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/shaders-modules-check.ts` | 105 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/shaders-modules-check.ts` | 144 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/shaders-source.ts` | 69 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/sizes-check.ts` | 340 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/slow-check.ts` | 226 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/ssot-check.ts` | 17 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/structured-doc-check.ts` | 69 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/styles-responsive-check.ts` | 170 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/styles-responsive-check.ts` | 203 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/summary-check.ts` | 63 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/support-report-check.ts` | 73 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/support-report-check.ts` | 74 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/task-ledger-check.ts` | 68 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/tool-calling-check.ts` | 65 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/ui-a11y-check.ts` | 70 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/updated-check.ts` | 467 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/ui-a11y-check.ts` | 141 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/updated-check.ts` | 473 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/validate-wgsl-check.ts` | 204 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/voice-check.ts` | 138 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/worker-extensions-check.ts` | 104 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -675,7 +675,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/lib/pairs-choice.ts` | 56 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/lib/plans.ts` | 112 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/lib/reports.ts` | 10 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
-| `tests/lib/screenshots.ts` | 242 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
+| `tests/lib/screenshots.ts` | 262 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/lib/serving.ts` | 91 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/lib/shader-makers.ts` | 25 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
 | `tests/lib/stock-firefox.ts` | 64 | Layer 2: Python テスト統一 | T976 Playwright Python 統一 |
@@ -706,7 +706,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/runtime/forward-check.ts` | 312 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/frame-check.ts` | 61 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/gated-residual-check.ts` | 82 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/runtime/gpuside-contract-check.ts` | 86 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
+| `tests/runtime/gpuside-contract-check.ts` | 233 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
 | `tests/runtime/kept-check.ts` | 690 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/kv-snapshot-opfs-check.ts` | 287 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/ladder-check.ts` | 38 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -716,12 +716,12 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/runtime/layer-parts-more.ts` | 197 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/layer-parts-shared.ts` | 72 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/lazy-chunks-check.ts` | 46 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/runtime/memory-check.ts` | 524 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/runtime/memory-check.ts` | 561 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/mlx4-shader-check.ts` | 37 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/moe-forward-check.ts` | 156 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/ngram-ple-check.ts` | 67 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/opfs-moe-offload-check.ts` | 287 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/runtime/opfs-quota-eviction-check.ts` | 137 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/runtime/opfs-quota-eviction-check.ts` | 192 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/page-memory-check.ts` | 187 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/page-memory.ts` | 187 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/pyodide-unicode.ts` | 30 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -738,29 +738,29 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/runtime/threads-part-check.ts` | 450 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/translation-kernels.ts` | 47 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/runtime/write.ts` | 59 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/smoke.ts` | 31 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/smoke.ts` | 34 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/smoke/core.ts` | 500 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/smoke/kernels.ts` | 440 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/smoke/options.ts` | 492 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/tests.d.ts` | 34 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/tree.ts` | 168 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/types.ts` | 153 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/types.ts` | 229 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/unchanged/unchanged-bench.ts` | 28 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/unchanged/unchanged-calls.ts` | 82 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/unchanged/unchanged-choices.ts` | 64 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/unchanged/unchanged-gpusteps.ts` | 152 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/unchanged/unchanged.ts` | 449 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker-sink/alone.ts` | 511 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/worker-sink/form.ts` | 326 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/worker-sink/form.ts` | 327 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker-sink/shared.ts` | 88 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-check.ts` | 657 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-conduct-check.ts` | 466 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/worker/worker-conduct-more.ts` | 350 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/worker/worker-conduct-more.ts` | 457 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-conduct-shared.ts` | 126 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-fetches-check.ts` | 344 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-harness.ts` | 156 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/worker/worker-init-check.ts` | 223 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/worker/worker-memory-check.ts` | 517 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/worker/worker-init-check.ts` | 305 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/worker/worker-memory-check.ts` | 582 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-modules-check.ts` | 175 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-outdated-check.ts` | 295 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-parts-check.ts` | 246 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -768,11 +768,20 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/worker/worker-parts-shared.ts` | 34 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-sink-check.ts` | 6 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/worker/worker-source.ts` | 65 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `vite.config.ts` | 156 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
+| `vite.config.ts` | 175 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `vite.embed.config.ts` | 26 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `vitest.config.ts` | 10 | 整理対象 (T977.2) | モノレポ参照・旧 TS テスト設定整理 |
-| `src/models/catalog-cache.ts` | 163 | Layer 1: ビルド時 Python 生成 | カタログキャッシュ読込・ETag 検証接着 |
-| `src/page/json-schema-ui.ts` | 231 | Layer 2: Worker Pyodide | JSON Schema 構造化出力 UI 制御接着 |
+| `src/models/catalog-cache.ts` | 166 | Layer 1: ビルド時 Python 生成 | カタログキャッシュ読込・ETag 検証接着 |
+| `src/page/json-schema-ui.ts` | 1332 | Layer 2: Worker Pyodide | JSON Schema 構造化出力 UI 制御接着 |
 | `src/page/prewarm.ts` | 142 | Layer 2: Worker Pyodide | 初期プリウォーム・キャッシュ事前準備接着 |
 | `src/page/startup-timing.ts` | 100 | Layer 2: Worker Pyodide | 起動タイミング計測・テレメトリ記録接着 |
 | `src/runtime/worker/reuse.ts` | 125 | Layer 2: Worker Pyodide | Worker 内トークナイザキャッシュ再利用制御 |
+| `src/page/chat-windowing.ts` | 155 | Layer 2: Worker Pyodide | 長尺チャットウィンドウ化・過去ターン折りたたみ制御（T2898） |
+
+## 鮮度照合メモ（T2927 / 2026-12-13）
+
+- **全ファイル分類表・サマリ同期**: 記録済み 734 ファイルすべてがディスク上に存在することを確認し、未記載だった `src/page/chat-windowing.ts`（155 行、T2898）を追記、既存 216 ファイルの行数を実測値へ同期（合計 735 ファイル / 148,753 行）。
+- **現行 Python モジュール構成**: `src/python/` 配下は 159 モジュール（`src/python/engine/` 99、`src/python/convert/` 58、直下 2）。`scripts/python_archive.py` で機能別 ZIP 6 本（`core.zip`・`engine.zip`・`converter.zip`・`benchmark.zip`・`gpu.zip`・`ui.zip`）を生成。
+- **現行検証コマンド**:
+  - `pytest -q tests/unit/test_python_ts_boundary.py tests/unit/test_python_ts_boundary_audit_t2697.py`
+  - `npx vitest run tests/unit/boundary-audit-t29*.test.ts`
