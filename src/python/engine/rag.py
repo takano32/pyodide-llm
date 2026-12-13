@@ -345,15 +345,18 @@ class VectorIndex:
             "cancelled": cancelled,
         }
 
-    def remove_document(self, doc_id: str) -> int:
-        """Remove all chunks belonging to doc_id and return count removed."""
+    def _remove_matching(self, predicate: Callable[[DocumentChunk], bool]) -> int:
         if not self._chunks:
             return 0
-        keep_indices = [i for i, c in enumerate(self._chunks) if c.doc_id != doc_id]
+        keep_indices = [i for i, c in enumerate(self._chunks) if not predicate(c)]
         removed = len(self._chunks) - len(keep_indices)
         if removed == 0:
             return 0
-        removed_bytes = sum(len(self._chunks[i].text.encode("utf-8")) for i in range(len(self._chunks)) if self._chunks[i].doc_id == doc_id)
+        removed_bytes = sum(
+            len(self._chunks[i].text.encode("utf-8"))
+            for i, c in enumerate(self._chunks)
+            if predicate(c)
+        )
         self._text_bytes = max(0, self._text_bytes - removed_bytes)
         self._chunks = [self._chunks[i] for i in keep_indices]
         if self._vectors is not None:
@@ -362,6 +365,16 @@ class VectorIndex:
             else:
                 self._vectors = None
         return removed
+
+    def remove_document(self, doc_id: str) -> int:
+        """Remove all chunks belonging to doc_id and return count removed."""
+        return self._remove_matching(lambda c: c.doc_id == doc_id)
+
+    def remove_by_source(self, source: str) -> int:
+        """Remove all chunks whose filename/source matches source and return count removed."""
+        if not source:
+            return 0
+        return self._remove_matching(lambda c: c.filename == source)
 
     def list_documents(self) -> list[dict[str, Any]]:
         """Return summary metadata for all indexed documents."""
