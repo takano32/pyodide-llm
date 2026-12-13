@@ -14885,6 +14885,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2072.3](T2072.md) [低][検証] `src/page/voice.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2072.3.1](T2072.md) [低][テスト] `src/page/voice.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2072.3.2](T2072.md) [低][ブラウザ] `src/page/voice.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2073](T2073.md) [低][UI][保守] `src/page/wake-guard.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2073.1](T2073.md) [低][UI] `src/page/wake-guard.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2073.1.1](T2073.md) [低][モバイル] `src/page/wake-guard.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2073.1.2](T2073.md) [低][a11y] `src/page/wake-guard.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2073.2](T2073.md) [低][UI] `src/page/wake-guard.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2073.2.1](T2073.md) [低][実装] `src/page/wake-guard.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2073.2.2](T2073.md) [低][i18n] `src/page/wake-guard.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2073.3](T2073.md) [低][検証] `src/page/wake-guard.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2073.3.1](T2073.md) [低][テスト] `src/page/wake-guard.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2073.3.2](T2073.md) [低][ブラウザ] `src/page/wake-guard.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2074](T2074.md) [中][カタログ][保守] `src/models/builders.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2074.1](T2074.md) [中][カタログ] `src/models/builders.ts` のメタデータ・URL・ライセンス実態監査
     - [x] [T2074.1.1](T2074.md) [中][検証] `src/models/builders.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認

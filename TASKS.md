@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2073 [低][UI][保守] `src/page/wake-guard.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
-  - [ ] T2073.1 [低][UI] `src/page/wake-guard.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T2073.1.1 [低][モバイル] `src/page/wake-guard.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T2073.1.2 [低][a11y] `src/page/wake-guard.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T2073.2 [低][UI] `src/page/wake-guard.ts` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T2073.2.1 [低][実装] `src/page/wake-guard.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T2073.2.2 [低][i18n] `src/page/wake-guard.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T2073.3 [低][検証] `src/page/wake-guard.ts` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T2073.3.1 [低][テスト] `src/page/wake-guard.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T2073.3.2 [低][ブラウザ] `src/page/wake-guard.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T2075 [低][カタログ][保守] `src/models/catalog.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
   - [ ] T2075.1 [低][カタログ] `src/models/catalog.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T2075.1.1 [低][検証] `src/models/catalog.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -3758,21 +3748,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2073 [低][UI][保守] `src/page/wake-guard.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
-- 背景: `src/page/wake-guard.ts`（134行・履歴1コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
-
-#### T2073.1 [低][UI] `src/page/wake-guard.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T2073.1.1 [低][モバイル] `src/page/wake-guard.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T2073.1.2 [低][a11y] `src/page/wake-guard.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T2073.2 [低][UI] `src/page/wake-guard.ts` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T2073.2.1 [低][実装] `src/page/wake-guard.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T2073.2.2 [低][i18n] `src/page/wake-guard.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T2073.3 [低][検証] `src/page/wake-guard.ts` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T2073.3.1 [低][テスト] `src/page/wake-guard.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T2073.3.2 [低][ブラウザ] `src/page/wake-guard.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T2075 [低][カタログ][保守] `src/models/catalog.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
 - 背景: `src/models/catalog.ts`（65行・履歴2コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
