@@ -8,6 +8,134 @@ import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopSt
 import { showTarget } from "./target.ts";
 import { showVision } from "./image.ts";
 import { activeModelId, activeModelName } from "./store.ts";
+export const MCP_CONNECTION_STATES = ["connected", "disconnected", "error"] as const;
+export type McpConnectionState = (typeof MCP_CONNECTION_STATES)[number];
+
+export interface McpServerStatus {
+  state: McpConnectionState;
+  serverName?: string;
+  detail?: string;
+  toolCount?: number;
+}
+
+export interface McpStatusDisplay {
+  state: McpConnectionState;
+  badgeText: string;
+  label: string;
+  ariaLabel: string;
+  className: string;
+  detailText: string;
+}
+
+const MCP_STATE_META: Record<
+  McpConnectionState,
+  { badgeText: string; label: string; className: string; fallbackDetail: string }
+> = {
+  connected: {
+    badgeText: "接続中",
+    label: "Connected",
+    className: "mcp-status-badge is-connected",
+    fallbackDetail: "MCP server ready",
+  },
+  disconnected: {
+    badgeText: "切断",
+    label: "Disconnected",
+    className: "mcp-status-badge is-disconnected",
+    fallbackDetail: "No active MCP server",
+  },
+  error: {
+    badgeText: "エラー",
+    label: "Error",
+    className: "mcp-status-badge is-error",
+    fallbackDetail: "MCP connection error",
+  },
+};
+
+let currentMcpStatus: McpServerStatus = { state: "disconnected" };
+
+export function formatMcpStatus(status: McpServerStatus): McpStatusDisplay {
+  const meta = MCP_STATE_META[status.state];
+  const server = status.serverName?.trim() ?? "";
+  const detail = status.detail?.trim() ?? "";
+  const parts: string[] = [];
+  if (server) parts.push(server);
+  if (status.state === "connected" && typeof status.toolCount === "number" && status.toolCount >= 0) {
+    parts.push(`${status.toolCount} tools`);
+  }
+  if (detail) {
+    parts.push(detail);
+  } else if (parts.length === 0) {
+    parts.push(meta.fallbackDetail);
+  }
+  const detailText = parts.join(" · ");
+  const ariaLabel = `MCP server status: ${meta.badgeText} (${meta.label}) — ${detailText}`;
+  return {
+    state: status.state,
+    badgeText: meta.badgeText,
+    label: meta.label,
+    ariaLabel,
+    className: meta.className,
+    detailText,
+  };
+}
+
+export function getMcpStatus(): McpServerStatus {
+  return { ...currentMcpStatus };
+}
+
+export function updateMcpStatusIndicator(
+  status: McpServerStatus,
+  root?: ParentNode,
+): HTMLElement | null {
+  const scope: ParentNode | null = root ?? (typeof document !== "undefined" ? document : null);
+  if (!scope || typeof scope.querySelector !== "function") return null;
+
+  let container = scope.querySelector("#mcp-status-indicator");
+  if (!container && typeof document !== "undefined" && typeof document.createElement === "function") {
+    const settingsPanel = scope.querySelector("#settings");
+    if (!settingsPanel) return null;
+    const row = document.createElement("div");
+    row.id = "mcp-status-indicator";
+    row.className = "mcp-status-row";
+    const titleEl = document.createElement("span");
+    titleEl.className = "mcp-status-title";
+    titleEl.textContent = "MCP server";
+    const badgeEl = document.createElement("span");
+    badgeEl.className = "mcp-status-badge";
+    const detailEl = document.createElement("span");
+    detailEl.className = "mcp-status-detail";
+    row.appendChild(titleEl);
+    row.appendChild(badgeEl);
+    row.appendChild(detailEl);
+    settingsPanel.appendChild(row);
+    container = row;
+  }
+  if (!(container instanceof HTMLElement)) return null;
+
+  const display = formatMcpStatus(status);
+  container.dataset.mcpState = display.state;
+  container.setAttribute("role", "status");
+  container.setAttribute("aria-live", "polite");
+  container.setAttribute("aria-label", display.ariaLabel);
+
+  const badge = container.querySelector(".mcp-status-badge");
+  if (badge instanceof HTMLElement) {
+    badge.className = display.className;
+    badge.textContent = display.badgeText;
+  }
+  const detail = container.querySelector(".mcp-status-detail");
+  if (detail instanceof HTMLElement) {
+    detail.textContent = display.detailText;
+  }
+  return container;
+}
+
+export function setMcpStatus(status: McpServerStatus, root?: ParentNode): McpStatusDisplay {
+  currentMcpStatus = { ...status };
+  updateMcpStatusIndicator(currentMcpStatus, root);
+  return formatMcpStatus(currentMcpStatus);
+}
+
 export const REASONING_EFFORTS = ["off", "low", "medium", "high"] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
@@ -37,6 +165,7 @@ export function showSettings() {
     stopInput.value = settings.stop?.join(", ") ?? "";
   }
   $("settings-open").classList.toggle("changed", changedFrom(settings, defaults(model), longest));
+  updateMcpStatusIndicator(currentMcpStatus);
 }
 export function fixSeed(seed: number) {
   settings.seed = seed;
