@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1927 [低][WASM][カーネル] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
-  - [ ] T1927.1 [低][WASM] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1927.1.1 [低][WASM] `kernels/relaxed/six.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1927.1.2 [低][性能] `kernels/relaxed/six.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1927.2 [低][WASM] `kernels/relaxed/six.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1927.2.1 [低][WASM] `kernels/relaxed/six.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1927.2.2 [低][性能] `kernels/relaxed/six.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1927.3 [低][検証] `kernels/relaxed/six.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1927.3.1 [低][テスト] `kernels/relaxed/six.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1927.3.2 [低][ベンチマーク] `kernels/relaxed/six.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1928 [低][WASM][カーネル] `kernels/signs.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
   - [ ] T1928.1 [低][WASM] `kernels/signs.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1928.1.1 [低][WASM] `kernels/signs.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4398,21 +4388,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1927 [低][WASM][カーネル] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
-- 背景: `kernels/relaxed/six.ts`（39行・履歴2コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。
-
-#### T1927.1 [低][WASM] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1927.1.1 [低][WASM] `kernels/relaxed/six.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1927.1.2 [低][性能] `kernels/relaxed/six.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1927.2 [低][WASM] `kernels/relaxed/six.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1927.2.1 [低][WASM] `kernels/relaxed/six.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1927.2.2 [低][性能] `kernels/relaxed/six.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1927.3 [低][検証] `kernels/relaxed/six.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1927.3.1 [低][テスト] `kernels/relaxed/six.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1927.3.2 [低][ベンチマーク] `kernels/relaxed/six.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1928 [低][WASM][カーネル] `kernels/signs.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
 - 背景: `kernels/signs.ts`（40行・履歴2コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。

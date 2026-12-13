@@ -13425,6 +13425,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1926.3](T1926.md) [低][検証] `kernels/relaxed/signs.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1926.3.1](T1926.md) [低][テスト] `kernels/relaxed/signs.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1926.3.2](T1926.md) [低][ベンチマーク] `kernels/relaxed/signs.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1927](T1927.md) [低][WASM][カーネル] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1927.1](T1927.md) [低][WASM] `kernels/relaxed/six.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1927.1.1](T1927.md) [低][WASM] `kernels/relaxed/six.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1927.1.2](T1927.md) [低][性能] `kernels/relaxed/six.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1927.2](T1927.md) [低][WASM] `kernels/relaxed/six.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1927.2.1](T1927.md) [低][WASM] `kernels/relaxed/six.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1927.2.2](T1927.md) [低][性能] `kernels/relaxed/six.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1927.3](T1927.md) [低][検証] `kernels/relaxed/six.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1927.3.1](T1927.md) [低][テスト] `kernels/relaxed/six.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1927.3.2](T1927.md) [低][ベンチマーク] `kernels/relaxed/six.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1932](T1932.md) [高][WASM][精度] WASM SIMD 量子化行列積（int8 対称）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト
   - [x] [T1932.1](T1932.md) [高][WASM] 「### T1932 [高][WASM][精度] WASM SIMD 量子化行列積…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1932.1.1](T1932.md) [高][WASM] 「### T1932 [高][WASM][精度] WASM SIMD 量子化行列積…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
