@@ -1,4 +1,4 @@
-# scripts/fetch_translations.py (T648.5, T1369)
+# scripts/fetch_translations.py (T648.5, T1369, T2615)
 # Mozilla's Firefox Translations models of English and Japanese, for the site: each model's file, its vocabularies and
 # its shortlist, as Firefox fetches them, into <folder>/<model>/<the record's name>. The Makefile cuts the models and the
 # shortlists into the site's parts of 8 MiB and copies the vocabularies (public/models/translations/; T648.4's page
@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -97,6 +98,7 @@ EXTENSION_LANGUAGE_SPACES: dict[str, str] = {
 
 _PAIR_ID_RE = re.compile(r"^([a-z]{2,3})-([a-z]{2,3})-(\d+(?:\.\d+)*)$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_USAGE = "python3 fetch_translations.py <folder> [--pairs pair1,pair2]"
 
 
 @dataclass(frozen=True)
@@ -248,6 +250,8 @@ def plan_remote_settings_pair(
 
 def build_notice(models: dict[str, list[tuple[str, str, int, str, int, str]]] = MODELS) -> str:
     """Generate the MPL-2.0 LICENSE.txt header dynamically from the active MODELS keys."""
+    if not models:
+        raise ValueError("models table must not be empty")
     labels = [f"{p.from_lang}-{p.to_lang} {p.version}" for p in (describe_pair(k, v) for k, v in models.items())]
     if len(labels) == 1:
         joined = labels[0]
@@ -293,6 +297,7 @@ def fetched(folder: Path, name: str, location: str, size: int, sha256: str, leng
             return target
         target.unlink()
         raise SystemExit(f"{target}: {wrong} (deleted: the next build fetches it again)")
+    folder.mkdir(parents=True, exist_ok=True)
     packed = download(CDN + location, folder / (name + ".zst"), said=lambda error: print(f"{name}: {error}; again", file=sys.stderr))
     try:
         packed_bytes = packed.read_bytes()
@@ -302,33 +307,55 @@ def fetched(folder: Path, name: str, location: str, size: int, sha256: str, leng
         if wrong := held(data, length, unpacked):
             raise SystemExit(f"{CDN + location} ({name}) unpacked to {wrong}")
     finally:
-        packed.unlink()
+        packed.unlink(missing_ok=True)
     partial = target.with_suffix(target.suffix + ".part")
     partial.write_bytes(data)
     partial.rename(target)
     return target
 
 
+def parse_cli_args(argv: Sequence[str]) -> tuple[Path, list[str] | None]:
+    """Validate CLI arguments and return (output_folder, selected_pairs | None)."""
+    args = list(argv)
+    if len(args) == 1:
+        folder_arg = args[0].strip()
+        if not folder_arg or folder_arg.startswith("-"):
+            raise SystemExit(_USAGE)
+        return Path(folder_arg), None
+    if len(args) == 3 and args[1] == "--pairs":
+        folder_arg = args[0].strip()
+        if not folder_arg or folder_arg.startswith("-"):
+            raise SystemExit(_USAGE)
+        pairs = list(dict.fromkeys(p.strip() for p in args[2].split(",") if p.strip()))
+        if not pairs:
+            raise SystemExit("Empty --pairs value: specify one or more comma-separated pair IDs")
+        return Path(folder_arg), pairs
+    raise SystemExit(_USAGE)
+
+
 def main(root: Path, selected_pairs: list[str] | None = None) -> None:
     validate_models_table(MODELS)
-    if selected_pairs:
-        unknown = [p for p in selected_pairs if p not in MODELS]
+    if selected_pairs is not None:
+        if not selected_pairs:
+            raise SystemExit("Empty --pairs value: specify one or more comma-separated pair IDs")
+        deduped = list(dict.fromkeys(selected_pairs))
+        unknown = [p for p in deduped if p not in MODELS]
         if unknown:
             raise SystemExit(f"Unknown translation pair(s): {', '.join(unknown)} (available: {', '.join(MODELS)})")
-        active = {p: MODELS[p] for p in selected_pairs}
+        active = {p: MODELS[p] for p in deduped}
     else:
         active = MODELS
+    root.mkdir(parents=True, exist_ok=True)
     for model, files in active.items():
         for name, *facts in files:
             path = fetched(root / model, name, *facts)
             print(f"{model}/{name}: {path.stat().st_size:,} bytes")
-    (root / "LICENSE.txt").write_text(build_notice(active) + (HERE / "LICENSE").read_text())
+    license_text = build_notice(active) + (HERE / "LICENSE").read_text(encoding="utf-8")
+    license_path = root / "LICENSE.txt"
+    if not license_path.is_file() or license_path.read_text(encoding="utf-8") != license_text:
+        license_path.write_text(license_text, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
-        main(Path(sys.argv[1]))
-    elif len(sys.argv) == 4 and sys.argv[2] == "--pairs":
-        main(Path(sys.argv[1]), [p.strip() for p in sys.argv[3].split(",") if p.strip()])
-    else:
-        sys.exit("python3 fetch_translations.py <folder> [--pairs pair1,pair2]")
+    folder, pairs = parse_cli_args(sys.argv[1:])
+    main(folder, pairs)
