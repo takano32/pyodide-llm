@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T962.1.1: Collect per-layer activation E[x^2] statistics and save a llama.cpp-compatible `.imatrix` file.
+"""T962.1.1, T2608: Collect per-layer activation E[x^2] statistics and save a llama.cpp-compatible `.imatrix` file.
 
 Supports two calibration modes:
 1. Local checkpoint + corpus text (`--model`, `--tokenizer`, `--corpus`): runs forward passes over
@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -31,9 +32,16 @@ from convert.imatrix import (
 
 def collect_from_npz(npz_path: str | Path, *, dataset_name: str = "") -> ImatrixData:
     """Collect activation E[x^2] statistics from an `.npz` file mapping layer names to arrays."""
-    collector = ImatrixCollector(dataset_name=dataset_name or Path(npz_path).name)
-    with np.load(npz_path) as archive:
-        for layer_name in archive.files:
+    path = Path(npz_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Activations archive not found: {path}")
+    collector = ImatrixCollector(dataset_name=dataset_name or path.name)
+    with np.load(path, allow_pickle=False) as archive:
+        if not hasattr(archive, "files"):
+            raise ValueError(f"Expected a .npz archive, got non-archive numpy file: {path}")
+        if not archive.files:
+            raise ValueError(f"Activations archive contains zero arrays: {path}")
+        for layer_name in sorted(archive.files):
             collector.observe(layer_name, archive[layer_name])
     return collector.build()
 
@@ -51,6 +59,8 @@ def collect_from_model_corpus(
     Works with any `engine.model.Llama` (or duck-typed model exposing `tokenizer.encode`, `dim`,
     `n_layers`, and `embed_tokens` / `forward`).
     """
+    if max_tokens <= 0:
+        raise ValueError(f"max_tokens must be a positive integer, got {max_tokens}")
     collector = ImatrixCollector(dataset_name=dataset_name)
     tokenizer = getattr(model, "tokenizer", None)
     n_layers = int(getattr(model, "n_layers", 1))
@@ -155,42 +165,65 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    if args.max_tokens <= 0:
+        parser.error("--max-tokens must be a positive integer.")
+    if args.activations_npz is not None and args.model is not None:
+        parser.error("Cannot combine --activations-npz with --model.")
+
+    output_path = Path(args.output)
+    if output_path.is_dir():
+        sys.stderr.write(f"calc_imatrix: ERROR: output path is a directory: {output_path}\n")
+        return 2
+
     domain_mix: dict[str, Any] | None = None
-    if args.activations_npz is not None:
-        data = collect_from_npz(args.activations_npz)
-    elif args.model is not None and (args.corpus is not None or args.preset_ja_code):
-        from engine.model import Llama
+    try:
+        if args.activations_npz is not None:
+            data = collect_from_npz(args.activations_npz)
+        elif args.model is not None and (args.corpus is not None or args.preset_ja_code):
+            from engine.model import Llama
 
-        model_path = Path(args.model)
-        tok_path = Path(args.tokenizer) if args.tokenizer else model_path.with_suffix(".tokenizer.bin")
-        if not tok_path.is_file():
-            tok_path = model_path.parent / "tokenizer.bin"
-        if args.corpus is not None:
-            corpus_lines = Path(args.corpus).read_text(encoding="utf-8").splitlines()
-            ds_name = Path(args.corpus).name
+            model_path = Path(args.model)
+            if not model_path.is_file():
+                raise FileNotFoundError(f"Model checkpoint not found: {model_path}")
+            tok_path = Path(args.tokenizer) if args.tokenizer else model_path.with_suffix(".tokenizer.bin")
+            if not tok_path.is_file():
+                tok_path = model_path.parent / "tokenizer.bin"
+            if not tok_path.is_file():
+                raise FileNotFoundError(f"Tokenizer file not found: {tok_path}")
+            if args.corpus is not None:
+                corpus_path = Path(args.corpus)
+                if not corpus_path.is_file():
+                    raise FileNotFoundError(f"Calibration corpus file not found: {corpus_path}")
+                corpus_lines = corpus_path.read_text(encoding="utf-8").splitlines()
+                ds_name = corpus_path.name
+            else:
+                corpus_lines = list(DEFAULT_JA_CODE_CORPUS)
+                ds_name = "preset_ja_code"
+            domain_mix = classify_calibration_domains(corpus_lines)
+            llama = Llama(model_path.read_bytes(), tok_path.read_bytes())
+            data = collect_from_model_corpus(
+                llama,
+                corpus_lines,
+                max_tokens=args.max_tokens,
+                dataset_name=ds_name,
+                balanced=args.balanced or args.preset_ja_code,
+            )
         else:
-            corpus_lines = list(DEFAULT_JA_CODE_CORPUS)
-            ds_name = "preset_ja_code"
-        domain_mix = classify_calibration_domains(corpus_lines)
-        llama = Llama(model_path.read_bytes(), tok_path.read_bytes())
-        data = collect_from_model_corpus(
-            llama,
-            corpus_lines,
-            max_tokens=args.max_tokens,
-            dataset_name=ds_name,
-            balanced=args.balanced or args.preset_ja_code,
-        )
-    else:
-        parser.error("Provide either --activations-npz PATH or --model PATH with --corpus PATH / --preset-ja-code.")
+            parser.error("Provide either --activations-npz PATH or --model PATH with --corpus PATH / --preset-ja-code.")
 
-    nbytes = write_imatrix(args.output, data)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        nbytes = write_imatrix(output_path, data)
+    except (OSError, UnicodeDecodeError, zipfile.BadZipFile, ValueError, TypeError) as exc:
+        sys.stderr.write(f"calc_imatrix: ERROR: {exc}\n")
+        return 2
+
     summary = summarize_imatrix(data)
     if domain_mix is not None:
         summary["domain_mix"] = domain_mix
     summary["output"] = str(args.output)
     summary["bytes"] = nbytes
     if args.as_json:
-        sys.stdout.write(json.dumps(summary, ensure_ascii=False) + "\n")
+        sys.stdout.write(json.dumps(summary, ensure_ascii=False, sort_keys=True) + "\n")
     else:
         sys.stdout.write(
             f"Wrote {args.output} ({nbytes} bytes, {summary['entry_count']} layers, last_call={summary['last_call']})\n"
