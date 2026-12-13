@@ -14065,6 +14065,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1990.3](T1990.md) [低][検証] 「### T1990 [低][WASM][テスト] WASM カーネル単体ベンチマ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1990.3.1](T1990.md) [低][テスト] 「### T1990 [低][WASM][テスト] WASM カーネル単体ベンチマ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1990.3.2](T1990.md) [低][ベンチマーク] 「### T1990 [低][WASM][テスト] WASM カーネル単体ベンチマ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1991](T1991.md) [低][WASM][安定性] WASM `WebAssembly.instantiateStreaming` 失敗時（MIME タイプ不備サーバ）の `ArrayBuffer` フォールバック検証
+  - [x] [T1991.1](T1991.md) [低][WASM] `WebAssembly.instantiateStreaming` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1991.1.1](T1991.md) [低][WASM] `WebAssembly.instantiateStreaming` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1991.1.2](T1991.md) [低][性能] `WebAssembly.instantiateStreaming` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1991.2](T1991.md) [低][WASM] `WebAssembly.instantiateStreaming` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1991.2.1](T1991.md) [低][WASM] `WebAssembly.instantiateStreaming` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1991.2.2](T1991.md) [低][性能] `WebAssembly.instantiateStreaming` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1991.3](T1991.md) [低][検証] `WebAssembly.instantiateStreaming` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1991.3.1](T1991.md) [低][テスト] `WebAssembly.instantiateStreaming` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1991.3.2](T1991.md) [低][ベンチマーク] `WebAssembly.instantiateStreaming` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T2001](T2001.md) [中][UI][保守] `src/page/address.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2001.1](T2001.md) [中][UI] `src/page/address.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2001.1.1](T2001.md) [中][モバイル] `src/page/address.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
