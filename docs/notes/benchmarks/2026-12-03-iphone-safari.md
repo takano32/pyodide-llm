@@ -154,3 +154,7 @@ SIMD kernels, int8, 211 MB a token.
 |---|---:|---:|---:|
 | this site: a part of the model | 8.4 MB | 629 ms | 7.3 MB/s |
 | huggingface.co: a range of a model | 33.6 MB | 1214 ms | 3.1 MB/s |
+
+---
+
+> **鮮度照合メモ（T2916, 2026-12-14）**: 本ファイルは 2026-12-03（site `aa53b74`）時点の実測記録であり、全計測値を原文のまま保持している。本文中の `T817`（`27cc6c47`）修正コミット、ベンチマーク実装（`benchmark/index.html`・`src/benchmark/run.ts`・`src/benchmark/cpu.ts`・`src/benchmark/gpu.ts`・`src/benchmark/model.ts`・`src/benchmark/storage.ts`）、および関連ファイル（[2026-12-03-ios-safari-apple-gpu-4c.json](./2026-12-03-ios-safari-apple-gpu-4c.json)・後続計測 [2026-12-10-iphone-safari.md](./2026-12-10-iphone-safari.md)・一覧 [README.md](./README.md)）の整合を確認済み。
