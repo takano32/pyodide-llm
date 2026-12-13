@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""scripts/build_wgsl.py (T968.1): Python SSOT port of scripts/build_wgsl.ts.
+"""scripts/build_wgsl.py (T968.1, T1899): Python SSOT port of scripts/build_wgsl.ts.
 
 Compiles `src/runtime/shaders/wgsl/*.wgsl` into `src/runtime/shaders/wgsl-bundle.ts`
-byte-identically and supports `--check` for zero-drift verification.
+byte-identically, supports `--check` for zero-drift verification, and provides
+fast bundle-size measurement, diffing, and freshness/budget check helpers.
 """
 
 from __future__ import annotations
@@ -10,13 +11,39 @@ from __future__ import annotations
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WGSL_DIR = ROOT / "src" / "runtime" / "shaders" / "wgsl"
 BUNDLE_PATH = ROOT / "src" / "runtime" / "shaders" / "wgsl-bundle.ts"
+DEFAULT_MAX_WGSL_BUNDLE_BYTES = 128 * 1024
 
 _IMPORT_RE = re.compile(r"^//\s*#import\s+([a-z0-9_]+)\s*$", re.MULTILINE)
+
+
+@dataclass(frozen=True, slots=True)
+class WgslBundleSizeReport:
+    """Byte-size breakdown of `.wgsl` source modules and the rendered TypeScript bundle."""
+
+    module_bytes: dict[str, int]
+    source_total_bytes: int
+    bundle_total_bytes: int
+    module_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class WgslBundleCheckResult:
+    """Result of verifying bundle freshness and size budget against `.wgsl` sources."""
+
+    ok: bool
+    is_fresh: bool
+    within_budget: bool
+    report: WgslBundleSizeReport
+    actual_bundle_bytes: int
+    byte_delta: int
+    max_total_bytes: int | None
+    errors: tuple[str, ...]
 
 
 def compose_wgsl(modules: dict[str, str], include: list[str] | tuple[str, ...], body: str) -> str:
@@ -42,13 +69,15 @@ def compose_wgsl(modules: dict[str, str], include: list[str] | tuple[str, ...], 
     return "\n\n".join(p for p in parts if p)
 
 
-def build_wgsl_bundle(check_only: bool = False) -> tuple[list[str], int]:
-    """Generate or verify `src/runtime/shaders/wgsl-bundle.ts` byte-identically."""
-    files = sorted(f.name for f in WGSL_DIR.iterdir() if f.is_file() and f.name.endswith(".wgsl"))
+def render_wgsl_bundle(wgsl_dir: Path = WGSL_DIR) -> tuple[list[tuple[str, str]], str]:
+    """Read sorted `*.wgsl` modules from `wgsl_dir` and render `wgsl-bundle.ts` deterministically."""
+    if not wgsl_dir.is_dir():
+        raise FileNotFoundError(f"WGSL source directory does not exist: {wgsl_dir}")
+    files = sorted(f.name for f in wgsl_dir.iterdir() if f.is_file() and f.name.endswith(".wgsl"))
     entries: list[tuple[str, str]] = []
     for fname in files:
         name = fname[: -len(".wgsl")]
-        content = (WGSL_DIR / fname).read_text(encoding="utf-8").rstrip()
+        content = (wgsl_dir / fname).read_text(encoding="utf-8").rstrip()
         entries.append((name, content))
 
     lines = [
@@ -62,7 +91,90 @@ def build_wgsl_bundle(check_only: bool = False) -> tuple[list[str], int]:
         "export { WGSL_MODULES };",
         "",
     ]
-    output = "\n".join(lines)
+    return entries, "\n".join(lines)
+
+
+def measure_wgsl_bundle_sizes(wgsl_dir: Path = WGSL_DIR) -> WgslBundleSizeReport:
+    """Measure per-module UTF-8 source byte sizes and total rendered bundle byte size."""
+    entries, output = render_wgsl_bundle(wgsl_dir)
+    module_bytes = {name: len(content.encode("utf-8")) for name, content in entries}
+    return WgslBundleSizeReport(
+        module_bytes=module_bytes,
+        source_total_bytes=sum(module_bytes.values()),
+        bundle_total_bytes=len(output.encode("utf-8")),
+        module_count=len(entries),
+    )
+
+
+def diff_wgsl_bundle_sizes(before: WgslBundleSizeReport, after: WgslBundleSizeReport) -> dict[str, int]:
+    """Return per-module byte deltas (after - before) for added, removed, or changed modules."""
+    all_names = sorted(set(before.module_bytes) | set(after.module_bytes))
+    deltas: dict[str, int] = {}
+    for name in all_names:
+        delta = after.module_bytes.get(name, 0) - before.module_bytes.get(name, 0)
+        if delta != 0:
+            deltas[name] = delta
+    return deltas
+
+
+def check_wgsl_bundle_freshness(
+    wgsl_dir: Path = WGSL_DIR,
+    bundle_path: Path = BUNDLE_PATH,
+    *,
+    max_total_bytes: int | None = DEFAULT_MAX_WGSL_BUNDLE_BYTES,
+) -> WgslBundleCheckResult:
+    """Verify `bundle_path` matches `wgsl_dir/*.wgsl` and stays within `max_total_bytes`."""
+    if max_total_bytes is not None and (isinstance(max_total_bytes, bool) or max_total_bytes < 0):
+        raise ValueError(f"max_total_bytes must be a non-negative int or None, got {max_total_bytes!r}")
+
+    entries, expected_output = render_wgsl_bundle(wgsl_dir)
+    module_bytes = {name: len(content.encode("utf-8")) for name, content in entries}
+    expected_bytes = len(expected_output.encode("utf-8"))
+    report = WgslBundleSizeReport(
+        module_bytes=module_bytes,
+        source_total_bytes=sum(module_bytes.values()),
+        bundle_total_bytes=expected_bytes,
+        module_count=len(entries),
+    )
+
+    errors: list[str] = []
+    if bundle_path.is_file():
+        existing_output = bundle_path.read_text(encoding="utf-8")
+        actual_bytes = len(existing_output.encode("utf-8"))
+        is_fresh = existing_output == expected_output
+        if not is_fresh:
+            delta = expected_bytes - actual_bytes
+            errors.append(
+                f"{bundle_path.name} is out of sync with .wgsl sources (expected {expected_bytes} B, "
+                f"actual {actual_bytes} B, delta {delta:+d} B)"
+            )
+    else:
+        actual_bytes = 0
+        is_fresh = False
+        errors.append(f"{bundle_path} does not exist (expected {expected_bytes} B)")
+
+    within_budget = max_total_bytes is None or expected_bytes <= max_total_bytes
+    if not within_budget and max_total_bytes is not None:
+        errors.append(
+            f"WGSL bundle size {expected_bytes} B exceeds budget of {max_total_bytes} B "
+            f"(+{expected_bytes - max_total_bytes} B)"
+        )
+
+    return WgslBundleCheckResult(
+        ok=is_fresh and within_budget,
+        is_fresh=is_fresh,
+        within_budget=within_budget,
+        report=report,
+        actual_bundle_bytes=actual_bytes,
+        byte_delta=expected_bytes - actual_bytes,
+        max_total_bytes=max_total_bytes,
+        errors=tuple(errors),
+    )
+
+
+def build_wgsl_bundle(check_only: bool = False) -> tuple[list[str], int]:
+    """Generate or verify `src/runtime/shaders/wgsl-bundle.ts` byte-identically."""
+    entries, output = render_wgsl_bundle(WGSL_DIR)
     if check_only:
         existing = BUNDLE_PATH.read_text(encoding="utf-8") if BUNDLE_PATH.is_file() else ""
         if existing != output:
@@ -77,9 +189,15 @@ def build_wgsl_bundle(check_only: bool = False) -> tuple[list[str], int]:
 def main(argv: list[str] | None = None) -> None:
     args = argv if argv is not None else sys.argv[1:]
     check_only = "--check" in args
+    show_sizes = "--sizes" in args
     modules, nbytes = build_wgsl_bundle(check_only=check_only)
     suffix = ", verified 0 drift" if check_only else ""
     print(f"build_wgsl: ok ({len(modules)} .wgsl modules bundled into wgsl-bundle.ts, {nbytes} B{suffix})")
+    if show_sizes:
+        report = measure_wgsl_bundle_sizes(WGSL_DIR)
+        for name, size in sorted(report.module_bytes.items(), key=lambda item: (-item[1], item[0])):
+            print(f"  {name}: {size} B")
+        print(f"  source_total={report.source_total_bytes} B, bundle_total={report.bundle_total_bytes} B")
 
 
 if __name__ == "__main__":

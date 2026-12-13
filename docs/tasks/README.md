@@ -13145,6 +13145,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1898.3](T1898.md) [低][検証] `device.destroy()` の実機ベンチマーク評価と採用可否判定
     - [x] [T1898.3.1](T1898.md) [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測
     - [x] [T1898.3.2](T1898.md) [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定
+- [x] [T1899](T1899.md) [低][WebGPU][WGSL] `src/runtime/shaders/wgsl-bundle.ts` の差分サイズ監視とビルド時自動チェックの高速化
+  - [x] [T1899.1](T1899.md) [低][WebGPU] `src/runtime/shaders/wgsl-bundle.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1899.1.1](T1899.md) [低][WGSL] `src/runtime/shaders/wgsl-bundle.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1899.1.2](T1899.md) [低][WebGPU] `src/runtime/shaders/wgsl-bundle.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1899.2](T1899.md) [低][WGSL] `src/runtime/shaders/wgsl-bundle.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1899.2.1](T1899.md) [低][WGSL] `src/runtime/shaders/wgsl-bundle.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1899.2.2](T1899.md) [低][WebGPU] `src/runtime/shaders/wgsl-bundle.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1899.3](T1899.md) [低][検証] `src/runtime/shaders/wgsl-bundle.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1899.3.1](T1899.md) [低][テスト] `src/runtime/shaders/wgsl-bundle.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1899.3.2](T1899.md) [低][CI] `src/runtime/shaders/wgsl-bundle.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1904](T1904.md) [中][WASM][カーネル] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1904.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1904.1.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
