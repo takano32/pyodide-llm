@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2200 [低][品質][保守] 全 `console.log` / `console.debug` 本番残存箇所の監査と診断ログレベル統一 — 未着手
-  - [ ] T2200.1 [低][監査] `console.log` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T2200.1.1 [低][分析] `console.log` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T2200.1.2 [低][設計] `console.log` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T2200.2 [低][実装] `console.log` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T2200.2.1 [低][実装] `console.log` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T2200.2.2 [低][ゲート] `console.log` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T2200.3 [低][検証] `console.log` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T2200.3.1 [低][テスト] `console.log` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T2200.3.2 [低][ビルド] `console.log` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T2367 [低][ベンチマーク][保守] `src/runtime/benchmark/gpu/ceilings.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 未着手
   - [ ] T2367.1 [低][ベンチマーク] `src/runtime/benchmark/gpu/ceilings.ts` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T2367.1.1 [低][分析] `src/runtime/benchmark/gpu/ceilings.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -3588,21 +3578,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2200 [低][品質][保守] 全 `console.log` / `console.debug` 本番残存箇所の監査と診断ログレベル統一 — 状態: **未着手**
-- 背景: 本番コンソールノイズを抑え重要警告を見やすくする。
-
-#### T2200.1 [低][監査] `console.log` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T2200.1.1 [低][分析] `console.log` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T2200.1.2 [低][設計] `console.log` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T2200.2 [低][実装] `console.log` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T2200.2.1 [低][実装] `console.log` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T2200.2.2 [低][ゲート] `console.log` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T2200.3 [低][検証] `console.log` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T2200.3.1 [低][テスト] `console.log` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T2200.3.2 [低][ビルド] `console.log` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T2367 [低][ベンチマーク][保守] `src/runtime/benchmark/gpu/ceilings.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 状態: **未着手**
 - 背景: `src/runtime/benchmark/gpu/ceilings.ts`（108行・履歴9コミット）の計測再現性と低 RAM 端末完走性を保証する。
