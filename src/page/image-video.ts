@@ -153,3 +153,171 @@ export async function decodeVideoFrames(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export const DEFAULT_MAX_THUMBNAIL_PREVIEW = 8;
+
+export type VideoThumbnailItem = {
+  readonly index: number;
+  readonly frameNumber: number;
+  readonly timestampSec: number;
+  readonly timestampLabel: string;
+  readonly ariaLabel: string;
+  readonly dataUrl?: string;
+};
+
+export type VideoThumbnailStrip = {
+  readonly totalFrames: number;
+  readonly visibleFrames: number;
+  readonly hiddenFrames: number;
+  readonly width: number;
+  readonly height: number;
+  readonly summaryLabel: string;
+  readonly items: readonly VideoThumbnailItem[];
+};
+
+export type BuildVideoThumbnailStripInput = {
+  readonly frames: readonly Uint8ClampedArray[];
+  readonly width: number;
+  readonly height: number;
+  readonly durationSec?: number;
+  readonly timestamps?: readonly number[];
+  readonly maxPreview?: number;
+  readonly encodeDataUrl?: (frame: Uint8ClampedArray, width: number, height: number) => string;
+};
+
+/** T2884: Format a video keyframe timestamp in seconds as `M:SS.d` for thumbnail strip labels. */
+export function formatVideoTimestamp(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00.0";
+  const roundedTenths = Math.round(seconds * 10);
+  const totalSeconds = Math.floor(roundedTenths / 10);
+  const tenths = roundedTenths % 10;
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}.${tenths}`;
+}
+
+/** T2884: Build a capped, accessible keyframe thumbnail strip model from extracted video frames. */
+export function buildVideoThumbnailStrip(input: BuildVideoThumbnailStripInput): VideoThumbnailStrip {
+  const { frames, width, height, durationSec, timestamps, maxPreview = DEFAULT_MAX_THUMBNAIL_PREVIEW, encodeDataUrl } = input;
+  const totalFrames = frames.length;
+  if (totalFrames > 0 && (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0)) {
+    throw new Error(`Invalid video thumbnail dimensions: ${width}x${height}`);
+  }
+  const safeWidth = totalFrames > 0 ? Math.round(width) : 0;
+  const safeHeight = totalFrames > 0 ? Math.round(height) : 0;
+
+  if (totalFrames === 0) {
+    return {
+      totalFrames: 0,
+      visibleFrames: 0,
+      hiddenFrames: 0,
+      width: safeWidth,
+      height: safeHeight,
+      summaryLabel: "0 keyframes extracted",
+      items: [],
+    };
+  }
+
+  const limit = Math.max(1, Math.floor(Number.isFinite(maxPreview) ? maxPreview : DEFAULT_MAX_THUMBNAIL_PREVIEW));
+  const resolvedTimestamps: number[] =
+    timestamps && timestamps.length === totalFrames
+      ? timestamps.map((t) => (Number.isFinite(t) && t >= 0 ? t : 0))
+      : durationSec !== undefined && Number.isFinite(durationSec) && durationSec > 0
+        ? computeVideoSampleTimestamps(durationSec, totalFrames)
+        : Array.from({ length: totalFrames }, () => 0);
+
+  const visibleCount = Math.min(totalFrames, limit);
+  const items: VideoThumbnailItem[] = [];
+  for (let i = 0; i < visibleCount; i++) {
+    const frame = frames[i];
+    const timestampSec = resolvedTimestamps[i] ?? 0;
+    const timestampLabel = formatVideoTimestamp(timestampSec);
+    const frameNumber = i + 1;
+    const ariaLabel = `Keyframe ${frameNumber} of ${totalFrames} at ${timestampLabel}`;
+    const dataUrl = encodeDataUrl && frame ? encodeDataUrl(frame, safeWidth, safeHeight) : undefined;
+    items.push({
+      index: i,
+      frameNumber,
+      timestampSec,
+      timestampLabel,
+      ariaLabel,
+      ...(dataUrl !== undefined ? { dataUrl } : {}),
+    });
+  }
+
+  const hiddenFrames = totalFrames - visibleCount;
+  const dims = `${safeWidth}x${safeHeight}`;
+  const summaryLabel =
+    hiddenFrames > 0
+      ? `${visibleCount} of ${totalFrames} keyframes shown (${dims})`
+      : `${totalFrames} ${totalFrames === 1 ? "keyframe" : "keyframes"} (${dims})`;
+
+  return {
+    totalFrames,
+    visibleFrames: visibleCount,
+    hiddenFrames,
+    width: safeWidth,
+    height: safeHeight,
+    summaryLabel,
+    items,
+  };
+}
+
+export type ThumbnailElementLike = {
+  className: string;
+  textContent: string | null;
+  setAttribute: (name: string, value: string) => void;
+  appendChild: (child: ThumbnailElementLike) => ThumbnailElementLike;
+};
+
+export type ThumbnailDocumentLike<E extends ThumbnailElementLike = ThumbnailElementLike> = {
+  createElement: (tagName: string) => E;
+};
+
+/** T2884: Render a VideoThumbnailStrip into an accessible DOM container element. */
+export function renderVideoThumbnailStrip<E extends ThumbnailElementLike>(
+  doc: ThumbnailDocumentLike<E>,
+  strip: VideoThumbnailStrip,
+): E {
+  const container = doc.createElement("div");
+  container.className = "video-thumbnail-strip";
+  container.setAttribute("role", "region");
+  container.setAttribute("aria-label", strip.summaryLabel);
+
+  const summary = doc.createElement("div");
+  summary.className = "video-thumbnail-strip__summary";
+  summary.textContent = strip.summaryLabel;
+  container.appendChild(summary);
+
+  const list = doc.createElement("ul");
+  list.className = "video-thumbnail-strip__list";
+  for (const item of strip.items) {
+    const li = doc.createElement("li");
+    li.className = "video-thumbnail-strip__item";
+    li.setAttribute("aria-label", item.ariaLabel);
+
+    if (item.dataUrl) {
+      const img = doc.createElement("img");
+      img.className = "video-thumbnail-strip__img";
+      img.setAttribute("src", item.dataUrl);
+      img.setAttribute("alt", item.ariaLabel);
+      li.appendChild(img);
+    }
+
+    const badge = doc.createElement("span");
+    badge.className = "video-thumbnail-strip__time";
+    badge.textContent = `#${item.frameNumber} · ${item.timestampLabel}`;
+    li.appendChild(badge);
+    list.appendChild(li);
+  }
+  container.appendChild(list);
+
+  if (strip.hiddenFrames > 0) {
+    const more = doc.createElement("span");
+    more.className = "video-thumbnail-strip__more";
+    more.textContent = `+${strip.hiddenFrames} more`;
+    container.appendChild(more);
+  }
+
+  return container;
+}
