@@ -132,16 +132,6 @@
   - [ ] T2996.3 [終盤][認定] `docs/tasks/` の総合レポート記録と次期ベースライン確定 — 未着手
     - [ ] T2996.3.1 [終盤][記録] `docs/tasks/` の総括レポート・ライブサイト検証結果をドキュメントへ記録 — 未着手
     - [ ] T2996.3.2 [終盤][完了] `docs/tasks/` の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認 — 未着手
-- [ ] T2998 [終盤][マイルストーン] ライブサイト（`https://takano32.github.io/pyodide-llm/`）の本番配信・Lighthouse・Web Vitals・COI 最終実測認定 — 未着手
-  - [ ] T2998.1 [終盤][監査] `https://takano32.github.io/pyodide-llm/` の達成基準チェックリスト策定と現状メトリクス集計 — 未着手
-    - [ ] T2998.1.1 [終盤][指標] `https://takano32.github.io/pyodide-llm/` の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集 — 未着手
-    - [ ] T2998.1.2 [終盤][分析] `https://takano32.github.io/pyodide-llm/` の未達項目・ブロッカー・残存リスクの優先度別一覧化 — 未着手
-  - [ ] T2998.2 [終盤][解消] `https://takano32.github.io/pyodide-llm/` の最終ブロッカー修正と全自動ゲート完全グリーン化 — 未着手
-    - [ ] T2998.2.1 [終盤][修正] `https://takano32.github.io/pyodide-llm/` で検出された最終ギャップの修正および再検証 — 未着手
-    - [ ] T2998.2.2 [終盤][CI] `https://takano32.github.io/pyodide-llm/` の全アクティブ GitHub Actions ワークフロー成功確認 — 未着手
-  - [ ] T2998.3 [終盤][認定] `https://takano32.github.io/pyodide-llm/` の総合レポート記録と次期ベースライン確定 — 未着手
-    - [ ] T2998.3.1 [終盤][記録] `https://takano32.github.io/pyodide-llm/` の総括レポート・ライブサイト検証結果をドキュメントへ記録 — 未着手
-    - [ ] T2998.3.2 [終盤][完了] `https://takano32.github.io/pyodide-llm/` の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認 — 未着手
 - [ ] T2999 [終盤][マイルストーン] 次期ロードマップ（T3001+）に向けた次世代 WebGPU 拡張・新モデルアーキテクチャ・Python 正本化候補の整理 — 未着手
   - [ ] T2999.1 [終盤][監査] 「### T2999 [終盤][マイルストーン] 次期ロードマップ（T3001+）…」 の達成基準チェックリスト策定と現状メトリクス集計 — 未着手
     - [ ] T2999.1.1 [終盤][指標] 「### T2999 [終盤][マイルストーン] 次期ロードマップ（T3001+）…」 の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集 — 未着手
@@ -358,21 +348,6 @@
 #### T2996.3 [終盤][認定] `docs/tasks/` の総合レポート記録と次期ベースライン確定 — 状態: **未着手**
 ##### T2996.3.1 [終盤][記録] `docs/tasks/` の総括レポート・ライブサイト検証結果をドキュメントへ記録 — 状態: **未着手**
 ##### T2996.3.2 [終盤][完了] `docs/tasks/` の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認 — 状態: **未着手**
-
-### T2998 [終盤][マイルストーン] ライブサイト（`https://takano32.github.io/pyodide-llm/`）の本番配信・Lighthouse・Web Vitals・COI 最終実測認定 — 状態: **未着手**
-- 背景: 公開サイトの品質基準達成を確認する。
-
-#### T2998.1 [終盤][監査] `https://takano32.github.io/pyodide-llm/` の達成基準チェックリスト策定と現状メトリクス集計 — 状態: **未着手**
-##### T2998.1.1 [終盤][指標] `https://takano32.github.io/pyodide-llm/` の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集 — 状態: **未着手**
-##### T2998.1.2 [終盤][分析] `https://takano32.github.io/pyodide-llm/` の未達項目・ブロッカー・残存リスクの優先度別一覧化 — 状態: **未着手**
-
-#### T2998.2 [終盤][解消] `https://takano32.github.io/pyodide-llm/` の最終ブロッカー修正と全自動ゲート完全グリーン化 — 状態: **未着手**
-##### T2998.2.1 [終盤][修正] `https://takano32.github.io/pyodide-llm/` で検出された最終ギャップの修正および再検証 — 状態: **未着手**
-##### T2998.2.2 [終盤][CI] `https://takano32.github.io/pyodide-llm/` の全アクティブ GitHub Actions ワークフロー成功確認 — 状態: **未着手**
-
-#### T2998.3 [終盤][認定] `https://takano32.github.io/pyodide-llm/` の総合レポート記録と次期ベースライン確定 — 状態: **未着手**
-##### T2998.3.1 [終盤][記録] `https://takano32.github.io/pyodide-llm/` の総括レポート・ライブサイト検証結果をドキュメントへ記録 — 状態: **未着手**
-##### T2998.3.2 [終盤][完了] `https://takano32.github.io/pyodide-llm/` の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認 — 状態: **未着手**
 
 ### T2999 [終盤][マイルストーン] 次期ロードマップ（T3001+）に向けた次世代 WebGPU 拡張・新モデルアーキテクチャ・Python 正本化候補の整理 — 状態: **未着手**
 - 背景: 継続的進化の次フェーズを設計する。
