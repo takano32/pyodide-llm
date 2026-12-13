@@ -19215,6 +19215,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2505.3](T2505.md) [低][検証] `hf-qwen3-4b-instruct-2507` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2505.3.1](T2505.md) [低][テスト] `hf-qwen3-4b-instruct-2507` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2505.3.2](T2505.md) [低][CI] `hf-qwen3-4b-instruct-2507` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2506](T2506.md) [低][カタログ][検証] カタログモデル `hf-qwen3-4b-thinking-2507`（Alibaba Qwen3 4B Thinking 2507）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証
+  - [x] [T2506.1](T2506.md) [低][カタログ] `hf-qwen3-4b-thinking-2507` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2506.1.1](T2506.md) [低][検証] `hf-qwen3-4b-thinking-2507` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2506.1.2](T2506.md) [低][ライセンス] `hf-qwen3-4b-thinking-2507` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2506.2](T2506.md) [低][カタログ] `hf-qwen3-4b-thinking-2507` のカタログ定義修正と生成物再ビルド
+    - [x] [T2506.2.1](T2506.md) [低][Python] `hf-qwen3-4b-thinking-2507` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2506.2.2](T2506.md) [低][UI] `hf-qwen3-4b-thinking-2507` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2506.3](T2506.md) [低][検証] `hf-qwen3-4b-thinking-2507` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2506.3.1](T2506.md) [低][テスト] `hf-qwen3-4b-thinking-2507` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2506.3.2](T2506.md) [低][CI] `hf-qwen3-4b-thinking-2507` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
