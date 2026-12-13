@@ -137,6 +137,173 @@ export function titleFromPrompt(text: string, maxChars = MAX_AUTO_TITLE_CHARS): 
   return truncateAtCleanBoundary(cleaned, maxChars);
 }
 
+const SMALL_KANA_TO_LARGE: Record<string, string> = {
+  ぁ: "あ",
+  ぃ: "い",
+  ぅ: "う",
+  ぇ: "え",
+  ぉ: "お",
+  っ: "つ",
+  ゃ: "や",
+  ゅ: "ゆ",
+  ょ: "よ",
+  ゎ: "わ",
+  ゕ: "か",
+  ゖ: "け",
+};
+
+/** T2889: Normalize text for Japanese/ASCII history search (NFKC, case-fold, katakana->hiragana, small-kana fold). */
+export function normalizeHistorySearchText(text: string): string {
+  if (typeof text !== "string" || !text) return "";
+  const folded = text.normalize("NFKC").toLowerCase();
+  let out = "";
+  for (let i = 0; i < folded.length; i += 1) {
+    const code = folded.charCodeAt(i);
+    // Katakana U+30A1..U+30F6 -> Hiragana U+3041..U+3096
+    const ch =
+      code >= 0x30a1 && code <= 0x30f6
+        ? String.fromCharCode(code - 0x60)
+        : folded.charAt(i);
+    out += SMALL_KANA_TO_LARGE[ch] ?? ch;
+  }
+  return out;
+}
+
+export interface HistoryHighlightRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface HistoryHighlightSegment {
+  readonly text: string;
+  readonly matched: boolean;
+}
+
+export interface HistorySearchMatch {
+  readonly thread: PersistedThread;
+  readonly titleSegments: readonly HistoryHighlightSegment[];
+  readonly matchedMessageCount: number;
+}
+
+function isCombiningOrVariationChar(ch: string): boolean {
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  // Halfwidth dakuten/handakuten (U+FF9E..U+FF9F), combining marks (U+0300..U+036F, U+3099..U+309A), variation selectors
+  return (
+    code === 0xff9e ||
+    code === 0xff9f ||
+    code === 0x3099 ||
+    code === 0x309a ||
+    (code >= 0x0300 && code <= 0x036f) ||
+    (code >= 0xfe00 && code <= 0xfe0f)
+  );
+}
+
+function buildNormalizedIndexMap(text: string): {
+  normalized: string;
+  origStarts: number[];
+  origEnds: number[];
+} {
+  let normalized = "";
+  const origStarts: number[] = [];
+  const origEnds: number[] = [];
+
+  let i = 0;
+  while (i < text.length) {
+    const start = i;
+    const cp = text.codePointAt(i);
+    i += cp !== undefined && cp > 0xffff ? 2 : 1;
+    while (i < text.length && isCombiningOrVariationChar(text.charAt(i))) {
+      i += 1;
+    }
+    const end = i;
+    const normChunk = normalizeHistorySearchText(text.slice(start, end));
+    for (let j = 0; j < normChunk.length; j += 1) {
+      normalized += normChunk.charAt(j);
+      origStarts.push(start);
+      origEnds.push(end);
+    }
+  }
+
+  return { normalized, origStarts, origEnds };
+}
+
+/** T2889: Return whether `text` matches `query` under NFKC/case/kana normalization. */
+export function matchesHistoryQuery(text: string, query: string): boolean {
+  const normQuery = normalizeHistorySearchText(query.trim());
+  if (!normQuery) return false;
+  return normalizeHistorySearchText(text).includes(normQuery);
+}
+
+/** T2889: Find original-string `[start, end)` ranges matching `query` under NFKC/case/kana normalization. */
+export function findHistoryHighlightRanges(
+  text: string,
+  query: string,
+): readonly HistoryHighlightRange[] {
+  if (typeof text !== "string" || !text) return [];
+  const normQuery = normalizeHistorySearchText(query.trim());
+  if (!normQuery) return [];
+
+  const { normalized, origStarts, origEnds } = buildNormalizedIndexMap(text);
+  if (!normalized) return [];
+
+  const rawRanges: HistoryHighlightRange[] = [];
+  let searchFrom = 0;
+  while (searchFrom <= normalized.length - normQuery.length) {
+    const idx = normalized.indexOf(normQuery, searchFrom);
+    if (idx < 0) break;
+    const matchEnd = idx + normQuery.length;
+    const origStart = origStarts[idx];
+    const origEnd = origEnds[matchEnd - 1];
+    if (origStart !== undefined && origEnd !== undefined && origEnd > origStart) {
+      rawRanges.push({ start: origStart, end: origEnd });
+    }
+    searchFrom = matchEnd;
+  }
+
+  if (rawRanges.length <= 1) return rawRanges;
+
+  const merged: HistoryHighlightRange[] = [];
+  for (const r of rawRanges) {
+    const prev = merged[merged.length - 1];
+    if (prev && r.start <= prev.end) {
+      merged[merged.length - 1] = {
+        start: prev.start,
+        end: Math.max(prev.end, r.end),
+      };
+    } else {
+      merged.push(r);
+    }
+  }
+  return merged;
+}
+
+/** T2889: Split `text` into safe non-HTML highlight segments `{ text, matched }` for UI rendering. */
+export function buildHistoryHighlightSegments(
+  text: string,
+  query: string,
+): readonly HistoryHighlightSegment[] {
+  if (typeof text !== "string" || !text) return [];
+  const ranges = findHistoryHighlightRanges(text, query);
+  if (ranges.length === 0) {
+    return [{ text, matched: false }];
+  }
+
+  const segments: HistoryHighlightSegment[] = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.start > cursor) {
+      segments.push({ text: text.slice(cursor, range.start), matched: false });
+    }
+    segments.push({ text: text.slice(range.start, range.end), matched: true });
+    cursor = range.end;
+  }
+  if (cursor < text.length) {
+    segments.push({ text: text.slice(cursor), matched: false });
+  }
+  return segments;
+}
+
 /** Serialize threads into the shared v1 JSON schema (identical to src/python/engine/history.py). */
 export function serializeHistoryJson(
   threads: readonly PersistedThread[],
@@ -536,13 +703,25 @@ export class ThreadStore {
   }
 
   search(query: string): readonly PersistedThread[] {
-    const q = query.trim().toLowerCase();
+    const q = normalizeHistorySearchText(query.trim());
     if (!q) return this.threads.value;
     return this.threads.value.filter(
       (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.messages.some((m) => m.content.toLowerCase().includes(q)),
+        normalizeHistorySearchText(t.title).includes(q) ||
+        t.messages.some((m) => normalizeHistorySearchText(m.content).includes(q)),
     );
+  }
+
+  searchWithHighlights(query: string): readonly HistorySearchMatch[] {
+    const q = query.trim();
+    const threads = this.search(q);
+    return threads.map((thread) => ({
+      thread,
+      titleSegments: buildHistoryHighlightSegments(thread.title, q),
+      matchedMessageCount: q
+        ? thread.messages.filter((m) => matchesHistoryQuery(m.content, q)).length
+        : 0,
+    }));
   }
 
   exportJson(): string {
