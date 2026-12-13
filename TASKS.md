@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2528 [低][カタログ][検証] カタログモデル `hf-vecteus-v1` / `hf-umievo-gleipnir-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 未着手
-  - [ ] T2528.1 [低][カタログ] `hf-vecteus-v1` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2528.1.1 [低][検証] `hf-vecteus-v1` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2528.1.2 [低][ライセンス] `hf-vecteus-v1` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2528.2 [低][カタログ] `hf-vecteus-v1` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2528.2.1 [低][Python] `hf-vecteus-v1` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2528.2.2 [低][UI] `hf-vecteus-v1` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2528.3 [低][検証] `hf-vecteus-v1` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2528.3.1 [低][テスト] `hf-vecteus-v1` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2528.3.2 [低][CI] `hf-vecteus-v1` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2529 [低][カタログ][検証] カタログモデル `hf-japanese-stablelm-instruct-gamma-7b` / `hf-japanese-stablelm-base-gamma-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 未着手
   - [ ] T2529.1 [低][カタログ] `hf-japanese-stablelm-instruct-gamma-7b` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T2529.1.1 [低][検証] `hf-japanese-stablelm-instruct-gamma-7b` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -2118,21 +2108,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2528 [低][カタログ][検証] カタログモデル `hf-vecteus-v1` / `hf-umievo-gleipnir-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 状態: **未着手**
-- 背景: `catalog/models.json` の該当エントリ群についてスキーマ整合・推奨量子化・取得ソース健全性を検証する。
-
-#### T2528.1 [低][カタログ] `hf-vecteus-v1` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2528.1.1 [低][検証] `hf-vecteus-v1` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2528.1.2 [低][ライセンス] `hf-vecteus-v1` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2528.2 [低][カタログ] `hf-vecteus-v1` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2528.2.1 [低][Python] `hf-vecteus-v1` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2528.2.2 [低][UI] `hf-vecteus-v1` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2528.3 [低][検証] `hf-vecteus-v1` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2528.3.1 [低][テスト] `hf-vecteus-v1` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2528.3.2 [低][CI] `hf-vecteus-v1` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2529 [低][カタログ][検証] カタログモデル `hf-japanese-stablelm-instruct-gamma-7b` / `hf-japanese-stablelm-base-gamma-7b` のリンク生存・量子化サイズ・ライセンス・テンプレート整合一括検証 — 状態: **未着手**
 - 背景: `catalog/models.json` の該当エントリ群についてスキーマ整合・推奨量子化・取得ソース健全性を検証する。
