@@ -19,6 +19,8 @@ MAX_UNION_BRANCHES = 64
 MAX_PATTERN_LENGTH = 256
 # Guard against catastrophic backtracking / ReDoS nested quantifiers like (a+)+, (.*)*, (\w+){2,}
 _REDOS_NESTED_QUANTIFIER_RE = re.compile(r"\([^()]*[+*][^()]*\)\s*(?:[+*]|\{\d+,\d*\})")
+# Unescaped Unicode property escapes (\p{L}, \P{N}, etc.) are unsupported by stdlib `re`
+_UNICODE_PROPERTY_ESCAPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\\[pP]\{[^}]*\}")
 
 
 def resolve_local_ref(ref: str, root: dict[str, Any], *, path: str = "$") -> dict[str, Any]:
@@ -49,6 +51,11 @@ def _validate_pattern_string(pattern: Any, *, path: str) -> None:
         raise SchemaError(f"{path}.pattern: exceeds max length {MAX_PATTERN_LENGTH}")
     if _REDOS_NESTED_QUANTIFIER_RE.search(pattern):
         raise SchemaError(f"{path}.pattern: rejected unsafe nested quantifier regex (ReDoS guard)")
+    if _UNICODE_PROPERTY_ESCAPE_RE.search(pattern):
+        raise SchemaError(
+            f"{path}.pattern: Unicode property escapes (\\p{{...}}/\\P{{...}}) are not supported; "
+            "use explicit Unicode ranges such as [\\u3040-\\u309f], [\\u30a0-\\u30ff], or [\\u4e00-\\u9fff]"
+        )
     try:
         re.compile(pattern)
     except re.error as exc:
