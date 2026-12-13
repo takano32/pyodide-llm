@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2600 [低][カタログ][ドキュメント] `docs/notes/adding/models-list.md` を最新の `catalog/schema.json` と Python 検証ツール手順へ同期 — 未着手
-  - [ ] T2600.1 [低][カタログ] `docs/notes/adding/models-list.md` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2600.1.1 [低][検証] `docs/notes/adding/models-list.md` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2600.1.2 [低][ライセンス] `docs/notes/adding/models-list.md` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2600.2 [低][カタログ] `docs/notes/adding/models-list.md` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2600.2.1 [低][Python] `docs/notes/adding/models-list.md` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2600.2.2 [低][UI] `docs/notes/adding/models-list.md` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2600.3 [低][検証] `docs/notes/adding/models-list.md` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2600.3.1 [低][テスト] `docs/notes/adding/models-list.md` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2600.3.2 [低][CI] `docs/notes/adding/models-list.md` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2601 [低][ツール][スクリプト] `scripts/build_benchmark_tables.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
   - [ ] T2601.1 [低][CI] `scripts/build_benchmark_tables.py` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2601.1.1 [低][分析] `scripts/build_benchmark_tables.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1508,21 +1498,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2600 [低][カタログ][ドキュメント] `docs/notes/adding/models-list.md` を最新の `catalog/schema.json` と Python 検証ツール手順へ同期 — 状態: **未着手**
-- 背景: カタログ保守ドキュメントの陳腐化を防ぐ。
-
-#### T2600.1 [低][カタログ] `docs/notes/adding/models-list.md` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2600.1.1 [低][検証] `docs/notes/adding/models-list.md` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2600.1.2 [低][ライセンス] `docs/notes/adding/models-list.md` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2600.2 [低][カタログ] `docs/notes/adding/models-list.md` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2600.2.1 [低][Python] `docs/notes/adding/models-list.md` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2600.2.2 [低][UI] `docs/notes/adding/models-list.md` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2600.3 [低][検証] `docs/notes/adding/models-list.md` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2600.3.1 [低][テスト] `docs/notes/adding/models-list.md` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2600.3.2 [低][CI] `docs/notes/adding/models-list.md` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2601 [低][ツール][スクリプト] `scripts/build_benchmark_tables.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
 - 背景: `scripts/build_benchmark_tables.py`（27行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
