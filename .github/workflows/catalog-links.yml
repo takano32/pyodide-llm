@@ -1,4 +1,4 @@
-# T875.2, T894.1.2, T918.2.3, T1140, T1142: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in
+# T875.2, T894.1.2, T918.2.3, T1140, T1142, T2629: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in
 # catalog/models.json via Python SSOT (scripts/check_hf_links.py) to detect newly gated/missing/redirected repos.
 name: Catalog links
 
@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
   issues: write
+
+concurrency:
+  group: catalog-links-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   hf-links:
@@ -44,6 +48,7 @@ jobs:
 
       - name: Emit warnings and open or close catalog link GitHub Issue
         if: always() && hashFiles('.tmp/hf-links.json') != ''
+        timeout-minutes: 3
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,10 +73,12 @@ jobs:
               print(f"::warning title=HF repo redirected/renamed::{repo} -> {dest} ({w['target']['file']}, models: {models})")
 
           for p in problems[:50]:
+              repo = p["target"]["repo"]
+              models = ", ".join(p["target"]["modelIds"])
               if p.get("category") == "gated":
-                  repo = p["target"]["repo"]
-                  models = ", ".join(p["target"]["modelIds"])
                   print(f"::warning title=HF repo gated (auth required)::{repo}/{p['target']['file']} (HTTP {p['status']}, models: {models})")
+              else:
+                  print(f"::error title=HF catalog link broken::{repo}/{p['target']['file']} ([{p.get('category')}] HTTP {p['status']}, models: {models})")
 
           title = "[catalog-links] Broken, gated, or redirected Hugging Face URLs detected"
           raw_issues = subprocess.check_output(
@@ -121,11 +128,15 @@ jobs:
       - name: Write job timing summary
         if: always()
         shell: bash
+        env:
+          LINK_EXIT_CODE: ${{ steps.link-check.outputs.exit_code || '0' }}
         run: |
           total=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
-          echo "## Catalog links timing (T918): ${total}s (exit=${{ steps.link-check.outputs.exit_code || '0' }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Catalog links timing (T918): ${total}s (exit=${LINK_EXIT_CODE})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail if broken links were detected
         if: steps.link-check.outputs.exit_code != '0'
         shell: bash
-        run: exit "${{ steps.link-check.outputs.exit_code }}"
+        env:
+          LINK_EXIT_CODE: ${{ steps.link-check.outputs.exit_code }}
+        run: exit "$LINK_EXIT_CODE"
