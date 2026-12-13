@@ -20165,6 +20165,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2600.3](T2600.md) [低][検証] `docs/notes/adding/models-list.md` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2600.3.1](T2600.md) [低][テスト] `docs/notes/adding/models-list.md` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2600.3.2](T2600.md) [低][CI] `docs/notes/adding/models-list.md` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2601](T2601.md) [低][ツール][スクリプト] `scripts/build_benchmark_tables.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2601.1](T2601.md) [低][CI] `scripts/build_benchmark_tables.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2601.1.1](T2601.md) [低][分析] `scripts/build_benchmark_tables.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2601.1.2](T2601.md) [低][設計] `scripts/build_benchmark_tables.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2601.2](T2601.md) [低][実装] `scripts/build_benchmark_tables.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2601.2.1](T2601.md) [低][実装] `scripts/build_benchmark_tables.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2601.2.2](T2601.md) [低][検証] `scripts/build_benchmark_tables.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2601.3](T2601.md) [低][CI] `scripts/build_benchmark_tables.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2601.3.1](T2601.md) [低][CI] `scripts/build_benchmark_tables.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2601.3.2](T2601.md) [低][記録] `scripts/build_benchmark_tables.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2602](T2602.md) [中][ツール][スクリプト] `scripts/build_catalog_split.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2602.1](T2602.md) [中][CI] `scripts/build_catalog_split.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2602.1.1](T2602.md) [中][分析] `scripts/build_catalog_split.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
