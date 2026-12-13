@@ -13095,6 +13095,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1893.3](T1893.md) [低][検証] `GPUDevice` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1893.3.1](T1893.md) [低][テスト] `GPUDevice` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1893.3.2](T1893.md) [低][CI] `GPUDevice` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1894](T1894.md) [低][WebGPU][WGSL] WGSL コード生成時のインデント・行番号コメント付与による `naga`/Dawn エラー行特定の迅速化
+  - [x] [T1894.1](T1894.md) [低][WebGPU] `naga` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1894.1.1](T1894.md) [低][WGSL] `naga` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1894.1.2](T1894.md) [低][WebGPU] `naga` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1894.2](T1894.md) [低][WGSL] `naga` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1894.2.1](T1894.md) [低][WGSL] `naga` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1894.2.2](T1894.md) [低][WebGPU] `naga` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1894.3](T1894.md) [低][検証] `naga` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1894.3.1](T1894.md) [低][テスト] `naga` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1894.3.2](T1894.md) [低][CI] `naga` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1904](T1904.md) [中][WASM][カーネル] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1904.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1904.1.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
