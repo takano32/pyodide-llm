@@ -15055,6 +15055,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2089.3](T2089.md) [低][検証] `src/styles/picker/modal.css` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2089.3.1](T2089.md) [低][テスト] `src/styles/picker/modal.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2089.3.2](T2089.md) [低][ブラウザ] `src/styles/picker/modal.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2090](T2090.md) [低][CSS][保守] `src/styles/picker.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2090.1](T2090.md) [低][UI] `src/styles/picker.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2090.1.1](T2090.md) [低][モバイル] `src/styles/picker.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2090.1.2](T2090.md) [低][a11y] `src/styles/picker.css` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2090.2](T2090.md) [低][UI] `src/styles/picker.css` の DOM / CSS / イベント制御実装改修
+    - [x] [T2090.2.1](T2090.md) [低][実装] `src/styles/picker.css` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2090.2.2](T2090.md) [低][i18n] `src/styles/picker.css` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2090.3](T2090.md) [低][検証] `src/styles/picker.css` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2090.3.1](T2090.md) [低][テスト] `src/styles/picker.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2090.3.2](T2090.md) [低][ブラウザ] `src/styles/picker.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2092](T2092.md) [高][UI][モバイル] iPhone SE / Android 狭小幅での長文ユーザー入力（10行超ペースト）時における `#prompt` 最大高さキャップと内部スクロール検証
   - [x] [T2092.1](T2092.md) [高][UI] `#prompt` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2092.1.1](T2092.md) [高][モバイル] `#prompt` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
