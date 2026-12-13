@@ -13315,6 +13315,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1915.3](T1915.md) [低][検証] `kernels/kernel/halves.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1915.3.1](T1915.md) [低][テスト] `kernels/kernel/halves.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1915.3.2](T1915.md) [低][ベンチマーク] `kernels/kernel/halves.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1916](T1916.md) [低][WASM][カーネル] `kernels/kernel/math.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
+  - [x] [T1916.1](T1916.md) [低][WASM] `kernels/kernel/math.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1916.1.1](T1916.md) [低][WASM] `kernels/kernel/math.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1916.1.2](T1916.md) [低][性能] `kernels/kernel/math.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1916.2](T1916.md) [低][WASM] `kernels/kernel/math.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1916.2.1](T1916.md) [低][WASM] `kernels/kernel/math.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1916.2.2](T1916.md) [低][性能] `kernels/kernel/math.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1916.3](T1916.md) [低][検証] `kernels/kernel/math.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1916.3.1](T1916.md) [低][テスト] `kernels/kernel/math.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1916.3.2](T1916.md) [低][ベンチマーク] `kernels/kernel/math.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1917](T1917.md) [中][WASM][カーネル] `kernels/kernel/matmul.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1917.1](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1917.1.1](T1917.md) [中][WASM] `kernels/kernel/matmul.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
