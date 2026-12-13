@@ -20475,6 +20475,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2631.3](T2631.md) [中][CI] `.github/workflows/deploy.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2631.3.1](T2631.md) [中][CI] `.github/workflows/deploy.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2631.3.2](T2631.md) [中][記録] `.github/workflows/deploy.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2632](T2632.md) [低][CI][ワークフロー] `.github/workflows/draft.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
+  - [x] [T2632.1](T2632.md) [低][CI] `.github/workflows/draft.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2632.1.1](T2632.md) [低][分析] `.github/workflows/draft.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2632.1.2](T2632.md) [低][設計] `.github/workflows/draft.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2632.2](T2632.md) [低][実装] `.github/workflows/draft.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2632.2.1](T2632.md) [低][実装] `.github/workflows/draft.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2632.2.2](T2632.md) [低][検証] `.github/workflows/draft.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2632.3](T2632.md) [低][CI] `.github/workflows/draft.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2632.3.1](T2632.md) [低][CI] `.github/workflows/draft.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2632.3.2](T2632.md) [低][記録] `.github/workflows/draft.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2634](T2634.md) [中][CI][ワークフロー] `.github/workflows/gguf.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査
   - [x] [T2634.1](T2634.md) [中][CI] `.github/workflows/gguf.yml` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2634.1.1](T2634.md) [中][分析] `.github/workflows/gguf.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

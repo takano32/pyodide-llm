@@ -1,4 +1,4 @@
-# T100, stage 1: how often a small model's drafts would be accepted by a larger one of the same vocabulary
+# T100, stage 1 / T2632: how often a small model's drafts would be accepted by a larger one of the same vocabulary
 # (tests/runtime/draft_check.ts), on T85's texts. The development machine has not the memory for the pairs. By hand only;
 # the tables go to the summary.
 name: Drafts for speculative decoding
@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   draft:
@@ -32,29 +36,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Node
+      - name: Set up Node and Python
         uses: ./.github/actions/setup
         with:
-          python: ''
-
-      - name: Set up Python
-        uses: ./.github/actions/setup
-        with:
-          node: 'false'
           python: '3.14'
+          npm: 'true'
+          pip: 'numpy jinja2'
 
       - name: Build the kernels and fetch the two models
         shell: bash
+        env:
+          SMALL_MODEL: ${{ matrix.small }}
+          LARGE_MODEL: ${{ matrix.large }}
+          LANGUAGE: ${{ matrix.language }}
         run: |
-          npm ci
-          python3 -m pip install --quiet numpy jinja2
           make kernels
-          mkdir -p prepared
-          for id in ${{ matrix.small }} ${{ matrix.large }}; do
+          mkdir -p downloads prepared
+          for id in "$SMALL_MODEL" "$LARGE_MODEL"; do
             source=$(python3 tests/lib/hf_fetch.py "$id" downloads)
-            python3 tests/eval/perplexity_prepare.py "$source" "prepared/$id" int8
+            rm -rf "prepared/${id}"
+            python3 tests/eval/perplexity_prepare.py "$source" "prepared/${id}" int8
           done
-          node tests/lib/wikipedia.ts ${{ matrix.language }} text.txt
+          node tests/lib/wikipedia.ts "$LANGUAGE" text.txt
 
       - name: Measure
         shell: bash  # with pipefail: a failure must not hide behind tee
@@ -75,4 +78,7 @@ jobs:
             --meta "Language=$LANGUAGE" \
             --input draft.log \
             --output "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Speculative draft failed (${SMALL_MODEL} -> ${LARGE_MODEL}, ${LANGUAGE})::draft_check.ts exited with status ${rc}"
+          fi
           exit "$rc"
