@@ -22,7 +22,7 @@
 | 端末 / 環境 | 実測アーカイブ状態 | 自動検証カバー（Playwright / Vitest） | 実機専用項目（Physical-device-only） |
 |---|---|---|---|
 | **Android（Xiaomi 13T Pro / Chrome）** | 未採取（JSON 未アーカイブ） | `/decide/` Android 8GB モック E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、`deviceMemory=8` 配置・6.5 GiB 閾値契約（[device-memory-placement-matrix.test.ts](../../tests/unit/device-memory-placement-matrix.test.ts)）、モバイル幅レイアウト（[mobile-overflow.ts](../../tests/browser/mobile-overflow.ts)）、ブラウザ API 互換 32 スイート（`tests/unit/browser-compat-*.test.ts`） | Arm Mali WebGPU 実測（`/benchmark/?run=quick`・通常モード）と JSON 提出、CPU 8 スレッド vs WebGPU 出力一致、Gboard フリック/IME 確定・`visualViewport`、カメラ 12MP+ 添付メモリピーク、長文生成サーマルスロットリング、バックグラウンド 5 分復帰・`device.lost`、実 OPFS クォータ・機内モード完走、`chrome://inspect` 採取 |
-| **iPhone SE（iOS 18.7 / Safari 27.2）** | **実測済み**（2026-12-10 `?run=quick` / 2026-12-03 `all`） | `/decide/` iPhone SE 375×667 モック E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、375×667 アイドル（ヘッダー ≤ 88px・フッター ≤ 110px・チャット ≥ 60%）および 375×300 キーボード展開レイアウト・コントラスト（[mobile-overflow.ts](../../tests/browser/mobile-overflow.ts)）、`?run=quick` 自動除外ガード（[benchmark-sections-guard.test.ts](../../tests/unit/benchmark-sections-guard.test.ts)） | iOS Safari 実機 `?run=quick` 継続計測（Jetsam 回避）、実日本語ソフトキーボード展開・下部アドレスバー伸縮と `100dvh` / `safe-area-inset-bottom`、HEIC/Live Photo デコード、`MediaRecorder`（`audio/mp4`）録音、低電力モード時の安定性、プライベートブラウジング時の OPFS/Web Locks フォールバック、Mac Web Inspector 採取 |
+| **iPhone SE（iOS 18.7 / Safari 27.2）** | **実測済み**（2026-12-10 `?run=quick` / 2026-12-03 `all`） | `/decide/` iPhone SE 375×667 モック E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、375×667 アイドル（ヘッダー ≤ 88px・フッター ≤ 110px・チャット ≥ 60%）および 375×300 キーボード展開レイアウト・コントラスト（[mobile-overflow.ts](../../tests/browser/mobile-overflow.ts)）、`?run=quick`・モバイル OOM 自動除外ガード（[gpuplan.ts](../../tests/bench/gpuplan.ts)・[quick-mobile-check.ts](../../tests/bench/quick-mobile-check.ts)） | iOS Safari 実機 `?run=quick` 継続計測（Jetsam 回避）、実日本語ソフトキーボード展開・下部アドレスバー伸縮と `100dvh` / `safe-area-inset-bottom`、HEIC/Live Photo デコード、`MediaRecorder`（`audio/mp4`）録音、低電力モード時の安定性、プライベートブラウジング時の OPFS/Web Locks フォールバック、Mac Web Inspector 採取 |
 | **Windows（NVIDIA Chrome / Edge）** | 未採取（JSON 未アーカイブ） | `/decide/` Desktop NVIDIA 16GB モック E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、パイプラインコンパイル統計（[bench-pipeline-compile.test.ts](../../tests/unit/bench-pipeline-compile.test.ts)）、後半サーマルドリフト検出（[bench-thermal-drift.test.ts](../../tests/unit/bench-thermal-drift.test.ts)）、WebGPU 端末鍵 16 組合せ（[device-key-16-combos-t1070.test.ts](../../tests/unit/device-key-16-combos-t1070.test.ts)） | 実 NVIDIA dGPU での `/benchmark/`・`?gpuFull=1` 計測と JSON 提出、7B〜27B（Qwen3.5 / Saluki 27B / Gemma 4）実機完走、Direct3D 12 f32→f16 0 方向丸め誤差比較、`timestamp-query` 65.5 µs 粒度プロファイル、GPU ドライバ TDR 回避・長時間 4K 生成、DPI 125〜200%・高コントラスト視認性、10 GiB+ ローカル GGUF 読込 |
 | **Windows / Linux（Firefox）** | 未採取（JSON 未アーカイブ） | `/decide/` Firefox モック E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、`memory64` / `SharedArrayBuffer` / `Atomics.wait` / OPFS / Web Locks 互換ユニットテスト（`tests/unit/browser-compat-*.test.ts`） | Playwright 外（通常ブラウザ）での WASM 実行速度計測（Playwright 経由はデバッガ強制で 8〜15× 遅くなる）、wgpu/naga バックエンドでの全 WebGPU シェーダコンパイル、厳格トラッキング防止（ETP）有効時の CDN/HF 取得、実日本語 IME（MS-IME / Mozc）確定動作 |
 | **macOS（Safari / Apple Silicon）** | 未採取（JSON 未アーカイブ） | `/decide/` macOS Safari（Apple M3 モック）E2E（[decide-profiles-e2e.ts](../../tests/browser/decide-profiles-e2e.ts)）、`/decide/` 決定論契約（[decide-device-profiles.test.ts](../../tests/unit/decide-device-profiles.test.ts)）、Shadow DOM・Popover・CSS 互換ユニットテスト | Metal WebGPU 実機 `/benchmark/`・`?gpuFull=1` 計測と JSON 提出、Safari `MemoryPressureHandler` 上限手前の実測挙動、7 日間 ITP 対策 OPFS 永続性、VoiceOver スクリーンリーダー操作、トラックパッド横スワイプ履歴戻り防止、Retina 描画品質 |
@@ -94,7 +94,7 @@ python3 scripts/summarize_benchmarks.py --check
 
 ## モデル配置とメモリ境界（実行時ルール）
 
-- **2 重配置 vs GPU 専用配置（`weightsPlace()`）**:
+- **2 重配置 vs GPU 専用配置（[src/runtime/forward/alone.ts](../../src/runtime/forward/alone.ts) の `weightsPlace()` / `gpuOnlyUnfit()`）**:
   - `deviceMemory >= 8` では 6.5 GiB まで 2 重配置（プロンプト・生成ともに CPU/GPU を実測して速い方）、超過かつ `gpuOnlyUnfit()` 通過モデルは **GPU 専用**（ステータス行にスレッド数が出ない `prompts and answers on WebGPU`）。
   - `deviceMemory = 4` では 2 GiB 配置枠・16 MiB ステージング、`deviceMemory = 2` では 1 GiB 配置枠・16 MiB ステージング・OPFS 非対応時インメモリ上限 256 MiB（[device-memory-placement-matrix.test.ts](../../tests/unit/device-memory-placement-matrix.test.ts)）。
   - `deviceMemory` 非公開端末（Safari・Firefox）および 6-bit モデルは GPU 専用にしない。
@@ -115,7 +115,7 @@ python3 scripts/summarize_benchmarks.py --check
   - `&without=relaxed`: relaxed SIMD 無効化（8-bit 活性値経路の比較、非 relaxed Safari 再現用）
   - `&bits=8` / `&bits=6`: 量子化ビット幅強制（3 値・6-bit モデル等との比較用）
   - `&context=8192`: 長文脈テスト（保存済み 27B の再取得なし起動確認など）
-  - `/benchmark/?run=quick`: モバイル安全軽量ベンチマーク（`device`・`cpu`・`gpu` 5 段階・`nextgen` のみ、約 15 MB GPU RAM。iPhone SE Safari・Chromebook・Android 初回計測推奨）
+  - `/benchmark/?run=quick`: モバイル安全軽量ベンチマーク（`device`・`cpu`・`gpu` 3 段階〔`check`・`layer`・`prompt` 16 トークン〕・`nextgen` のみ、約 15 MB GPU RAM。通常 `/benchmark/` は `gpu` 5 段階。iPhone SE Safari・Chromebook・Android 初回計測推奨）
   - `/benchmark/?gpuFull=1`: デスクトップ向け全 GPU マイクロベンチマーク（帯域・トークン・レイヤ内訳・3 値重み等）
 - 採取対象:
   - ステータス行、答え下部の tok/s・スレッド数・実行モードヒント、コンソール（`gpu:`・`threads:`・`memory:` 行）
