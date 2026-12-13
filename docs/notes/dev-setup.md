@@ -1,6 +1,6 @@
 # 開発機のセットアップ
 
-ローカル開発・検証環境の準備手順。CI の手順と迷ったら `.github/actions/setup/action.yml`・`.github/workflows/tests.yml`・`.github/workflows/deploy.yml` を参照する。
+ローカル開発・検証環境の準備手順（T2920 照合済み）。CI の手順と迷ったら `.github/actions/setup/action.yml`・`.github/workflows/tests.yml`・`.github/workflows/deploy.yml` を参照する。
 
 コマンド実行前にリポジトリ配下の Node 26 と `.venv` を `PATH` 先頭へ通しておくと、以降の `node` / `npm` / `python3` / `pytest` / `ruff` / `pyright` が一貫して同じ版を参照する:
 
@@ -68,7 +68,8 @@ git clone https://github.com/takano32/pyodide-llm.git
 cd pyodide-llm
 export PATH="$PWD/.tmp/node26/bin:$PWD/.venv/bin:$PATH"
 npm ci
-make models kernels          # モデル取得・量子化と WASM SIMD カーネル（バイナリは非コミット）
+make models-parallel kernels # モデル並列取得・量子化と WASM SIMD カーネル（`make models kernels` も可、バイナリは非コミット）
+npm run codegen:check        # 分割カタログ・WGSL 生成物の差分ゼロを確認（再生成は `npm run codegen`）
 ```
 
 - `pyodide` と `playwright-core` は `package.json` の `devDependencies` に含まれているため、`npm ci` でまとめて導入される（個別の `npm install --no-save pyodide@latest` は不要）。
@@ -108,8 +109,11 @@ ldd ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell
 # 7 種のプッシュ前ゲートを一括実行（types / silent-check / workflows-check / ledger / validate_wgsl / build / dist-check）
 npm run preflight
 
-# 型・Lint・契約・Python テスト一式
+# 型・Lint・契約・生成物整合・Python テスト一式（types / lint / contracts / test）
 npm run check
+
+# TypeScript 単体テスト（Vitest）のみ
+npm run test:unit
 
 # ドキュメントリンク整合チェック
 pytest -q tests/unit/test_docs_links.py
