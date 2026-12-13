@@ -435,9 +435,208 @@ export function classifyUnhandledRejection(
 
 let recoveryToastTimer: ReturnType<typeof setTimeout> | null = null;
 
+export const DEFAULT_GITHUB_REPOSITORY = "takano32/pyodide-llm";
+export const MAX_ISSUE_TITLE_CHARS = 120;
+export const MAX_ISSUE_URL_CHARS = 3500;
+export const MAX_ISSUE_CLIPBOARD_CHARS = 8000;
+
+const REPO_SLUG_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+export interface ErrorIssueContext {
+  category?: RejectionCategory | string;
+  errorMessage: string;
+  source?: string;
+  code?: string;
+  modelId?: string;
+  backend?: string;
+  locale?: "ja" | "en";
+  report?: SupportReport;
+  repository?: string;
+}
+
+export interface ErrorIssuePayload {
+  title: string;
+  markdownBody: string;
+  url: string;
+  truncated: boolean;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function extractRecentErrors(report?: SupportReport): RingEvent[] {
+  const raw = report ? report.recent_errors : errorRing.entries();
+  if (!Array.isArray(raw)) return [];
+  const out: RingEvent[] = [];
+  for (const item of raw.slice(-5)) {
+    if (!isPlainRecord(item)) continue;
+    const ts = typeof item.ts === "string" ? item.ts : "";
+    const source = typeof item.source === "string" ? redactSensitiveText(item.source, 64) : "unknown";
+    const levelRaw = item.level;
+    const level: RingLevel =
+      levelRaw === "info" || levelRaw === "warn" || levelRaw === "error" || levelRaw === "fatal"
+        ? levelRaw
+        : "error";
+    const detail = typeof item.detail === "string" ? redactSensitiveText(item.detail, 240) : "";
+    const code = typeof item.code === "string" ? redactSensitiveText(item.code, 64) : undefined;
+    out.push({ ts, source, level, detail, ...(code ? { code } : {}) });
+  }
+  return out;
+}
+
+function clampMarkdown(text: string, maxChars: number): { text: string; truncated: boolean } {
+  const limit = Math.max(64, Math.floor(maxChars));
+  if (text.length <= limit) return { text, truncated: false };
+  const suffix = "\n... [truncated]";
+  const cut = Math.max(0, limit - suffix.length);
+  return { text: `${text.slice(0, cut).trimEnd()}${suffix}`, truncated: true };
+}
+
+export function formatDiagnosticMarkdown(
+  ctx: ErrorIssueContext,
+  maxChars: number = MAX_ISSUE_CLIPBOARD_CHARS,
+): string {
+  const category = redactSensitiveText(ctx.category ?? "unknown", 32) || "unknown";
+  const source = redactSensitiveText(ctx.source ?? "ui", 64) || "ui";
+  const code = ctx.code ? redactSensitiveText(ctx.code, 64) : "";
+  const message = redactSensitiveText(ctx.errorMessage || "Unknown error", 512);
+  const modelId = redactSensitiveText(
+    ctx.modelId ??
+      (ctx.report && typeof ctx.report.model.active_model_id === "string"
+        ? ctx.report.model.active_model_id
+        : ""),
+    128,
+  );
+  const backend = redactSensitiveText(
+    ctx.backend ??
+      (ctx.report && typeof ctx.report.model.backend === "string" ? ctx.report.model.backend : ""),
+    64,
+  );
+
+  const lines: string[] = [
+    "## Error Summary",
+    `- Category: ${category}`,
+    `- Source: ${source}`,
+    ...(code ? [`- Code: ${code}`] : []),
+    `- Message: ${message}`,
+    "",
+    "## Environment",
+    `- Model: ${modelId || "(none)"}`,
+    `- Backend: ${backend || "(unknown)"}`,
+  ];
+
+  if (ctx.report) {
+    const envObj = sanitizeObject(ctx.report.environment);
+    if (isPlainRecord(envObj)) {
+      if (typeof envObj.user_agent === "string" && envObj.user_agent) {
+        lines.push(`- User-Agent: ${redactSensitiveText(envObj.user_agent, 160)}`);
+      }
+      if (typeof envObj.cross_origin_isolated === "boolean") {
+        lines.push(`- Cross-Origin Isolated: ${String(envObj.cross_origin_isolated)}`);
+      }
+    }
+  }
+
+  const recent = extractRecentErrors(ctx.report);
+  if (recent.length > 0) {
+    lines.push("", "## Recent Errors");
+    for (const ev of recent) {
+      const codeTag = ev.code ? ` (${ev.code})` : "";
+      lines.push(`- [${ev.level}] ${ev.source}${codeTag}: ${ev.detail}`);
+    }
+  }
+
+  if (ctx.report) {
+    const sanitizedReport = sanitizeObject(ctx.report);
+    const jsonBlock = JSON.stringify(sanitizedReport, null, 2);
+    if (jsonBlock) {
+      lines.push("", "## Diagnostic JSON", "```json", jsonBlock, "```");
+    }
+  }
+
+  return clampMarkdown(lines.join("\n"), maxChars).text;
+}
+
+export function buildErrorIssuePayload(ctx: ErrorIssueContext): ErrorIssuePayload {
+  const rawRepo = (ctx.repository ?? "").trim();
+  const repo = REPO_SLUG_RE.test(rawRepo) ? rawRepo : DEFAULT_GITHUB_REPOSITORY;
+  const category = redactSensitiveText(ctx.category ?? "unknown", 24) || "unknown";
+  const summary = redactSensitiveText(ctx.errorMessage || "Unexpected error", 80)
+    .replace(/[\r\n]+/g, " ")
+    .trim();
+  const rawTitle = `[${category}] ${summary}`;
+  const title =
+    rawTitle.length > MAX_ISSUE_TITLE_CHARS
+      ? `${rawTitle.slice(0, MAX_ISSUE_TITLE_CHARS - 3)}...`
+      : rawTitle;
+
+  const fullMarkdown = formatDiagnosticMarkdown(ctx, MAX_ISSUE_CLIPBOARD_CHARS);
+  let truncated = fullMarkdown.endsWith("... [truncated]");
+
+  const makeUrl = (bodyText: string): string => {
+    const params = new URLSearchParams({
+      title,
+      body: bodyText,
+    });
+    return `https://github.com/${repo}/issues/new?${params.toString()}`;
+  };
+
+  let urlBody = fullMarkdown;
+  let url = makeUrl(urlBody);
+  while (url.length > MAX_ISSUE_URL_CHARS && urlBody.length > 120) {
+    const nextMax = Math.max(80, Math.floor(urlBody.length * 0.7));
+    const clamped = clampMarkdown(fullMarkdown, nextMax);
+    urlBody = clamped.text;
+    truncated = true;
+    url = makeUrl(urlBody);
+  }
+  if (url.length > MAX_ISSUE_URL_CHARS) {
+    const shortBody = clampMarkdown(urlBody, 80).text;
+    url = makeUrl(shortBody);
+    truncated = true;
+  }
+
+  return {
+    title,
+    markdownBody: fullMarkdown,
+    url,
+    truncated,
+  };
+}
+
+export async function copyDiagnosticsAndBuildIssueUrl(
+  ctx: ErrorIssueContext,
+  writeClipboard?: (text: string) => Promise<void>,
+): Promise<ErrorIssuePayload & { copied: boolean }> {
+  const payload = buildErrorIssuePayload(ctx);
+  let copied = false;
+  const writer =
+    writeClipboard ??
+    (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function"
+      ? (text: string) => navigator.clipboard.writeText(text)
+      : null);
+  if (writer) {
+    try {
+      await writer(payload.markdownBody);
+      copied = true;
+    } catch (error) {
+      console.warn(
+        `support-report: diagnostic clipboard copy failed (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
+  }
+  return { ...payload, copied };
+}
+
 export function showRecoveryToast(
   guidance: RejectionRecoveryGuidance,
-  options: { autoHideMs?: number; onReload?: () => void } = {},
+  options: {
+    autoHideMs?: number;
+    onReload?: () => void;
+    issueContext?: Omit<ErrorIssueContext, "category">;
+    onOpenIssue?: (url: string) => void;
+  } = {},
 ): HTMLElement | null {
   if (typeof document === "undefined" || !document.body) return null;
   const existing = document.getElementById("recovery-toast");
@@ -469,6 +668,34 @@ export function showRecoveryToast(
     });
     actions.append(reloadBtn);
   }
+
+  const issueBtn = document.createElement("button");
+  issueBtn.type = "button";
+  issueBtn.className = "recovery-toast-issue-btn";
+  issueBtn.textContent =
+    guidance.actionLabel === "Reload" || guidance.actionLabel === "Dismiss"
+      ? "Copy & Report Issue"
+      : "診断情報をコピーして Issue 作成";
+  issueBtn.addEventListener("click", () => {
+    const issueCtx: ErrorIssueContext = {
+      category: guidance.category,
+      errorMessage: options.issueContext?.errorMessage ?? guidance.message,
+      source: options.issueContext?.source ?? "recovery-toast",
+      code: options.issueContext?.code,
+      modelId: options.issueContext?.modelId,
+      backend: options.issueContext?.backend,
+      report: options.issueContext?.report,
+      repository: options.issueContext?.repository,
+    };
+    void copyDiagnosticsAndBuildIssueUrl(issueCtx).then((res) => {
+      if (options.onOpenIssue) {
+        options.onOpenIssue(res.url);
+      } else if (typeof window !== "undefined" && typeof window.open === "function") {
+        window.open(res.url, "_blank", "noopener,noreferrer");
+      }
+    });
+  });
+  actions.append(issueBtn);
 
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
