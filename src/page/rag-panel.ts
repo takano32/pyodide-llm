@@ -143,6 +143,7 @@ export interface RagDocumentSummary {
   filename: string;
   chunkCount: number;
   estimatedTokens?: number;
+  byteSize?: number;
 }
 
 /** T1281: Estimate approximate LLM token count for a RAG chunk/document (CJK ~1 tok/char, Latin ~1 tok/4 chars). */
@@ -298,6 +299,7 @@ function tokenizeHybridJs(text: string): string[] {
 
 export class LocalRagStore {
   private chunks: RagChunk[] = [];
+  private docByteSizes = new Map<string, number>();
   private seq = 0;
   private mode: RagSearchMode = "hybrid";
 
@@ -315,10 +317,13 @@ export class LocalRagStore {
     options?: {
       chunkSize?: number;
       overlap?: number;
+      byteSize?: number;
       onProgress?: (done: number, total: number) => void;
     },
   ): RagDocumentSummary {
     const docId = `doc_${++this.seq}`;
+    const byteSize = options?.byteSize ?? new TextEncoder().encode(text).length;
+    this.docByteSizes.set(docId, byteSize);
     const spans = splitChunksWithLines(text, options?.chunkSize ?? 400, options?.overlap ?? 80);
     spans.forEach((span, idx) => {
       this.chunks.push({
@@ -333,18 +338,20 @@ export class LocalRagStore {
       options?.onProgress?.(idx + 1, spans.length);
     });
     const estimatedTokens = spans.reduce((acc, span) => acc + estimateRagTokens(span.text), 0);
-    return { docId, filename, chunkCount: spans.length, estimatedTokens };
+    return { docId, filename, chunkCount: spans.length, estimatedTokens, byteSize };
   }
 
   removeDocument(docId: string): number {
     const before = this.chunks.length;
     this.chunks = this.chunks.filter((chunk) => chunk.docId !== docId);
+    this.docByteSizes.delete(docId);
     return before - this.chunks.length;
   }
 
   clearAll(): number {
     const removed = this.chunks.length;
     this.chunks = [];
+    this.docByteSizes.clear();
     return removed;
   }
 
@@ -362,21 +369,24 @@ export class LocalRagStore {
           filename: chunk.filename,
           chunkCount: 1,
           estimatedTokens: tok,
+          byteSize: this.docByteSizes.get(chunk.docId) ?? 0,
         });
       }
     }
     return [...map.values()];
   }
 
-  getTotalStats(): { docCount: number; chunkCount: number; estimatedTokens: number } {
+  getTotalStats(): { docCount: number; chunkCount: number; estimatedTokens: number; totalBytes: number } {
     const docs = this.listDocuments();
     let chunkCount = 0;
     let estimatedTokens = 0;
+    let totalBytes = 0;
     for (const d of docs) {
       chunkCount += d.chunkCount;
       estimatedTokens += d.estimatedTokens ?? 0;
+      totalBytes += d.byteSize ?? 0;
     }
-    return { docCount: docs.length, chunkCount, estimatedTokens };
+    return { docCount: docs.length, chunkCount, estimatedTokens, totalBytes };
   }
 
   search(query: string, topK = 3, modeOverride?: RagSearchMode): RagCitation[] {
@@ -605,31 +615,92 @@ export function formatCitationLineRange(cite: Pick<RagCitation, "startLine" | "e
   return `L${cite.startLine}–L${cite.endLine}`;
 }
 
-/** T928.2.2 / T1281: render attached document chips with per-doc chunk/token counts and clear-all button */
-export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
+/** T2830: Format byte sizes for attached RAG documents in human-readable units. */
+export function formatRagByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** T2830: Format aggregate attached document summary (docs, chunks, bytes, tokens). */
+export function formatRagDocSummary(docs: readonly RagDocumentSummary[]): string {
   if (docs.length === 0) return "";
   let totalChunks = 0;
   let totalTokens = 0;
+  let totalBytes = 0;
+  for (const doc of docs) {
+    totalChunks += doc.chunkCount;
+    totalTokens += doc.estimatedTokens ?? 0;
+    totalBytes += doc.byteSize ?? 0;
+  }
+  const parts: string[] = [
+    `${docs.length} ${docs.length === 1 ? "doc" : "docs"}`,
+    `${totalChunks} ${totalChunks === 1 ? "chunk" : "chunks"}`,
+  ];
+  if (totalBytes > 0) parts.push(formatRagByteSize(totalBytes));
+  if (totalTokens > 0) parts.push(`~${totalTokens} tok`);
+  return parts.join(" · ");
+}
+
+export type RagDocListKeyAction =
+  | { handled: false; action: "none" }
+  | { handled: true; action: "focus"; targetIndex: number }
+  | { handled: true; action: "remove"; targetIndex: number };
+
+/** T2830: Keyboard navigation & deletion handler for attached RAG document controls. */
+export function handleRagDocListKeydown(
+  key: string,
+  currentIndex: number,
+  itemCount: number,
+  isRemoveButton: boolean,
+): RagDocListKeyAction {
+  if (itemCount <= 0 || currentIndex < 0 || currentIndex >= itemCount) {
+    return { handled: false, action: "none" };
+  }
+  if (key === "ArrowRight" || key === "ArrowDown") {
+    return { handled: true, action: "focus", targetIndex: (currentIndex + 1) % itemCount };
+  }
+  if (key === "ArrowLeft" || key === "ArrowUp") {
+    return { handled: true, action: "focus", targetIndex: (currentIndex - 1 + itemCount) % itemCount };
+  }
+  if (key === "Home") {
+    return { handled: true, action: "focus", targetIndex: 0 };
+  }
+  if (key === "End") {
+    return { handled: true, action: "focus", targetIndex: itemCount - 1 };
+  }
+  if ((key === "Delete" || key === "Backspace") && isRemoveButton) {
+    return { handled: true, action: "remove", targetIndex: currentIndex };
+  }
+  return { handled: false, action: "none" };
+}
+
+/** T928.2.2 / T1281 / T2830: render attached document chips with ARIA listitem roles, size/chunk/token summary, and clear-all button */
+export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
+  if (docs.length === 0) return "";
   const chips = docs
     .map((doc) => {
-      totalChunks += doc.chunkCount;
       const tok = doc.estimatedTokens ?? 0;
-      totalTokens += tok;
+      const bytes = doc.byteSize ?? 0;
+      const sizeLabel = bytes > 0 ? ` · ${formatRagByteSize(bytes)}` : "";
       const tokenLabel = tok > 0 ? ` · ~${tok} tok` : "";
+      const safeName = escapeRagHtml(doc.filename);
+      const safeId = escapeRagHtml(doc.docId);
       return (
-        `<span class="rag-chip" data-doc-id="${escapeRagHtml(doc.docId)}">` +
-        `<span class="rag-chip-name" title="${escapeRagHtml(doc.filename)}">${escapeRagHtml(doc.filename)}</span>` +
-        `<span class="rag-chip-count">${doc.chunkCount} chunks${tokenLabel}</span>` +
-        `<button type="button" class="rag-chip-remove" data-rag-remove="${escapeRagHtml(doc.docId)}" aria-label="Remove ${escapeRagHtml(doc.filename)}">×</button>` +
+        `<span class="rag-chip" role="listitem" data-doc-id="${safeId}">` +
+        `<span class="rag-chip-name" title="${safeName}">${safeName}</span>` +
+        `<span class="rag-chip-count">${doc.chunkCount} chunks${sizeLabel}${tokenLabel}</span>` +
+        `<button type="button" class="rag-chip-remove" data-rag-remove="${safeId}" aria-label="Remove ${safeName}" aria-keyshortcuts="Delete Backspace" title="Remove ${safeName} (Delete)">×</button>` +
         "</span>"
       );
     })
     .join("");
-  const totalSummary = totalTokens > 0 ? `${totalChunks} chunks · ~${totalTokens} tok` : `${totalChunks} chunks`;
+  const totalSummary = formatRagDocSummary(docs);
   return (
     chips +
-    `<span class="rag-doc-summary" aria-live="polite">${totalSummary}</span>` +
-    `<button type="button" class="rag-clear-all" data-rag-clear-all="1" aria-label="Clear all attached documents">Clear all</button>`
+    `<span class="rag-doc-summary" role="status" aria-live="polite" aria-label="Attached documents summary">${escapeRagHtml(totalSummary)}</span>` +
+    `<button type="button" class="rag-clear-all" data-rag-clear-all="1" aria-label="Clear all attached documents" title="Clear all ${docs.length} attached documents">Clear all</button>`
   );
 }
 
@@ -684,6 +755,12 @@ export function mountRagPanelUI(): void {
 
   if (!(fileInput instanceof HTMLInputElement) || !progressEl || !listEl || !citationsEl) {
     return;
+  }
+  if (!listEl.hasAttribute("role")) {
+    listEl.setAttribute("role", "list");
+  }
+  if (!listEl.hasAttribute("aria-label")) {
+    listEl.setAttribute("aria-label", "Attached documents");
   }
 
   let activeCitations: RagCitation[] = [];
@@ -830,6 +907,7 @@ export function mountRagPanelUI(): void {
         text = await file.text();
       }
       localRagStore.addDocument(file.name, text, {
+        byteSize: file.size,
         onProgress: (done, total) => {
           progressEl.textContent = `Indexing ${file.name} (${done}/${total} chunks)`;
         },
@@ -852,12 +930,43 @@ export function mountRagPanelUI(): void {
     if (target.getAttribute("data-rag-clear-all") === "1") {
       localRagStore.clearAll();
       refreshList();
+      fileInput.focus();
       return;
     }
     const docId = target.getAttribute("data-rag-remove");
     if (!docId) return;
     localRagStore.removeDocument(docId);
     refreshList();
+  });
+
+  listEl.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement)) return;
+    const buttons = Array.from(
+      listEl.querySelectorAll<HTMLButtonElement>("button.rag-chip-remove, button.rag-clear-all"),
+    );
+    const idx = buttons.indexOf(target);
+    const isRemove = target.hasAttribute("data-rag-remove");
+    const action = handleRagDocListKeydown(event.key, idx, buttons.length, isRemove);
+    if (!action.handled) return;
+    event.preventDefault();
+    if (action.action === "focus") {
+      buttons[action.targetIndex]?.focus();
+      return;
+    }
+    const docId = target.getAttribute("data-rag-remove");
+    if (!docId) return;
+    localRagStore.removeDocument(docId);
+    refreshList();
+    const nextButtons = Array.from(
+      listEl.querySelectorAll<HTMLButtonElement>("button.rag-chip-remove, button.rag-clear-all"),
+    );
+    if (nextButtons.length === 0) {
+      fileInput.focus();
+    } else {
+      const nextIdx = Math.min(action.targetIndex, nextButtons.length - 1);
+      nextButtons[nextIdx]?.focus();
+    }
   });
 
   if (composerEl && promptEl instanceof HTMLTextAreaElement) {
