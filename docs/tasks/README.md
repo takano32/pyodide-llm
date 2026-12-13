@@ -14005,6 +14005,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1984.3](T1984.md) [低][検証] 「### T1984 [低][WASM][テスト] Chrome V8 / Fir…」 の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1984.3.1](T1984.md) [低][テスト] 「### T1984 [低][WASM][テスト] Chrome V8 / Fir…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1984.3.2](T1984.md) [低][ベンチマーク] 「### T1984 [低][WASM][テスト] Chrome V8 / Fir…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1985](T1985.md) [低][WASM][テスト] ネイティブ `simdkernel.so` と WASM `simdkernel_plain.wasm` の全関数出力一致回帰テスト
+  - [x] [T1985.1](T1985.md) [低][WASM] `simdkernel.so` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1985.1.1](T1985.md) [低][WASM] `simdkernel.so` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1985.1.2](T1985.md) [低][性能] `simdkernel.so` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1985.2](T1985.md) [低][WASM] `simdkernel.so` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1985.2.1](T1985.md) [低][WASM] `simdkernel.so` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1985.2.2](T1985.md) [低][性能] `simdkernel.so` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1985.3](T1985.md) [低][検証] `simdkernel.so` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1985.3.1](T1985.md) [低][テスト] `simdkernel.so` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1985.3.2](T1985.md) [低][ベンチマーク] `simdkernel.so` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T2001](T2001.md) [中][UI][保守] `src/page/address.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2001.1](T2001.md) [中][UI] `src/page/address.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2001.1.1](T2001.md) [中][モバイル] `src/page/address.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
