@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2638 [低][CI][ワークフロー] `.github/workflows/quant-quality.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
-  - [ ] T2638.1 [低][CI] `.github/workflows/quant-quality.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2638.1.1 [低][分析] `.github/workflows/quant-quality.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2638.1.2 [低][設計] `.github/workflows/quant-quality.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2638.2 [低][実装] `.github/workflows/quant-quality.yml` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2638.2.1 [低][実装] `.github/workflows/quant-quality.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2638.2.2 [低][検証] `.github/workflows/quant-quality.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2638.3 [低][CI] `.github/workflows/quant-quality.yml` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2638.3.1 [低][CI] `.github/workflows/quant-quality.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2638.3.2 [低][記録] `.github/workflows/quant-quality.yml` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2639 [低][CI][ワークフロー] `.github/workflows/slow.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
   - [ ] T2639.1 [低][CI] `.github/workflows/slow.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2639.1.1 [低][分析] `.github/workflows/slow.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1278,21 +1268,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2638 [低][CI][ワークフロー] `.github/workflows/quant-quality.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
-- 背景: `.github/workflows/quant-quality.yml`（36行・履歴1コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。
-
-#### T2638.1 [低][CI] `.github/workflows/quant-quality.yml` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2638.1.1 [低][分析] `.github/workflows/quant-quality.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2638.1.2 [低][設計] `.github/workflows/quant-quality.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2638.2 [低][実装] `.github/workflows/quant-quality.yml` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2638.2.1 [低][実装] `.github/workflows/quant-quality.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2638.2.2 [低][検証] `.github/workflows/quant-quality.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2638.3 [低][CI] `.github/workflows/quant-quality.yml` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2638.3.1 [低][CI] `.github/workflows/quant-quality.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2638.3.2 [低][記録] `.github/workflows/quant-quality.yml` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2639 [低][CI][ワークフロー] `.github/workflows/slow.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
 - 背景: `.github/workflows/slow.yml`（61行・履歴10コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。

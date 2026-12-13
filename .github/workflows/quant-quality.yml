@@ -7,10 +7,16 @@ on:
       - 'src/python/engine/**'
       - 'kernels/**'
       - 'tests/eval/**'
+      - 'tests/unit/test_quant_quality.py'
+      - '.github/workflows/quant-quality.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quant-quality:
@@ -26,11 +32,15 @@ jobs:
         with:
           python: '3.14'
           node: 'false'
-
-      - name: Install Python test dependencies
-        run: pip install --quiet numpy pytest
+          pip: 'numpy pytest'
 
       - name: Run quantization quality regression benchmark and unit tests
         run: |
+          set -euo pipefail
           PYTHONPATH=.:src:src/python pytest -q tests/unit/test_quant_quality.py
           python3 tests/eval/quant_quality.py --check --summary-out "$GITHUB_STEP_SUMMARY"
+
+      - name: Annotate quantization quality failure
+        if: failure()
+        run: |
+          echo "::error title=Quantization quality regression::Quantization quality unit tests or benchmark gate failed. Inspect the step logs and GITHUB_STEP_SUMMARY for details."
