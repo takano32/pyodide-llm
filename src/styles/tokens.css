@@ -1,4 +1,4 @@
-/* src/styles/tokens.css (T952.1, T1432, T1477, T2891): Shared light/dark theme tokens with WCAG AA contrast (>= 4.5:1) */
+/* src/styles/tokens.css (T952.1, T1432, T1477, T2891, T2892): Shared light/dark theme tokens with WCAG AA contrast (>= 4.5:1) */
 
 :root {
   --bg: #ffffff;
@@ -7,8 +7,8 @@
   --text: #18181b;
   --fg: #18181b;
   --muted: #52525b;
-  --line: #e4e4e7;
-  --border: #e4e4e7;
+  --line: #d4d4d8;
+  --border: #d4d4d8;
   --accent: #2563eb;
   --accent-text: #ffffff;
   --bad: #b91c1c;
@@ -22,7 +22,7 @@
   --err-bg: #fef2f2;
   --err-fg: #991b1b;
   --err-border: #dc2626;
-  --picker-line-strong: #d4d4d8;
+  --picker-line-strong: #a1a1aa;
   --picker-accent-fill: #2563eb;
   --picker-warn-border: #ca8a04;
   --picker-warn-text: #854d0e;
@@ -133,8 +133,8 @@
   --text: #18181b;
   --fg: #18181b;
   --muted: #52525b;
-  --line: #e4e4e7;
-  --border: #e4e4e7;
+  --line: #d4d4d8;
+  --border: #d4d4d8;
   --accent: #2563eb;
   --accent-text: #ffffff;
   --bad: #b91c1c;
@@ -148,7 +148,7 @@
   --err-bg: #fef2f2;
   --err-fg: #991b1b;
   --err-border: #dc2626;
-  --picker-line-strong: #d4d4d8;
+  --picker-line-strong: #a1a1aa;
   --picker-accent-fill: #2563eb;
   --picker-warn-border: #ca8a04;
   --picker-warn-text: #854d0e;
