@@ -552,3 +552,4 @@ def extract_plain_text(text: str) -> StructuredDocument:
             segments.append(Segment(kind="translatable", text=part))
     return StructuredDocument(format="text", segments=segments)
 
+from engine.structured_doc_tables import chunk_delimited_table as chunk_delimited_table
