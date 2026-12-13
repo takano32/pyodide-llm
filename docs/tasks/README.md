@@ -20105,6 +20105,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2594.3](T2594.md) [低][検証] 「### T2594 [低][カタログ][検証] デフォルト選択モデル（初回ロード…」 の自動検証ゲート・リンクチェック通過確認
     - [x] [T2594.3.1](T2594.md) [低][テスト] 「### T2594 [低][カタログ][検証] デフォルト選択モデル（初回ロード…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2594.3.2](T2594.md) [低][CI] 「### T2594 [低][カタログ][検証] デフォルト選択モデル（初回ロード…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2595](T2595.md) [低][カタログ][性能] `catalog/generated/index.json` のキー短縮・不要フィールド分離による転送サイズ 30% 削減検討
+  - [x] [T2595.1](T2595.md) [低][カタログ] `catalog/generated/index.json` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2595.1.1](T2595.md) [低][検証] `catalog/generated/index.json` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2595.1.2](T2595.md) [低][ライセンス] `catalog/generated/index.json` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2595.2](T2595.md) [低][カタログ] `catalog/generated/index.json` のカタログ定義修正と生成物再ビルド
+    - [x] [T2595.2.1](T2595.md) [低][Python] `catalog/generated/index.json` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2595.2.2](T2595.md) [低][UI] `catalog/generated/index.json` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2595.3](T2595.md) [低][検証] `catalog/generated/index.json` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2595.3.1](T2595.md) [低][テスト] `catalog/generated/index.json` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2595.3.2](T2595.md) [低][CI] `catalog/generated/index.json` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2602](T2602.md) [中][ツール][スクリプト] `scripts/build_catalog_split.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2602.1](T2602.md) [中][CI] `scripts/build_catalog_split.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2602.1.1](T2602.md) [中][分析] `scripts/build_catalog_split.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
