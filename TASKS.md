@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1900 [低][WebGPU][ドキュメント] `docs/notes/adding/shaders.md` に `naga` 検証・`GPUPipelineLayout` 共有・ストレージポインタ禁止規約を追記 — 未着手
-  - [ ] T1900.1 [低][WebGPU] `docs/notes/adding/shaders.md` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1900.1.1 [低][WGSL] `docs/notes/adding/shaders.md` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1900.1.2 [低][WebGPU] `docs/notes/adding/shaders.md` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1900.2 [低][WGSL] `docs/notes/adding/shaders.md` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1900.2.1 [低][WGSL] `docs/notes/adding/shaders.md` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1900.2.2 [低][WebGPU] `docs/notes/adding/shaders.md` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1900.3 [低][検証] `docs/notes/adding/shaders.md` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1900.3.1 [低][テスト] `docs/notes/adding/shaders.md` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1900.3.2 [低][CI] `docs/notes/adding/shaders.md` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1901 [低][WASM][カーネル] `kernels/binary.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
   - [ ] T1901.1 [低][WASM] `kernels/binary.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1901.1.1 [低][WASM] `kernels/binary.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4558,21 +4548,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1900 [低][WebGPU][ドキュメント] `docs/notes/adding/shaders.md` に `naga` 検証・`GPUPipelineLayout` 共有・ストレージポインタ禁止規約を追記 — 状態: **未着手**
-- 背景: 今後のシェーダ追加で同じミスを繰り返さないようにする。
-
-#### T1900.1 [低][WebGPU] `docs/notes/adding/shaders.md` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1900.1.1 [低][WGSL] `docs/notes/adding/shaders.md` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1900.1.2 [低][WebGPU] `docs/notes/adding/shaders.md` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1900.2 [低][WGSL] `docs/notes/adding/shaders.md` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1900.2.1 [低][WGSL] `docs/notes/adding/shaders.md` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1900.2.2 [低][WebGPU] `docs/notes/adding/shaders.md` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1900.3 [低][検証] `docs/notes/adding/shaders.md` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1900.3.1 [低][テスト] `docs/notes/adding/shaders.md` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1900.3.2 [低][CI] `docs/notes/adding/shaders.md` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1901 [低][WASM][カーネル] `kernels/binary.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
 - 背景: `kernels/binary.ts`（22行・履歴5コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。

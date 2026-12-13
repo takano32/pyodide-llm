@@ -13155,6 +13155,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1899.3](T1899.md) [低][検証] `src/runtime/shaders/wgsl-bundle.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1899.3.1](T1899.md) [低][テスト] `src/runtime/shaders/wgsl-bundle.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1899.3.2](T1899.md) [低][CI] `src/runtime/shaders/wgsl-bundle.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1900](T1900.md) [低][WebGPU][ドキュメント] `docs/notes/adding/shaders.md` に `naga` 検証・`GPUPipelineLayout` 共有・ストレージポインタ禁止規約を追記
+  - [x] [T1900.1](T1900.md) [低][WebGPU] `docs/notes/adding/shaders.md` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1900.1.1](T1900.md) [低][WGSL] `docs/notes/adding/shaders.md` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1900.1.2](T1900.md) [低][WebGPU] `docs/notes/adding/shaders.md` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1900.2](T1900.md) [低][WGSL] `docs/notes/adding/shaders.md` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1900.2.1](T1900.md) [低][WGSL] `docs/notes/adding/shaders.md` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1900.2.2](T1900.md) [低][WebGPU] `docs/notes/adding/shaders.md` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1900.3](T1900.md) [低][検証] `docs/notes/adding/shaders.md` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1900.3.1](T1900.md) [低][テスト] `docs/notes/adding/shaders.md` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1900.3.2](T1900.md) [低][CI] `docs/notes/adding/shaders.md` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1904](T1904.md) [中][WASM][カーネル] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1904.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1904.1.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合

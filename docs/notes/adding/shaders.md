@@ -14,3 +14,22 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）�
 6. **ステップの行列に詰め方**: `common.ts` の `Packing`、`fused.ts` の `DP4A_WEIGHTS`、`engine.ts` に `FUSED_OUTPUTS.map(…weights: "<名前>")` の行、`gpu/tokens.ts` の `weights:` の式、`ORDER`。プロンプトのタイルは `prompt.ts` の `TILE_WEIGHTS` に 1 行（束縛・読む関数・行の尺度の workgroup のメモリ・`loadSHMB` の行・トークンの和・レーンの尺度・ステップ 2 の行。塊の型は `tileBlocks()` が `SUPERBLOCKS` の行から作る: T642.9）で、`dp4a({ subgroups, weights })` は表を埋めるだけ。新しい表の名前は `tests/contracts/device-key-check.ts` の `TERNARY_BRANCHES`・`Q4K_BRANCHES` にも。`DP4A_WEIGHTS` の行は束縛・読む関数（`unpacking`: SDP8AI も）・行の読み `reads`（int8 と 3 値は `scaledReads(尺度の添字, 語)`、塊は `blockRow()`）で、`fusedDp4aMatVec` は詰め方の名前を比べない（T642.10）。
 7. **融合した行列の出力の種類**（`FusedOutput`）は `fused.ts` の表 `FUSED_WRITES` に 1 行（束縛 5 から・書き出し・読む行列の数。`FUSED_OUTPUTS` は表の鍵の順で、目録が歩く: 足すなら表の最後に。T642.10）。`fusedMatVec`・`fusedDp4aMatVec` は出力の名前を比べない。ほかに足す所は `gpu/tokens.ts` の `tokenCodes()` の役 → 出力と `tests/gpu/gpu_answers.py` の `fused`。**作る関数の局所の名前（引数も）はほかの部品の最上位の名前と違うものに**（T642.10: 引数を `word` と名付けたら `device-key-check` が `superblocks.ts` の `word` と取り違えて「did not reach the hash」と落ちた）。
 8. 確かめは CI（`gpu-prompt.yml`）。1 つのシェーダのコンパイルだけなら手元の Dawn で数秒（`getCompilationInfo()`）。WGSL の決まり: 障壁のある呼び出しが続く分岐の条件は `workgroupUniformLoad` で配った値で。NaN と無限大はビットの整数で見る。float32 → float16 の丸めの向きは装置しだい。束ねる範囲の始まりは 256 の倍数。
+
+### `naga` / Dawn による WGSL 検証（T1900）
+
+- 新規・変更した WGSL は **必ず `scripts/validate_wgsl.ts` で検証する**。
+  - 標準チェック: `node scripts/validate_wgsl.ts`（JSON 出力: `node scripts/validate_wgsl.ts --json`）
+  - 厳格 `naga` チェック: `node scripts/validate_wgsl.ts --strict-naga`
+  - 単体ファイル確認（`naga` CLI 導入時）: `naga src/runtime/shaders/wgsl/<name>.wgsl`
+- Dawn 実機でのコンパイル確認は `device.createShaderModule({ code }).getCompilationInfo()` を使い、警告・エラーが 0 件であることを確かめる。
+
+### `GPUPipelineLayout` の共有
+
+- 同一のバインドグループ構成を持つ複数の計算パイプラインは、可能な限り明示的な `GPUBindGroupLayout` と **`GPUPipelineLayout`（`device.createPipelineLayout({ bindGroupLayouts })`）を共有**する。
+- `layout: "auto"` の乱用はパイプラインごとに互換性のない暗黙レイアウトを生み、`GPUBindGroup` の再作成コストやキャッシュ膨張を招く。共有レイアウトを使うことで、異なるカーネル間でも同一の `GPUBindGroup` を安全に再利用できる。
+
+### ストレージポインタ引数（`ptr<storage, ...>`）の禁止
+
+- ヘルパー関数の仮引数に **`ptr<storage, ...>`（ストレージアドレス空間へのポインタ）を渡すことは禁止**する。
+- WGSL 仕様の厳格解釈および `naga` / Dawn / Safari WebGPU 実装間の移植性制約により、`ptr<storage, ...>` 引数は検証エラーや未定義挙動の原因になる。
+- 代わりに **オフセットや添字（`u32`）を値渡し**し、関数内からモジュールスコープの `var<storage, read>` / `var<storage, read_write>` 配列を直接参照する。
