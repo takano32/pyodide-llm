@@ -20075,6 +20075,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2591.3](T2591.md) [低][検証] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の自動検証ゲート・リンクチェック通過確認
     - [x] [T2591.3.1](T2591.md) [低][テスト] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2591.3.2](T2591.md) [低][CI] 「### T2591 [中][カタログ][自動化] HF リポジトリ更新（新量子化…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2592](T2592.md) [低][カタログ][UI] モデル詳細カード（`ModelDetails.tsx`）でのライセンス全文リンク・パラメータ数・量子化ビット幅・対応機能バッジ表示整理
+  - [x] [T2592.1](T2592.md) [低][UI] `ModelDetails.tsx` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2592.1.1](T2592.md) [低][モバイル] `ModelDetails.tsx` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2592.1.2](T2592.md) [低][a11y] `ModelDetails.tsx` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2592.2](T2592.md) [低][UI] `ModelDetails.tsx` の DOM / CSS / イベント制御実装改修
+    - [x] [T2592.2.1](T2592.md) [低][実装] `ModelDetails.tsx` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2592.2.2](T2592.md) [低][i18n] `ModelDetails.tsx` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2592.3](T2592.md) [低][検証] `ModelDetails.tsx` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2592.3.1](T2592.md) [低][テスト] `ModelDetails.tsx` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2592.3.2](T2592.md) [低][ブラウザ] `ModelDetails.tsx` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2602](T2602.md) [中][ツール][スクリプト] `scripts/build_catalog_split.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2602.1](T2602.md) [中][CI] `scripts/build_catalog_split.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2602.1.1](T2602.md) [中][分析] `scripts/build_catalog_split.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
