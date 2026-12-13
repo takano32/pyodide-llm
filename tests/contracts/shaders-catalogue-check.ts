@@ -155,7 +155,7 @@ console.log(`shaders-catalogue-check: ${given.length} texts (the rows' and the t
 // (a function its neighbour declares) is a text that does not compile, which the light suite did not see (T391.4's
 // four ways of breaking a text passed it; only the net's shaders and CI's devices fail it). By the text, as above: a
 // name before "(" (or a type's before its template's "<...>(") that the text does not declare as a fn, a struct or an alias
-const WGSL = new Set(["abs", "acos", "all", "any", "array", "asin", "atan", "atan2", "atomicAdd", "atomicLoad", "atomicMax", "atomicMin",
+const WGSL = new Set(["abs", "acos", "all", "any", "array", "arrayLength", "asin", "atan", "atan2", "atomicAdd", "atomicLoad", "atomicMax", "atomicMin",
   "atomicStore", "atomicSub", "bitcast", "bool", "ceil", "clamp", "cos", "countOneBits", "dot", "dot4I8Packed", "dot4U8Packed", "exp", "exp2",
   "extractBits", "f16", "f32", "firstLeadingBit", "floor", "fma", "fract", "i32", "insertBits", "inverseSqrt", "log", "log2", "mat2x2", "mat4x4",
   "max", "min", "mix", "pack2x16float", "pack4xI8", "pack4xU8", "pow", "round", "select", "sign", "sin", "sqrt", "step", "storageBarrier",

@@ -153,16 +153,16 @@ export function mxfp4MatvecPass(
   if (!state?.matvecPipe) {
     throw new Error("mxfp4MatvecPass: matvecPipe is not initialized");
   }
-  const plan = validateMxfp4Dimensions(opts.rows, opts.cols, 1, maxWorkgroupsOf(m));
-  assertBufferFits(opts.blocksBuf, plan.minBlocksBytes, "blocksBuf");
-  assertBufferFits(opts.scalesBuf, plan.minScalesBytes, "scalesBuf");
-  assertBufferFits(opts.xBuf, plan.minXBytes, "xBuf");
-  assertBufferFits(opts.yBuf, plan.minYBytes, "yBuf");
+  const dispatchPlan = validateMxfp4Dimensions(opts.rows, opts.cols, 1, maxWorkgroupsOf(m));
+  assertBufferFits(opts.blocksBuf, dispatchPlan.minBlocksBytes, "blocksBuf");
+  assertBufferFits(opts.scalesBuf, dispatchPlan.minScalesBytes, "scalesBuf");
+  assertBufferFits(opts.xBuf, dispatchPlan.minXBytes, "xBuf");
+  assertBufferFits(opts.yBuf, dispatchPlan.minYBytes, "yBuf");
 
   const params = uniform(m, mxfp4Params(opts.rows, opts.cols, 1, opts.addResidual ?? false));
   try {
     const group = bind(m, state.matvecPipe, [opts.blocksBuf, opts.scalesBuf, opts.xBuf, opts.yBuf, params]);
-    return [state.matvecPipe, group, plan.dispatchX, 1];
+    return [state.matvecPipe, group, dispatchPlan.dispatchX, 1];
   } catch (error) {
     releaseUniformBuffer(m, params);
     throw error;
@@ -187,16 +187,16 @@ export function mxfp4MatmulPass(
   if (!state?.matmulPipe) {
     throw new Error("mxfp4MatmulPass: matmulPipe is not initialized");
   }
-  const plan = validateMxfp4Dimensions(opts.rows, opts.cols, opts.tokens, maxWorkgroupsOf(m));
-  assertBufferFits(opts.blocksBuf, plan.minBlocksBytes, "blocksBuf");
-  assertBufferFits(opts.scalesBuf, plan.minScalesBytes, "scalesBuf");
-  assertBufferFits(opts.xBuf, plan.minXBytes, "xBuf");
-  assertBufferFits(opts.yBuf, plan.minYBytes, "yBuf");
+  const dispatchPlan = validateMxfp4Dimensions(opts.rows, opts.cols, opts.tokens, maxWorkgroupsOf(m));
+  assertBufferFits(opts.blocksBuf, dispatchPlan.minBlocksBytes, "blocksBuf");
+  assertBufferFits(opts.scalesBuf, dispatchPlan.minScalesBytes, "scalesBuf");
+  assertBufferFits(opts.xBuf, dispatchPlan.minXBytes, "xBuf");
+  assertBufferFits(opts.yBuf, dispatchPlan.minYBytes, "yBuf");
 
   const params = uniform(m, mxfp4Params(opts.rows, opts.cols, opts.tokens, opts.addResidual ?? false));
   try {
     const group = bind(m, state.matmulPipe, [opts.blocksBuf, opts.scalesBuf, opts.xBuf, opts.yBuf, params]);
-    return [state.matmulPipe, group, plan.dispatchX, plan.dispatchY];
+    return [state.matmulPipe, group, dispatchPlan.dispatchX, dispatchPlan.dispatchY];
   } catch (error) {
     releaseUniformBuffer(m, params);
     throw error;

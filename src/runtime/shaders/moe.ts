@@ -7,12 +7,12 @@ export const ERGO_MOE_ROUTER_TOPK = WGSL_MODULES.ergo_moe;
 
 export type MoeActivation = "silu" | "gelu" | "relu2";
 
-const MAX_U32 = 0xffff_ffff;
+const MOE_MAX_U32 = 0xffff_ffff;
 const VALID_ACTIVATIONS: readonly string[] = ["silu", "gelu", "gelu_erf", "relu2"] as const;
 
 function assertU32(value: number, label: string, min = 0): void {
-  if (!Number.isSafeInteger(value) || value < min || value > MAX_U32) {
-    throw new Error(`Invalid MoE uniform ${label}: expected integer in [${min}, ${MAX_U32}], got ${String(value)}.`);
+  if (!Number.isSafeInteger(value) || value < min || value > MOE_MAX_U32) {
+    throw new Error(`Invalid MoE uniform ${label}: expected integer in [${min}, ${MOE_MAX_U32}], got ${String(value)}.`);
   }
 }
 

@@ -5,16 +5,16 @@ import { WGSL_MODULES } from "./wgsl-bundle.ts";
 export const VIT_PATCH_EMBED = WGSL_MODULES.vit_patch_embed;
 export const VIT_ATTN = WGSL_MODULES.vit_attn;
 
-const MAX_U32 = 0xffffffff;
+const VIT_MAX_U32 = 0xffffffff;
 
 function requirePositiveU32(value: number, label: string): void {
-  if (!Number.isInteger(value) || value <= 0 || value > MAX_U32) {
+  if (!Number.isInteger(value) || value <= 0 || value > VIT_MAX_U32) {
     throw new Error(`shaders/vit: ${label} must be a positive u32 integer, got ${String(value)}`);
   }
 }
 
 function requireU32Product(product: number, label: string): void {
-  if (!Number.isSafeInteger(product) || product <= 0 || product > MAX_U32) {
+  if (!Number.isSafeInteger(product) || product <= 0 || product > VIT_MAX_U32) {
     throw new Error(`shaders/vit: ${label} exceeds u32 bounds (${String(product)})`);
   }
 }

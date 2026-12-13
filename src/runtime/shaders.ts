@@ -23,7 +23,7 @@
 // not: its modules take the shaders they run from the catalogue (shaders/engine.ts's ENGINE, T379.1) and the other
 // names they use from the parts (gpu/*.ts), linked into the worker's own file without /benchmark/'s shaders, and the
 // model's worker takes the device's key from shaders/key.ts.
-import { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings } from "./shaders/common.ts";
+import { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, annotateWgslLines, extractWgslErrorContext, parseWgslErrorLine } from "./shaders/common.ts";
 import { TILE, WIDEN, PACKED, BATCHED, ARGMAX, EMPTY, SMALL, CEILING_WORKGROUP, FMA_PER_LOOP, DOT4_PER_LOOP,
   SHARED_PER_LOOP, GLOBAL_PER_THREAD, FMA_SHAPES, fmaCeiling, DOT4_CEILING, SHARED_CEILING,
   GLOBAL_CEILING, NAN_CASES, NAN_WORKGROUP, nanShader } from "./shaders/bench.ts";
@@ -45,20 +45,20 @@ import { REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, samplingS
   samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, BATCH_CLASSIFIER_WGSL, OUTLIERS_MOST, TAKE_OUTLIERS, TERNARY_COLUMNS,
   outliersOf } from "./shaders/run.ts";
 import { halvesOf, floatOfHalf } from "./shaders/halves.ts";
-import { SAMPLE } from "./shaders/sample.ts";
+import { SAMPLE, compareSamplingReadback } from "./shaders/sample.ts";
 import { ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups } from "./shaders/rotate.ts";
 import { SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM, SAMPLE_GATHER, SAMPLE_PICK,
   SAMPLER_STAGES } from "./shaders/stages.ts";
 import { ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE } from "./shaders/engine.ts";
 import { deviceFeatures, devicePromptForms, deviceKey } from "./shaders/key.ts";
-import { MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu } from "./shaders/mlx4.ts";
+import { MAX_MLX4_GROUP, MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu } from "./shaders/mlx4.ts";
 import { MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu } from "./shaders/moe.ts";
 import { SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams } from "./shaders/sparse-attn.ts";
 import { GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams } from "./shaders/gated-residual.ts";
 import { MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu } from "./shaders/mxfp4.ts";
 import { VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu } from "./shaders/vit.ts";
 import { KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu } from "./shaders/kv-q8-0.ts";
-export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE,
+export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, annotateWgslLines, extractWgslErrorContext, parseWgslErrorLine, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE,
   tfjsTile, ternaryValues, SUPERBLOCKS, IQ_WORDS, CODEBOOK_BYTES, dp4a, QUANTIZE, WIDEN_SIX_WORKGROUP, WIDEN_SIX, sixDispatch, sixValues, promptForms,
   quantizedLikeCpu, TILED_LINE, tiledOff, ARGMAX, EMPTY, SMALL, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, FLASH_Q_TILE,
   flashShape, flashParams, flashTile, FLASH_VEC_KV_TILE, FLASH_VEC_LANES, flashVecShape, flashVecSplits, flashVecPartsBytes,
@@ -68,6 +68,6 @@ export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, TILE, WIDEN, P
   ORT_MATVEC_ROWS, ORT_DP4A_MATVEC_ROWS, mulMatVec, ortMatVec, TERNARY_SUMS_MATVEC, TERNARY_TABLE_MATVEC, TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE,
   fusedDp4aMatVec, fusedParams, REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, halvesOf, floatOfHalf, samplingState,
   SAMPLING_BYTES, samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, BATCH_CLASSIFIER_WGSL, OUTLIERS_MOST, TAKE_OUTLIERS,
-  TERNARY_COLUMNS, outliersOf, SAMPLE, SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM,
+  TERNARY_COLUMNS, outliersOf, SAMPLE, compareSamplingReadback, SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM,
   SAMPLE_GATHER, SAMPLE_PICK, SAMPLER_STAGES,
-  ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams, MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu, VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu, KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu };
+  ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MAX_MLX4_GROUP, MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams, MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu, VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu, KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu };

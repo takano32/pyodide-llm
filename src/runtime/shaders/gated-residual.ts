@@ -1,10 +1,10 @@
 // shaders/gated-residual.ts (T838.2.2): WGSL shader exports and uniform packers for Gated Residuals.
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
-const MAX_U32 = 0xffff_ffff;
+const GATED_RESIDUAL_MAX_U32 = 0xffff_ffff;
 
 function assertPositiveU32(value: number, name: string): void {
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > MAX_U32) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > GATED_RESIDUAL_MAX_U32) {
     throw new Error(`gated-residual: ${name} must be a positive u32 integer, got ${value}`);
   }
 }
@@ -15,7 +15,7 @@ export const ERGO_PER_DIM_RESIDUAL = WGSL_MODULES.ergo_residual;
 export function gatedResidualParams(dim: number, streams: number): Uint32Array<ArrayBuffer> {
   assertPositiveU32(dim, "dim");
   assertPositiveU32(streams, "streams");
-  if (dim * streams > MAX_U32) {
+  if (dim * streams > GATED_RESIDUAL_MAX_U32) {
     throw new Error(`gated-residual: dim * streams (${dim * streams}) exceeds u32 index limit`);
   }
   return new Uint32Array([dim, streams, 0, 0]);

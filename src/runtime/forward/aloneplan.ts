@@ -269,6 +269,13 @@ function stackFactsOf(kinds: LayerKind[], { wide, kv_shared, double: doubled }: 
 // T271.4: form, the model's (FORM): a Qwen3.5's linear-attention layers, whose matrices (and the attending layers') are
 // of the layers of their kind alone: the plan says every layer's kind and its place among the layers of its kind then,
 // and those matrices' kind (of), as the plan of { type: "start" } does
+function tableOf(t: Tensor, name: string): Table {
+  if (t.shape.length < 2) {
+    throw new Error(`table ${name} requires at least 2 dimensions, got ${t.shape.length}`);
+  }
+  return { rows: t.shape[0], n: t.shape[1], packing: gpuPacking(t.kind), at: [t.offset, t.scales] };
+}
+
 export function gpuOnlyPlan(
   header: Header,
   tensors: Tensors,
@@ -339,18 +346,12 @@ export function gpuOnlyPlan(
       ]; // (T533: ternary's scales float16s)
     }),
   );
-  const table = (t: Tensor, name: string): Table => {
-    if (t.shape.length < 2) {
-      throw new Error(`table ${name} requires at least 2 dimensions, got ${t.shape.length}`);
-    }
-    return { rows: t.shape[0], n: t.shape[1], packing: gpuPacking(t.kind), at: [t.offset, t.scales] };
-  };
   const embedding = tensors.token_embedding_table;
   if (!embedding) throw new Error("missing token_embedding_table");
   const classifier = tensors.wcls ?? embedding;
   const tables = {
-    classifier: table(classifier, tensors.wcls ? "wcls" : "token_embedding_table"),
-    embedding: classifier.offset === embedding.offset ? null : table(embedding, "token_embedding_table"),
+    classifier: tableOf(classifier, tensors.wcls ? "wcls" : "token_embedding_table"),
+    embedding: classifier.offset === embedding.offset ? null : tableOf(embedding, "token_embedding_table"),
   };
   return { layers, matrices, tables, force, remembered, ...(mixed ? { kinds, places } : {}) };
 }

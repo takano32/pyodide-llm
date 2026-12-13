@@ -50,8 +50,9 @@ def engine_plan(L, header, dtype, form, more, size):
     options = {key: value for key, value in more.items() if key != "outliers"}
     try:
         L.Llama(None, b"", dtype=dtype, backend=external, **form, **options)
-    except Handed:
-        pass
+    except Exception as exc:
+        if not (isinstance(exc, Handed) or isinstance(exc.__cause__, Handed)):
+            raise
     plan = dict(external.plan)
     plan["derived"] = {name: hashlib.sha256(bytes(value)).hexdigest()[:16] for name, value in plan["derived"].items()}
     return plan

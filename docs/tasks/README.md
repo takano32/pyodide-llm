@@ -9165,6 +9165,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1498.3](T1498.md) [低][記録] `docs/notes/owner-devices.md` の結果アーカイブと自動回帰ゲート反映
     - [x] [T1498.3.1](T1498.md) [低][記録] `docs/notes/owner-devices.md` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
     - [x] [T1498.3.2](T1498.md) [低][テスト] `docs/notes/owner-devices.md` で得た境界条件を契約テスト・ブラウザ E2E へ還元
+- [x] [T1499](T1499.md) [終盤][品質][統合検証] 全 16 GitHub Actions ワークフロー（`deploy`, `tests (full+updated)`, `browsers`, `gpu-prompt`, `quant-quality`, `catalog-links`, `coi`, `bench` 等）の一斉グリーン確認と残存課題棚卸し
+  - [x] [T1499.1](T1499.md) [終盤][監査] `deploy` の該当箇所全数抽出とリスク分類
+    - [x] [T1499.1.1](T1499.md) [終盤][分析] `deploy` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1499.1.2](T1499.md) [終盤][設計] `deploy` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1499.2](T1499.md) [終盤][実装] `deploy` のリファクタリング適用とラチェット更新
+    - [x] [T1499.2.1](T1499.md) [終盤][実装] `deploy` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1499.2.2](T1499.md) [終盤][ゲート] `deploy` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1499.3](T1499.md) [終盤][検証] `deploy` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1499.3.1](T1499.md) [終盤][テスト] `deploy` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1499.3.2](T1499.md) [終盤][ビルド] `deploy` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1501](T1501.md) [低][Python][変換] `src/python/convert/__init__.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
   - [x] [T1501.1](T1501.md) [低][Python] `src/python/convert/__init__.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1501.1.1](T1501.md) [低][分析] `src/python/convert/__init__.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

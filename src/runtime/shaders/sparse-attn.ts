@@ -2,11 +2,11 @@
 // (block Indexer scoring + selected-block causal Flash Attention).
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
-const MAX_U32 = 0xffff_ffff;
+const SPARSE_MAX_U32 = 0xffff_ffff;
 
 function requireU32(value: number, name: string, min: number): number {
-  if (!Number.isSafeInteger(value) || value < min || value > MAX_U32) {
-    throw new Error(`Invalid ${name}: expected integer in [${min}, ${MAX_U32}], got ${value}`);
+  if (!Number.isSafeInteger(value) || value < min || value > SPARSE_MAX_U32) {
+    throw new Error(`Invalid ${name}: expected integer in [${min}, ${SPARSE_MAX_U32}], got ${value}`);
   }
   return value;
 }

@@ -62,7 +62,6 @@
     display: none;
   }
 }
-
 /* T978.2: Unified "+" attachment button, popover sheet, and mobile footer progressive disclosure */
 #attach-open {
   position: relative;
@@ -90,7 +89,6 @@
   border-radius: 50%;
   background: var(--accent);
 }
-
 /* T982: Fallback display for browsers without native Popover API */
 .sheet[data-popover-fallback="true"]:not([data-open="true"]) {
   display: none;
@@ -157,7 +155,6 @@
 .branch-bar[data-multi-branch="false"] #branch-next-btn {
   display: none;
 }
-
 @media (max-width: 640px) {
   footer {
     padding: 4px 10px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -332,7 +329,6 @@
     font-size: 0.68rem;
   }
 }
-
 /* T978.3: Composer baseline alignment, voice dictation button, safe-area & iOS Safari keyboard-open mode */
 body {
   height: var(--app-height, 100dvh);
@@ -386,7 +382,6 @@ body {
 #run {
   flex: none;
 }
-
 /* T978.3.3: Ultra-compact keyboard-open mode on narrow viewports (prevents status-bar overlap and 0px #chat) */
 body.keyboard-open header {
   padding: calc(3px + env(safe-area-inset-top, 0px)) 10px 3px;
@@ -452,7 +447,6 @@ body.keyboard-open #prompt {
     max-height: 52px;
   }
 }
-
 /* T985: Compact header/footer on short landscape viewports (e.g. 667x375, 568x320) without false keyboard-open */
 body.landscape-compact header {
   padding: calc(4px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 4px calc(12px + env(safe-area-inset-left, 0px));
@@ -497,13 +491,11 @@ body.landscape-compact .history-drawer {
     max-height: 48px;
   }
 }
-
 /* T986: Prevent background #chat rubber-band scroll while #settings or #history-drawer is open */
 body.drawer-scroll-lock #chat {
   overflow: hidden;
   touch-action: none;
 }
-
 /* T2084: High-contrast & narrow-viewport overflow hardening for chat.css */
 header,
 footer,
@@ -523,7 +515,6 @@ footer,
     border: 1px solid var(--line);
   }
 }
-
 /* T2897: Mobile PWA standalone mode (display: standalone) safe-area insets & back-gesture / overscroll compatibility */
 @media (display-mode: standalone) {
   html,

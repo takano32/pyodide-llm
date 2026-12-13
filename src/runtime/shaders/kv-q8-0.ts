@@ -6,17 +6,17 @@ import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export const KV_Q8_0_ATTN = WGSL_MODULES.kv_q8_0_attn;
 
-const MAX_U32 = 0xffffffff;
+const KV_Q8_MAX_U32 = 0xffffffff;
 
 function requirePositiveInt(value: number, name: string): number {
-  if (!Number.isInteger(value) || value <= 0 || value > MAX_U32) {
+  if (!Number.isInteger(value) || value <= 0 || value > KV_Q8_MAX_U32) {
     throw new Error(`${name} must be a positive u32 integer, got ${value}.`);
   }
   return value;
 }
 
-function requireNonNegativeInt(value: number, name: string): number {
-  if (!Number.isInteger(value) || value < 0 || value > MAX_U32) {
+function requireKvQ8NonNegativeInt(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 0 || value > KV_Q8_MAX_U32) {
     throw new Error(`${name} must be a non-negative u32 integer, got ${value}.`);
   }
   return value;
@@ -32,7 +32,7 @@ function validateAttnDims(nHeads: number, nKvHeads: number, headSize: number, po
   if (headSize % 32 !== 0) {
     throw new Error(`headSize (${headSize}) must be divisible by 32.`);
   }
-  requireNonNegativeInt(pos, "pos");
+  requireKvQ8NonNegativeInt(pos, "pos");
 }
 
 function requireMinLength(len: number, minLen: number, name: string): void {

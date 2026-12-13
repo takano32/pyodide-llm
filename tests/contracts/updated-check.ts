@@ -327,6 +327,7 @@ const LATER: Record<string, [string, string][]> = {
     ['import("./hf-mirror.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./presets.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./sources-list.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./json-schema-ui.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./rag-panel.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
   ],
   "src/page/receiver.ts": [
