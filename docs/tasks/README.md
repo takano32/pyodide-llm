@@ -14725,6 +14725,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2056.3](T2056.md) [中][検証] `src/page/receiver.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2056.3.1](T2056.md) [中][テスト] `src/page/receiver.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2056.3.2](T2056.md) [中][ブラウザ] `src/page/receiver.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2057](T2057.md) [低][UI][保守] `src/page/recovery.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2057.1](T2057.md) [低][UI] `src/page/recovery.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2057.1.1](T2057.md) [低][モバイル] `src/page/recovery.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2057.1.2](T2057.md) [低][a11y] `src/page/recovery.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2057.2](T2057.md) [低][UI] `src/page/recovery.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T2057.2.1](T2057.md) [低][実装] `src/page/recovery.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2057.2.2](T2057.md) [低][i18n] `src/page/recovery.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2057.3](T2057.md) [低][検証] `src/page/recovery.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2057.3.1](T2057.md) [低][テスト] `src/page/recovery.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2057.3.2](T2057.md) [低][ブラウザ] `src/page/recovery.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2059](T2059.md) [中][UI][保守] `src/page/remembered.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2059.1](T2059.md) [中][UI] `src/page/remembered.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2059.1.1](T2059.md) [中][モバイル] `src/page/remembered.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
