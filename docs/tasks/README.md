@@ -19295,6 +19295,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2513.3](T2513.md) [低][検証] `hf-qwen3.5-4b` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2513.3.1](T2513.md) [低][テスト] `hf-qwen3.5-4b` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2513.3.2](T2513.md) [低][CI] `hf-qwen3.5-4b` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2514](T2514.md) [低][カタログ][検証] カタログモデル `hf-neohorse-1-4b-thinking`（TokenRhythm NeoHorse-1 4B (thinking)）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証
+  - [x] [T2514.1](T2514.md) [低][カタログ] `hf-neohorse-1-4b-thinking` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2514.1.1](T2514.md) [低][検証] `hf-neohorse-1-4b-thinking` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2514.1.2](T2514.md) [低][ライセンス] `hf-neohorse-1-4b-thinking` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2514.2](T2514.md) [低][カタログ] `hf-neohorse-1-4b-thinking` のカタログ定義修正と生成物再ビルド
+    - [x] [T2514.2.1](T2514.md) [低][Python] `hf-neohorse-1-4b-thinking` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2514.2.2](T2514.md) [低][UI] `hf-neohorse-1-4b-thinking` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2514.3](T2514.md) [低][検証] `hf-neohorse-1-4b-thinking` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2514.3.1](T2514.md) [低][テスト] `hf-neohorse-1-4b-thinking` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2514.3.2](T2514.md) [低][CI] `hf-neohorse-1-4b-thinking` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
