@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/build_wgsl.py (T968.1, T1899): Python SSOT port of scripts/build_wgsl.ts.
+"""scripts/build_wgsl.py (T968.1, T1899, T2606): Python SSOT port of scripts/build_wgsl.ts.
 
 Compiles `src/runtime/shaders/wgsl/*.wgsl` into `src/runtime/shaders/wgsl-bundle.ts`
 byte-identically, supports `--check` for zero-drift verification, and provides
@@ -8,9 +8,11 @@ fast bundle-size measurement, diffing, and freshness/budget check helpers.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -172,29 +174,79 @@ def check_wgsl_bundle_freshness(
     )
 
 
-def build_wgsl_bundle(check_only: bool = False) -> tuple[list[str], int]:
+def build_wgsl_bundle(
+    check_only: bool = False,
+    *,
+    wgsl_dir: Path | None = None,
+    bundle_path: Path | None = None,
+) -> tuple[list[str], int]:
     """Generate or verify `src/runtime/shaders/wgsl-bundle.ts` byte-identically."""
-    entries, output = render_wgsl_bundle(WGSL_DIR)
+    target_wgsl_dir = WGSL_DIR if wgsl_dir is None else wgsl_dir
+    target_bundle = BUNDLE_PATH if bundle_path is None else bundle_path
+    entries, output = render_wgsl_bundle(target_wgsl_dir)
+    existing = target_bundle.read_text(encoding="utf-8") if target_bundle.is_file() else None
     if check_only:
-        existing = BUNDLE_PATH.read_text(encoding="utf-8") if BUNDLE_PATH.is_file() else ""
         if existing != output:
             raise SystemExit(
-                "src/runtime/shaders/wgsl-bundle.ts is out of sync with .wgsl sources; run `python3 scripts/build_wgsl.py`"
+                f"{target_bundle} is out of sync with .wgsl sources; run `python3 scripts/build_wgsl.py`"
             )
-    else:
-        BUNDLE_PATH.write_text(output, encoding="utf-8")
+    elif existing != output:
+        target_bundle.parent.mkdir(parents=True, exist_ok=True)
+        target_bundle.write_text(output, encoding="utf-8")
     return [name for name, _ in entries], len(output.encode("utf-8"))
 
 
-def main(argv: list[str] | None = None) -> None:
-    args = argv if argv is not None else sys.argv[1:]
-    check_only = "--check" in args
-    show_sizes = "--sizes" in args
-    modules, nbytes = build_wgsl_bundle(check_only=check_only)
-    suffix = ", verified 0 drift" if check_only else ""
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Create the CLI argument parser for `scripts/build_wgsl.py`."""
+    parser = argparse.ArgumentParser(
+        prog="build_wgsl.py",
+        description="Bundle *.wgsl shader modules into wgsl-bundle.ts deterministically.",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify wgsl-bundle.ts matches .wgsl sources without writing.",
+    )
+    parser.add_argument(
+        "--sizes",
+        action="store_true",
+        help="Print per-module and total UTF-8 byte sizes.",
+    )
+    parser.add_argument(
+        "--wgsl-dir",
+        type=Path,
+        default=None,
+        help="Override source directory containing *.wgsl files.",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Override output TypeScript bundle file path.",
+    )
+    return parser
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse and validate CLI arguments."""
+    return build_arg_parser().parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parsed = parse_args(argv if argv is not None else sys.argv[1:])
+    target_wgsl_dir = WGSL_DIR if parsed.wgsl_dir is None else parsed.wgsl_dir
+    try:
+        modules, nbytes = build_wgsl_bundle(
+            check_only=parsed.check,
+            wgsl_dir=parsed.wgsl_dir,
+            bundle_path=parsed.output,
+        )
+    except FileNotFoundError as exc:
+        raise SystemExit(f"build_wgsl: error: {exc}") from exc
+    suffix = ", verified 0 drift" if parsed.check else ""
     print(f"build_wgsl: ok ({len(modules)} .wgsl modules bundled into wgsl-bundle.ts, {nbytes} B{suffix})")
-    if show_sizes:
-        report = measure_wgsl_bundle_sizes(WGSL_DIR)
+    if parsed.sizes:
+        report = measure_wgsl_bundle_sizes(target_wgsl_dir)
         for name, size in sorted(report.module_bytes.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {name}: {size} B")
         print(f"  source_total={report.source_total_bytes} B, bundle_total={report.bundle_total_bytes} B")
