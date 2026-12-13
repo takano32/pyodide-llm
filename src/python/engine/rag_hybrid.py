@@ -554,3 +554,91 @@ def evaluate_mmr_diversity(
         "unique_docs_baseline": len({h.chunk.doc_id for h in baseline}),
         "unique_docs_mmr": len({h.chunk.doc_id for h in mmr_sel}),
     }
+
+
+_FOLLOWUP_EN_RE = re.compile(
+    r"\b(?:it|its|it's|that|those|this|these|they|them|their|theirs|such|former|latter|same)\b",
+    re.IGNORECASE,
+)
+_FOLLOWUP_JP_RE = re.compile(
+    r"(?:それら|これら|あれら|それ|これ|あれ|その|この|あの|そこ|ここ|あそこ|さっき|先ほど|前述|上記)"
+)
+_EN_STOPWORDS = frozenset(
+    {
+        "a", "an", "and", "are", "as", "at", "be", "been", "being", "but", "by",
+        "can", "could", "did", "do", "does", "for", "from", "had", "has", "have",
+        "he", "her", "here", "him", "his", "how", "i", "if", "in", "into", "is",
+        "it", "its", "just", "me", "more", "my", "no", "not", "of", "on", "or",
+        "our", "out", "please", "same", "she", "so", "some", "such", "tell",
+        "than", "that", "the", "their", "them", "then", "there", "these", "they",
+        "this", "those", "to", "too", "up", "us", "very", "was", "we", "were",
+        "what", "when", "where", "which", "who", "why", "will", "with", "would",
+        "you", "your", "about", "above", "detail", "details", "explain",
+    }
+)
+_JP_KEYWORD_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]{2,16}|[\u30a0-\u30ffー]{2,16}")
+_JP_STOPWORDS = frozenset(
+    {
+        "それ", "これ", "あれ", "どれ", "その", "この", "あの", "そこ", "ここ", "あそこ",
+        "それら", "これら", "あれら", "さっき", "先ほど", "前述", "上記", "同じ",
+        "詳しく", "教えて", "ください", "お願い", "について", "とは", "ですか", "ます",
+    }
+)
+
+
+def _needs_followup_expansion(query: str) -> bool:
+    return bool(_FOLLOWUP_EN_RE.search(query) or _FOLLOWUP_JP_RE.search(query))
+
+
+def _extract_salient_terms(text: str) -> list[str]:
+    norm = normalize_rag_text(text)
+    terms: list[str] = []
+    # Preserve original casing for proper IDs while filtering stopwords case-insensitively.
+    for m in re.finditer(r"[A-Za-z0-9][A-Za-z0-9_.\-]*", norm):
+        tok = m.group(0).strip("._-")
+        if len(tok) < 2 or tok.isdigit():
+            continue
+        if tok.lower() in _EN_STOPWORDS:
+            continue
+        terms.append(tok)
+    for m in _JP_KEYWORD_RE.finditer(norm):
+        seg = m.group(0)
+        if seg in _JP_STOPWORDS:
+            continue
+        terms.append(seg)
+    return terms
+
+
+def expand_followup_query(
+    query: str,
+    history: Sequence[str] | None = None,
+    *,
+    max_terms: int = 6,
+) -> str:
+    """T2824: Expand conversational follow-up queries containing pronouns/demonstratives
+    using deterministic keyword extraction from recent history (no LLM/network calls)."""
+    clean_query = normalize_rag_text(query).strip()
+    if not clean_query or not history or max_terms <= 0:
+        return clean_query
+    if not _needs_followup_expansion(clean_query):
+        return clean_query
+
+    q_lower = clean_query.lower()
+    seen: set[str] = {tok.lower() for tok in _extract_salient_terms(clean_query)}
+    selected: list[str] = []
+
+    # Walk recent history turns newest-first so immediate context takes priority.
+    recent_turns = [t for t in history[-6:] if t and t.strip()]
+    for turn in reversed(recent_turns):
+        for term in _extract_salient_terms(turn):
+            low = term.lower()
+            if low in seen or low in q_lower:
+                continue
+            seen.add(low)
+            selected.append(term)
+            if len(selected) >= max_terms:
+                return f"{clean_query} {' '.join(selected)}"
+
+    if not selected:
+        return clean_query
+    return f"{clean_query} {' '.join(selected)}"
