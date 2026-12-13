@@ -64,9 +64,17 @@ SIMD kernels, int8, 211 MB/token（Llama 3.2 1B 幅）。
 
 ## 保留 GPU 最適化 4 件の見送り確定根拠（`T876.2`）
 
-本実測値に基づき以下の 4 件は `docs/tasks/wont-do.md` にて見送り確定とした。
+本実測値に基づき以下の 4 件は [`docs/tasks/wont-do.md`](../../tasks/wont-do.md) にて見送り確定とした。
 
 - **`T566`（状態層読み戻し費用削減）**: Apple Silicon ユニファイドメモリ上で帯域 `21.4〜32.8 GB/s` のため 20 MiB 読み戻しは 4 ステップ毎でも `0.15〜0.23 ms/tok`（16 層デコード `51.1 ms` の `0.5%` 未満）にとどまり 状態整合の複雑化に見合わない。
 - **`T551`（1 submit ステップ数・ブロックサイズ動的調整）**: dispatch 増分費用がほぼ 0（`+2` dispatch で `+0.03 ms`）かつ Bridge 往復も `0.615 ms`（`GPU_TOKENS=4` で `0.15 ms/tok` = `0.3%`）のため `GPU_TOKENS=4` / `GPU_BLOCK=64` 固定のまま疎結合を保つのが合理的。
 - **`T578`（Q4_K タイル `sum_A` 共有メモリ化）**: iPhone Safari（`subgroups: none`）では全タイル系シェーダ（`0.075×`〜`0.54×`）と `batched`（`0.71×`）のいずれも 4 スレッド CPU（`2.45 ms/tok`）に及ばず 方針 9 により prefill は CPU 経路が使われるため効果が限定的。
 - **`T579.2`（`ggml-webgpu` 流 subgroup 削減全面組み直し）**: iPhone Safari が `subgroups: none` のため活かせず 現行 `DP4A` int8（`21.4 GB/s`）と `MXFP4`（CPU 比 `1.71×`）で十分な性能を得ている。主要モバイルブラウザで `subgroups` が標準化された段階で再検討する。
+
+## 鮮度チェック記録（2026-12-14 / `T2917`）
+
+上記 2026-12-10 実測値（site `9edd852`）は履歴記録として原文のまま保持し、現行コードベース・参照先との整合を確認した。
+
+- **比較対象・関連アーカイブ**: [`2026-12-03-iphone-safari.md`](2026-12-03-iphone-safari.md) および機械可読アーカイブ [`2026-12-10-ios-safari-apple-gpu-4c.json`](2026-12-10-ios-safari-apple-gpu-4c.json) の存在を確認済み（集計検証コマンド: `python3 scripts/summarize_benchmarks.py --check`、運用手順は [`README.md`](README.md) を参照）。
+- **ベンチマーク実装（`T900` / `T907`）**: `?run=quick` の 4 セクション構成（`device`・`cpu`・`gpu`・`nextgen`）は [`src/benchmark/dom.ts`](../../../src/benchmark/dom.ts) / [`src/benchmark/run.ts`](../../../src/benchmark/run.ts) と一致し、モバイル向け `GPU: full breakdown` 自動除外ガード（`T907`）は [`src/benchmark/tables/gpusection.ts`](../../../src/benchmark/tables/gpusection.ts) にて引き続き有効。
+- **ルーティング・見送り記録（`T908` / `T876.2`）**: Sparse Attention / ViT の方針 9 ルーティング実装は [`src/runtime/forward/sparse-attn.ts`](../../../src/runtime/forward/sparse-attn.ts)・[`src/runtime/gpu/extensions.ts`](../../../src/runtime/gpu/extensions.ts)・[`src/runtime/gpu/vision.ts`](../../../src/runtime/gpu/vision.ts) に存在し、`T551`・`T566`・`T578`・`T579.2` の見送り記録も [`docs/tasks/wont-do.md`](../../tasks/wont-do.md) と一致。
