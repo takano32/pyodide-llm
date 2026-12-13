@@ -7,6 +7,7 @@ while re-exporting all sandbox symbols for backwards compatibility.
 from __future__ import annotations
 
 import ast
+import datetime as _dt
 import decimal
 import math
 import operator
@@ -14,6 +15,7 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from engine.tool_calling import (
     ToolDefinition,
@@ -61,7 +63,9 @@ __all__ = [
     "execute_python_sandbox",
     "extract_python_requests",
     "format_execution_feedback",
+    "get_current_datetime",
     "register_code_interpreter",
+    "register_datetime_tool",
     "register_decimal_calculator",
     "run_code_interpreter_loop",
     "safe_decimal_calculate",
@@ -297,6 +301,195 @@ def register_decimal_calculator(
             precision=precision,
             max_exponent=max_exponent,
             max_depth=max_depth,
+        )
+
+    registry.register(definition, _handler)
+    return registry
+
+
+_UTC_OFFSET_RE = re.compile(r"^(?:UTC|GMT)?([+-])(\d{1,2})(?::?(\d{2}))?$", re.IGNORECASE)
+_TZ_ABBREV_ALIASES: dict[str, str] = {
+    "JST": "Asia/Tokyo",
+    "KST": "Asia/Seoul",
+    "EST": "America/New_York",
+    "PST": "America/Los_Angeles",
+    "CST": "America/Chicago",
+    "MST": "America/Denver",
+    "CET": "Europe/Berlin",
+    "IST": "Asia/Kolkata",
+}
+
+
+def _datetime_error(message: str, *, timezone_name: str = "") -> dict[str, Any]:
+    return {
+        "ok": False,
+        "iso": "",
+        "date": "",
+        "time": "",
+        "timezone": timezone_name,
+        "utc_offset": "",
+        "weekday": "",
+        "unix_timestamp": 0,
+        "error": message,
+    }
+
+
+def _format_utc_offset(dt_value: _dt.datetime) -> str:
+    offset = dt_value.utcoffset()
+    if offset is None:
+        return "+00:00"
+    total_minutes = int(offset.total_seconds() // 60)
+    sign = "+" if total_minutes >= 0 else "-"
+    abs_mins = abs(total_minutes)
+    hours, mins = divmod(abs_mins, 60)
+    return f"{sign}{hours:02d}:{mins:02d}"
+
+
+def _resolve_timezone(tz_name: str) -> tuple[_dt.tzinfo, str]:
+    cleaned = tz_name.strip()
+    upper = cleaned.upper()
+    if upper in ("UTC", "Z", "GMT", "ETC/UTC"):
+        return _dt.UTC, "UTC"
+
+    offset_match = _UTC_OFFSET_RE.match(cleaned)
+    if offset_match:
+        sign = 1 if offset_match.group(1) == "+" else -1
+        hours = int(offset_match.group(2))
+        mins = int(offset_match.group(3) or "0")
+        if hours > 23 or mins > 59:
+            raise ValueError(f"UTC offset out of range: '{cleaned}'")
+        delta = _dt.timedelta(hours=hours, minutes=mins) * sign
+        label = f"UTC{'+' if sign > 0 else '-'}{hours:02d}:{mins:02d}"
+        return _dt.timezone(delta, name=label), label
+
+    iana_name = _TZ_ABBREV_ALIASES.get(upper, cleaned)
+    try:
+        zone = ZoneInfo(iana_name)
+        return zone, iana_name
+    except (ZoneInfoNotFoundError, KeyError, ValueError) as exc:
+        if upper == "JST":
+            return _dt.timezone(_dt.timedelta(hours=9), name="JST"), "Asia/Tokyo"
+        raise ValueError(f"Unknown or invalid timezone: '{cleaned}'") from exc
+
+
+def _coerce_utc_datetime(
+    *,
+    fixed_now: _dt.datetime | str | None = None,
+    now_fn: Callable[[], _dt.datetime] | None = None,
+) -> _dt.datetime:
+    if fixed_now is not None:
+        if isinstance(fixed_now, str):
+            normalized = fixed_now.strip()
+            if normalized.endswith("Z"):
+                normalized = normalized[:-1] + "+00:00"
+            dt_val = _dt.datetime.fromisoformat(normalized)
+        elif isinstance(fixed_now, _dt.datetime):
+            dt_val = fixed_now
+        else:
+            raise TypeError("fixed_now must be a datetime, ISO-8601 str, or None.")
+    elif now_fn is not None:
+        if not callable(now_fn):
+            raise TypeError("now_fn must be callable.")
+        dt_val = now_fn()
+        if not isinstance(dt_val, _dt.datetime):
+            raise TypeError("now_fn must return a datetime instance.")
+    else:
+        dt_val = _dt.datetime.now(_dt.UTC)
+
+    if dt_val.tzinfo is None:
+        return dt_val.replace(tzinfo=_dt.UTC)
+    return dt_val.astimezone(_dt.UTC)
+
+
+def get_current_datetime(
+    tz: str | None = None,
+    *,
+    timezone: str | None = None,
+    local_tz: str | None = None,
+    fixed_now: _dt.datetime | str | None = None,
+    now_fn: Callable[[], _dt.datetime] | None = None,
+) -> dict[str, Any]:
+    """Return current date/time in the requested or user-local timezone with optional clock injection."""
+    requested = tz if tz is not None else timezone
+    if requested is not None and not isinstance(requested, str):
+        return _datetime_error("timezone must be a string.")
+
+    chosen_raw = requested.strip() if isinstance(requested, str) else ""
+    if not chosen_raw or chosen_raw.lower() == "local":
+        if local_tz is not None:
+            if not isinstance(local_tz, str):
+                return _datetime_error("local_tz must be a string.")
+            chosen_raw = local_tz.strip()
+        else:
+            chosen_raw = ""
+
+    try:
+        base_utc = _coerce_utc_datetime(fixed_now=fixed_now, now_fn=now_fn)
+    except (TypeError, ValueError) as exc:
+        return _datetime_error(f"Invalid clock timestamp: {exc}", timezone_name=chosen_raw)
+
+    if not chosen_raw or chosen_raw.lower() == "local":
+        system_tz = _dt.datetime.now().astimezone().tzinfo
+        target_tz: _dt.tzinfo = system_tz if system_tz is not None else _dt.UTC
+        localized = base_utc.astimezone(target_tz)
+        tz_label = localized.tzname() or "local"
+    else:
+        try:
+            target_tz, tz_label = _resolve_timezone(chosen_raw)
+        except ValueError as exc:
+            return _datetime_error(str(exc), timezone_name=chosen_raw)
+        localized = base_utc.astimezone(target_tz)
+
+    return {
+        "ok": True,
+        "iso": localized.isoformat(),
+        "date": localized.date().isoformat(),
+        "time": localized.time().isoformat(timespec="seconds"),
+        "timezone": tz_label,
+        "utc_offset": _format_utc_offset(localized),
+        "weekday": localized.strftime("%A"),
+        "unix_timestamp": int(localized.timestamp()),
+        "error": "",
+    }
+
+
+def register_datetime_tool(
+    registry: ToolRegistry,
+    *,
+    default_tz: str | None = None,
+    fixed_now: _dt.datetime | str | None = None,
+    now_fn: Callable[[], _dt.datetime] | None = None,
+    tool_name: str = "current_datetime",
+) -> ToolRegistry:
+    """Register the timezone-aware built-in datetime tool with optional fixed clock injection."""
+    definition = ToolDefinition(
+        name=tool_name,
+        description=(
+            "Return the current ISO-8601 date and time in the requested IANA timezone "
+            "or the user's local timezone."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "tz": {
+                    "type": "string",
+                    "description": "Optional IANA timezone (e.g. 'Asia/Tokyo', 'UTC') or 'local'.",
+                },
+                "timezone": {
+                    "type": "string",
+                    "description": "Alias for tz.",
+                },
+            },
+        },
+    )
+
+    def _handler(tz: str | None = None, timezone: str | None = None) -> dict[str, Any]:
+        return get_current_datetime(
+            tz=tz,
+            timezone=timezone,
+            local_tz=default_tz,
+            fixed_now=fixed_now,
+            now_fn=now_fn,
         )
 
     registry.register(definition, _handler)
