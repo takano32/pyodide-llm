@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2408 [低][カタログ][検証] カタログモデル `stories15M`（Andrej Karpathy TinyStories 15M）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証 — 未着手
-  - [ ] T2408.1 [低][カタログ] `stories15M` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T2408.1.1 [低][検証] `stories15M` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T2408.1.2 [低][ライセンス] `stories15M` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T2408.2 [低][カタログ] `stories15M` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T2408.2.1 [低][Python] `stories15M` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T2408.2.2 [低][UI] `stories15M` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T2408.3 [低][検証] `stories15M` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T2408.3.1 [低][テスト] `stories15M` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T2408.3.2 [低][CI] `stories15M` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T2409 [低][カタログ][検証] カタログモデル `stories42M`（Andrej Karpathy TinyStories 42M）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証 — 未着手
   - [ ] T2409.1 [低][カタログ] `stories42M` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T2409.1.1 [低][検証] `stories42M` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -3318,21 +3308,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2408 [低][カタログ][検証] カタログモデル `stories15M`（Andrej Karpathy TinyStories 15M）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証 — 状態: **未着手**
-- 背景: `catalog/models.json` 登録モデル `stories15M` のリンク生存・推定バイト数・推奨端末分類・テンプレート設定の乖離がないことを検証する。
-
-#### T2408.1 [低][カタログ] `stories15M` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T2408.1.1 [低][検証] `stories15M` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T2408.1.2 [低][ライセンス] `stories15M` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T2408.2 [低][カタログ] `stories15M` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T2408.2.1 [低][Python] `stories15M` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T2408.2.2 [低][UI] `stories15M` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T2408.3 [低][検証] `stories15M` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T2408.3.1 [低][テスト] `stories15M` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T2408.3.2 [低][CI] `stories15M` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T2409 [低][カタログ][検証] カタログモデル `stories42M`（Andrej Karpathy TinyStories 42M）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証 — 状態: **未着手**
 - 背景: `catalog/models.json` 登録モデル `stories42M` のリンク生存・推定バイト数・推奨端末分類・テンプレート設定の乖離がないことを検証する。
