@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/coverage_report.py (T946.1.2, T946.3.1, T946.3.2):
+"""scripts/coverage_report.py (T946.1.2, T946.3.1, T946.3.2, T2613):
 Summarize coverage.py JSON reports (line & branch coverage), enforce a minimum
 coverage ratchet threshold, and optionally append a Markdown summary to GITHUB_STEP_SUMMARY.
 """
@@ -8,9 +8,28 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
+
+
+def _validate_coverage_payload(data: Any) -> dict[str, Any]:
+    if not isinstance(data, dict):
+        raise ValueError("coverage JSON root must be an object")
+    files = data.get("files", {})
+    totals = data.get("totals", {})
+    if not isinstance(files, dict):
+        raise ValueError("coverage JSON 'files' field must be an object")
+    if not isinstance(totals, dict):
+        raise ValueError("coverage JSON 'totals' field must be an object")
+    for path, info in files.items():
+        if not isinstance(path, str) or not isinstance(info, dict):
+            raise ValueError(f"coverage JSON file entry for {path!r} must be an object")
+        summary = info.get("summary", {})
+        if not isinstance(summary, dict):
+            raise ValueError(f"coverage JSON summary for {path!r} must be an object")
+    return data
 
 
 def _summarize_group(files: dict[str, Any], prefix: str) -> dict[str, float | int]:
@@ -39,6 +58,7 @@ def _summarize_group(files: dict[str, Any], prefix: str) -> dict[str, float | in
 
 
 def build_markdown_summary(data: dict[str, Any], min_total: float) -> tuple[str, float]:
+    _validate_coverage_payload(data)
     files = data.get("files", {})
     totals = data.get("totals", {})
     total_pct = round(float(totals.get("percent_covered", 0.0)), 1)
@@ -52,7 +72,7 @@ def build_markdown_summary(data: dict[str, Any], min_total: float) -> tuple[str,
         if stmts == 0:
             continue
         lowest.append((round(float(s.get("percent_covered", 0.0)), 1), path, stmts))
-    lowest.sort(key=lambda item: (item[0], -item[2]))
+    lowest.sort(key=lambda item: (item[0], -item[2], item[1]))
 
     lines = [
         "## Python Coverage Summary (T946)",
@@ -81,13 +101,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--summary-out", type=Path, default=None, help="Append Markdown summary to this file")
     args = parser.parse_args(argv)
 
-    data = json.loads(args.json_path.read_text(encoding="utf-8"))
-    md, total_pct = build_markdown_summary(data, args.min_total)
+    if not math.isfinite(args.min_total) or not (0.0 <= args.min_total <= 100.0):
+        print(
+            f"coverage_report: ERROR: --min-total must be a finite percentage in [0, 100], got {args.min_total}",
+            file=sys.stderr,
+        )
+        return 2
+
+    if not args.json_path.is_file():
+        print(f"coverage_report: ERROR: coverage JSON file not found: {args.json_path}", file=sys.stderr)
+        return 2
+
+    try:
+        raw_text = args.json_path.read_text(encoding="utf-8")
+        data = json.loads(raw_text)
+        md, total_pct = build_markdown_summary(data, args.min_total)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError) as exc:
+        print(f"coverage_report: ERROR: failed to parse {args.json_path}: {exc}", file=sys.stderr)
+        return 2
+
     print(md)
 
     if args.summary_out is not None:
-        with args.summary_out.open("a", encoding="utf-8") as fh:
-            fh.write(md + "\n")
+        try:
+            args.summary_out.parent.mkdir(parents=True, exist_ok=True)
+            with args.summary_out.open("a", encoding="utf-8") as fh:
+                fh.write(md + "\n")
+        except OSError as exc:
+            print(f"coverage_report: ERROR: failed to write summary {args.summary_out}: {exc}", file=sys.stderr)
+            return 2
 
     if total_pct < args.min_total:
         print(f"coverage_report: FAIL ({total_pct:.1f}% < ratchet min {args.min_total:.1f}%)", file=sys.stderr)

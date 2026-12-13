@@ -142,16 +142,6 @@
   - [ ] T2612.3 [低][CI] `scripts/convert_hf.py` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2612.3.1 [低][CI] `scripts/convert_hf.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2612.3.2 [低][記録] `scripts/convert_hf.py` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T2613 [低][ツール][スクリプト] `scripts/coverage_report.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
-  - [ ] T2613.1 [低][CI] `scripts/coverage_report.py` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2613.1.1 [低][分析] `scripts/coverage_report.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2613.1.2 [低][設計] `scripts/coverage_report.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2613.2 [低][実装] `scripts/coverage_report.py` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2613.2.1 [低][実装] `scripts/coverage_report.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2613.2.2 [低][検証] `scripts/coverage_report.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2613.3 [低][CI] `scripts/coverage_report.py` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2613.3.1 [低][CI] `scripts/coverage_report.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2613.3.2 [低][記録] `scripts/coverage_report.py` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2614 [低][ツール][スクリプト] `scripts/export_catalog.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
   - [ ] T2614.1 [低][CI] `scripts/export_catalog.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2614.1.1 [低][分析] `scripts/export_catalog.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -1533,21 +1523,6 @@
 #### T2612.3 [低][CI] `scripts/convert_hf.py` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2612.3.1 [低][CI] `scripts/convert_hf.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2612.3.2 [低][記録] `scripts/convert_hf.py` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T2613 [低][ツール][スクリプト] `scripts/coverage_report.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
-- 背景: `scripts/coverage_report.py`（100行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
-
-#### T2613.1 [低][CI] `scripts/coverage_report.py` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2613.1.1 [低][分析] `scripts/coverage_report.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2613.1.2 [低][設計] `scripts/coverage_report.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2613.2 [低][実装] `scripts/coverage_report.py` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2613.2.1 [低][実装] `scripts/coverage_report.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2613.2.2 [低][検証] `scripts/coverage_report.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2613.3 [低][CI] `scripts/coverage_report.py` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2613.3.1 [低][CI] `scripts/coverage_report.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2613.3.2 [低][記録] `scripts/coverage_report.py` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2614 [低][ツール][スクリプト] `scripts/export_catalog.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
 - 背景: `scripts/export_catalog.ts`（73行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
