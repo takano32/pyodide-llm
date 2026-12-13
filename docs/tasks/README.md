@@ -13105,6 +13105,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1894.3](T1894.md) [低][検証] `naga` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1894.3.1](T1894.md) [低][テスト] `naga` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1894.3.2](T1894.md) [低][CI] `naga` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1895](T1895.md) [低][WebGPU][WGSL] 未使用の WGSL ヘルパ関数・未使用バインディング宣言を自動検出する静的チェック追加
+  - [x] [T1895.1](T1895.md) [低][WebGPU] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1895.1.1](T1895.md) [低][WGSL] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1895.1.2](T1895.md) [低][WebGPU] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1895.2](T1895.md) [低][WGSL] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1895.2.1](T1895.md) [低][WGSL] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1895.2.2](T1895.md) [低][WebGPU] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1895.3](T1895.md) [低][検証] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1895.3.1](T1895.md) [低][テスト] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1895.3.2](T1895.md) [低][CI] 「### T1895 [低][WebGPU][WGSL] 未使用の WGSL ヘル…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1904](T1904.md) [中][WASM][カーネル] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化
   - [x] [T1904.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
     - [x] [T1904.1.1](T1904.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合

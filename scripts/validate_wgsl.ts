@@ -691,6 +691,88 @@ export function checkD3d12Safety(code: string, maxConstLoopBound = 128): string[
   return errors;
 }
 
+export interface UnusedWgslSymbols {
+  unusedFunctions: string[];
+  unusedBindings: string[];
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasExternalIdentifierReference(clean: string, name: string, declStart: number, declEnd: number): boolean {
+  const re = new RegExp(`\\b${escapeRegExp(name)}\\b`, "g");
+  for (const m of clean.matchAll(re)) {
+    const idx = m.index;
+    if (idx === undefined) continue;
+    if (idx === declStart && idx + name.length === declEnd) continue;
+    // Ignore member accesses like `obj.<name>` so struct fields do not mask unused bindings/helpers.
+    let prev = idx - 1;
+    while (prev >= 0 && /\s/.test(clean[prev])) prev -= 1;
+    if (prev >= 0 && clean[prev] === ".") continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * T1895: Static analyzer helper detecting unused WGSL helper functions and unused
+ * `@group/@binding` declarations. Strips WGSL line/block comments and exempts
+ * `@compute`, `@vertex`, and `@fragment` entry points.
+ */
+function maskStructBodies(clean: string): string {
+  return clean.replace(/\bstruct\s+[A-Za-z_]\w*\s*\{[^}]*\}/g, (match) => " ".repeat(match.length));
+}
+
+export function findUnusedWgslSymbols(source: string): UnusedWgslSymbols {
+  const clean = stripComments(source);
+  const searchable = maskStructBodies(clean);
+  const unusedFunctions: string[] = [];
+  const unusedBindings: string[] = [];
+  const seenFunctions = new Set<string>();
+  const seenBindings = new Set<string>();
+
+  const fnRe = /\bfn\s+([A-Za-z_]\w*)\s*\(/g;
+  for (const m of clean.matchAll(fnRe)) {
+    const fnIndex = m.index;
+    if (fnIndex === undefined) continue;
+    const name = m[1];
+    // Inspect attributes between the previous statement/block boundary and `fn`.
+    let boundary = Math.max(clean.lastIndexOf(";", fnIndex), clean.lastIndexOf("}", fnIndex));
+    if (boundary < 0) boundary = 0;
+    else boundary += 1;
+    const header = clean.slice(boundary, fnIndex);
+    if (/@(?:compute|vertex|fragment)\b/.test(header)) continue;
+
+    if (seenFunctions.has(name)) continue;
+    seenFunctions.add(name);
+    const nameOffset = m[0].indexOf(name);
+    const declStart = fnIndex + nameOffset;
+    const declEnd = declStart + name.length;
+    if (!hasExternalIdentifierReference(searchable, name, declStart, declEnd)) {
+      unusedFunctions.push(name);
+    }
+  }
+
+  const bindingRe =
+    /(?:@group\s*\([^)]*\)\s*@binding\s*\([^)]*\)|@binding\s*\([^)]*\)\s*@group\s*\([^)]*\))\s*var(?:\s*<[^>]*>)?\s+([A-Za-z_]\w*)\b/g;
+  for (const m of clean.matchAll(bindingRe)) {
+    const matchIndex = m.index;
+    if (matchIndex === undefined) continue;
+    const name = m[1];
+    if (seenBindings.has(name)) continue;
+    seenBindings.add(name);
+    const nameOffset = m[0].lastIndexOf(name);
+    const declStart = matchIndex + nameOffset;
+    const declEnd = declStart + name.length;
+    if (!hasExternalIdentifierReference(searchable, name, declStart, declEnd)) {
+      unusedBindings.push(name);
+    }
+  }
+
+  return { unusedFunctions, unusedBindings };
+}
+
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
   if (typeof item.code !== "string" || item.code.trim().length === 0) {
