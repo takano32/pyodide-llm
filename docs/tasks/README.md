@@ -14975,6 +14975,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2081.3](T2081.md) [中][検証] `src/models/picker-meta.ts` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2081.3.1](T2081.md) [中][テスト] `src/models/picker-meta.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2081.3.2](T2081.md) [中][CI] `src/models/picker-meta.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2082](T2082.md) [低][カタログ][保守] `src/models/sampling.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2082.1](T2082.md) [低][カタログ] `src/models/sampling.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2082.1.1](T2082.md) [低][検証] `src/models/sampling.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2082.1.2](T2082.md) [低][ライセンス] `src/models/sampling.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2082.2](T2082.md) [低][カタログ] `src/models/sampling.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2082.2.1](T2082.md) [低][Python] `src/models/sampling.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2082.2.2](T2082.md) [低][UI] `src/models/sampling.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2082.3](T2082.md) [低][検証] `src/models/sampling.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2082.3.1](T2082.md) [低][テスト] `src/models/sampling.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2082.3.2](T2082.md) [低][CI] `src/models/sampling.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2084](T2084.md) [高][CSS][保守] `src/styles/chat.css` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2084.1](T2084.md) [高][UI] `src/styles/chat.css` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T2084.1.1](T2084.md) [高][モバイル] `src/styles/chat.css` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
