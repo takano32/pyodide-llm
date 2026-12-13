@@ -12,9 +12,11 @@
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import dataclasses
 import gzip
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -162,7 +164,15 @@ def optimize_wasm(
     return True
 
 
-def side_module(source: Path, out: Path, features: str, *, use_wasm_opt: bool = True, opt_level: str = "-O3") -> None:
+def side_module(
+    source: Path,
+    out: Path,
+    features: str,
+    *,
+    use_wasm_opt: bool = True,
+    opt_level: str = "-O3",
+    quiet: bool = False,
+) -> None:
     temporary = Path(out).with_suffix(".tmp.wasm")
     subprocess.run(ASC + [str(source), "-o", str(temporary), "--enable", features], check=True)
     # T947.1.3: apply wasm-opt BEFORE prepending dylink.0 so dylink.0 is never stripped or altered.
@@ -177,7 +187,8 @@ def side_module(source: Path, out: Path, features: str, *, use_wasm_opt: bool = 
     name = b"dylink.0"
     payload = bytes([len(name)]) + name + bytes([1, 4, 0, 0, 0, 0])
     Path(out).write_bytes(wasm[:8] + bytes([0, len(payload)]) + payload + wasm[8:])
-    print(out, Path(out).stat().st_size, "bytes")
+    if not quiet:
+        print(out, Path(out).stat().st_size, "bytes")
 
 
 def plain_module(
@@ -189,6 +200,7 @@ def plain_module(
     wasm64: bool = False,
     use_wasm_opt: bool = True,
     opt_level: str = "-O3",
+    quiet: bool = False,
 ) -> None:
     """T93: the same kernels as plain WebAssembly, instantiated by src/runtime/forward.js on the memory that holds the
     weights (not Pyodide's). No dylink.0. shared: on a shared memory, for threads that share the weights (stage 2,
@@ -219,7 +231,8 @@ def plain_module(
     )
     if use_wasm_opt:
         optimize_wasm(out, features, shared=shared, wasm64=wasm64, opt_level=opt_level)
-    print(out, Path(out).stat().st_size, "bytes")
+    if not quiet:
+        print(out, Path(out).stat().st_size, "bytes")
 
 
 def check_budgets(
@@ -350,32 +363,129 @@ def check_budgets(
     return summary
 
 
-def build_all(out: Path, *, use_wasm_opt: bool = True, opt_level: str = "-O3") -> None:
-    here = Path(__file__).parent
-    out.mkdir(parents=True, exist_ok=True)  # (src/runtime/built/ is no folder of a fresh checkout: nothing built is committed)
-    side_module(here / "kernel.ts", out / "simdkernel.so", "simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-    plain_module(here / "kernel.ts", out / "simdkernel_plain.wasm", "simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_plain.wasm", "simd,relaxed-simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-    plain_module(here / "kernel.ts", out / "simdkernel_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+@dataclasses.dataclass(frozen=True)
+class BuildTarget:
+    """T1996: Specification for one compiled WASM or Emscripten side-module kernel target."""
+
+    source: str
+    out_name: str
+    features: str
+    kind: str = "plain"
+    shared: bool = False
+    wasm64: bool = False
+
+
+def build_targets() -> tuple[BuildTarget, ...]:
+    """Return all 21 kernel build targets in canonical deterministic order (T1996)."""
+    targets: list[BuildTarget] = [
+        BuildTarget("kernel.ts", "simdkernel.so", "simd", kind="side"),
+        BuildTarget("kernel.ts", "simdkernel_plain.wasm", "simd"),
+        BuildTarget("kernel_relaxed.ts", "simdkernel_relaxed_plain.wasm", "simd,relaxed-simd"),
+        BuildTarget("kernel.ts", "simdkernel_shared.wasm", "simd,relaxed-simd", shared=True),
+        BuildTarget("kernel_relaxed.ts", "simdkernel_relaxed_shared.wasm", "simd,relaxed-simd", shared=True),
+    ]
     # T101: the same on a 64-bit memory
     for shared in (False, True):
         kind = "shared" if shared else "plain"
-        plain_module(here / "kernel.ts", out / f"simdkernel_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-        plain_module(here / "kernel_relaxed.ts", out / f"simdkernel_relaxed_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+        targets.append(BuildTarget("kernel.ts", f"simdkernel_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True))
+        targets.append(
+            BuildTarget("kernel_relaxed.ts", f"simdkernel_relaxed_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True)
+        )
     # T363.4: the kernels of llama.cpp's blocks (blocks.ts), in modules of their own: only a model with such rows
     # fetches them
     for shared in (False, True):
         for wasm64 in (False, True):
             kind = ("shared" if shared else "plain") + ("64" if wasm64 else "")
-            plain_module(here / "blocks.ts", out / f"blockkernel_{kind}.wasm", "simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-            plain_module(here / "blocks_relaxed.ts", out / f"blockkernel_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+            targets.append(BuildTarget("blocks.ts", f"blockkernel_{kind}.wasm", "simd", shared=shared, wasm64=wasm64))
+            targets.append(
+                BuildTarget("blocks_relaxed.ts", f"blockkernel_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, wasm64=wasm64)
+            )
     # T163: the CPU section's ceilings of /benchmark/ (loops, not kernels), on the memory of its made-up model: plain,
     # and shared where the page is cross-origin isolated (the reading threads)
     for shared in (False, True):
         kind = "shared" if shared else "plain"
-        plain_module(here / "ceilings.ts", out / f"ceilings_{kind}.wasm", "simd", shared=shared, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
-        plain_module(here / "ceilings_relaxed.ts", out / f"ceilings_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+        targets.append(BuildTarget("ceilings.ts", f"ceilings_{kind}.wasm", "simd", shared=shared))
+        targets.append(BuildTarget("ceilings_relaxed.ts", f"ceilings_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared))
+    return tuple(targets)
+
+
+def resolve_jobs(jobs: int | None, *, max_targets: int | None = None) -> int:
+    """Resolve worker count for parallel builds: None -> 1, 0 -> auto CPU count, >=1 -> bounded int (T1996)."""
+    limit = max_targets if max_targets is not None else len(build_targets())
+    if jobs is None:
+        return 1
+    if isinstance(jobs, bool) or not isinstance(jobs, int) or jobs < 0:
+        raise ValueError(f"--jobs must be a non-negative integer (0 for auto), got {jobs!r}")
+    if jobs == 0:
+        detected = os.cpu_count() or 1
+        return max(1, min(detected, limit))
+    return max(1, min(jobs, limit))
+
+
+def _compile_target(
+    here: Path,
+    out: Path,
+    target: BuildTarget,
+    *,
+    use_wasm_opt: bool,
+    opt_level: str,
+    quiet: bool,
+) -> Path:
+    out_path = out / target.out_name
+    if target.kind == "side":
+        side_module(here / target.source, out_path, target.features, use_wasm_opt=use_wasm_opt, opt_level=opt_level, quiet=quiet)
+    else:
+        plain_module(
+            here / target.source,
+            out_path,
+            target.features,
+            shared=target.shared,
+            wasm64=target.wasm64,
+            use_wasm_opt=use_wasm_opt,
+            opt_level=opt_level,
+            quiet=quiet,
+        )
+    return out_path
+
+
+def build_all(out: Path, *, use_wasm_opt: bool = True, opt_level: str = "-O3", jobs: int = 1) -> list[Path]:
+    here = Path(__file__).parent
+    out.mkdir(parents=True, exist_ok=True)  # (src/runtime/built/ is no folder of a fresh checkout: nothing built is committed)
+    targets = build_targets()
+    workers = resolve_jobs(jobs, max_targets=len(targets))
+    if workers == 1:
+        return [
+            _compile_target(here, out, target, use_wasm_opt=use_wasm_opt, opt_level=opt_level, quiet=False)
+            for target in targets
+        ]
+
+    built: list[Path] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+        futures: list[tuple[BuildTarget, concurrent.futures.Future[Path]]] = [
+            (
+                target,
+                executor.submit(
+                    _compile_target,
+                    here,
+                    out,
+                    target,
+                    use_wasm_opt=use_wasm_opt,
+                    opt_level=opt_level,
+                    quiet=True,
+                ),
+            )
+            for target in targets
+        ]
+        try:
+            for _, future in futures:
+                built.append(future.result())
+        except BaseException:
+            for _, future in futures:
+                future.cancel()
+            raise
+    for out_path in built:
+        print(out_path, out_path.stat().st_size, "bytes")
+    return built
 
 
 
@@ -501,14 +611,23 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON size/section/benchmark report")
     parser.add_argument("--baseline", type=Path, default=None, help="Optional baseline JSON report for regression delta checks")
     parser.add_argument("--max-delta-pct", type=float, default=10.0, help="Max allowed per-binary growth percent vs --baseline")
+    parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=1,
+        help="Parallel worker count for compiling WASM kernels (default: 1; 0 = auto CPU count)",
+    )
     args = parser.parse_args(argv)
+    if args.jobs < 0:
+        parser.error(f"--jobs must be >= 0, got {args.jobs}")
 
     if args.benchmark_opt_levels:
         benchmark_opt_levels(args.out_dir, iterations=args.bench_iterations, json_path=args.json)
         return
 
     if not args.check_budget:
-        build_all(args.out_dir, use_wasm_opt=not args.no_wasm_opt, opt_level=args.opt_level)
+        build_all(args.out_dir, use_wasm_opt=not args.no_wasm_opt, opt_level=args.opt_level, jobs=args.jobs)
     check_budgets(
         args.out_dir,
         json_path=args.json,

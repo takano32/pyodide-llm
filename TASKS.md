@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1996 [低][WASM][ビルド] `kernels/build.py` の並列ビルド対応によるローカル全 21 バイナリ再生成時間短縮 — 未着手
-  - [ ] T1996.1 [低][WASM] `kernels/build.py` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1996.1.1 [低][WASM] `kernels/build.py` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1996.1.2 [低][性能] `kernels/build.py` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1996.2 [低][WASM] `kernels/build.py` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1996.2.1 [低][WASM] `kernels/build.py` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1996.2.2 [低][性能] `kernels/build.py` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1996.3 [低][検証] `kernels/build.py` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1996.3.1 [低][テスト] `kernels/build.py` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1996.3.2 [低][ベンチマーク] `kernels/build.py` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1997 [低][WASM][テスト] WASM メモリ確保失敗時の JS 側クリーンアップと再試行可能性（別小型モデルへの切替）テスト — 未着手
   - [ ] T1997.1 [低][WASM] 「### T1997 [低][WASM][テスト] WASM メモリ確保失敗時…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1997.1.1 [低][WASM] 「### T1997 [低][WASM][テスト] WASM メモリ確保失敗時…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4198,21 +4188,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1996 [低][WASM][ビルド] `kernels/build.py` の並列ビルド対応によるローカル全 21 バイナリ再生成時間短縮 — 状態: **未着手**
-- 背景: カーネル開発時のビルド待ち時間を削る。
-
-#### T1996.1 [低][WASM] `kernels/build.py` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1996.1.1 [低][WASM] `kernels/build.py` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1996.1.2 [低][性能] `kernels/build.py` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1996.2 [低][WASM] `kernels/build.py` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1996.2.1 [低][WASM] `kernels/build.py` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1996.2.2 [低][性能] `kernels/build.py` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1996.3 [低][検証] `kernels/build.py` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1996.3.1 [低][テスト] `kernels/build.py` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1996.3.2 [低][ベンチマーク] `kernels/build.py` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1997 [低][WASM][テスト] WASM メモリ確保失敗時の JS 側クリーンアップと再試行可能性（別小型モデルへの切替）テスト — 状態: **未着手**
 - 背景: 1 度の OOM 後にタブ全体が壊れないことを保証する。
