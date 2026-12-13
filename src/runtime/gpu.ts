@@ -1,4 +1,4 @@
-// gpu.ts (T135, T147, T148; hardened in T1769): the model page's GPU, in a worker of its own. forward.ts (in the model's worker) makes it
+// gpu.ts (T135, T147, T148; hardened in T1769, T1898): the model page's GPU, in a worker of its own. forward.ts (in the model's worker) makes it
 // wherever the worker has WebGPU and the model is one it takes (T148: by default, no option), and hands it the blocks
 // of a prompt (up to plan.batch tokens) one at a time that it finds faster here than on the CPU, waiting in
 // Atomics.wait for the answer: the model's worker cannot wait for a promise while Python calls forwardMany(), and this
@@ -83,6 +83,130 @@ export type GpuHandlers = {
   stop(): unknown;
 };
 
+export type MapAsyncGuardResult<T> =
+  | { cancelled: false; value: T }
+  | { cancelled: true; reason: string };
+
+export type DestroyCancellationGuard = {
+  isDestroyed(): boolean;
+  pendingCount(): number;
+  markDestroyed(reason?: string): void;
+  guardCallback<Args extends unknown[], R>(fn: (...args: Args) => R): (...args: Args) => R | undefined;
+  guardMapAsync<T>(promise: Promise<T>, onCancel?: (reason: string) => void): Promise<MapAsyncGuardResult<T>>;
+};
+
+const DEFAULT_DESTROY_REASON = "GPU device destroyed";
+
+/**
+ * T1898: Lifecycle guard that suppresses delayed callbacks and safely cancels
+ * pending `mapAsync` promises without unhandled rejections once `device.destroy()` runs.
+ */
+export function createDestroyCancellationGuard(): DestroyCancellationGuard {
+  let destroyed = false;
+  let destroyReason = DEFAULT_DESTROY_REASON;
+  const pendingCancels = new Set<(reason: string) => void>();
+
+  const invokeCancel = (cb: ((reason: string) => void) | undefined, reason: string): void => {
+    if (!cb) return;
+    try {
+      cb(reason);
+    } catch (_err) {
+      // Best-effort cancellation callback; never block teardown or mask other cancellations.
+    }
+  };
+
+  return {
+    isDestroyed(): boolean {
+      return destroyed;
+    },
+    pendingCount(): number {
+      return pendingCancels.size;
+    },
+    markDestroyed(reason = DEFAULT_DESTROY_REASON): void {
+      if (destroyed) return;
+      destroyed = true;
+      destroyReason = typeof reason === "string" && reason.trim() ? reason.trim() : DEFAULT_DESTROY_REASON;
+      const snapshot = Array.from(pendingCancels);
+      pendingCancels.clear();
+      for (const cancel of snapshot) {
+        invokeCancel(cancel, destroyReason);
+      }
+    },
+    guardCallback<Args extends unknown[], R>(fn: (...args: Args) => R): (...args: Args) => R | undefined {
+      if (typeof fn !== "function") {
+        throw new Error("guardCallback: expected a callback function");
+      }
+      return (...args: Args): R | undefined => {
+        if (destroyed) return undefined;
+        return fn(...args);
+      };
+    },
+    guardMapAsync<T>(promise: Promise<T>, onCancel?: (reason: string) => void): Promise<MapAsyncGuardResult<T>> {
+      if (destroyed) {
+        // Attach a no-op rejection handler so late mapAsync AbortErrors never go unhandled.
+        Promise.resolve(promise).then(
+          () => {},
+          () => {},
+        );
+        invokeCancel(onCancel, destroyReason);
+        return Promise.resolve({ cancelled: true, reason: destroyReason });
+      }
+      return new Promise<MapAsyncGuardResult<T>>((resolve, reject) => {
+        let settled = false;
+        const cancel = (reason: string): void => {
+          if (settled) return;
+          settled = true;
+          pendingCancels.delete(cancel);
+          invokeCancel(onCancel, reason);
+          resolve({ cancelled: true, reason });
+        };
+        pendingCancels.add(cancel);
+        Promise.resolve(promise).then(
+          (value) => {
+            pendingCancels.delete(cancel);
+            if (settled) return;
+            if (destroyed) {
+              cancel(destroyReason);
+              return;
+            }
+            settled = true;
+            resolve({ cancelled: false, value });
+          },
+          (error) => {
+            pendingCancels.delete(cancel);
+            if (settled) return;
+            if (destroyed) {
+              cancel(destroyReason);
+              return;
+            }
+            settled = true;
+            reject(error);
+          },
+        );
+      });
+    },
+  };
+}
+
+/**
+ * Mark `guard` destroyed before invoking `device.destroy()` so synchronous
+ * callbacks and pending `mapAsync` rejections triggered during teardown are
+ * cleanly suppressed without unhandled rejections.
+ */
+export function destroyDeviceSafely(
+  device: { destroy(): void } | null | undefined,
+  guard: DestroyCancellationGuard,
+  reason = DEFAULT_DESTROY_REASON,
+): void {
+  guard.markDestroyed(reason);
+  if (!device || typeof device.destroy !== "function") return;
+  try {
+    device.destroy();
+  } catch (_err) {
+    // Device may already be lost/destroyed; teardown remains idempotent.
+  }
+}
+
 const formatReason = (error: unknown): string => {
   const text = error instanceof Error ? error.message : String(error);
   return text.trim() || "GPU worker dispatch error";
@@ -106,19 +230,21 @@ const isNonNegativeSafeInt = (value: unknown): value is number =>
 export function createGpuDispatcher(
   handlers: GpuHandlers = { open, take, start, prompt, generate, keysOf, stop },
   reportFailure: (reason: string) => void = defaultReportFailure,
+  guard?: DestroyCancellationGuard,
 ) {
   let stopped = false;
 
-  const observe = (result: unknown): void => {
+  const observe = (result: unknown, isStop = false): void => {
     if (isNonNullObject(result) && typeof result.catch === "function") {
       Promise.resolve(result).catch((err) => {
+        if (!isStop && (stopped || guard?.isDestroyed())) return;
         reportFailure(formatReason(err));
       });
     }
   };
 
   return (data: ToGpu | null | undefined): boolean => {
-    if (stopped) return false;
+    if (stopped || guard?.isDestroyed()) return false;
     if (!isNonNullObject(data) || typeof data.type !== "string") {
       reportFailure("Malformed GPU worker message");
       return false;
@@ -175,7 +301,8 @@ export function createGpuDispatcher(
       }
       if (data.type === "stop") {
         stopped = true;
-        observe(handlers.stop());
+        guard?.markDestroyed("GPU worker stopped");
+        observe(handlers.stop(), true);
         return true;
       }
       reportFailure(`Unknown GPU worker message type: ${messageType}`);
