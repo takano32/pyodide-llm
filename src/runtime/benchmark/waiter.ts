@@ -15,19 +15,23 @@ export type WaiterOptions = {
 
 /** T1455: Pure, testable bridge round-trip loop with timeout guard and progress reporting. */
 export function runWaiterRoundTrips(words: Int32Array, rounds: number, options: WaiterOptions = {}): Waited {
-  if (!Number.isFinite(rounds) || rounds <= 0) {
+  if (words.length < 2) {
+    throw new Error("waiter requires at least 2 Int32 slots (8 bytes)");
+  }
+  const total = Number.isFinite(rounds) ? Math.floor(rounds) : 0;
+  if (total <= 0) {
     return { microseconds: 0, completedRounds: 0 };
   }
-  const total = Math.floor(rounds);
   const now = options.now ?? (() => performance.now());
   const waitFn: WaiterWaitFn = options.wait ?? ((arr, idx, val, ms) => Atomics.wait(arr, idx, val, ms));
   const { timeoutMs, onProgress } = options;
+  const safeTimeout = timeoutMs === undefined ? undefined : Number.isFinite(timeoutMs) ? Math.max(0, timeoutMs) : 0;
   const began = now();
   for (let i = 1; i <= total; i++) {
     Atomics.store(words, 0, i);
     Atomics.notify(words, 0);
     for (let seen = Atomics.load(words, 1); seen !== i; seen = Atomics.load(words, 1)) {
-      const status = waitFn(words, 1, seen, timeoutMs);
+      const status = waitFn(words, 1, seen, safeTimeout);
       if (status === "timed-out") {
         const completed = i - 1;
         const elapsedMs = Math.max(0, now() - began);

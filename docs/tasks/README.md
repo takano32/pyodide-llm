@@ -18045,6 +18045,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2388.3](T2388.md) [低][検証] `src/runtime/benchmark/storage.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2388.3.1](T2388.md) [低][テスト] `src/runtime/benchmark/storage.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2388.3.2](T2388.md) [低][CI] `src/runtime/benchmark/storage.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2389](T2389.md) [低][ベンチマーク][保守] `src/runtime/benchmark/waiter.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2389.1](T2389.md) [低][ベンチマーク] `src/runtime/benchmark/waiter.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2389.1.1](T2389.md) [低][分析] `src/runtime/benchmark/waiter.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2389.1.2](T2389.md) [低][設計] `src/runtime/benchmark/waiter.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2389.2](T2389.md) [低][ベンチマーク] `src/runtime/benchmark/waiter.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2389.2.1](T2389.md) [低][実装] `src/runtime/benchmark/waiter.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2389.2.2](T2389.md) [低][整合] `src/runtime/benchmark/waiter.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2389.3](T2389.md) [低][検証] `src/runtime/benchmark/waiter.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2389.3.1](T2389.md) [低][テスト] `src/runtime/benchmark/waiter.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2389.3.2](T2389.md) [低][CI] `src/runtime/benchmark/waiter.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2390](T2390.md) [中][ベンチマーク][自動化] 全アーカイブ済み実測 JSON（`docs/notes/benchmarks/*.json`）のスキーマ検証を `pytest` / CI へ追加
   - [x] [T2390.1](T2390.md) [中][ベンチマーク] `docs/notes/benchmarks/*.json` の現状分析・境界条件洗い出しと設計
     - [x] [T2390.1.1](T2390.md) [中][分析] `docs/notes/benchmarks/*.json` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
