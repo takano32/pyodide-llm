@@ -1,17 +1,19 @@
-"""T1199 / T929: AST-guarded local Python sandbox executor and safe builtins environment."""
+"""T1199 / T929 / T2859: AST-guarded local Python sandbox executor and safe builtins environment."""
 from __future__ import annotations
 
 import ast
 import builtins
 import importlib
 import io
+import posixpath
 import signal
 import string
 import sys
 import threading
 import time
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 DEFAULT_ALLOWED_MODULES: frozenset[str] = frozenset(
@@ -25,6 +27,7 @@ DEFAULT_ALLOWED_MODULES: frozenset[str] = frozenset(
         "itertools",
         "functools",
         "collections",
+        "csv",
         "json",
         "re",
         "datetime",
@@ -67,6 +70,8 @@ DEFAULT_TIMEOUT_SEC = 2.0
 DEFAULT_MAX_OUTPUT_BYTES = 8192
 DEFAULT_MAX_RECURSION_DEPTH = 200
 MAX_LITERAL_EXPONENT = 10_000
+_READ_ONLY_MODES: frozenset[str] = frozenset({"r", "rt", "tr", "rb", "br"})
+
 
 class SandboxSecurityError(Exception):
     """Raised when code violates AST or runtime sandbox restrictions."""
@@ -116,6 +121,50 @@ class ExecutionResult:
 
 
 # ---------------------------------------------------------------------------
+# T2859: Read-only virtualized CSV/JSON attachment mount helpers
+# ---------------------------------------------------------------------------
+
+
+def _normalize_mount_path(raw_path: str) -> str:
+    """Normalize a virtual attachment path and reject traversal/backslash/NUL escapes."""
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise SandboxSecurityError("Attachment path must be a non-empty string")
+    if "\x00" in raw_path or "\\" in raw_path:
+        raise SandboxSecurityError(f"Unsafe attachment path: {raw_path!r}")
+    parts = [seg for seg in raw_path.split("/") if seg]
+    if not parts or any(seg in (".", "..") for seg in parts):
+        raise SandboxSecurityError(f"Path traversal is forbidden in attachment path: {raw_path!r}")
+    normalized = posixpath.normpath("/".join(parts))
+    if normalized.startswith("..") or normalized in ("", "."):
+        raise SandboxSecurityError(f"Invalid attachment path: {raw_path!r}")
+    return normalized
+
+
+def _prepare_ro_mounts(
+    ro_mounts: Mapping[str, str | bytes | Path] | None,
+) -> dict[str, bytes]:
+    """Snapshot mounted attachments into an immutable in-memory read-only map."""
+    if not ro_mounts:
+        return {}
+    snapshots: dict[str, bytes] = {}
+    for raw_name, source in ro_mounts.items():
+        key = _normalize_mount_path(raw_name)
+        if isinstance(source, bytes):
+            snapshots[key] = source
+        elif isinstance(source, str):
+            snapshots[key] = source.encode("utf-8")
+        elif isinstance(source, Path):
+            if not source.is_file():
+                raise FileNotFoundError(f"Mounted attachment file not found: {source}")
+            snapshots[key] = source.read_bytes()
+        else:
+            raise TypeError(
+                f"Unsupported ro_mounts source type for {raw_name!r}: {type(source).__name__}"
+            )
+    return snapshots
+
+
+# ---------------------------------------------------------------------------
 # T929.1.2: AST security guard & allowed module enforcement
 # ---------------------------------------------------------------------------
 
@@ -123,9 +172,12 @@ class ExecutionResult:
 def validate_python_ast(
     code: str,
     allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES,
+    *,
+    allow_ro_open: bool = False,
 ) -> list[str]:
     """Inspect Python source AST and return a list of security violation messages."""
     allowed = frozenset(allowed_modules)
+    forbidden = FORBIDDEN_NAMES - {"open"} if allow_ro_open else FORBIDDEN_NAMES
     violations: list[str] = []
 
     try:
@@ -149,7 +201,7 @@ def validate_python_ast(
             else:
                 violations.append("Disallowed bare relative import")
         elif isinstance(node, ast.Name):
-            if node.id in FORBIDDEN_NAMES:
+            if node.id in forbidden:
                 violations.append(f"Forbidden builtin or identifier: '{node.id}'")
             elif node.id.startswith("__") and node.id.endswith("__"):
                 violations.append(f"Forbidden dunder identifier: '{node.id}'")
@@ -291,11 +343,13 @@ _SAFE_BUILTIN_NAMES = (
     "ArithmeticError",
     "AssertionError",
     "AttributeError",
+    "FileNotFoundError",
     "IndexError",
     "KeyError",
     "LookupError",
     "NameError",
     "OverflowError",
+    "PermissionError",
     "RuntimeError",
     "StopIteration",
     "TypeError",
@@ -307,6 +361,7 @@ _SAFE_BUILTIN_NAMES = (
 def _make_safe_builtins(
     allowed_modules: frozenset[str],
     stdout_stream: _LimitedTextIO,
+    ro_snapshots: dict[str, bytes] | None = None,
 ) -> dict[str, Any]:
     safe: dict[str, Any] = {}
     for name in _SAFE_BUILTIN_NAMES:
@@ -338,6 +393,45 @@ def _make_safe_builtins(
 
     safe["print"] = _safe_print
     safe["__import__"] = _safe_import
+
+    if ro_snapshots is not None:
+        def _ro_open(
+            file: str,
+            mode: str = "r",
+            buffering: int = -1,
+            encoding: str | None = None,
+            errors: str | None = None,
+            newline: str | None = None,
+        ) -> io.StringIO | io.BytesIO:
+            del buffering
+            if not isinstance(file, str):
+                raise SandboxSecurityError("Only string attachment paths are allowed in sandbox open()")
+            if not isinstance(mode, str) or mode not in _READ_ONLY_MODES:
+                raise SandboxSecurityError(
+                    f"Mounted attachments are read-only; disallowed open() mode: {mode!r}"
+                )
+            key = _normalize_mount_path(file)
+            if key not in ro_snapshots:
+                raise FileNotFoundError(f"Attachment not mounted in read-only sandbox: {file!r}")
+            raw = ro_snapshots[key]
+            if "b" in mode:
+                return io.BytesIO(raw)
+            text = raw.decode(encoding or "utf-8", errors=errors or "strict")
+            return io.StringIO(text, newline=newline if newline is not None else "")
+
+        def _list_attachments() -> list[str]:
+            return sorted(ro_snapshots.keys())
+
+        def _read_attachment(file: str, encoding: str = "utf-8") -> str:
+            key = _normalize_mount_path(file)
+            if key not in ro_snapshots:
+                raise FileNotFoundError(f"Attachment not mounted in read-only sandbox: {file!r}")
+            return ro_snapshots[key].decode(encoding)
+
+        safe["open"] = _ro_open
+        safe["list_attachments"] = _list_attachments
+        safe["read_attachment"] = _read_attachment
+
     return safe
 
 
@@ -352,12 +446,19 @@ def execute_python_sandbox(
     max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
     allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES,
     max_recursion_depth: int = DEFAULT_MAX_RECURSION_DEPTH,
+    ro_mounts: Mapping[str, str | bytes | Path] | None = None,
 ) -> ExecutionResult:
     """Execute Python code in a restricted sandbox with AST guard, timeout, and output cap."""
     start = time.monotonic()
     allowed = frozenset(allowed_modules)
+    has_ro_mounts = ro_mounts is not None
+    ro_snapshots = _prepare_ro_mounts(ro_mounts) if has_ro_mounts else None
 
-    violations = validate_python_ast(code, allowed_modules=allowed)
+    violations = validate_python_ast(
+        code,
+        allowed_modules=allowed,
+        allow_ro_open=has_ro_mounts,
+    )
     if violations:
         elapsed = (time.monotonic() - start) * 1000.0
         return ExecutionResult(
@@ -374,7 +475,7 @@ def execute_python_sandbox(
 
     stdout_buf = _LimitedTextIO(max_output_bytes)
     stderr_buf = _LimitedTextIO(max_output_bytes)
-    safe_builtins = _make_safe_builtins(allowed, stdout_buf)
+    safe_builtins = _make_safe_builtins(allowed, stdout_buf, ro_snapshots=ro_snapshots)
     env: dict[str, Any] = {"__builtins__": safe_builtins}
 
     # Parse so we can evaluate a trailing expression (REPL-style) and capture its repr
@@ -477,10 +578,3 @@ def execute_python_sandbox(
         elapsed_ms=elapsed,
         code=code,
     )
-
-
-# ---------------------------------------------------------------------------
-# T929.1.1: Code request extraction & multi-turn reinjection loop
-# ---------------------------------------------------------------------------
-
-
