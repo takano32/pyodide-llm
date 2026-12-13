@@ -1,4 +1,4 @@
-"""T1199 / T929 / T2859: AST-guarded local Python sandbox executor and safe builtins environment."""
+"""T1199 / T929 / T2859 / T2860: AST-guarded local Python sandbox executor, session state, and reset."""
 from __future__ import annotations
 
 import ast
@@ -447,8 +447,19 @@ def execute_python_sandbox(
     allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES,
     max_recursion_depth: int = DEFAULT_MAX_RECURSION_DEPTH,
     ro_mounts: Mapping[str, str | bytes | Path] | None = None,
+    session: SandboxSession | None = None,
+    _namespace: dict[str, Any] | None = None,
 ) -> ExecutionResult:
     """Execute Python code in a restricted sandbox with AST guard, timeout, and output cap."""
+    if session is not None:
+        return session.execute(
+            code,
+            timeout_sec=timeout_sec,
+            max_output_bytes=max_output_bytes,
+            allowed_modules=allowed_modules,
+            max_recursion_depth=max_recursion_depth,
+            ro_mounts=ro_mounts,
+        )
     start = time.monotonic()
     allowed = frozenset(allowed_modules)
     has_ro_mounts = ro_mounts is not None
@@ -476,7 +487,8 @@ def execute_python_sandbox(
     stdout_buf = _LimitedTextIO(max_output_bytes)
     stderr_buf = _LimitedTextIO(max_output_bytes)
     safe_builtins = _make_safe_builtins(allowed, stdout_buf, ro_snapshots=ro_snapshots)
-    env: dict[str, Any] = {"__builtins__": safe_builtins}
+    env: dict[str, Any] = _namespace if _namespace is not None else {}
+    env["__builtins__"] = safe_builtins
 
     # Parse so we can evaluate a trailing expression (REPL-style) and capture its repr
     tree = ast.parse(code, mode="exec")
@@ -578,3 +590,119 @@ def execute_python_sandbox(
         elapsed_ms=elapsed,
         code=code,
     )
+
+
+# ---------------------------------------------------------------------------
+# T2860: Persistent sandbox session & one-tap state reset ("Python 状態を初期化")
+# ---------------------------------------------------------------------------
+
+
+class SandboxSession:
+    """Stateful Python sandbox session that persists variables across calls and supports clean reset."""
+
+    def __init__(self, allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES) -> None:
+        self._allowed_modules: frozenset[str] = frozenset(allowed_modules)
+        self._core_builtins: dict[str, Any] = _make_safe_builtins(
+            self._allowed_modules,
+            _LimitedTextIO(DEFAULT_MAX_OUTPUT_BYTES),
+        )
+        self._namespace: dict[str, Any] = {"__builtins__": dict(self._core_builtins)}
+        self._ro_mounts: dict[str, bytes] = {}
+        self._execution_count: int = 0
+
+    @property
+    def execution_count(self) -> int:
+        return self._execution_count
+
+    def list_variables(self) -> list[str]:
+        """Return sorted user-defined variable/import/function names currently in session."""
+        return sorted(k for k in self._namespace if k != "__builtins__")
+
+    def list_mounts(self) -> list[str]:
+        """Return sorted virtual read-only mount paths currently attached to session."""
+        return sorted(self._ro_mounts.keys())
+
+    def execute(
+        self,
+        code: str,
+        *,
+        timeout_sec: float = DEFAULT_TIMEOUT_SEC,
+        max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
+        allowed_modules: Iterable[str] | None = None,
+        max_recursion_depth: int = DEFAULT_MAX_RECURSION_DEPTH,
+        ro_mounts: Mapping[str, str | bytes | Path] | None = None,
+    ) -> ExecutionResult:
+        if ro_mounts is not None:
+            self._ro_mounts = _prepare_ro_mounts(ro_mounts)
+        active_mounts: dict[str, bytes] | None = self._ro_mounts if self._ro_mounts else None
+        effective_allowed = (
+            frozenset(allowed_modules) if allowed_modules is not None else self._allowed_modules
+        )
+        result = execute_python_sandbox(
+            code,
+            timeout_sec=timeout_sec,
+            max_output_bytes=max_output_bytes,
+            allowed_modules=effective_allowed,
+            max_recursion_depth=max_recursion_depth,
+            ro_mounts=active_mounts,
+            _namespace=self._namespace,
+        )
+        # Re-bind core safe builtins without retaining transient per-call stdout closures
+        self._namespace["__builtins__"] = dict(self._core_builtins)
+        self._execution_count += 1
+        return result
+
+    def reset(self) -> dict[str, Any]:
+        """Clear all user variables, imports, and transient mounts while preserving core helpers."""
+        cleared_variables = sorted(k for k in self._namespace if k != "__builtins__")
+        cleared_mounts = sorted(self._ro_mounts.keys())
+        executions_before = self._execution_count
+
+        self._namespace.clear()
+        self._namespace["__builtins__"] = dict(self._core_builtins)
+        self._ro_mounts.clear()
+        self._execution_count = 0
+
+        return {
+            "reset": True,
+            "label": "Python 状態を初期化",
+            "cleared_variables": cleared_variables,
+            "cleared_count": len(cleared_variables),
+            "cleared_mounts": cleared_mounts,
+            "preserved_keys": ["__builtins__"],
+            "execution_count_before": executions_before,
+        }
+
+
+_DEFAULT_SANDBOX_SESSION = SandboxSession()
+
+
+def get_default_sandbox_session() -> SandboxSession:
+    """Return the shared default SandboxSession instance."""
+    return _DEFAULT_SANDBOX_SESSION
+
+
+def reset_sandbox_state(
+    target: SandboxSession | dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Reset sandbox session or namespace dict, clearing user state and returning metadata."""
+    if target is None:
+        return _DEFAULT_SANDBOX_SESSION.reset()
+    if isinstance(target, SandboxSession):
+        return target.reset()
+    if isinstance(target, dict):
+        cleared = sorted(k for k in target if k != "__builtins__")
+        preserved_builtins = target.get("__builtins__")
+        target.clear()
+        if preserved_builtins is not None:
+            target["__builtins__"] = preserved_builtins
+        return {
+            "reset": True,
+            "label": "Python 状態を初期化",
+            "cleared_variables": cleared,
+            "cleared_count": len(cleared),
+            "cleared_mounts": [],
+            "preserved_keys": ["__builtins__"] if preserved_builtins is not None else [],
+            "execution_count_before": 0,
+        }
+    raise TypeError(f"Unsupported sandbox reset target: {type(target).__name__}")
