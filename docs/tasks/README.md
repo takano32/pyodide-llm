@@ -20385,6 +20385,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2622.3](T2622.md) [低][CI] `scripts/summarize_benchmarks.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2622.3.1](T2622.md) [低][CI] `scripts/summarize_benchmarks.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2622.3.2](T2622.md) [低][記録] `scripts/summarize_benchmarks.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2623](T2623.md) [低][ツール][スクリプト] `scripts/update_catalog_entry.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2623.1](T2623.md) [低][CI] `scripts/update_catalog_entry.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2623.1.1](T2623.md) [低][分析] `scripts/update_catalog_entry.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2623.1.2](T2623.md) [低][設計] `scripts/update_catalog_entry.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2623.2](T2623.md) [低][実装] `scripts/update_catalog_entry.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2623.2.1](T2623.md) [低][実装] `scripts/update_catalog_entry.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2623.2.2](T2623.md) [低][検証] `scripts/update_catalog_entry.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2623.3](T2623.md) [低][CI] `scripts/update_catalog_entry.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2623.3.1](T2623.md) [低][CI] `scripts/update_catalog_entry.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2623.3.2](T2623.md) [低][記録] `scripts/update_catalog_entry.ts` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2624](T2624.md) [高][ツール][スクリプト] `scripts/validate_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2624.1](T2624.md) [高][CI] `scripts/validate_wgsl.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2624.1.1](T2624.md) [高][分析] `scripts/validate_wgsl.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

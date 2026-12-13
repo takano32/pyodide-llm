@@ -1,4 +1,4 @@
-// scripts/update_catalog_entry.ts (T894.2.1): Semi-automated Hugging Face revision pin &
+// scripts/update_catalog_entry.ts (T894.2.1, T2623): Semi-automated Hugging Face revision pin &
 // download byte-size recalculation CLI for catalog/models.json.
 //
 //   node scripts/update_catalog_entry.ts --id hf-tinyllama-1.1b-chat [--revision main] [--dry-run]
@@ -8,7 +8,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 export const CATALOG_PATH = path.join(root, "catalog", "models.json");
-const DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)";
+const DEFAULT_USER_AGENT =
+  "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)";
+const SHA_PATTERN = /^[0-9a-f]{40}$/i;
+
+export const USAGE =
+  "Usage: node scripts/update_catalog_entry.ts --id <model-id> [--revision main] [--catalog <path>] [--dry-run]";
 
 export type HubSibling = {
   rfilename: string;
@@ -50,12 +55,125 @@ export type UpdateResult = {
   dryRun: boolean;
 };
 
+export type ParsedCliArgs =
+  | { help: true }
+  | {
+      help: false;
+      id: string;
+      revision: string;
+      dryRun: boolean;
+      catalogPath: string;
+    };
+
+export class CliArgumentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CliArgumentError";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isHubSibling(value: unknown): value is HubSibling {
+  if (!isRecord(value) || typeof value.rfilename !== "string") {
+    return false;
+  }
+  if (value.size !== undefined && typeof value.size !== "number") {
+    return false;
+  }
+  if (value.lfs !== undefined) {
+    if (!isRecord(value.lfs)) return false;
+    if (value.lfs.size !== undefined && typeof value.lfs.size !== "number") return false;
+  }
+  return true;
+}
+
+function isCatalogModelEntry(value: unknown): value is CatalogModelEntry {
+  return isRecord(value) && typeof value.id === "string";
+}
+
+function isCatalogDocument(value: unknown): value is CatalogDocument {
+  return isRecord(value) && Array.isArray(value.models) && value.models.every(isCatalogModelEntry);
+}
+
+/** Parse and validate CLI arguments without mutating process state. */
+export function parseCliArgs(argv: readonly string[], defaultCatalogPath = CATALOG_PATH): ParsedCliArgs {
+  let id: string | undefined;
+  let revision = "main";
+  let dryRun = false;
+  let catalogPath = defaultCatalogPath;
+
+  const readOptionValue = (flag: string, inlineValue: string | undefined, index: number): { value: string; nextIndex: number } => {
+    if (inlineValue !== undefined) {
+      if (!inlineValue.trim()) {
+        throw new CliArgumentError(`Option '${flag}' requires a non-empty value`);
+      }
+      return { value: inlineValue, nextIndex: index };
+    }
+    const next = argv[index + 1];
+    if (next === undefined || next.startsWith("-") || !next.trim()) {
+      throw new CliArgumentError(`Option '${flag}' requires a non-empty value`);
+    }
+    return { value: next, nextIndex: index + 1 };
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const rawArg = argv[i];
+    if (rawArg === "--help" || rawArg === "-h") {
+      return { help: true };
+    }
+    if (rawArg === "--dry-run") {
+      dryRun = true;
+      continue;
+    }
+    const eqIdx = rawArg.indexOf("=");
+    const flag = eqIdx >= 0 ? rawArg.slice(0, eqIdx) : rawArg;
+    const inlineValue = eqIdx >= 0 ? rawArg.slice(eqIdx + 1) : undefined;
+
+    if (flag === "--id") {
+      const parsed = readOptionValue("--id", inlineValue, i);
+      id = parsed.value;
+      i = parsed.nextIndex;
+      continue;
+    }
+    if (flag === "--revision") {
+      const parsed = readOptionValue("--revision", inlineValue, i);
+      revision = parsed.value;
+      i = parsed.nextIndex;
+      continue;
+    }
+    if (flag === "--catalog") {
+      const parsed = readOptionValue("--catalog", inlineValue, i);
+      catalogPath = parsed.value;
+      i = parsed.nextIndex;
+      continue;
+    }
+    if (rawArg.startsWith("-")) {
+      throw new CliArgumentError(`Unknown option '${rawArg}'`);
+    }
+    throw new CliArgumentError(`Unexpected positional argument '${rawArg}'`);
+  }
+
+  if (!id) {
+    throw new CliArgumentError("Missing required option '--id <model-id>'");
+  }
+  return { help: false, id, revision, dryRun, catalogPath };
+}
+
 /** Fetch latest commit SHA and sibling file byte sizes from the Hugging Face Hub API. */
 export async function fetchHubModelInfo(
   repo: string,
   revision = "main",
   fetchImpl: typeof fetch = fetch,
 ): Promise<HubModelInfo> {
+  if (!repo.trim()) {
+    throw new Error("HF repository name must be non-empty");
+  }
+  if (!revision.trim()) {
+    throw new Error(`HF revision must be non-empty for ${repo}`);
+  }
   const url = `https://huggingface.co/api/models/${repo}/revision/${encodeURIComponent(revision)}?blobs=true`;
   const res = await fetchImpl(url, {
     headers: { "User-Agent": DEFAULT_USER_AGENT },
@@ -63,18 +181,22 @@ export async function fetchHubModelInfo(
   if (!res.ok) {
     throw new Error(`HF API returned HTTP ${res.status} for ${repo}@${revision}`);
   }
-  const data = (await res.json()) as { sha?: unknown; siblings?: unknown };
-  if (typeof data.sha !== "string" || !/^[0-9a-f]{40}$/i.test(data.sha)) {
+  const data: unknown = await res.json();
+  if (!isRecord(data)) {
+    throw new Error(`HF API returned non-object JSON payload for ${repo}@${revision}`);
+  }
+  if (typeof data.sha !== "string" || !SHA_PATTERN.test(data.sha)) {
     throw new Error(`HF API returned invalid commit sha for ${repo}@${revision}: ${String(data.sha)}`);
   }
-  const siblings = Array.isArray(data.siblings)
-    ? data.siblings.filter((s): s is HubSibling => Boolean(s && typeof s === "object" && typeof (s as HubSibling).rfilename === "string"))
-    : [];
+  const siblings = Array.isArray(data.siblings) ? data.siblings.filter(isHubSibling) : [];
   return { sha: data.sha, siblings };
 }
 
 /** Apply SHA pinning and download byte recalculation to a catalog entry in memory. */
-export function applyCatalogEntryUpdate(entry: CatalogModelEntry, info: HubModelInfo): {
+export function applyCatalogEntryUpdate(
+  entry: CatalogModelEntry,
+  info: HubModelInfo,
+): {
   updated: CatalogModelEntry;
   matchedFiles: string[];
   nextDownload?: number;
@@ -82,10 +204,13 @@ export function applyCatalogEntryUpdate(entry: CatalogModelEntry, info: HubModel
   if (!entry.hf?.repo) {
     throw new Error(`Catalog entry '${entry.id}' has no hf.repo`);
   }
+  if (!SHA_PATTERN.test(info.sha)) {
+    throw new Error(`Invalid commit sha '${info.sha}' for '${entry.id}'`);
+  }
   const sizeMap = new Map<string, number>();
   for (const s of info.siblings) {
     const sz = s.lfs?.size ?? s.size;
-    if (typeof sz === "number" && sz >= 0) sizeMap.set(s.rfilename, sz);
+    if (typeof sz === "number" && Number.isFinite(sz) && sz >= 0) sizeMap.set(s.rfilename, sz);
   }
   const files: string[] = [];
   if (Array.isArray(entry.hf.weights)) files.push(...entry.hf.weights);
@@ -124,8 +249,24 @@ export async function updateCatalogEntry(
     fetchImpl?: typeof fetch;
   } = {},
 ): Promise<{ result: UpdateResult; catalog: CatalogDocument }> {
+  if (!id.trim()) {
+    throw new Error("Model ID must be non-empty");
+  }
   const catalogPath = options.catalogPath ?? CATALOG_PATH;
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8")) as CatalogDocument;
+  if (!fs.existsSync(catalogPath)) {
+    throw new Error(`Catalog file not found: ${catalogPath}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Failed to parse catalog JSON at ${catalogPath}: ${msg}`);
+  }
+  if (!isCatalogDocument(parsed)) {
+    throw new Error(`Invalid catalog document schema in ${catalogPath}: expected top-level models array`);
+  }
+  const catalog = parsed;
   const idx = catalog.models.findIndex((m) => m.id === id);
   if (idx < 0) throw new Error(`Model '${id}' not found in ${catalogPath}`);
   const entry = catalog.models[idx];
@@ -158,21 +299,31 @@ export async function updateCatalogEntry(
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const readFlag = (name: string): string | undefined => {
-    const idx = args.indexOf(name);
-    return idx >= 0 ? args[idx + 1] : undefined;
-  };
-  const id = readFlag("--id");
-  if (!id) {
-    console.error("Usage: node scripts/update_catalog_entry.ts --id <model-id> [--revision main] [--dry-run]");
+  let parsedArgs: ParsedCliArgs;
+  try {
+    parsedArgs = parseCliArgs(process.argv.slice(2));
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`Error: ${msg}`);
+    console.error(USAGE);
     process.exit(2);
   }
-  const revision = readFlag("--revision") ?? "main";
-  const dryRun = args.includes("--dry-run");
-  const catalogPath = readFlag("--catalog") ?? CATALOG_PATH;
-  const { result } = await updateCatalogEntry(id, { catalogPath, revision, dryRun });
-  console.log(JSON.stringify(result, null, 2));
+  if (parsedArgs.help) {
+    console.log(USAGE);
+    return;
+  }
+  try {
+    const { result } = await updateCatalogEntry(parsedArgs.id, {
+      catalogPath: parsedArgs.catalogPath,
+      revision: parsedArgs.revision,
+      dryRun: parsedArgs.dryRun,
+    });
+    console.log(JSON.stringify(result, null, 2));
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`Error: ${msg}`);
+    process.exit(1);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
