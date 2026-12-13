@@ -2,11 +2,13 @@
 malformed/adversarial schema guards, and question-list schema builder."""
 from __future__ import annotations
 
+import datetime as _dt
 import json
 import math
 import re
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import urlparse
 
 
 class SchemaError(ValueError):
@@ -21,6 +23,54 @@ MAX_PATTERN_LENGTH = 256
 _REDOS_NESTED_QUANTIFIER_RE = re.compile(r"\([^()]*[+*][^()]*\)\s*(?:[+*]|\{\d+,\d*\})")
 # Unescaped Unicode property escapes (\p{L}, \P{N}, etc.) are unsupported by stdlib `re`
 _UNICODE_PROPERTY_ESCAPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\\[pP]\{[^}]*\}")
+
+FORMAT_PATTERNS: dict[str, str] = {
+    "date": r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$",
+    "date-time": (
+        r"^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])[Tt]"
+        r"(?:[01]\d|2[0-3]):[0-5]\d:(?:[0-5]\d|60)(?:\.\d+)?"
+        r"(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$"
+    ),
+    "email": (
+        r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+        r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+        r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
+    ),
+    "uri": r"^[A-Za-z][A-Za-z0-9+.-]*:(?://[^\s/?#]+[^\s]*|[^\s/][^\s]*)$",
+}
+_COMPILED_FORMAT_PATTERNS: dict[str, re.Pattern[str]] = {
+    name: re.compile(pat) for name, pat in FORMAT_PATTERNS.items()
+}
+
+
+def validate_string_format(value: str, fmt: str) -> bool:
+    """Validate a string against a supported JSON Schema `format` preset (T2843)."""
+    regex = _COMPILED_FORMAT_PATTERNS.get(fmt)
+    if regex is None or regex.match(value) is None:
+        return False
+    if fmt == "date":
+        try:
+            _dt.date.fromisoformat(value)
+        except ValueError:
+            return False
+        return True
+    if fmt == "date-time":
+        try:
+            _dt.date.fromisoformat(value[:10])
+        except ValueError:
+            return False
+        return True
+    if fmt == "email":
+        if len(value) > 254:
+            return False
+        local, _domain = value.split("@", 1)
+        return not (local.startswith(".") or local.endswith(".") or ".." in local)
+    if fmt == "uri":
+        parsed = urlparse(value)
+        if not parsed.scheme:
+            return False
+        return not ("://" in value and not parsed.netloc)
+    return False
 
 
 def resolve_local_ref(ref: str, root: dict[str, Any], *, path: str = "$") -> dict[str, Any]:
@@ -204,6 +254,13 @@ def validate_schema(
             raise SchemaError(f"{path}: minLength ({schema['minLength']}) > maxLength ({schema['maxLength']})")
         if "pattern" in schema:
             _validate_pattern_string(schema["pattern"], path=path)
+        if "format" in schema:
+            fmt = schema["format"]
+            if not isinstance(fmt, str) or fmt not in FORMAT_PATTERNS:
+                raise SchemaError(
+                    f"{path}.format: unsupported string format {fmt!r} "
+                    f"(supported: {sorted(FORMAT_PATTERNS)})"
+                )
 
     if "number" in types or "integer" in types:
         for bound in ("minimum", "maximum"):
@@ -320,6 +377,9 @@ def validate_json_value(
             pattern = schema.get("pattern")
             if pattern is not None and re.search(pattern, value) is None:
                 return False, [f"{path}: string {value!r} does not match pattern {pattern!r}"]
+            fmt = schema.get("format")
+            if fmt is not None and not validate_string_format(value, fmt):
+                return False, [f"{path}: string {value!r} does not match format {fmt!r}"]
             return True, []
         return False, [f"{path}: expected {types}, got string"]
 
