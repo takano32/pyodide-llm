@@ -62,11 +62,79 @@ function newThreadId(): string {
   return `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function titleFromPrompt(text: string): string {
-  const firstLine = text.trim().split(/\r?\n/)[0] ?? "";
-  const compact = firstLine.replace(/\s+/g, " ").trim();
-  if (!compact) return DEFAULT_TITLE;
-  return compact.length > 48 ? `${compact.slice(0, 48)}…` : compact;
+const MAX_AUTO_TITLE_CHARS = 48;
+
+function truncateAtCleanBoundary(text: string, maxChars: number): string {
+  const limit = Math.max(8, Math.floor(maxChars));
+  if (text.length <= limit) return text;
+
+  let cut = limit;
+  // Avoid splitting a UTF-16 surrogate pair at the truncation boundary.
+  const prevCode = text.charCodeAt(cut - 1);
+  if (prevCode >= 0xd800 && prevCode <= 0xdbff) {
+    cut -= 1;
+  }
+
+  const nextChar = text.charAt(cut);
+  const lastChar = text.charAt(cut - 1);
+  const cutsAsciiWord = /[A-Za-z0-9_]/.test(lastChar) && /[A-Za-z0-9_]/.test(nextChar);
+  if (cutsAsciiWord) {
+    const lastSpace = text.lastIndexOf(" ", cut);
+    if (lastSpace >= Math.floor(limit * 0.4)) {
+      cut = lastSpace;
+    }
+  }
+
+  const trimmed = text.slice(0, cut).replace(/[\s,;:\-]+$/u, "").trim();
+  return `${trimmed || text.slice(0, cut).trim()}…`;
+}
+
+/** T2888: Lightweight local conversation title summarizer for the first user prompt. */
+export function titleFromPrompt(text: string, maxChars = MAX_AUTO_TITLE_CHARS): string {
+  if (typeof text !== "string" || !text.trim()) return DEFAULT_TITLE;
+
+  let codeLang = "";
+  let hadFencedCode = false;
+  const withoutFences = text
+    .replace(/```([A-Za-z0-9_+-]*)[\s\S]*?```/g, (_m, lang: string) => {
+      hadFencedCode = true;
+      if (!codeLang && lang) codeLang = lang.toLowerCase();
+      return " ";
+    })
+    .replace(/~~~([A-Za-z0-9_+-]*)[\s\S]*?~~~/g, (_m, lang: string) => {
+      hadFencedCode = true;
+      if (!codeLang && lang) codeLang = lang.toLowerCase();
+      return " ";
+    })
+    // Handle unclosed trailing fence if user pasted partial markdown
+    .replace(/^(?:```|~~~)([A-Za-z0-9_+-]*)[\s\S]*$/gm, (_m, lang: string) => {
+      hadFencedCode = true;
+      if (!codeLang && lang) codeLang = lang.toLowerCase();
+      return " ";
+    });
+
+  const cleaned = withoutFences
+    // Keep Markdown link label, drop URL target
+    .replace(/\[([^\]]+)\]\((?:https?:\/\/[^)\s]+)\)/gi, "$1")
+    // Strip bare http(s) URLs
+    .replace(/https?:\/\/[^\s<>()]+/gi, " ")
+    // Unwrap inline code backticks
+    .replace(/`([^`]+)`/g, "$1")
+    // Strip common line-leading Markdown prefixes (headings, blockquotes, list markers)
+    .replace(/^\s{0,3}(?:#{1,6}\s+|>+\s*|[-*+]\s+|\d+\.\s+)/gm, "")
+    // Strip bold/strikethrough emphasis delimiters
+    .replace(/(\*\*|__|~~)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) {
+    if (hadFencedCode) {
+      return codeLang ? `Code (${codeLang})` : "Code snippet";
+    }
+    return DEFAULT_TITLE;
+  }
+
+  return truncateAtCleanBoundary(cleaned, maxChars);
 }
 
 /** Serialize threads into the shared v1 JSON schema (identical to src/python/engine/history.py). */
