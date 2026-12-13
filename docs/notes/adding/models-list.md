@@ -1,6 +1,6 @@
 # モデルを一覧に足す（`catalog/models.json`・`src/models/`）
 
-AGENTS.md の「物を足す手順」節から移し、宣言的カタログ（`catalog/models.json`・`catalog/schema.json`）と Python SSOT 検証ツール手順に合わせて同期したもの（T658 / T790 / T2600）。
+AGENTS.md の「物を足す手順」節から移し、宣言的カタログ（`catalog/models.json`・`catalog/schema.json`）と Python SSOT 検証ツール手順に合わせて同期したもの（T658 / T790 / T2600 / T2911）。
 
 どの手順も「触る所」と「忘れると誰が教えるか」まで書く。**教えないと書いてある所は、黙って別の動きになる**。試験の側の 2 つ目の写し（`FACTS`・`FIRST`・`MAKERS` など）はわざと 2 回書いてあるもので、足したら一緒に直す。
 
@@ -74,7 +74,7 @@ npx vitest run
 
 ## 3. モデル追加の詳細チェックリスト
 
-1. **GGUF なら先に `gguf_check.py tensors` を通す（作り手ではなく 1 つずつ）**: `gguf.yml` の `candidates="<id>=<repo>@<revision>/<file>"`。通らないときは原本の履歴（bf16 作り直し等）とカードの `base_model` を確認する。
+1. **GGUF なら先に `tests/eval/gguf_check.py tensors` を通す（作り手ではなく 1 つずつ）**: `.github/workflows/gguf.yml` の `candidates="<id>=<repo>@<revision>/<file>"`。通らないときは原本の履歴（bf16 作り直し等）とカードの `base_model` を確認する。
 2. **`catalog/models.json` にエントリ・ライセンスを追加する**:
    - HF エントリは `hf: { repo, revision, weights, ... }` に **40 桁 commit SHA** を固定し、語彙を原本から取る GGUF は `hf.vocabulary` を書く。
    - 同一重みを共有する thinking / no-thinking 等の組は双方に `shares` を対称に書く（片方だけ・不一致は `scripts/verify_catalog.py` が落とす）。
@@ -85,7 +85,7 @@ npx vitest run
    - `tests/contracts/bos-check.ts` が取得なしで `FIRST` と突き合わせる。印や役で始まる `template` を足したら `FIRST` に行を足す（実トークナイザ確認は `tests/eval/format_check.py`）。書式の無い項目の `bos` は `tests/eval/format_check.py` の `BOS_PIECES` と照合される。
    - `options` のキーは `catalog/schema.json` の `ListOptions` と `src/models/formats.ts` の `ListOptions`・`tests/contracts/models-check.ts` で閉じている。語彙に無い改行等を置き換えるモデルは `options.replaced`（例: `[["\n", "<NL>"]]`）を使う。`specials` は変換器既定に無い特別トークンが必要なときのみ書く（指定すると丸ごと置換）。
 4. **書式を本物と突き合わせる**: `python3 tests/eval/format_check.py <取得フォルダ> [id]`（9 プロンプトで `apply_chat_template` と完全一致するか確認）。前に 1 つ多い BOS は既定で落ちる。名前に `(thinking)` があると `enable_thinking=True` を渡すため、単一形の項目名には入れない。
-5. **頭のトークンの効きを測る**: `tests/runtime/start_check.py`・`chat_nll.py` で素の文・手書きの答え・モデル自身の答えを確認する（27B 級は `tests/page/page-27b.ts`）。
+5. **頭のトークンの効きを測る**: `tests/runtime/start_check.py`・`tests/runtime/chat_nll.py` で素の文・手書きの答え・モデル自身の答えを確認する（27B 級は `tests/page/page-27b.ts`）。
 6. **実生成を目視確認する**: `tests/scripts/write.sh`（考える形は `tests/runtime/answers.ts`）で実出力を確認する。カードの sampling 推奨値もそのまま鵜呑みにしない。
 7. **回帰固定値の更新**: 新アーキテクチャや取り込み経路を通すモデルは `tests/lib/fixed_outputs.py` の `MODELS` と固定値を更新する（`template` や `bos` を変えた場合も `--only=<id>` で再検証）。
 8. **サイズ・`note`・命名・翻訳モデルの規則**:
@@ -93,9 +93,9 @@ npx vitest run
    - **`note` の端末表記は規則と一致させる**: `src/models/memory.ts` の `devicesOf()` が「desktop only」（読み込んだ大きさ + `PAGE_MEMORY` 300 MB が 2 GiB 超）・「Chrome and Firefox」（`modelBytes()` が 4 GiB 超または `wide: true`）・`needs: N`（`desktop only (needs N GB of memory)`）を決める。`models-check.ts` が `bytes` / `loaded` / `converted` と `note` の桁・表記を照合する。
    - **`converted` は変換器サイズから実測する**: HF API のパラメータ数から概算せず、`python3 tests/runtime/quant_sizes.py <model-id>`（または `tests/lib/conducting.py` の `converted()`）で変換後チェックポイントの実サイズを取得する。
    - **考える形は `thinks: true` と `generation.thinking` を揃える**: `note` は `thinks` で始め、`models-check.ts` の整合チェックを通す。
-   - **`name` の先頭に作り手名を置く**: 元のモデル作成組織名を先頭に置く（量子化・ミラー提供者名は入れない。ルールは `docs/notes/t535-maker-names-advice-2026-10-15.md`・`docs/notes/t523-maker-names-2026-10-15.md`、検査は `models-check.ts` の `MAKERS` / `NAMING`）。
+   - **`name` の先頭に作り手名を置く**: 元のモデル作成組織名を先頭に置く（量子化・ミラー提供者名は入れない。ルールは `docs/tasks/T535.md`・`docs/tasks/T523.md`、検査は `tests/contracts/models-shared.ts` の `MAKERS` / `NAMING`（`tests/contracts/models-check.ts` 経由））。
    - **翻訳モデル（`TranslatingEntry`）**: `translation: { folder, model, source, target, from, to, shortlist? }`・`bytes`・`source: "mozilla/translations"` を `catalog/models.json` に書き、実ファイル取得は `scripts/fetch_translations.py` に登録する。
-   - **言語表記と `japanese` フラグ**: `note` の言語語（「日本語」「English」「中文」等）はモデルカード（無ければ `base_model`）に従う。`japanese: true` は一覧の並び・ピッカー絞り込みに直結する（基準は `docs/notes/t537-note-languages-2026-10-15.md`・`docs/notes/t539-japanese-notes-2026-10-15.md`）。
+   - **言語表記と `japanese` フラグ**: `note` の言語語（「日本語」「English」「中文」等）はモデルカード（無ければ `base_model`）に従う。`japanese: true` は一覧の並び・ピッカー絞り込みに直結する（基準は `docs/tasks/T537.md`・`docs/tasks/T539.md`）。
 9. **K 量子化・i 量子化のブロック保持モデル**: `conversion: { dtype: "int8", blocks: true }`、`loaded`（展開後バイト数）、`rebuilt: true` を設定する（`modelBytes()` は `bytes` → `loaded` → `converted` の順で読む）。`models-check.ts` が `conversion.blocks` の全項目に整合規則を適用する。
 10. **README と `docs/architecture.md` の件数同期**: HF 件数・GGUF 件数・Q8_0 件数を変更したら `node tests/checks/docs-check.ts` が通るよう両ドキュメントの数を更新する。
 11. **`hf.vocabulary.overrides`（GGUF と語彙リポジトリの `config.json` 差分上書き）**:
