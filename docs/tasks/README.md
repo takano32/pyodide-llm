@@ -19025,6 +19025,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2486.3](T2486.md) [低][検証] `hf-shisa-v2.1-llama3.2-3b` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2486.3.1](T2486.md) [低][テスト] `hf-shisa-v2.1-llama3.2-3b` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2486.3.2](T2486.md) [低][CI] `hf-shisa-v2.1-llama3.2-3b` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2487](T2487.md) [低][カタログ][検証] カタログモデル `hf-ezo-llama-3.2-3b-instruct-dpoe`（AXCXEPT EZO Llama 3.2 3B Instruct dpoE）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証
+  - [x] [T2487.1](T2487.md) [低][カタログ] `hf-ezo-llama-3.2-3b-instruct-dpoe` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2487.1.1](T2487.md) [低][検証] `hf-ezo-llama-3.2-3b-instruct-dpoe` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2487.1.2](T2487.md) [低][ライセンス] `hf-ezo-llama-3.2-3b-instruct-dpoe` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2487.2](T2487.md) [低][カタログ] `hf-ezo-llama-3.2-3b-instruct-dpoe` のカタログ定義修正と生成物再ビルド
+    - [x] [T2487.2.1](T2487.md) [低][Python] `hf-ezo-llama-3.2-3b-instruct-dpoe` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2487.2.2](T2487.md) [低][UI] `hf-ezo-llama-3.2-3b-instruct-dpoe` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2487.3](T2487.md) [低][検証] `hf-ezo-llama-3.2-3b-instruct-dpoe` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2487.3.1](T2487.md) [低][テスト] `hf-ezo-llama-3.2-3b-instruct-dpoe` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2487.3.2](T2487.md) [低][CI] `hf-ezo-llama-3.2-3b-instruct-dpoe` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
