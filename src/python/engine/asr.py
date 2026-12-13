@@ -483,6 +483,8 @@ class AsrModel:
         silence_rms_threshold: float = DEFAULT_SILENCE_RMS_THRESHOLD,
         max_repeat_ngram: int = 8,
         max_repeats: int = 3,
+        remove_fillers: bool = False,
+        restore_punctuation: bool = False,
     ) -> AsrTranscript:
         """Run offline audio -> VAD -> >30s chunking -> log-Mel -> Encoder -> guarded Decoder -> SRT/VTT."""
         chunks = chunk_audio_samples(
@@ -520,6 +522,12 @@ class AsrModel:
             )
 
         merged_segments = deduplicate_overlap_segments(all_segments)
+        if remove_fillers or restore_punctuation:
+            merged_segments = postprocess_asr_segments(
+                merged_segments,
+                remove_fillers=remove_fillers,
+                restore_punctuation=restore_punctuation,
+            )
         plain_text = " ".join(seg.text for seg in merged_segments).strip()
         return AsrTranscript(
             text=plain_text,
@@ -680,3 +688,85 @@ def handoff_to_structured_translation(
         filename=f"transcript.{kind}",
         glossary=glossary if glossary is not None else (),
     )
+
+
+# ------------------------------------------------------------------ Optional ASR post-processing (T2883)
+
+_JP_CHAR_RE = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+_TERMINAL_PUNCT_RE = re.compile(r"[。！？.!?…」』)）\"]$")
+_JP_FILLER_RE = re.compile(
+    r"(?:^|(?<=[\s、。，,！？!?]))"
+    r"(?:えーっと|えーと|えっと|えー|あのー|あのう|あの|そのー|そのう|えと|うーん|んー|まぁ|まあ)"
+    r"(?:[、，,]\s*|(?=$|[\s、。，,！？!?]))"
+)
+_EN_FILLER_RE = re.compile(
+    r"(?i)(?:^|(?<=[\s,;.!?]))"
+    r"(?:umm?|uhh?|uh-huh|erm|er|hmm+)"
+    r"(?:,\s*|(?=$|[\s,.;!?]))"
+)
+
+
+def strip_asr_fillers(text: str) -> str:
+    """Remove common Japanese/English hesitation fillers without altering surrounding content words."""
+    if not text or not text.strip():
+        return ""
+    cleaned = _JP_FILLER_RE.sub(" ", text)
+    cleaned = _EN_FILLER_RE.sub(" ", cleaned)
+    # Collapse repeated spaces and stray leading/duplicate separators left behind by filler removal.
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"^[、，,;:\-]+\s*", "", cleaned)
+    cleaned = re.sub(r"([、，,])\s*(?:[、，,])+", r"\1", cleaned)
+    cleaned = re.sub(r"\s+([、。，,.!?;:])", r"\1", cleaned)
+    cleaned = re.sub(r"([、。，,])\s+(?=[\u3040-\u30ff\u4e00-\u9fff])", r"\1", cleaned)
+    return cleaned.strip()
+
+
+def restore_asr_punctuation(text: str) -> str:
+    """Restore terminal punctuation (`。` for Japanese/CJK, `.` for Latin text) if missing."""
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if not cleaned:
+        return ""
+    cleaned = re.sub(r"\s+([、。，,.!?;:])", r"\1", cleaned)
+    if _TERMINAL_PUNCT_RE.search(cleaned):
+        return cleaned
+    if _JP_CHAR_RE.search(cleaned):
+        return f"{cleaned}。"
+    return f"{cleaned}."
+
+
+def postprocess_asr_text(
+    text: str,
+    *,
+    remove_fillers: bool = False,
+    restore_punctuation: bool = False,
+) -> str:
+    """Apply optional filler removal and punctuation restoration; returns `text` verbatim when both are False."""
+    if not remove_fillers and not restore_punctuation:
+        return text
+    out = text
+    if remove_fillers:
+        out = strip_asr_fillers(out)
+    if restore_punctuation:
+        out = restore_asr_punctuation(out)
+    return out
+
+
+def postprocess_asr_segments(
+    segments: Sequence[AsrSegment],
+    *,
+    remove_fillers: bool = False,
+    restore_punctuation: bool = False,
+) -> list[AsrSegment]:
+    """Apply optional post-processing across `AsrSegment` cues, dropping cues that become empty."""
+    if not remove_fillers and not restore_punctuation:
+        return list(segments)
+    out: list[AsrSegment] = []
+    for seg in segments:
+        processed = postprocess_asr_text(
+            seg.text,
+            remove_fillers=remove_fillers,
+            restore_punctuation=restore_punctuation,
+        )
+        if processed:
+            out.append(AsrSegment(start_sec=seg.start_sec, end_sec=seg.end_sec, text=processed))
+    return out
