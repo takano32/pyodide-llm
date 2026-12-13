@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1924 [低][WASM][カーネル] `kernels/relaxed/dots.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
-  - [ ] T1924.1 [低][WASM] `kernels/relaxed/dots.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1924.1.1 [低][WASM] `kernels/relaxed/dots.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1924.1.2 [低][性能] `kernels/relaxed/dots.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1924.2 [低][WASM] `kernels/relaxed/dots.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1924.2.1 [低][WASM] `kernels/relaxed/dots.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1924.2.2 [低][性能] `kernels/relaxed/dots.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1924.3 [低][検証] `kernels/relaxed/dots.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1924.3.1 [低][テスト] `kernels/relaxed/dots.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1924.3.2 [低][ベンチマーク] `kernels/relaxed/dots.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1925 [低][WASM][カーネル] `kernels/relaxed/int8.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
   - [ ] T1925.1 [低][WASM] `kernels/relaxed/int8.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1925.1.1 [低][WASM] `kernels/relaxed/int8.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4428,21 +4418,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1924 [低][WASM][カーネル] `kernels/relaxed/dots.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
-- 背景: `kernels/relaxed/dots.ts`（11行・履歴3コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。
-
-#### T1924.1 [低][WASM] `kernels/relaxed/dots.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1924.1.1 [低][WASM] `kernels/relaxed/dots.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1924.1.2 [低][性能] `kernels/relaxed/dots.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1924.2 [低][WASM] `kernels/relaxed/dots.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1924.2.1 [低][WASM] `kernels/relaxed/dots.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1924.2.2 [低][性能] `kernels/relaxed/dots.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1924.3 [低][検証] `kernels/relaxed/dots.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1924.3.1 [低][テスト] `kernels/relaxed/dots.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1924.3.2 [低][ベンチマーク] `kernels/relaxed/dots.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1925 [低][WASM][カーネル] `kernels/relaxed/int8.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
 - 背景: `kernels/relaxed/int8.ts`（166行・履歴3コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。
