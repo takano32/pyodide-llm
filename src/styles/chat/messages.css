@@ -19,13 +19,13 @@ summary { cursor: pointer; color: var(--accent); }
 .intro-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
 
-.message { display: flex; flex-direction: column; gap: 4px; }
+.message { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .message.user { align-items: flex-end; }
 .bubble { padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .user .bubble { background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 4px; max-width: 85%; }
 .model .bubble { background: var(--bubble); border-bottom-left-radius: 4px; }
 .model .bubble:empty::before { content: "…"; color: var(--muted); }
-.meta { font-size: 0.72rem; color: var(--muted); padding-inline: 6px; }
+.meta { font-size: 0.72rem; line-height: 1.4; color: var(--muted); padding-inline: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .error .bubble { color: #dc2626; }
 /* T556: an answer drawn as Markdown, one element a block (src/page/draw.ts); its thinking before it stays plain text.
    A wide code block or table scrolls inside its block, never the page */
@@ -72,15 +72,21 @@ a { color: var(--accent); }
 .bench-actions a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 /* The meta line and the status line open into their numbers. Closed they must look exactly as they did before,
    so the disclosure triangle goes away and the summary keeps the colour of the line. */
-.meta > summary, #load > summary { color: inherit; list-style: none; }
+.meta > summary, #load > summary { color: inherit; list-style: none; min-width: 0; overflow-wrap: anywhere; }
 .meta > summary::-webkit-details-marker, #load > summary::-webkit-details-marker { display: none; }
 .meta > summary, #load.measured > summary { cursor: pointer; }
 .meta > summary::after, #load.measured > summary::after { content: " ▸"; }
 .meta[open] > summary::after, #load.measured[open] > summary::after { content: " ▾"; }
-.meta > div, #load-stats > div { padding-left: 1.1em; }
-/* T372: the seed's button beside the line (not in its summary), on its first row; under it where the width is short */
-.meta-line { display: flex; flex-wrap: wrap; align-items: first baseline; column-gap: 0.3em; font-size: 0.72rem; color: var(--muted); padding-inline: 6px; }
-.meta-line > .meta { padding-inline: 0; }
+.meta > div, #load-stats > div { padding-left: 1.1em; min-width: 0; overflow-wrap: anywhere; }
+/* T372 / T2899: the seed's button beside the line (not in its summary), on its first row; wraps cleanly on narrow screens */
+.meta-line { display: flex; flex-wrap: wrap; align-items: first baseline; gap: 0.2em 0.35em; font-size: 0.72rem; line-height: 1.4; color: var(--muted); padding-inline: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.meta-line > .meta { padding-inline: 0; min-width: 0; max-width: 100%; }
+.meta-line > .seed-beside { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .meta, .meta-line { line-height: 1.45; }
+  .meta-line { gap: 0.25em 0.4em; }
+  .meta > div { padding-left: 0.8em; }
+}
 /* nothing to open until the numbers are in */
 #load { min-width: 0; }
 #load:not(.measured) > summary { cursor: default; pointer-events: none; }
