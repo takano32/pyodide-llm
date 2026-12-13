@@ -8,7 +8,7 @@ import os
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Final, NamedTuple
+from typing import Any, Final, NamedTuple, TypeGuard
 from urllib.parse import urlsplit
 
 # The tokenizers of a model that names none, in the order they are tried: the first that is there and that the
@@ -134,9 +134,9 @@ class Lost(Exception):
 class Another(Exception):
     """This is not that kind of source: the next row of SOURCES is tried. reason: what stands where no row takes it."""
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: BaseException | None) -> None:
         super().__init__(reason)
-        self.reason: str = reason
+        self.reason: BaseException | None = reason
 
 
 class Weights(NamedTuple):
@@ -183,7 +183,7 @@ OVERRIDES: Final[dict[str, str]] = {
 }
 
 
-def integral(value: object) -> bool:
+def integral(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
@@ -208,9 +208,11 @@ OVERRIDDEN: Final[dict[str, Callable[[object], bool]]] = {
 }
 
 
-def overridden(config: str | bytes | bytearray, overrides: Mapping[str, Any] | None) -> str:
+def overridden(config: str | bytes | bytearray | None, overrides: Mapping[str, Any] | None) -> str | None:
     """config.json's text with what an entry of the list sets over it (T684), once, before anything reads it."""
     if not overrides:
+        if config is None:
+            return None
         if isinstance(config, (bytes, bytearray)):
             return _decode_json_text(config)
         if not isinstance(config, str):

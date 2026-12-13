@@ -15,7 +15,7 @@ import math
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -26,7 +26,7 @@ PINNED_REV_RE = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDER_VALUES = frozenset({"tbd", "todo", "unknown", "none"})
 
 
-def _is_record(value: Any) -> bool:
+def _is_record(value: Any) -> TypeGuard[dict[str, Any]]:
     return isinstance(value, dict)
 
 

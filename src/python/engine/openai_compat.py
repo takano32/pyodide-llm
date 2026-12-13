@@ -181,16 +181,17 @@ def format_tool_call(
     call_id: str | None = None,
 ) -> dict[str, Any]:
     """Build an OpenAI-compatible function tool_call object."""
-    if not isinstance(name, str) or not name.strip():
+    if not isinstance(cast(object, name), str) or not name.strip():
         raise OpenAICompatError("'name' must be a non-empty string", param="tool_calls")
-    if isinstance(arguments, dict):
-        args_json = json.dumps(arguments, ensure_ascii=False, separators=(",", ":"))
-    elif isinstance(arguments, str):
-        args_json = arguments
+    raw_args = cast(object, arguments)
+    if isinstance(raw_args, dict):
+        args_json = json.dumps(raw_args, ensure_ascii=False, separators=(",", ":"))
+    elif isinstance(raw_args, str):
+        args_json = raw_args
     else:
         raise OpenAICompatError("'arguments' must be a JSON string or object", param="tool_calls")
     cid = call_id if call_id is not None else f"call_{uuid.uuid4().hex[:24]}"
-    if not isinstance(cid, str) or not cid.strip():
+    if not isinstance(cast(object, cid), str) or not cid.strip():
         raise OpenAICompatError("'call_id' must be a non-empty string", param="tool_calls")
     return {
         "id": cid,

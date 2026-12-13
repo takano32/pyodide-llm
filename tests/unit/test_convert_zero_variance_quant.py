@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 """T1590: Zero-variance (all-zero, constant, subnormal, mixed-zero) quantization resilience tests.
 
 Verifies that every quantization, packing, dequantization, and weight-statistics routine in
@@ -111,7 +113,7 @@ def _decode_q4_0_blocks(raw: bytes) -> np.ndarray:
 
 
 @pytest.fixture(autouse=True)
-def _strict_runtime_warnings() -> None:
+def _strict_runtime_warnings() -> Iterator[None]:
     """Fail immediately on any NumPy divide-by-zero / invalid / overflow RuntimeWarning."""
     with warnings.catch_warnings():
         warnings.simplefilter("error", RuntimeWarning)

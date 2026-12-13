@@ -154,7 +154,7 @@ def vocabulary(spm: bytes | bytearray | memoryview) -> Tokenizer:
     pieces = list(sentencepiece_pieces(raw))
     if not pieces:
         raise ValueError("SentencePiece vocabulary contains no pieces")
-    options = dict(sentencepiece_options(raw))
+    options: dict[str, Any] = dict(sentencepiece_options(raw))
     kind = options.pop("tokenizer_kind", None)
     if not isinstance(kind, str) or not kind:
         raise ValueError("SentencePiece vocabulary is missing tokenizer_kind")

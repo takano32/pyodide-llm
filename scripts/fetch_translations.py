@@ -347,8 +347,8 @@ def main(root: Path, selected_pairs: list[str] | None = None) -> None:
         active = MODELS
     root.mkdir(parents=True, exist_ok=True)
     for model, files in active.items():
-        for name, *facts in files:
-            path = fetched(root / model, name, *facts)
+        for name, location, size, sha256, length, unpacked in files:
+            path = fetched(root / model, name, location, size, sha256, length, unpacked)
             print(f"{model}/{name}: {path.stat().st_size:,} bytes")
     license_text = build_notice(active) + (HERE / "LICENSE").read_text(encoding="utf-8")
     license_path = root / "LICENSE.txt"

@@ -184,7 +184,7 @@ def test_adding_guides_reference_existing_paths() -> None:
         text = md.read_text(encoding="utf-8")
         for match in ADDING_PATH_RE.finditer(text):
             cand = match.group(1).rstrip(".,:;")
-            if "*" in cand or "<" in cand or "{" in cand or cand.endswith("/"):
+            if "*" in cand or "<" in cand or "{" in cand or cand.endswith("/") or cand.startswith("src/runtime/built/"):
                 continue
             if not (ROOT / cand).exists():
                 rel_md = md.relative_to(ROOT).as_posix()

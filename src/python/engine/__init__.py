@@ -96,6 +96,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "structured_doc",
         "structured_doc_glossary",
         "structured_doc_parsers",
+        "structured_doc_tables",
         "structured_doc_types",
         "support_report",
         "tensors",

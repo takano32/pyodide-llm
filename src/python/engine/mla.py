@@ -136,11 +136,18 @@ class MlaCompressedKvCache:
         self.kv_lora_rank = kv_rank
         self.qk_rope_head_dim = rope_dim
         self.slot_dim = self.kv_lora_rank + self.qk_rope_head_dim
-        self.dtype: type[np.float16] | type[np.float32] = np.float16 if dtype == "float16" else np.float32
-        self._buf: NDArray[np.float16] | NDArray[np.float32] = np.zeros(
-            (self.n_layers, self.max_seq_len, self.slot_dim),
-            dtype=self.dtype,
-        )
+        if dtype == "float16":
+            self.dtype: type[np.float16] | type[np.float32] = np.float16
+            self._buf: NDArray[np.float16] | NDArray[np.float32] = np.zeros(
+                (self.n_layers, self.max_seq_len, self.slot_dim),
+                dtype=np.float16,
+            )
+        else:
+            self.dtype = np.float32
+            self._buf = np.zeros(
+                (self.n_layers, self.max_seq_len, self.slot_dim),
+                dtype=np.float32,
+            )
 
     def reset(self) -> None:
         self._buf.fill(0)

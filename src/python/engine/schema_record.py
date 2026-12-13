@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -152,6 +152,8 @@ def _encode_piece(tokenizer: Any, text: str, specials: Sequence[str] = ()) -> li
         raw_ids = tokenizer(text)
     else:
         raise TypeError("tokenizer must be callable or provide an .encode() method")
+    if isinstance(raw_ids, (str, bytes, bytearray)) or not isinstance(raw_ids, Iterable):
+        raise TypeError(f"tokenizer must return an iterable of ints, got {type(raw_ids).__name__}")
     ids: list[int] = []
     for tok in raw_ids:
         if isinstance(tok, bool) or not isinstance(tok, int):

@@ -229,6 +229,22 @@ def probe_target(
                 detail=detail,
                 redirected_repo=redirected,
             )
+            if category == "missing" and (
+                target.file == "model.safetensors" or target.file.endswith("/model.safetensors")
+            ):
+                index_file = f"{target.file}.index.json"
+                index_url = resolve_url(target.repo, target.revision, index_file)
+                fb_status, fb_err, fb_loc = _unpack_probe(probe_fn(index_url, timeout_s))
+                fb_ok, fb_cat, fb_detail, fb_redir = classify_status(fb_status, fb_err, fb_loc, target.repo)
+                if fb_ok:
+                    return CheckOutcome(
+                        target=target,
+                        ok=True,
+                        status=fb_status,
+                        category=fb_cat,
+                        detail=f"{fb_detail} (sharded via {index_file})",
+                        redirected_repo=fb_redir,
+                    )
             if ok or category in ("gated", "missing"):
                 return last
         except Exception as exc:

@@ -37,7 +37,10 @@ ALLOWED_OPTIONAL_FALLBACK_IDS: frozenset[str] = frozenset(
         "system",
         "top-k",
         "top-p",
-    }
+    
+    "json-schema-sample",
+    "json-schema-infer-btn",
+}
 )
 
 

@@ -481,7 +481,7 @@ REFUSED = [
     ({"sliding_window": None}, "its config.json has no usable sliding_window"),
     ({"sliding_window": 0}, "its config.json has no usable sliding_window"),
     ({"rope_local_base_freq": 0}, "its config.json has no usable base of RoPE"),
-    ({"rope_theta": "1e6"}, "its config.json has no usable base of RoPE"),
+    ({"rope_theta": "1e6"}, "its config.json has an invalid rope_theta='1e6'"),
     ({"query_pre_attn_scalar": 168}, "it scales its attention's scores by 168, not by the size of its heads"),
     ({"rope_scaling": {"rope_type": "yarn", "factor": 2.0}}, "it uses RoPE scaling of the yarn kind"),
     # T613: the full-attention layers' linear scaling is read (the 4B's); any other kind, or one of the local layers, is not
@@ -492,7 +492,7 @@ REFUSED = [
     ({"rope_parameters": {"full_attention": {"rope_type": "default", "rope_theta": 1e6},
                           "sliding_attention": {"rope_type": "linear", "factor": 8.0, "rope_theta": 1e4}}},
      "it scales the RoPE of its sliding-attention layers"),
-    ({"head_dim": 15}, "its attention heads do not divide the hidden size the way llama2.c expects"),
+    ({"head_dim": 15}, "its config.json has an invalid head_dim=15 for attention heads"),
 ]
 
 

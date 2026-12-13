@@ -118,7 +118,34 @@ def run_quick_self_check(
                 error=f"token_id {token_id} out of range for vocab_size={vocab_size}",
             )
 
-        logits = np.asarray(model.forward(effective_token, 0), dtype=np.float64).reshape(-1)
+        try:
+            logits = np.asarray(model.forward(effective_token, 0), dtype=np.float64).reshape(-1)
+        except ValueError as forward_exc:
+            if "non-finite" not in str(forward_exc).lower():
+                raise
+            nan_count = 0
+            inf_count = 0
+            emb_table = getattr(model, "token_embedding_table", None)
+            if isinstance(emb_table, np.ndarray) and emb_table.ndim >= 1 and 0 <= effective_token < emb_table.shape[0]:
+                emb_row = np.asarray(emb_table[effective_token], dtype=np.float64).reshape(-1)
+                nan_count = int(np.isnan(emb_row).sum())
+                inf_count = int(np.isinf(emb_row).sum())
+            if nan_count == 0 and inf_count == 0:
+                if "inf" in str(forward_exc).lower() and "nan" not in str(forward_exc).lower():
+                    inf_count = 1
+                else:
+                    nan_count = 1
+            return QuickSelfCheckResult(
+                ok=False,
+                token_id=effective_token,
+                vocab_size=vocab_size,
+                nan_count=nan_count,
+                inf_count=inf_count,
+                min_logit=None,
+                max_logit=None,
+                elapsed_ms=max(0.0, (timer() - t0) * 1000.0),
+                error=f"non-finite logits detected in 1-token forward (nan={nan_count}, inf={inf_count}): {forward_exc}",
+            )
         if vocab_size <= 0:
             vocab_size = int(logits.size)
         nan_count = int(np.isnan(logits).sum())

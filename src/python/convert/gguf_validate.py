@@ -115,7 +115,16 @@ def gguf_agrees(own, config):
     """ValueError unless a GGUF (own: what gguf_model() read of it) holds the model config.json describes."""
     def scaled(c):
         y = yarn(c)
-        return {key: f32(value) for key, value in y.items()} if y else y
+        if not y:
+            return y
+        return {
+            key: (
+                f32(value)
+                if not isinstance(value, bool) and isinstance(value, (int, float, np.integer, np.floating))
+                else value
+            )
+            for key, value in y.items()
+        }
     heads = config.get("num_attention_heads")
     pairs = [("architecture", own["model_type"], config.get("model_type")),
              ("number of layers", own["num_hidden_layers"], config.get("num_hidden_layers")),

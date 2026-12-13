@@ -226,7 +226,7 @@ _TIER_2BIT_TOKENS = ("2bit", "2-bit", "2_bit", "q2_k", "iq2_xxs", "iq2_xs", "iq2
 
 def classify_quantization_tier(quant: str | None) -> QuantizationTier:
     """Classify a quantization label or model identifier into an ultra-low-bit tier."""
-    if not quant or not isinstance(quant, str):
+    if not isinstance(cast(object, quant), str) or not quant:
         return "standard"
     norm = quant.strip().lower()
     if not norm:

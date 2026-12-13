@@ -93,7 +93,7 @@ def _cmd_convert(
         raise FileNotFoundError(f"No model.safetensors or model.safetensors.index.json found in {in_path}")
 
     bin_path = out_prefix.with_suffix(".bin")
-    size = checkpoint_size(checkpoint_header(norm_config, source, max_seq_len), dtype, checkpoint_form(raw_config, source))
+    size = checkpoint_size(checkpoint_header(norm_config, source, max_seq_len), str(dtype), checkpoint_form(raw_config, source))
     out_buf = np.memmap(bin_path, dtype=np.uint8, mode="w+", shape=(size,))
     convert_weights(source, raw_config, dtype, max_seq_len, out_buf)
     out_buf.flush()

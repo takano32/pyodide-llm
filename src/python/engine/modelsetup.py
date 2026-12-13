@@ -57,7 +57,7 @@ __all__ = [
 ]
 
 
-def _require_mapping(value: Any, label: str) -> Mapping[str, Any]:
+def _require_mapping(value: Any, label: str) -> Mapping[Any, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{label} must be a mapping, got {type(value).__name__}")
     return value

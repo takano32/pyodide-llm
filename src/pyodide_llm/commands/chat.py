@@ -27,7 +27,10 @@ def _load_chat_model(
     model_arg = getattr(args, "model", None)
     is_gguf = bool(gguf_arg) or (bool(model_arg) and Path(model_arg).suffix.lower() == ".gguf")
     if is_gguf:
-        gguf_path = validate_gguf_file(gguf_arg or model_arg)
+        raw_gguf = gguf_arg or model_arg
+        if not raw_gguf:
+            raise ValueError("Specify --model PATH (.bin) or --gguf PATH (.gguf).")
+        gguf_path = validate_gguf_file(raw_gguf)
         tok_path: Path | None = None
         if args.tokenizer is not None:
             tok_path = Path(args.tokenizer)

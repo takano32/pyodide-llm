@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypeGuard
 
 from convert.families.family import Family, positive, refuse
 from convert.families.gemma3 import GEMMA3, gemma3_prefix, gemma3_sources
@@ -34,7 +34,7 @@ def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, An
     return config
 
 
-def _is_non_bool_int(value: Any) -> bool:
+def _is_non_bool_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 

@@ -35,7 +35,7 @@ class WorkflowHealth:
     status: str
 
 
-def _extract_triggers(data: dict[str, Any]) -> list[str]:
+def _extract_triggers(data: dict[Any, Any]) -> list[str]:
     # PyYAML 1.1 parses bare `on:` as boolean True
     raw_on = data.get("on") if "on" in data else data.get(True)
     if isinstance(raw_on, str):

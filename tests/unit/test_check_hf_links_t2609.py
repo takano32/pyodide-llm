@@ -296,3 +296,33 @@ def test_main_exits_nonzero_on_404_or_directory_json_out(
     assert dir_exc.value.code == 1
     err_out = capsys.readouterr().err
     assert "check_hf_links: error: Output path is a directory" in err_out
+
+
+def test_probe_target_falls_back_to_safetensors_index_json_for_sharded_models() -> None:
+    target = chl.HfTarget(
+        url="https://huggingface.co/org-s/sharded-3b/resolve/main/model.safetensors",
+        repo="org-s/sharded-3b",
+        revision="main",
+        file="model.safetensors",
+        kinds=["weights"],
+        modelIds=["sharded-3b"],
+    )
+    probed: list[str] = []
+
+    def sharded_probe(url: str, _timeout: float) -> tuple[int, str | None, str | None]:
+        probed.append(url)
+        if url.endswith("/model.safetensors.index.json"):
+            return (200, None, None)
+        return (404, None, None)
+
+    outcome = chl.probe_target(target, retries=1, probe_fn=sharded_probe)
+    assert outcome.ok is True
+    assert outcome.status == 200
+    assert outcome.category == "ok"
+    assert "model.safetensors.index.json" in outcome.detail
+    assert len(probed) == 2
+
+    # When neither model.safetensors nor model.safetensors.index.json exists, still fails as missing.
+    missing_outcome = chl.probe_target(target, retries=1, probe_fn=lambda _u, _t: (404, None, None))
+    assert missing_outcome.ok is False
+    assert missing_outcome.category == "missing"

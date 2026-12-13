@@ -28,11 +28,13 @@ from __future__ import annotations
 
 import math
 import numbers
+from typing import TypeVar
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 MAX_PACKING_ELEMENTS: int = 268_435_456  # 256M elements (~1 GiB float32)
+_IntDType = TypeVar("_IntDType", np.int8, np.uint8)
 
 __all__ = [
     "BINARY_GROUP",
@@ -122,11 +124,11 @@ def _as_int_array(
     *,
     min_val: int,
     max_val: int,
-    target_dtype: type[np.int8] | type[np.uint8],
+    target_dtype: type[_IntDType],
     require_multiple_of: int | None = None,
     output_scale: int = 1,
     allow_empty: bool = True,
-) -> NDArray[np.int8] | NDArray[np.uint8]:
+) -> NDArray[_IntDType]:
     if values is None or isinstance(values, (str, bytes, bytearray, dict)):
         raise TypeError(f"{name} must be an integer array, got {type(values).__name__}")
     raw = np.asarray(values)
@@ -188,7 +190,7 @@ def pack6(values: ArrayLike) -> NDArray[np.uint8]:
     low = (b[:, :16] & 15) | ((b[:, 16:] & 15) << 4)
     top = b >> 4
     high = top[:, 0:8] | (top[:, 8:16] << 2) | (top[:, 16:24] << 4) | (top[:, 24:32] << 6)
-    return np.concatenate([low, high], axis=1)
+    return np.concatenate([low, high], axis=1).astype(np.uint8, copy=False)
 
 
 def unpack6(packed: ArrayLike) -> NDArray[np.int8]:
@@ -248,7 +250,7 @@ def pack_ternary(values: ArrayLike) -> NDArray[np.uint8]:
     if arr.size > 0 and (int(arr.min()) < -1 or int(arr.max()) > 1):
         raise ValueError("pack_ternary values must be in {-1, 0, 1}")
     codes = (arr.reshape(-1, 4) + 1).astype(np.uint8)
-    return codes[:, 0] | codes[:, 1] << 2 | codes[:, 2] << 4 | codes[:, 3] << 6
+    return (codes[:, 0] | (codes[:, 1] << 2) | (codes[:, 2] << 4) | (codes[:, 3] << 6)).astype(np.uint8, copy=False)
 
 
 def unpack_ternary(packed: ArrayLike) -> NDArray[np.int8]:

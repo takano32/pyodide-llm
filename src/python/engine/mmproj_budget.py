@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import operator
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -39,7 +39,7 @@ def _require_int(
 def _require_pos_float(value: Any, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.floating, np.integer)):
         raise ValueError(f"{name} must be a positive finite number, got {value!r}")
-    out = float(value)
+    out = float(cast(int | float, value))
     if not math.isfinite(out) or out <= 0.0:
         raise ValueError(f"{name} must be positive and finite when specified, got {value!r}")
     return out
@@ -125,7 +125,7 @@ def estimate_patch_budget(
 
 def parse_jpeg_exif_orientation(data: bytes | bytearray | memoryview) -> int:
     """Read EXIF Orientation tag (1..8) from JPEG APP1 header; return 1 if absent (T922.2.2)."""
-    if not isinstance(data, (bytes, bytearray, memoryview)):
+    if not isinstance(cast(object, data), (bytes, bytearray, memoryview)):
         raise TypeError(f"JPEG data must be bytes-like, got {type(data).__name__}")
     buf = memoryview(data)
     if buf.ndim != 1 or buf.itemsize != 1:
@@ -249,7 +249,8 @@ def plan_vision_batch_budget(
     Automatically steps down effective_max_size in multiples of (patch_size * merge_size)
     so multi-image batches stay within both memory_ceiling_mb and token_ceiling.
     """
-    if images is None or isinstance(images, (str, bytes, bytearray)) or not isinstance(images, Sequence):
+    raw_images = cast(object, images)
+    if raw_images is None or isinstance(raw_images, (str, bytes, bytearray)) or not isinstance(raw_images, Sequence):
         raise ValueError(f"images must be a sequence of (width, height) pairs, got {type(images).__name__}")
     ps = _require_int(patch_size, "patch_size", min_value=1, max_value=MAX_IMAGE_DIM)
     ms = _require_int(merge_size, "merge_size", min_value=1, max_value=MAX_IMAGE_DIM)
@@ -288,7 +289,8 @@ def plan_vision_batch_budget(
 
     dims: list[tuple[int, int]] = []
     for idx, item in enumerate(images):
-        if isinstance(item, (str, bytes, bytearray)) or not isinstance(item, Sequence) or len(item) != 2:
+        raw_item = cast(object, item)
+        if isinstance(raw_item, (str, bytes, bytearray)) or not isinstance(raw_item, Sequence) or len(item) != 2:
             raise ValueError(f"images[{idx}] must be a (width, height) pair, got {item!r}")
         dims.append(
             (
@@ -372,7 +374,7 @@ VISION_RESOLUTION_PRESETS: dict[str, dict[str, int | float | str]] = {
 
 def resolve_vision_preset(preset: str) -> dict[str, int | float | str]:
     """Return a copy of the named vision resolution/tiling preset (T1251)."""
-    if not isinstance(preset, str) or preset not in VISION_RESOLUTION_PRESETS:
+    if not isinstance(cast(object, preset), str) or preset not in VISION_RESOLUTION_PRESETS:
         raise ValueError(
             f"Unknown vision preset: {preset!r} (expected one of {sorted(VISION_RESOLUTION_PRESETS)})"
         )
@@ -490,13 +492,13 @@ def classify_pdf_ingest_mode(
     (< min_chars_per_page non-whitespace characters per page) and recommends Vision
     routing while preserving explicit user overrides ("rag" or "vision").
     """
-    if not isinstance(extracted_text, str):
+    if not isinstance(cast(object, extracted_text), str):
         raise ValueError(f"extracted_text must be a string, got {type(extracted_text).__name__}")
     pages = _require_int(page_count, "page_count", min_value=1)
     min_chars = _require_int(min_chars_per_page, "min_chars_per_page", min_value=1)
-    if not isinstance(has_vision_model, bool):
+    if not isinstance(cast(object, has_vision_model), bool):
         raise ValueError(f"has_vision_model must be a bool, got {has_vision_model!r}")
-    if not isinstance(preferred_mode, str):
+    if not isinstance(cast(object, preferred_mode), str):
         raise ValueError(f"preferred_mode must be a string, got {preferred_mode!r}")
     mode = preferred_mode.strip().lower()
     if mode not in ("auto", "rag", "vision"):

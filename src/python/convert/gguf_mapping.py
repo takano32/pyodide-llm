@@ -47,10 +47,13 @@ def gguf_model(
     if canonical is None:
         raise ValueError(f"This GGUF holds a {arch}: only {named(family for _, family in GGUF.values())} ones are supported.")
     model_type, family = GGUF[canonical]
+    gguf_cfg = family.gguf_config
+    if gguf_cfg is None:
+        raise ValueError(f"This GGUF holds a {arch}, which has no GGUF config reader.")
     key = lambda name, default=None: metadata.get(f"{arch}.{name}", metadata.get(f"{canonical}.{name}", default))
     config: dict[str, Any] = {
         "model_type": model_type,
-        **family.gguf_config(key, tensors),
+        **gguf_cfg(key, tensors),
         "vocab_size": tensors["token_embd.weight"]["shape"][0] if "token_embd.weight" in tensors else None,
         "bos_token_id": metadata.get("tokenizer.ggml.bos_token_id", 1),
         "eos_token_id": metadata.get("tokenizer.ggml.eos_token_id", 2),

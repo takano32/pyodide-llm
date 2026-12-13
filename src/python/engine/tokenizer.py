@@ -173,7 +173,7 @@ class Tokenizer:
         tokens, first = [], True
         for said, read in self.replaced:
             text = text.replace(said, read)
-        pattern, pieces = self.cut(tuple(specials)) if specials else (None, ())
+        pattern, pieces = self.cut(tuple(specials)) if specials else (None, {})
         parts = pattern.split(text) if pattern is not None else [text]
         if self.right or self.left:
             parts = self.stripped(parts, after)

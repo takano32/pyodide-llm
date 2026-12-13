@@ -31,3 +31,26 @@
 
 - [adding/new-model-pr-checklist.md](adding/new-model-pr-checklist.md) — 新規モデル追加 PR チェックリスト & 自動検証ガイド
 - [adding/architecture.md](adding/architecture.md) / [adding/dtype.md](adding/dtype.md) / [adding/failures.md](adding/failures.md) / [adding/family.md](adding/family.md) / [adding/file-format.md](adding/file-format.md) / [adding/gguf-sources-tokenizers.md](adding/gguf-sources-tokenizers.md) / [adding/kernel.md](adding/kernel.md) / [adding/layer-kind.md](adding/layer-kind.md) / [adding/messages-plan-keys.md](adding/messages-plan-keys.md) / [adding/models-list.md](adding/models-list.md) / [adding/runtime-python-page-parts.md](adding/runtime-python-page-parts.md) / [adding/sampling.md](adding/sampling.md) / [adding/shaders.md](adding/shaders.md) / [adding/test-fixtures.md](adding/test-fixtures.md)
+
+## ガイド（`guides/`）
+
+- [guides/contributing-task-ledger.md](guides/contributing-task-ledger.md)
+- [guides/mobile-optimization.md](guides/mobile-optimization.md)
+- [guides/model-family-matrix.md](guides/model-family-matrix.md)
+- [guides/quantization-selection.md](guides/quantization-selection.md)
+- [guides/rag-structured-tools-mcp.md](guides/rag-structured-tools-mcp.md)
+- [guides/security-privacy-whitepaper.md](guides/security-privacy-whitepaper.md)
+- [guides/testing-strategy.md](guides/testing-strategy.md)
+- [guides/translation-voice-asr.md](guides/translation-voice-asr.md)
+- [guides/wasm64-simd-coi-matrix.md](guides/wasm64-simd-coi-matrix.md)
+- [guides/webgpu-troubleshooting.md](guides/webgpu-troubleshooting.md)
+
+## マイルストーン記録（`milestones/`）
+
+- [milestones/t1499-integrated-verification.md](milestones/t1499-integrated-verification.md)
+- [milestones/t1500-milestone-audit.md](milestones/t1500-milestone-audit.md)
+- [milestones/t2996-ledger-archive-integrity.md](milestones/t2996-ledger-archive-integrity.md)
+- [milestones/t2997-debt-and-perf-summary.md](milestones/t2997-debt-and-perf-summary.md)
+- [milestones/t2998-live-site-readiness.md](milestones/t2998-live-site-readiness.md)
+- [milestones/t2999-roadmap-t3001.md](milestones/t2999-roadmap-t3001.md)
+- [milestones/t3000-final-certification.md](milestones/t3000-final-certification.md)

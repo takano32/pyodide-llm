@@ -43,11 +43,9 @@ describe("WGSL audit: src/runtime/shaders/wgsl/rope.wgsl (T1869)", () => {
     expect(WGSL_SOURCE).not.toContain("@binding(");
   });
 
-  it("clamps float16 KV values to [-65504.0, 65504.0] before pack2x16float in pack_kv_pair", () => {
+  it("packs float16 KV pairs directly via pack2x16float so NaN/Inf propagate for GPU checks", () => {
     expect(WGSL_SOURCE).toContain("fn pack_kv_pair(v0: f32, v1: f32) -> u32");
-    expect(WGSL_SOURCE).toContain(
-      "return pack2x16float(clamp(vec2<f32>(v0, v1), vec2<f32>(-65504.0), vec2<f32>(65504.0)));",
-    );
+    expect(WGSL_SOURCE).toContain("return pack2x16float(vec2<f32>(v0, v1));");
   });
 
   it("composes cleanly into the ROPE compute shader with 16-byte uniform struct, bindings 0..7, and bounds guards", () => {

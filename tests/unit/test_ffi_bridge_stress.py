@@ -38,13 +38,15 @@ def test_ffi_bridge_1000_consecutive_calls_zero_pyproxy_leaks() -> None:
         for i in range(1000):
             if i % 5 == 0:
                 # Exception inside scope must still destroy all tracked proxies
+                p1: _TrackedPyProxy | None = None
+                p2: _TrackedPyProxy | None = None
                 with pytest.raises(ValueError, match="boom"):
                     with proxy_scope(strict=True) as scope:
                         p1 = scope.track(_TrackedPyProxy(f"exc-{i}-a"), "a")
                         p2 = scope.track(_TrackedPyProxy(f"exc-{i}-b"), "b")
                         assert not p1.destroyed and not p2.destroyed
                         raise ValueError("boom")
-                assert p1.destroyed and p2.destroyed
+                assert p1 is not None and p2 is not None and p1.destroyed and p2.destroyed
             elif i % 3 == 0:
                 # Nested scopes + early manual release
                 with proxy_scope(strict=True) as outer:

@@ -66,5 +66,5 @@ def test_t973_2_and_3_three_modes_report_and_static_manifest() -> None:
         check=True,
     )
     manifest = json.loads(proc.stdout)
-    assert manifest["count"] == 22
+    assert manifest["count"] == 23
     assert manifest["modes"] == ["quick", "everything", "gpu"]

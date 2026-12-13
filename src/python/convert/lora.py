@@ -108,7 +108,8 @@ def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict
     a_map: dict[str, NDArray[Any]] = {}
     b_map: dict[str, NDArray[Any]] = {}
 
-    for name in sorted(st.tensors.keys()):
+    tensors = cast(Mapping[str, Any], st.tensors)  # type: ignore[reportUnknownMemberType]
+    for name in sorted(tensors.keys()):
         shape: tuple[int, ...] = st.shape(name)  # type: ignore[reportUnknownMemberType]
         if len(shape) != 2:
             continue

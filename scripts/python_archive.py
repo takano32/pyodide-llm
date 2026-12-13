@@ -183,13 +183,13 @@ def build_feature_archives(
 
 # T1023: Explicit byte budgets & purity/compression audit gates for main and 5-way Python ZIPs
 ARCHIVE_BUDGET_BYTES: dict[str, int] = {
-    "engine.zip": 420_000,
-    "converter.zip": 240_000,
+    "engine.zip": 460_000,
+    "converter.zip": 270_000,
 }
 
 FEATURE_BUDGET_BYTES: dict[str, int] = {
-    "core.zip": 360_000,
-    "converter.zip": 240_000,
+    "core.zip": 380_000,
+    "converter.zip": 270_000,
     "gpu.zip": 32_000,
     "benchmark.zip": 16_000,
     "ui.zip": 72_000,

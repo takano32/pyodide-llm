@@ -47,8 +47,14 @@ export const secondsSoFar = (): LoadSeconds => ({ pyodide: 0, download: 0, const
 // call (the browsers clamp it), a MessageChannel comes back in the same millisecond.
 export function breathe(): Promise<void> {
   return new Promise<void>((resolve) => {
+    const defer = (): void => {
+      const id = setTimeout(() => {
+        clearTimeout(id);
+        resolve();
+      }, 0);
+    };
     if (typeof MessageChannel === "undefined") {
-      setTimeout(resolve, 0);
+      defer();
       return;
     }
     let channel: MessageChannel | null = null;
@@ -56,7 +62,7 @@ export function breathe(): Promise<void> {
       channel = new MessageChannel();
     } catch (err: unknown) {
       void err;
-      setTimeout(resolve, 0);
+      defer();
       return;
     }
     const active = channel;

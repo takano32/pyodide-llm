@@ -249,7 +249,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     gpuOn = false;
     tokensOn = false;
     tokenStatus = null;
-    wakeInFlightGpuAsFailed();  // T147/T1052: abort and wake any in-flight GPU request
+    if (ctl) Atomics.store(ctl, GPU_WANTED, 0);  // T147: abort in-flight request without reporting GPU_DONE/GPU_FAILED
     gpuWorker?.postMessage({ type: "stop" });
     gpuWorker = null;
     gpuReason = why ?? REASONS.letGo;

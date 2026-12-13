@@ -3,6 +3,7 @@
 import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { addressWith } from "./parameters.ts";
+import "./opening.ts";
 import { type Model, longest, model } from "./model.ts";
 import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopStrings } from "./fields.ts";
 import { showTarget } from "./target.ts";

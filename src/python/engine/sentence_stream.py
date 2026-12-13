@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import operator
 import re
-from typing import Any
+from typing import Any, cast
 
 MAX_BUFFER_CHARS: int = 1_048_576  # 1 MiB-char defensive streaming buffer ceiling
 MAX_TEXT_CHARS: int = 4_194_304  # 4M-char defensive single-call ceiling
@@ -244,7 +244,7 @@ class SentenceStreamSplitter:
     @staticmethod
     def find_boundary(segment: str, *, final: bool) -> int | None:
         seg = _require_str(segment, "segment")
-        if not isinstance(final, bool):
+        if not isinstance(cast(object, final), bool):
             raise ValueError(f"final must be a bool, got {final!r}")
         return SentenceStreamSplitter._find_boundary(seg, final=final)
 

@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import cast
 
 ASC = ["npx", "asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1"]
 
@@ -256,7 +257,7 @@ def check_budgets(
         base_data = json.loads(baseline_path.read_text(encoding="utf-8"))
         raw_mods = base_data.get("modules", {})
         if isinstance(raw_mods, dict):
-            baseline_mods = raw_mods
+            baseline_mods = cast(dict[str, dict[str, object]], raw_mods)
 
     # Reject unexpected unbudgeted .wasm / .so artifacts in out_dir
     if out_dir.exists():
@@ -295,8 +296,9 @@ def check_budgets(
                 failures.append(f"{name}: forbidden data section (id 11) present")
 
         delta_bytes: int | None = None
-        if name in baseline_mods and isinstance(baseline_mods[name].get("bytes"), int):
-            prev_bytes = int(baseline_mods[name]["bytes"])
+        raw_prev = baseline_mods[name].get("bytes") if name in baseline_mods else None
+        if isinstance(raw_prev, int):
+            prev_bytes = raw_prev
             delta_bytes = size - prev_bytes
             if prev_bytes > 0:
                 delta_pct = (delta_bytes / prev_bytes) * 100.0
@@ -414,7 +416,7 @@ def resolve_jobs(jobs: int | None, *, max_targets: int | None = None) -> int:
     limit = max_targets if max_targets is not None else len(build_targets())
     if jobs is None:
         return 1
-    if isinstance(jobs, bool) or not isinstance(jobs, int) or jobs < 0:
+    if isinstance(jobs, bool) or not isinstance(cast(object, jobs), int) or jobs < 0:
         raise ValueError(f"--jobs must be a non-negative integer (0 for auto), got {jobs!r}")
     if jobs == 0:
         detected = os.cpu_count() or 1

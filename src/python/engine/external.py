@@ -149,10 +149,12 @@ class ExternalForward:
         logits: np.ndarray[Any, np.dtype[np.float32]] = np.zeros(vocab_size, dtype=np.float32)
         _call_external("external.bind", engine.bind, logits)
         self.engine, self.logits = engine, logits  # keep both alive: JS writes into the array
+        released: list[bool] = [False]
+        self._released: list[bool] = released
         run = engine.forward
 
         def _ensure_active() -> None:
-            if self.engine is None:
+            if released[0]:
                 raise RuntimeError("ExternalForward has already been released")
 
         # T108: a prompt's tokens go through the layers several at a time, when forward.ts offers that
@@ -322,5 +324,6 @@ class ExternalForward:
         """Lets go of what JavaScript holds for this engine (forward.ts's forward pass and the array it fills). T205:
         what forward.ts answers (a promise, settled once the GPU's worker let go of the device); None the second
         time."""
+        self._released[0] = True
         engine, self.engine, self.logits = self.engine, None, None
         return None if engine is None else _call_external("external.release", engine.release)
