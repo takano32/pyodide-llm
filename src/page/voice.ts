@@ -130,11 +130,114 @@ export function detectVoiceSupport(env: VoiceEnv): VoiceSupport {
   return { recognition, synthesis };
 }
 
+export const TTS_HIGHLIGHT_CLASS = "tts-reading-active";
+export const TTS_PARAGRAPH_ATTR = "data-tts-paragraph";
+export const TTS_ACTIVE_ATTR = "data-tts-active";
+
+export interface TtsParagraphSegment {
+  index: number;
+  text: string;
+}
+
+export interface TtsHighlightElementLike {
+  classList: {
+    add(...tokens: string[]): void;
+    remove(...tokens: string[]): void;
+  };
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  scrollIntoView?: (options?: {
+    behavior?: "auto" | "smooth";
+    block?: "start" | "center" | "end" | "nearest";
+  }) => void;
+}
+
+export type TtsHighlightListener = (index: number | null) => void;
+
+export function splitTtsParagraphs(text: string): TtsParagraphSegment[] {
+  const normalized = text.replace(/\r\n?/g, "\n");
+  const lines = normalized.split(/\n+/);
+  const segments: TtsParagraphSegment[] = [];
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    segments.push({ index: segments.length, text: trimmed });
+  }
+  return segments;
+}
+
+export function setActiveTtsParagraph(
+  elements: readonly TtsHighlightElementLike[],
+  activeIndex: number | null,
+  options?: { scroll?: boolean },
+): number | null {
+  for (const el of elements) {
+    el.classList.remove(TTS_HIGHLIGHT_CLASS);
+    el.removeAttribute(TTS_ACTIVE_ATTR);
+    el.removeAttribute("aria-current");
+  }
+  if (
+    activeIndex === null ||
+    !Number.isInteger(activeIndex) ||
+    activeIndex < 0 ||
+    activeIndex >= elements.length
+  ) {
+    return null;
+  }
+  const target = elements[activeIndex];
+  if (!target) return null;
+  target.classList.add(TTS_HIGHLIGHT_CLASS);
+  target.setAttribute(TTS_ACTIVE_ATTR, "true");
+  target.setAttribute("aria-current", "true");
+  if (options?.scroll && typeof target.scrollIntoView === "function") {
+    target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  return activeIndex;
+}
+
+export function clearActiveTtsParagraph(elements: readonly TtsHighlightElementLike[]): void {
+  setActiveTtsParagraph(elements, null);
+}
+
+export function createTtsParagraphHighlighter(
+  elements: readonly TtsHighlightElementLike[],
+  options?: { scroll?: boolean },
+): {
+  setActive: (index: number | null) => number | null;
+  clear: () => void;
+  getActiveIndex: () => number | null;
+} {
+  let current: number | null = null;
+  for (let i = 0; i < elements.length; i += 1) {
+    const el = elements[i];
+    if (el) el.setAttribute(TTS_PARAGRAPH_ATTR, String(i));
+  }
+  return {
+    setActive(index: number | null): number | null {
+      current = setActiveTtsParagraph(elements, index, options);
+      return current;
+    },
+    clear(): void {
+      current = setActiveTtsParagraph(elements, null, options);
+    },
+    getActiveIndex(): number | null {
+      return current;
+    },
+  };
+}
+
+interface QueuedUtterance {
+  text: string;
+  paragraphIndex: number | null;
+}
+
 export class SpeechQueueController {
   private readonly synth: SpeechSynthesisLike | undefined;
   private readonly UtteranceCtor: (new (text: string) => SpeechUtteranceLike) | undefined;
-  private readonly queue: string[] = [];
+  private readonly queue: QueuedUtterance[] = [];
   private speaking = false;
+  private activeIndex: number | null = null;
+  private highlightListener: TtsHighlightListener | null = null;
   enabled = false;
   lang: string;
   rate = DEFAULT_TTS_RATE;
@@ -173,33 +276,78 @@ export class SpeechQueueController {
     return this.speaking;
   }
 
-  enqueue(sentence: string): boolean {
+  get activeParagraphIndex(): number | null {
+    return this.activeIndex;
+  }
+
+  setHighlightListener(listener: TtsHighlightListener | null): void {
+    this.highlightListener = listener;
+  }
+
+  enqueue(sentence: string, paragraphIndex?: number | null): boolean {
     if (!this.enabled || !this.synth || !this.UtteranceCtor) return false;
     const text = sentence.trim();
     if (!text) return false;
-    this.queue.push(text);
+    const normalizedIndex =
+      typeof paragraphIndex === "number" && Number.isInteger(paragraphIndex) && paragraphIndex >= 0
+        ? paragraphIndex
+        : null;
+    this.queue.push({ text, paragraphIndex: normalizedIndex });
     if (!this.speaking) this.pump();
     return true;
+  }
+
+  enqueueParagraphs(input: string | readonly string[]): number {
+    if (!this.enabled || !this.synth || !this.UtteranceCtor) return 0;
+    let enqueued = 0;
+    if (typeof input === "string") {
+      const segments = splitTtsParagraphs(input);
+      for (const seg of segments) {
+        this.queue.push({ text: seg.text, paragraphIndex: seg.index });
+        enqueued += 1;
+      }
+    } else {
+      for (let i = 0; i < input.length; i += 1) {
+        const raw = input[i];
+        if (typeof raw !== "string") continue;
+        const text = raw.trim();
+        if (!text) continue;
+        this.queue.push({ text, paragraphIndex: i });
+        enqueued += 1;
+      }
+    }
+    if (enqueued > 0 && !this.speaking) this.pump();
+    return enqueued;
   }
 
   interrupt(): void {
     this.queue.length = 0;
     this.speaking = false;
+    this.setActiveParagraphIndex(null);
     this.synth?.cancel();
+  }
+
+  private setActiveParagraphIndex(index: number | null): void {
+    if (this.activeIndex === index) return;
+    this.activeIndex = index;
+    this.highlightListener?.(index);
   }
 
   private pump(): void {
     if (!this.synth || !this.UtteranceCtor) {
       this.speaking = false;
+      this.setActiveParagraphIndex(null);
       return;
     }
     const next = this.queue.shift();
     if (!next) {
       this.speaking = false;
+      this.setActiveParagraphIndex(null);
       return;
     }
     this.speaking = true;
-    const utt = new this.UtteranceCtor(next);
+    this.setActiveParagraphIndex(next.paragraphIndex);
+    const utt = new this.UtteranceCtor(next.text);
     utt.lang = this.lang;
     utt.rate = clampTtsRate(this.rate);
     if (this.voiceName && typeof this.synth.getVoices === "function") {
