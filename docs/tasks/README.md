@@ -14945,6 +14945,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2078.3](T2078.md) [中][検証] `src/models/licenses.ts` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2078.3.1](T2078.md) [中][テスト] `src/models/licenses.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2078.3.2](T2078.md) [中][CI] `src/models/licenses.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2079](T2079.md) [低][カタログ][保守] `src/models/listed.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2079.1](T2079.md) [低][カタログ] `src/models/listed.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2079.1.1](T2079.md) [低][検証] `src/models/listed.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2079.1.2](T2079.md) [低][ライセンス] `src/models/listed.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2079.2](T2079.md) [低][カタログ] `src/models/listed.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2079.2.1](T2079.md) [低][Python] `src/models/listed.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2079.2.2](T2079.md) [低][UI] `src/models/listed.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2079.3](T2079.md) [低][検証] `src/models/listed.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2079.3.1](T2079.md) [低][テスト] `src/models/listed.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2079.3.2](T2079.md) [低][CI] `src/models/listed.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2080](T2080.md) [中][カタログ][保守] `src/models/memory.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
   - [x] [T2080.1](T2080.md) [中][カタログ] `src/models/memory.ts` のメタデータ・URL・ライセンス実態監査
     - [x] [T2080.1.1](T2080.md) [中][検証] `src/models/memory.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
