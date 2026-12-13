@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2196 [低][品質][保守] エラーコード定数表（`src/runtime/failure.ts`）と Python 側エラー種別の 1 対 1 対応テスト — 未着手
-  - [ ] T2196.1 [低][監査] `src/runtime/failure.ts` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T2196.1.1 [低][分析] `src/runtime/failure.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T2196.1.2 [低][設計] `src/runtime/failure.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T2196.2 [低][実装] `src/runtime/failure.ts` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T2196.2.1 [低][実装] `src/runtime/failure.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T2196.2.2 [低][ゲート] `src/runtime/failure.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T2196.3 [低][検証] `src/runtime/failure.ts` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T2196.3.1 [低][テスト] `src/runtime/failure.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T2196.3.2 [低][ビルド] `src/runtime/failure.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T2197 [低][品質][保守] 浮動小数点比較での厳密等号（`===`）と `Number.isFinite` 欠落箇所の静的監査 — 未着手
   - [ ] T2197.1 [低][監査] `===` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T2197.1.1 [低][分析] `===` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -3628,21 +3618,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2196 [低][品質][保守] エラーコード定数表（`src/runtime/failure.ts`）と Python 側エラー種別の 1 対 1 対応テスト — 状態: **未着手**
-- 背景: Python/TS 間のエラー分類ドリフトを防ぐ。
-
-#### T2196.1 [低][監査] `src/runtime/failure.ts` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T2196.1.1 [低][分析] `src/runtime/failure.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T2196.1.2 [低][設計] `src/runtime/failure.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T2196.2 [低][実装] `src/runtime/failure.ts` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T2196.2.1 [低][実装] `src/runtime/failure.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T2196.2.2 [低][ゲート] `src/runtime/failure.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T2196.3 [低][検証] `src/runtime/failure.ts` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T2196.3.1 [低][テスト] `src/runtime/failure.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T2196.3.2 [低][ビルド] `src/runtime/failure.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T2197 [低][品質][保守] 浮動小数点比較での厳密等号（`===`）と `Number.isFinite` 欠落箇所の静的監査 — 状態: **未着手**
 - 背景: NaN 伝播を見逃す比較バグを防ぐ。

@@ -16115,6 +16115,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2195.3](T2195.md) [低][検証] 「### T2195 [低][品質][保守] 未使用の型定義・インターフェース・e…」 の全型チェック・契約テスト・ビルド通過確認
     - [x] [T2195.3.1](T2195.md) [低][テスト] 「### T2195 [低][品質][保守] 未使用の型定義・インターフェース・e…」 の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T2195.3.2](T2195.md) [低][ビルド] 「### T2195 [低][品質][保守] 未使用の型定義・インターフェース・e…」 の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2196](T2196.md) [低][品質][保守] エラーコード定数表（`src/runtime/failure.ts`）と Python 側エラー種別の 1 対 1 対応テスト
+  - [x] [T2196.1](T2196.md) [低][監査] `src/runtime/failure.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2196.1.1](T2196.md) [低][分析] `src/runtime/failure.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2196.1.2](T2196.md) [低][設計] `src/runtime/failure.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2196.2](T2196.md) [低][実装] `src/runtime/failure.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2196.2.1](T2196.md) [低][実装] `src/runtime/failure.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2196.2.2](T2196.md) [低][ゲート] `src/runtime/failure.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2196.3](T2196.md) [低][検証] `src/runtime/failure.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2196.3.1](T2196.md) [低][テスト] `src/runtime/failure.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2196.3.2](T2196.md) [低][ビルド] `src/runtime/failure.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T2201](T2201.md) [中][履歴回収][検証] 過去タスク `T101`（[性能] Memory64 で 4GB を超えるモデルを載せる）の残課題・暫定対応・未検証エッジケースの棚卸しと回帰テスト固定
   - [x] [T2201.1](T2201.md) [中][調査] `T101` の現行コード・テスト・アーカイブ履歴との差分照合
     - [x] [T2201.1.1](T2201.md) [中][分析] `T101` に記載されたパス・数値・残課題・暫定対応の実態確認
