@@ -48,46 +48,49 @@ async function bandwidth(shape: Shape): Promise<Bandwidth> {
     await submission(2);
     return paired(submission, MATVEC_MOST);
   };
-  try {
-    await scoped(async () => {
-      for (let c = 0; c < copies; c++) held.push(placed(shape, io));
-      await shared.device.queue.onSubmittedWorkDone();
-    });
-    const measure = async (shader: MatVecShader, again = false): Promise<BandwidthRow> => {
-      const row = { ...label(shader), ...(again ? { shader: `${shader.name}, again at the end`, again } : {}) };
-      if (shader.none) return { ...row, none: shader.none };
-      try {
-        const r = await validated(async () => {
-          const kind = await kindOf(shader);
-          return time(held.map((h) => bound(h, io, kind).dispatches));
-        });
-        return { ...row, GBps: (r.dispatches * bytes) / (r.ms / 1000) / 1e9, msEach: r.ms / r.dispatches, dispatches: r.dispatches,
-          ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) };
-      } catch (error) {
-        return { ...row, error: errorMessage(error) };
-      } finally {
-        postMessage({ alive: true } satisfies Alive);
-      }
-    };
-    for (const shader of shaders) rows.push(await measure(shader));
-    rows.push(await measure(shaders[0], true));
-  } finally {
-    held.forEach((h) => h.owned.forEach((b) => b.destroy()));
-  }
-  // the vector of a packed shader quantized (QUANTIZE, one dispatch a vector of this width)
   let quantize: Bandwidth["quantize"];
-  if (shared.features.packed) {
-    const q = quantizer(io, shape[1]);
+  try {
     try {
-      const r = await validated(() => time([[q.dispatch]]));
-      quantize = { msEach: r.ms / r.dispatches, ...(r.unsteady ? { unsteady: true } : {}) };
-    } catch (error) {
-      quantize = { error: errorMessage(error) };
+      await scoped(async () => {
+        for (let c = 0; c < copies; c++) held.push(placed(shape, io));
+        await shared.device.queue.onSubmittedWorkDone();
+      });
+      const measure = async (shader: MatVecShader, again = false): Promise<BandwidthRow> => {
+        const row = { ...label(shader), ...(again ? { shader: `${shader.name}, again at the end`, again } : {}) };
+        if (shader.none) return { ...row, none: shader.none };
+        try {
+          const r = await validated(async () => {
+            const kind = await kindOf(shader);
+            return time(held.map((h) => bound(h, io, kind).dispatches));
+          });
+          return { ...row, GBps: (r.dispatches * bytes) / (r.ms / 1000) / 1e9, msEach: r.ms / r.dispatches, dispatches: r.dispatches,
+            ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) };
+        } catch (error) {
+          return { ...row, error: errorMessage(error) };
+        } finally {
+          postMessage({ alive: true } satisfies Alive);
+        }
+      };
+      for (const shader of shaders) rows.push(await measure(shader));
+      rows.push(await measure(shaders[0], true));
     } finally {
-      q.owned.forEach((b) => b.destroy());
+      held.forEach((h) => h.owned.forEach((b) => b.destroy()));
     }
+    // the vector of a packed shader quantized (QUANTIZE, one dispatch a vector of this width)
+    if (shared.features.packed) {
+      const q = quantizer(io, shape[1]);
+      try {
+        const r = await validated(() => time([[q.dispatch]]));
+        quantize = { msEach: r.ms / r.dispatches, ...(r.unsteady ? { unsteady: true } : {}) };
+      } catch (error) {
+        quantize = { error: errorMessage(error) };
+      } finally {
+        q.owned.forEach((b) => b.destroy());
+      }
+    }
+  } finally {
+    destroyVectors(io);
   }
-  destroyVectors(io);
   const measured = (kind: string) => rows.find((row) => row.check === kind && !row.again && row.GBps);
   return { rows, copies, quantize, widen: measured("widen"), packed: measured("packed"), cpu: await cpuBandwidth(shape) };
 }
