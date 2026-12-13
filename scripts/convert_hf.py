@@ -43,52 +43,68 @@ _DRY_RUN_THROUGHPUT_BPS = {
     "float16": 140 * 1024 * 1024,
     "int8": 45 * 1024 * 1024,
 }
+VALID_DTYPES = ("float32", "float16", "int8")
 
 
 # ------------------------------------------------------------------------------------------------ weights
 def load_torch_pickle(path):
     """Read a PyTorch zip checkpoint without PyTorch. Only tensor-rebuilding globals are allowed to unpickle."""
-    archive = zipfile.ZipFile(path)
-    prefix = next(name for name in archive.namelist() if name.endswith("/data.pkl"))[:-len("data.pkl")]
-    readers = {"FloatStorage": lambda raw: np.frombuffer(raw, dtype=np.float32),
-               "HalfStorage": lambda raw: np.frombuffer(raw, dtype=np.float16), "BFloat16Storage": bfloat16}
+    with zipfile.ZipFile(path) as archive:
+        prefix = next(name for name in archive.namelist() if name.endswith("/data.pkl"))[
+            : -len("data.pkl")
+        ]
+        readers = {
+            "FloatStorage": lambda raw: np.frombuffer(raw, dtype=np.float32),
+            "HalfStorage": lambda raw: np.frombuffer(raw, dtype=np.float16),
+            "BFloat16Storage": bfloat16,
+        }
 
-    def rebuild_tensor(storage, storage_offset, size, stride, *unused):
-        array = storage[storage_offset:storage_offset + int(np.prod(size))].reshape(size)
-        assert tuple(stride) == tuple(s // array.itemsize for s in array.strides), "non-contiguous tensor"
-        return array
+        def rebuild_tensor(storage, storage_offset, size, stride, *unused):
+            array = storage[storage_offset : storage_offset + int(np.prod(size))].reshape(size)
+            assert tuple(stride) == tuple(s // array.itemsize for s in array.strides), (
+                "non-contiguous tensor"
+            )
+            return array
 
-    class Unpickler(pickle.Unpickler):
-        def find_class(self, module, name):
-            if (module, name) == ("collections", "OrderedDict"):
-                return dict
-            if (module, name) == ("torch._utils", "_rebuild_tensor_v2"):
-                return rebuild_tensor
-            if module == "torch" and name in readers:
-                return readers[name]
-            raise pickle.UnpicklingError(f"refusing to load {module}.{name}")
+        class Unpickler(pickle.Unpickler):
+            def find_class(self, module, name):
+                if (module, name) == ("collections", "OrderedDict"):
+                    return dict
+                if (module, name) == ("torch._utils", "_rebuild_tensor_v2"):
+                    return rebuild_tensor
+                if module == "torch" and name in readers:
+                    return readers[name]
+                raise pickle.UnpicklingError(f"refusing to load {module}.{name}")
 
-        def persistent_load(self, pid):
-            _, reader, key, _, _ = pid
-            return reader(archive.read(f"{prefix}data/{key}"))
+            def persistent_load(self, pid):
+                _, reader, key, _, _ = pid
+                return reader(archive.read(f"{prefix}data/{key}"))
 
-    return Unpickler(archive.open(f"{prefix}data.pkl")).load()
+        return Unpickler(archive.open(f"{prefix}data.pkl")).load()
 
 
 def open_source(directory):
     """Open the weight source of a Hugging Face checkpoint directory without reading all tensor bodies."""
+    directory = Path(directory)
     safetensors = directory / "model.safetensors"
     index = directory / "model.safetensors.index.json"
-    if safetensors.exists():
+    pytorch_bin = directory / "pytorch_model.bin"
+    if safetensors.is_file():
         # read piece by piece, never as a whole
         data = np.memmap(safetensors, dtype=np.uint8, mode="r")
-        return Safetensors(lambda offset, length: data[offset:offset + length])
-    if index.exists():
+        return Safetensors(lambda offset, length: data[offset : offset + length])
+    if index.is_file():
         # split over several files (T105): the index says which; each is read like the one file above
         files = sorted(set(json.loads(index.read_text())["weight_map"].values()))
         maps = [np.memmap(directory / name, dtype=np.uint8, mode="r") for name in files]
-        return Shards([Safetensors(lambda offset, length, data=data: data[offset:offset + length]) for data in maps])
-    return Arrays(load_torch_pickle(directory / "pytorch_model.bin"))
+        return Shards(
+            [Safetensors(lambda offset, length, data=data: data[offset : offset + length]) for data in maps]
+        )
+    if pytorch_bin.is_file():
+        return Arrays(load_torch_pickle(pytorch_bin))
+    raise FileNotFoundError(
+        f"{directory} has no weight files: expected model.safetensors, model.safetensors.index.json, or pytorch_model.bin"
+    )
 
 
 def estimate_conversion_seconds(output_bytes, dtype_name):
@@ -130,7 +146,11 @@ def convert(directory, out_path, dtype, max_seq_len):
     source = open_source(directory)
     # a GPT-2 or a GPT-NeoX has more tensors than a Llama of the same header, a Qwen3 the norms of q and k and maybe
     # heads of another size (T124): the size needs what the header cannot say
-    size = checkpoint_size(checkpoint_header(normalize(config), source, max_seq_len), dtype, checkpoint_form(config, source))
+    size = checkpoint_size(
+        checkpoint_header(normalize(config), source, max_seq_len),
+        dtype,
+        checkpoint_form(config, source),
+    )
     out = np.memmap(out_path, dtype=np.uint8, mode="w+", shape=(size,))
     convert_weights(source, config, dtype, max_seq_len, out)
     out.flush()
@@ -167,13 +187,18 @@ def convert_tokenizer(directory, out_path, vocab_size):
             left.append((name, error))
     else:
         if not later:
-            raise refusal or FileNotFoundError(f"{directory} has no tokenizer: none of {', '.join(TOKENIZERS)}")
+            raise refusal or FileNotFoundError(
+                f"{directory} has no tokenizer: none of {', '.join(TOKENIZERS)}"
+            )
         name, data, _ = later
         vocabulary = tokenizer_of(name, data, vocab_size)
     if later and later[0] != name:
         left.append(later[::2])
     for skipped, error in left:
-        print(f"{directory / skipped}: not read ({type(error).__name__}: {' '.join(str(error).split())}), so the tokenizer is {name}", file=sys.stderr)
+        print(
+            f"{directory / skipped}: not read ({type(error).__name__}: {' '.join(str(error).split())}), so the tokenizer is {name}",
+            file=sys.stderr,
+        )
     Path(out_path).write_bytes(vocabulary)
 
 
@@ -182,24 +207,66 @@ def options_note(directory):
     model listed without them runs as a Llama, writes worse text and throws nothing. The line to say it, or None."""
     config = normalize(json.loads((directory / "config.json").read_text()))
     left = family_of(config).options(config).get("unturned", [])
-    return f"options: unturned {left} (to be given to the engine with the file: the file does not say it)" if left else None
+    return (
+        f"options: unturned {left} (to be given to the engine with the file: the file does not say it)"
+        if left
+        else None
+    )
 
 
 def build_parser():
     parser = argparse.ArgumentParser(
         description="Convert a Hugging Face checkpoint directory to llama2.c binary format."
     )
-    parser.add_argument("directory", nargs="?", type=Path, default=None, help="Input directory containing config.json and weights")
-    parser.add_argument("out", nargs="?", default=None, help="Output path prefix (omittable with --dry-run)")
-    parser.add_argument("dtype", nargs="?", default=None, help="Target dtype (float32|float16|int8)")
-    parser.add_argument("max_seq_len", nargs="?", type=int, default=None, help="Maximum sequence length")
-    parser.add_argument("--dtype", dest="dtype_opt", default=None, help="Target dtype (float32|float16|int8)")
-    parser.add_argument("--max-seq-len", dest="max_seq_len_opt", type=int, default=None, help="Maximum sequence length")
-    parser.add_argument("--dry-run", action="store_true", help="Estimate output size and conversion time without writing files")
-    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output (with --dry-run / --verify-manifest)")
-    parser.add_argument("--manifest", action="store_true", help="Write <out>.manifest.json with per-8-MiB SHA-256 digests")
-    parser.add_argument("--manifest-chunk-bytes", type=int, default=DEFAULT_CHUNK_SIZE, help="Chunk size in bytes for --manifest (default 8 MiB)")
-    parser.add_argument("--verify-manifest", type=Path, default=None, help="Verify converted checkpoint files against a manifest JSON")
+    parser.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=None,
+        help="Input directory containing config.json and weights",
+    )
+    parser.add_argument(
+        "out", nargs="?", default=None, help="Output path prefix (omittable with --dry-run)"
+    )
+    parser.add_argument(
+        "dtype", nargs="?", default=None, help="Target dtype (float32|float16|int8)"
+    )
+    parser.add_argument(
+        "max_seq_len", nargs="?", type=int, default=None, help="Maximum sequence length"
+    )
+    parser.add_argument(
+        "--dtype", dest="dtype_opt", default=None, help="Target dtype (float32|float16|int8)"
+    )
+    parser.add_argument(
+        "--max-seq-len", dest="max_seq_len_opt", type=int, default=None, help="Maximum sequence length"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Estimate output size and conversion time without writing files",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit machine-readable JSON output (with --dry-run / --verify-manifest)",
+    )
+    parser.add_argument(
+        "--manifest",
+        action="store_true",
+        help="Write <out>.manifest.json with per-8-MiB SHA-256 digests",
+    )
+    parser.add_argument(
+        "--manifest-chunk-bytes",
+        type=int,
+        default=DEFAULT_CHUNK_SIZE,
+        help="Chunk size in bytes for --manifest (default 8 MiB)",
+    )
+    parser.add_argument(
+        "--verify-manifest",
+        type=Path,
+        default=None,
+        help="Verify converted checkpoint files against a manifest JSON",
+    )
     return parser
 
 
@@ -207,11 +274,20 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.verify_manifest is not None:
-        result = verify_manifest(args.verify_manifest)
+        if not args.verify_manifest.is_file():
+            print(f"convert_hf: manifest file not found: {args.verify_manifest}", file=sys.stderr)
+            return 1
+        try:
+            result = verify_manifest(args.verify_manifest)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"convert_hf: failed to verify manifest: {exc}", file=sys.stderr)
+            return 1
         if args.json:
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+            print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         elif result["ok"]:
-            print(f"manifest ok: {result['checked_files']} files, {result['checked_chunks']} chunks verified")
+            print(
+                f"manifest ok: {result['checked_files']} files, {result['checked_chunks']} chunks verified"
+            )
         else:
             print(
                 f"manifest FAILED: {len(result['corrupted_chunks'])} corrupted chunks, {len(result['errors'])} errors",
@@ -221,12 +297,35 @@ def main(argv=None):
     if args.directory is None:
         parser.error("the following arguments are required: directory")
     dtype_str = args.dtype_opt or args.dtype or "float32"
-    max_seq_len = args.max_seq_len_opt if args.max_seq_len_opt is not None else (args.max_seq_len if args.max_seq_len is not None else 2048)
+    if dtype_str not in VALID_DTYPES:
+        parser.error(f"invalid dtype {dtype_str!r}: choose from {', '.join(VALID_DTYPES)}")
+    max_seq_len = (
+        args.max_seq_len_opt
+        if args.max_seq_len_opt is not None
+        else (args.max_seq_len if args.max_seq_len is not None else 2048)
+    )
+    if max_seq_len <= 0:
+        parser.error(f"max_seq_len must be a positive integer (got {max_seq_len})")
+    if args.manifest_chunk_bytes <= 0:
+        parser.error(
+            f"--manifest-chunk-bytes must be a positive integer (got {args.manifest_chunk_bytes})"
+        )
+
+    if not args.directory.is_dir():
+        print(f"convert_hf: input directory does not exist: {args.directory}", file=sys.stderr)
+        return 1
+    if not (args.directory / "config.json").is_file():
+        print(f"convert_hf: missing config.json in {args.directory}", file=sys.stderr)
+        return 1
 
     if args.dry_run:
-        report = dry_run(args.directory, dtype_str, max_seq_len)
+        try:
+            report = dry_run(args.directory, dtype_str, max_seq_len)
+        except (FileNotFoundError, ValueError, KeyError, OSError) as exc:
+            print(f"convert_hf: {exc}", file=sys.stderr)
+            return 1
         if args.json:
-            print(json.dumps(report, ensure_ascii=False, indent=2))
+            print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
         else:
             print(
                 f"dry-run {report['directory']}: {report['output_bytes']:,} bytes "
@@ -241,9 +340,15 @@ def main(argv=None):
         parser.error("the following arguments are required: out")
 
     dtype = np.dtype(dtype_str)
-    vocab_size = convert(args.directory, f"{args.out}.bin", dtype, max_seq_len)
-    convert_tokenizer(args.directory, f"{args.out}.tokenizer.bin", vocab_size)
-    print(f"{args.out}.bin: {Path(f'{args.out}.bin').stat().st_size:,} bytes ({dtype}), vocabulary {vocab_size}")
+    try:
+        vocab_size = convert(args.directory, f"{args.out}.bin", dtype, max_seq_len)
+        convert_tokenizer(args.directory, f"{args.out}.tokenizer.bin", vocab_size)
+    except (FileNotFoundError, ValueError, KeyError, OSError) as exc:
+        print(f"convert_hf: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"{args.out}.bin: {Path(f'{args.out}.bin').stat().st_size:,} bytes ({dtype}), vocabulary {vocab_size}"
+    )
     if args.manifest:
         mpath = Path(f"{args.out}.manifest.json")
         write_manifest(

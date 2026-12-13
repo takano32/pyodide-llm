@@ -20275,6 +20275,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2611.3](T2611.md) [低][CI] `scripts/ci/check_workflows.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2611.3.1](T2611.md) [低][CI] `scripts/ci/check_workflows.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2611.3.2](T2611.md) [低][記録] `scripts/ci/check_workflows.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2612](T2612.md) [低][ツール][スクリプト] `scripts/convert_hf.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2612.1](T2612.md) [低][CI] `scripts/convert_hf.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2612.1.1](T2612.md) [低][分析] `scripts/convert_hf.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2612.1.2](T2612.md) [低][設計] `scripts/convert_hf.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2612.2](T2612.md) [低][実装] `scripts/convert_hf.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2612.2.1](T2612.md) [低][実装] `scripts/convert_hf.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2612.2.2](T2612.md) [低][検証] `scripts/convert_hf.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2612.3](T2612.md) [低][CI] `scripts/convert_hf.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2612.3.1](T2612.md) [低][CI] `scripts/convert_hf.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2612.3.2](T2612.md) [低][記録] `scripts/convert_hf.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2613](T2613.md) [低][ツール][スクリプト] `scripts/coverage_report.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2613.1](T2613.md) [低][CI] `scripts/coverage_report.py` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2613.1.1](T2613.md) [低][分析] `scripts/coverage_report.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
