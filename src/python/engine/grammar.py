@@ -29,6 +29,8 @@ __all__ = [
     "DelimitedTableGrammar",
     "GrammarState",
     "JsonSchemaGrammar",
+    "JsonlGrammar",
+    "JsonlState",
     "SchemaError",
     "VocabIndex",
     "YamlKeyValueGrammar",
@@ -1235,6 +1237,150 @@ class YamlKeyValueGrammar:
         return result
 
 
+@dataclass(frozen=True)
+class JsonlState:
+    """Immutable state of the incremental JSONL / NDJSON parser."""
+
+    record_state: GrammarState
+    completed_records: int
+    phase: str  # "line_start" | "in_record" | "after_record" | "dead"
+    min_lines: int = 1
+
+    def is_complete(self) -> bool:
+        if self.phase == "after_record":
+            return self.completed_records >= self.min_lines
+        if self.phase == "line_start":
+            return self.completed_records >= self.min_lines
+        if self.phase == "in_record":
+            return self.record_state.is_complete() and (self.completed_records + 1) >= self.min_lines
+        return False
+
+    def is_dead(self) -> bool:
+        return self.phase == "dead" or (self.phase == "in_record" and self.record_state.is_dead())
+
+
+class JsonlGrammar:
+    """T2845: Incremental JSONL / NDJSON grammar enforcing 1+ single-line JSON records."""
+
+    def __init__(
+        self,
+        item_schema: dict[str, Any] | None = None,
+        *,
+        min_lines: int = 1,
+        max_lines: int | None = None,
+        max_string_length: int | None = None,
+    ) -> None:
+        if min_lines < 1:
+            raise SchemaError("min_lines must be >= 1")
+        if max_lines is not None and max_lines < min_lines:
+            raise SchemaError("max_lines must be >= min_lines")
+        self.min_lines = min_lines
+        self.max_lines = max_lines
+        resolved_schema = item_schema if item_schema is not None else {"type": "object"}
+        self.item_grammar = JsonSchemaGrammar(resolved_schema, max_string_length=max_string_length)
+        self.schema = self.item_grammar.schema
+        self._dead_record = GrammarState(frozenset())
+        self._dead_state = JsonlState(self._dead_record, 0, "dead", min_lines)
+
+    def initial_state(self) -> JsonlState:
+        return JsonlState(
+            record_state=self.item_grammar.initial_state(),
+            completed_records=0,
+            phase="line_start",
+            min_lines=self.min_lines,
+        )
+
+    def _is_pure_string_body(self, state: JsonlState) -> int | None:
+        if state.phase != "in_record":
+            return None
+        return self.item_grammar._is_pure_string_body(state.record_state)
+
+    def advance_char(self, state: JsonlState, ch: str) -> JsonlState:
+        if state.is_dead() or state.phase == "after_record":
+            return self._dead_state
+
+        if state.phase == "line_start":
+            if ch in ("\n", "\r"):
+                return self._dead_state
+            if self.max_lines is not None and state.completed_records >= self.max_lines:
+                return self._dead_state
+            next_rec = self.item_grammar.advance_char(self.item_grammar.initial_state(), ch)
+            if next_rec.is_dead():
+                return self._dead_state
+            return JsonlState(
+                record_state=next_rec,
+                completed_records=state.completed_records,
+                phase="in_record",
+                min_lines=self.min_lines,
+            )
+
+        if state.phase == "in_record":
+            if ch == "\n":
+                if not state.record_state.is_complete():
+                    return self._dead_state
+                new_count = state.completed_records + 1
+                if self.max_lines is not None and new_count >= self.max_lines:
+                    return JsonlState(
+                        record_state=self._dead_record,
+                        completed_records=new_count,
+                        phase="after_record",
+                        min_lines=self.min_lines,
+                    )
+                return JsonlState(
+                    record_state=self.item_grammar.initial_state(),
+                    completed_records=new_count,
+                    phase="line_start",
+                    min_lines=self.min_lines,
+                )
+            if ch == "\r":
+                return self._dead_state
+            next_rec = self.item_grammar.advance_char(state.record_state, ch)
+            if next_rec.is_dead():
+                return self._dead_state
+            return JsonlState(
+                record_state=next_rec,
+                completed_records=state.completed_records,
+                phase="in_record",
+                min_lines=self.min_lines,
+            )
+
+        return self._dead_state
+
+    def advance_text(self, state: JsonlState, text: str) -> JsonlState:
+        cur = state
+        for ch in text:
+            cur = self.advance_char(cur, ch)
+            if cur.is_dead():
+                return cur
+        return cur
+
+    def allowed_first_chars(self, state: JsonlState) -> frozenset[str] | None:
+        if state.is_dead() or state.phase == "after_record":
+            return frozenset()
+        if state.phase == "line_start":
+            if self.max_lines is not None and state.completed_records >= self.max_lines:
+                return frozenset()
+            chars = self.item_grammar.allowed_first_chars(self.item_grammar.initial_state())
+            if chars is None:
+                return None
+            return frozenset(c for c in chars if c not in ("\n", "\r"))
+        if state.phase == "in_record":
+            chars = self.item_grammar.allowed_first_chars(state.record_state)
+            if chars is None:
+                return None
+            filtered = {c for c in chars if c not in ("\n", "\r")}
+            if state.record_state.is_complete():
+                filtered.add("\n")
+            return frozenset(filtered)
+        return frozenset()
+
+    def parse(self, text: str) -> list[Any]:
+        state = self.advance_text(self.initial_state(), text)
+        if state.is_dead() or not state.is_complete():
+            raise SchemaError("JSONL output does not satisfy grammar")
+        return [json.loads(line) for line in text.splitlines()]
+
+
 def create_structured_grammar(
     preset: str,
     *,
@@ -1243,8 +1389,11 @@ def create_structured_grammar(
     require_header: bool = True,
     allowed_keys: list[str] | None = None,
     required_keys: list[str] | None = None,
-) -> DelimitedTableGrammar | YamlKeyValueGrammar:
-    """T1288: Factory for lightweight non-JSON structured output presets ('csv', 'tsv', 'yaml')."""
+    item_schema: dict[str, Any] | None = None,
+    min_lines: int = 1,
+    max_lines: int | None = None,
+) -> DelimitedTableGrammar | YamlKeyValueGrammar | JsonlGrammar:
+    """T1288 / T2845: Factory for structured output presets ('csv', 'tsv', 'yaml', 'jsonl', 'ndjson')."""
     kind = preset.strip().lower()
     if kind == "csv":
         return DelimitedTableGrammar(
@@ -1262,4 +1411,6 @@ def create_structured_grammar(
         )
     if kind == "yaml":
         return YamlKeyValueGrammar(allowed_keys=allowed_keys, required_keys=required_keys)
+    if kind in ("jsonl", "ndjson"):
+        return JsonlGrammar(item_schema, min_lines=min_lines, max_lines=max_lines)
     raise SchemaError(f"Unknown structured grammar preset: {preset!r}")
