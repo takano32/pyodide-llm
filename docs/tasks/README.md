@@ -22905,6 +22905,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2880.3](T2880.md) [低][検証] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の契約テスト・Playwright モバイル回帰確認
     - [x] [T2880.3.1](T2880.md) [低][テスト] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2880.3.2](T2880.md) [低][ブラウザ] 「### T2880 [中][UX] 設定変更（量子化・バックエンド優先・スレッド…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2881](T2881.md) [低][マルチモーダル] 画像添付時の推定トークン消費量事前表示（`#context-meter` 反映）
+  - [x] [T2881.1](T2881.md) [低][マルチモーダル] `#context-meter` の現状分析・境界条件洗い出しと設計
+    - [x] [T2881.1.1](T2881.md) [低][分析] `#context-meter` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2881.1.2](T2881.md) [低][設計] `#context-meter` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2881.2](T2881.md) [低][マルチモーダル] `#context-meter` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2881.2.1](T2881.md) [低][実装] `#context-meter` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2881.2.2](T2881.md) [低][整合] `#context-meter` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2881.3](T2881.md) [低][検証] `#context-meter` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2881.3.1](T2881.md) [低][テスト] `#context-meter` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2881.3.2](T2881.md) [低][CI] `#context-meter` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2928](T2928.md) [高][Python優先][境界] Python/TS 境界監査（Layer 2）: `src/page/choose.ts / choosing.ts / picker-state.ts` の責務配置と不要 TS ロジックの Python 移行可否精査
   - [x] [T2928.1](T2928.md) [高][Python優先] `src/page/choose.ts / choosing.ts / picker-state.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2928.1.1](T2928.md) [高][分析] `src/page/choose.ts / choosing.ts / picker-state.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

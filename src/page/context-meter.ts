@@ -9,6 +9,41 @@ export type HybridContextMemoryInfo = {
   recurrentStateBytes?: number;
 };
 
+export const DEFAULT_IMAGE_BASE_TOKENS = 85;
+export const DEFAULT_IMAGE_TILE_TOKENS = 170;
+export const DEFAULT_IMAGE_TILE_SIZE = 512;
+export const DEFAULT_MAX_IMAGE_TILES = 16;
+export const DEFAULT_UNKNOWN_IMAGE_TOKENS = 256;
+
+export type ImageTokenEstimateInput = {
+  width?: number;
+  height?: number;
+  patchSize?: number;
+  tokensPerTile?: number;
+  baseTokens?: number;
+};
+
+export type ImageAttachmentMeterInfo = {
+  imageCount?: number;
+  imageTokens?: number;
+};
+
+export type PreSendTokenEstimate = {
+  textTokens: number;
+  imageTokens: number;
+  imageCount: number;
+  historyTokens: number;
+  totalTokens: number;
+};
+
+export type PreSendContextMeterInput = {
+  text?: string;
+  historyTokens?: number;
+  images?: number | readonly ImageTokenEstimateInput[];
+  max: number;
+  memory?: HybridContextMemoryInfo;
+};
+
 export type ContextMeterState = {
   used: number;
   max: number;
@@ -17,6 +52,8 @@ export type ContextMeterState = {
   warning: boolean;
   label: string;
   tooltip: string;
+  imageCount?: number;
+  imageTokens?: number;
   kvBytes?: number;
   recurrentStateBytes?: number;
   attendingLayers?: number;
@@ -25,29 +62,126 @@ export type ContextMeterState = {
   isConstantMemory?: boolean;
 };
 
+/** T2881: Estimate vision token consumption for a single attached image from dimensions/tile budget. */
+export function estimateImageTokens(image?: ImageTokenEstimateInput): number {
+  const width = image?.width;
+  const height = image?.height;
+  if (
+    typeof width !== "number" ||
+    typeof height !== "number" ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return DEFAULT_UNKNOWN_IMAGE_TOKENS;
+  }
+  const tileSize = Math.max(64, Math.floor(image?.patchSize ?? DEFAULT_IMAGE_TILE_SIZE));
+  const tokensPerTile = Math.max(1, Math.floor(image?.tokensPerTile ?? DEFAULT_IMAGE_TILE_TOKENS));
+  const baseTokens = Math.max(0, Math.floor(image?.baseTokens ?? DEFAULT_IMAGE_BASE_TOKENS));
+  const rawTiles = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
+  const tiles = Math.max(1, Math.min(DEFAULT_MAX_IMAGE_TILES, rawTiles));
+  return baseTokens + tiles * tokensPerTile;
+}
+
+/** T2881: Estimate total vision tokens for an image count or list of image dimensions. */
+export function estimateAttachedImagesTokens(
+  images: number | readonly ImageTokenEstimateInput[],
+): number {
+  if (typeof images === "number") {
+    if (!Number.isFinite(images) || images <= 0) return 0;
+    return Math.floor(images) * DEFAULT_UNKNOWN_IMAGE_TOKENS;
+  }
+  let total = 0;
+  for (const img of images) {
+    total += estimateImageTokens(img);
+  }
+  return total;
+}
+
+/** T2881: Compute combined pre-send token estimate across history, draft text, and attached images. */
+export function estimatePreSendTokens(
+  text: string,
+  images: number | readonly ImageTokenEstimateInput[] = 0,
+  historyTokens = 0,
+): PreSendTokenEstimate {
+  const safeHistory =
+    Number.isFinite(historyTokens) && historyTokens > 0 ? Math.floor(historyTokens) : 0;
+  const textTokens = estimateDraftTokensFast(text);
+  const imageCount =
+    typeof images === "number"
+      ? Number.isFinite(images) && images > 0
+        ? Math.floor(images)
+        : 0
+      : images.length;
+  const imageTokens = estimateAttachedImagesTokens(images);
+  return {
+    textTokens,
+    imageTokens,
+    imageCount,
+    historyTokens: safeHistory,
+    totalTokens: safeHistory + textTokens + imageTokens,
+  };
+}
+
 function formatMiB(bytes: number): string {
   const safe = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
   const mib = safe / (1024 * 1024);
   return mib >= 10 ? `${mib.toFixed(1)} MiB` : `${mib.toFixed(2)} MiB`;
 }
 
+function formatImageAttachmentSuffix(attachment?: ImageAttachmentMeterInfo): {
+  imageCount: number;
+  imageTokens: number;
+  labelSuffix: string;
+  tooltipSuffix: string;
+} {
+  const imageCount = Math.max(0, Math.floor(attachment?.imageCount ?? 0));
+  const imageTokens = Math.max(0, Math.floor(attachment?.imageTokens ?? 0));
+  if (imageTokens <= 0 && imageCount <= 0) {
+    return { imageCount: 0, imageTokens: 0, labelSuffix: "", tooltipSuffix: "" };
+  }
+  const imgWord = imageCount === 1 ? "image" : "images";
+  const labelSuffix =
+    imageCount > 0
+      ? `, ${imageCount} img ~${imageTokens.toLocaleString()} tok`
+      : `, img ~${imageTokens.toLocaleString()} tok`;
+  const tooltipSuffix =
+    imageCount > 0
+      ? ` Includes ~${imageTokens.toLocaleString()} estimated tokens for ${imageCount} attached ${imgWord}.`
+      : ` Includes ~${imageTokens.toLocaleString()} estimated tokens for attached images.`;
+  return { imageCount, imageTokens, labelSuffix, tooltipSuffix };
+}
+
 export function computeContextMeterState(
   used: number,
   max: number,
   memory?: HybridContextMemoryInfo,
+  attachment?: ImageAttachmentMeterInfo,
 ): ContextMeterState {
   const safeMax = Math.max(1, Math.floor(max));
   const safeUsed = Math.max(0, Math.floor(used));
   const ratio = Math.min(1, safeUsed / safeMax);
   const percent = Math.round(ratio * 100);
+  const imgInfo = formatImageAttachmentSuffix(attachment);
 
   if (!memory) {
     const warning = ratio >= CONTEXT_WARN_RATIO;
-    const label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%)`;
-    const tooltip = warning
+    const label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%${imgInfo.labelSuffix})`;
+    const baseTooltip = warning
       ? "Context is above 85%: Attention Sink / automatic middle-turn compression will activate to keep generation running."
       : "Current prompt + response tokens against model context limit.";
-    return { used: safeUsed, max: safeMax, ratio, percent, warning, label, tooltip };
+    return {
+      used: safeUsed,
+      max: safeMax,
+      ratio,
+      percent,
+      warning,
+      label,
+      tooltip: `${baseTooltip}${imgInfo.tooltipSuffix}`,
+      ...(imgInfo.imageCount > 0 ? { imageCount: imgInfo.imageCount } : {}),
+      ...(imgInfo.imageTokens > 0 ? { imageTokens: imgInfo.imageTokens } : {}),
+    };
   }
 
   const totalLayers = Math.max(0, Math.floor(memory.totalLayers));
@@ -62,19 +196,19 @@ export function computeContextMeterState(
   let label: string;
   let tooltip: string;
   if (isConstantMemory) {
-    label = `Context: ${safeUsed.toLocaleString()} tokens (O(1) state: ${formatMiB(recurrentStateBytes)})`;
-    tooltip = `Constant-memory recurrent model (${totalLayers} state layers, 0 KV layers): memory stays fixed at ${formatMiB(recurrentStateBytes)} regardless of context length.`;
+    label = `Context: ${safeUsed.toLocaleString()} tokens (O(1) state: ${formatMiB(recurrentStateBytes)}${imgInfo.labelSuffix})`;
+    tooltip = `Constant-memory recurrent model (${totalLayers} state layers, 0 KV layers): memory stays fixed at ${formatMiB(recurrentStateBytes)} regardless of context length.${imgInfo.tooltipSuffix}`;
   } else if (isHybrid) {
     const statePart = recurrentStateBytes > 0 ? ` + ${formatMiB(recurrentStateBytes)} state` : "";
-    label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%, KV ${formatMiB(kvBytes)}${statePart})`;
-    tooltip = warning
+    label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%, KV ${formatMiB(kvBytes)}${statePart}${imgInfo.labelSuffix})`;
+    tooltip = (warning
       ? `Context is above 85% (hybrid: ${attendingLayers}/${totalLayers} Attention KV layers, ${constantLayers} constant-memory layers): Attention Sink / compression will activate.`
-      : `Hybrid model: KV cache grows only on ${attendingLayers}/${totalLayers} Attention layers (${formatMiB(kvBytes)}); ${constantLayers} layers use fixed O(1) state.`;
+      : `Hybrid model: KV cache grows only on ${attendingLayers}/${totalLayers} Attention layers (${formatMiB(kvBytes)}); ${constantLayers} layers use fixed O(1) state.`) + imgInfo.tooltipSuffix;
   } else {
-    label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%, KV ${formatMiB(kvBytes)})`;
-    tooltip = warning
+    label = `Context: ${safeUsed.toLocaleString()} / ${safeMax.toLocaleString()} (${percent}%, KV ${formatMiB(kvBytes)}${imgInfo.labelSuffix})`;
+    tooltip = (warning
       ? "Context is above 85%: Attention Sink / automatic middle-turn compression will activate to keep generation running."
-      : `Current prompt + response tokens against model context limit (KV cache: ${formatMiB(kvBytes)} across ${attendingLayers} layers).`;
+      : `Current prompt + response tokens against model context limit (KV cache: ${formatMiB(kvBytes)} across ${attendingLayers} layers).`) + imgInfo.tooltipSuffix;
   }
 
   return {
@@ -85,6 +219,8 @@ export function computeContextMeterState(
     warning,
     label,
     tooltip,
+    ...(imgInfo.imageCount > 0 ? { imageCount: imgInfo.imageCount } : {}),
+    ...(imgInfo.imageTokens > 0 ? { imageTokens: imgInfo.imageTokens } : {}),
     kvBytes,
     recurrentStateBytes,
     attendingLayers,
@@ -99,8 +235,23 @@ export function formatCompressionToast(droppedTokens: number): string {
   return `Context compressed automatically (${n.toLocaleString()} tokens compacted)`;
 }
 
+/** T2881: Compute #context-meter state for a pre-send draft including attached image tokens. */
+export function computePreSendContextMeterState(input: PreSendContextMeterInput): ContextMeterState {
+  const est = estimatePreSendTokens(input.text ?? "", input.images ?? 0, input.historyTokens ?? 0);
+  return computeContextMeterState(est.totalTokens, input.max, input.memory, {
+    imageCount: est.imageCount,
+    imageTokens: est.imageTokens,
+  });
+}
+
 export type ContextMeterHandle = {
-  update(used: number, max: number, memory?: HybridContextMemoryInfo): ContextMeterState;
+  update(
+    used: number,
+    max: number,
+    memory?: HybridContextMemoryInfo,
+    attachment?: ImageAttachmentMeterInfo,
+  ): ContextMeterState;
+  updatePreSend(input: PreSendContextMeterInput): ContextMeterState;
   notifyCompressed(droppedTokens: number): void;
 };
 
@@ -117,21 +268,32 @@ export function mountContextMeterUI(): ContextMeterHandle {
   const toastEl = document.getElementById("context-toast");
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const applyState = (state: ContextMeterState): ContextMeterState => {
+    if (container) {
+      container.hidden = false;
+      container.classList.toggle("ctx-warn", state.warning);
+      container.title = state.tooltip;
+    }
+    if (bar instanceof HTMLElement) {
+      bar.style.width = `${state.percent}%`;
+      bar.setAttribute("aria-valuenow", String(state.used));
+      bar.setAttribute("aria-valuemax", String(state.max));
+    }
+    if (labelEl) labelEl.textContent = state.label;
+    return state;
+  };
+
   const handle: ContextMeterHandle = {
-    update(used: number, max: number, memory?: HybridContextMemoryInfo): ContextMeterState {
-      const state = computeContextMeterState(used, max, memory);
-      if (container) {
-        container.hidden = false;
-        container.classList.toggle("ctx-warn", state.warning);
-        container.title = state.tooltip;
-      }
-      if (bar instanceof HTMLElement) {
-        bar.style.width = `${state.percent}%`;
-        bar.setAttribute("aria-valuenow", String(state.used));
-        bar.setAttribute("aria-valuemax", String(state.max));
-      }
-      if (labelEl) labelEl.textContent = state.label;
-      return state;
+    update(
+      used: number,
+      max: number,
+      memory?: HybridContextMemoryInfo,
+      attachment?: ImageAttachmentMeterInfo,
+    ): ContextMeterState {
+      return applyState(computeContextMeterState(used, max, memory, attachment));
+    },
+    updatePreSend(input: PreSendContextMeterInput): ContextMeterState {
+      return applyState(computePreSendContextMeterState(input));
     },
     notifyCompressed(droppedTokens: number): void {
       if (!toastEl) return;
