@@ -82,7 +82,7 @@ fn init_shmem_src0(thread_id: u32, offset_m: u32, k_outer: u32) {
       for (var j = 0u; j < BYTES_PER_THREAD / BYTES_PER_INNER_LOOP; j += 1u) {
         let q_packed = w[global_m * shape.words + global_block_k * (BLOCK_SIZE / 4u) + (block_offset * BYTES_PER_THREAD) / 4u + j];
         for (var k = 0u; k < 4u; k++) {
-          shmem[shmem_idx + j * BYTES_PER_INNER_LOOP + k] = shmem_t(${half ? "clamp(f32(get_byte_i32(q_packed, k)) * d, -65504.0, 65504.0)" : "f32(get_byte_i32(q_packed, k)) * d"});
+          shmem[shmem_idx + j * BYTES_PER_INNER_LOOP + k] = shmem_t(f32(get_byte_i32(q_packed, k)) * d);
         }
       }
     }
@@ -99,8 +99,7 @@ fn init_shmem_src1(thread_id: u32, offset_n: u32, k_outer: u32) {
     let global_n = offset_n + tile_n;
     let global_k = k_outer + tile_k;
     let src1_idx = global_n * shape.xStride + global_k;
-    let src1_raw = select(vec4<f32>(0.0), x[src1_idx / 4u], global_n < step.tokens && global_k < k);
-    let src1_val = ${half ? "clamp(src1_raw, vec4<f32>(-65504.0), vec4<f32>(65504.0))" : "src1_raw"};
+    let src1_val = select(vec4<f32>(0.0), x[src1_idx / 4u], global_n < step.tokens && global_k < k);
     let at = TILE_SRC0_SHMEM + elem_idx;
     shmem[at] = shmem_t(src1_val.x);
     shmem[at + 1u] = shmem_t(src1_val.y);

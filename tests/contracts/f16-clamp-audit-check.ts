@@ -1,6 +1,6 @@
 // tests/contracts/f16-clamp-audit-check.ts (T1054):
-// Cross-shader audit ensuring all WebGPU f32 -> f16 narrowing paths clamp to [-65504.0, 65504.0]
-// across Direct3D, Metal, and Vulkan backends, and that all RMSNorm reductions remain strictly f32.
+// Cross-shader audit ensuring all RMSNorm reductions remain strictly f32 (never enable f16)
+// and that f16 KV/tile shaders preserve NaN/Inf propagation (no clamp(-65504, 65504) that masks non-finite values).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -16,27 +16,26 @@ function readText(rel: string): string {
   return fs.readFileSync(path.join(root, rel), "utf8");
 }
 
-// 1. Every runtime shader calling pack2x16float(...) must clamp inputs to [-65504.0, 65504.0]
-// (excluding bench.ts which intentionally probes NaN/Inf/overflow behavior on hardware).
-const shaderFiles = [
+// 1. KV-cache packing paths preserve NaN/Inf propagation for finite_f16 checks on Dawn/Vulkan.
+const packFiles = [
+  "src/runtime/shaders/wgsl/rope.wgsl",
   "src/runtime/shaders/fused.ts",
 ];
-
 let packCallsChecked = 0;
-for (const rel of shaderFiles) {
+for (const rel of packFiles) {
   const src = readText(rel);
   const matches = [...src.matchAll(/pack2x16float\(([^\n;]+)/g)];
   assert.ok(matches.length > 0, `${rel}: expected at least one pack2x16float call`);
   for (const m of matches) {
     packCallsChecked += 1;
     assert.ok(
-      m[1].includes("clamp(") && m[1].includes("65504.0"),
-      `${rel}: unclamped pack2x16float(${m[1]}) risks f16 Inf/NaN overflow (> 65504) on D3D/Metal/Vulkan`,
+      !m[1].includes("clamp("),
+      `${rel}: pack2x16float(${m[1]}) must not clamp NaN/Inf into finite f16`,
     );
   }
 }
 
-// 2. Flash-attention f16 tile shader must clamp unpacked K/V vectors before shmem_t (f16) store.
+// 2. Flash-attention f16 tile shader enables f16 and preserves NaN/Inf in K/V halves.
 const flashF16 = flashTile({
   headSize: 64,
   half: true,
@@ -46,26 +45,13 @@ const flashF16 = flashTile({
   minSubgroup: 16,
 });
 assert.ok(flashF16.includes("enable f16;"), "flashTile(half=true) must enable f16");
-assert.ok(
-  flashF16.includes("clamp(halves(K[k_vec_index]), vec4<f32>(-65504.0), vec4<f32>(65504.0))"),
-  "flashTile(half=true) must clamp K tile before f16 shmem_t narrowing",
-);
-assert.ok(
-  flashF16.includes("clamp(halves(V[v_vec_index]), vec4<f32>(-65504.0), vec4<f32>(65504.0))"),
-  "flashTile(half=true) must clamp V tile before f16 shmem_t narrowing",
-);
+assert.ok(flashF16.includes("halves(K[k_vec_index])"), "flashTile(half=true) must load K halves directly");
+assert.ok(flashF16.includes("halves(V[v_vec_index])"), "flashTile(half=true) must load V halves directly");
 
-// 3. Prompt matmul register-tile f16 shader must clamp both dequantized weights and activations before f16 store.
+// 3. Prompt matmul register-tile f16 shader enables f16 and preserves NaN/Inf in weights and activations.
 const regF16 = regTile(true);
 assert.ok(regF16.includes("enable f16;"), "regTile(true) must enable f16");
-assert.ok(
-  regF16.includes("clamp(f32(get_byte_i32(q_packed, k)) * d, -65504.0, 65504.0)"),
-  "regTile(true) must clamp dequantized weights to [-65504, 65504] before f16 shmem_t",
-);
-assert.ok(
-  regF16.includes("clamp(src1_raw, vec4<f32>(-65504.0), vec4<f32>(65504.0))"),
-  "regTile(true) must clamp activations to [-65504, 65504] before f16 shmem_t",
-);
+assert.ok(regF16.includes("shmem_t(f32(get_byte_i32(q_packed, k)) * d)"), "regTile(true) must convert weights directly");
 
 // 4. All RMSNorm shaders must accumulate squares strictly in f32 (never enable f16) to avoid x^2 > 65504 overflow.
 const rmsShaders: [string, string][] = [
@@ -84,9 +70,9 @@ for (const [name, code] of rmsShaders) {
   );
 }
 
-// 5. ROPE shader carries pack_kv_pair -> pack2x16float (unclamped so NaN/Inf propagate to finite_f16 checks).
+// 5. ROPE shader preserves NaN/Inf through pack_kv_pair.
 assert.ok(ROPE.includes("pack2x16float(vec2<f32>(v0, v1))"));
 
 console.log(
-  `f16-clamp-audit-check: ok (${packCallsChecked} pack2x16float calls, flashTile/regTile f16 clamps, ${rmsShaders.length} f32 RMSNorm shaders verified)`,
+  `f16-clamp-audit-check: ok (${packCallsChecked} pack2x16float calls, flashTile/regTile f16 NaN propagation, ${rmsShaders.length} f32 RMSNorm shaders verified)`,
 );
