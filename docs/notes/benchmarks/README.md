@@ -1,6 +1,13 @@
 # Benchmark Archives (`docs/notes/benchmarks/`)
 
-`/benchmark/` の JSON エクスポートを保管し [`docs/performance.md`](../../performance.md) の端末横断比較表を自動生成するためのアーカイブディレクトリ。実機計測（`T942`）の標準手順と提出 JSON フォーマット仕様をここに定める。
+`/benchmark/` の JSON エクスポートを保管し [`docs/performance.md`](../../performance.md) の端末横断比較表を自動生成するためのアーカイブディレクトリ。実機計測（`T942`）の標準手順と提出 JSON フォーマット仕様をここに定める（実機マトリクス全体は [`docs/notes/owner-devices.md`](../owner-devices.md) を参照）。
+
+## 保管済みアーカイブ一覧
+
+| 日付 | 端末 / ブラウザ | JSON アーカイブ | 実測レポート |
+|---|---|---|---|
+| 2026-12-10 | iPhone Safari (Apple GPU, 4c) | [`2026-12-10-ios-safari-apple-gpu-4c.json`](2026-12-10-ios-safari-apple-gpu-4c.json) | [`2026-12-10-iphone-safari.md`](2026-12-10-iphone-safari.md) |
+| 2026-12-03 | iPhone Safari (Apple GPU, 4c) | [`2026-12-03-ios-safari-apple-gpu-4c.json`](2026-12-03-ios-safari-apple-gpu-4c.json) | [`2026-12-03-iphone-safari.md`](2026-12-03-iphone-safari.md) |
 
 ## 実機計測の共通事前条件
 
@@ -31,11 +38,11 @@
 
 ## 提出 JSON フォーマット仕様（`schemaVersion: 1`）
 
-`/benchmark/` の `benchmarkJsonOf()`（[`src/benchmark/tables/export.ts`](../../../src/benchmark/tables/export.ts)）が出力するスキーマに準拠する。
+`/benchmark/` の `benchmarkJsonOf()`（[`src/benchmark/tables/export.ts`](../../../src/benchmark/tables/export.ts)）が出力するスキーマに準拠する。セクション定義は [`src/benchmark/tables/sections.ts`](../../../src/benchmark/tables/sections.ts) を参照。
 
 ### ファイル命名規則
 
-`YYYY-MM-DD-<deviceKey>.json`（例: `2026-12-10-ios-safari-apple-gpu-4c.json`）。`<deviceKey>` は `deviceKeyOf()` が生成する `<os>-<browser>-<gpuSlug>-<cores>c[-<memory>gb]` 形式を使う。
+`YYYY-MM-DD-<deviceKey>.json`（例: `2026-12-10-ios-safari-apple-gpu-4c.json`）。`<deviceKey>` は `deviceKeyOf()` が生成する `<os>-<browser>-<gpuSlug>-<cores>c[-<memory>gb]` 形式を使う（`<os>` は `ios` / `android` / `chromeos` / `macos` / `windows` / `linux`）。
 
 ### トップレベルフィールド一覧
 
@@ -48,9 +55,11 @@
 | `mode` | 任意 | `"quick" \| "standard" \| "full"` | 実行モード |
 | `environment` | 必須 | `object` | `userAgent`・`threads`・`memory`（GB または `null`）・`build`・`site` |
 | `adapter` | 任意 | `object \| null` | WebGPU アダプタ情報（`adapter`・`fallback`・`maxBufferSize`・`features`・`packed` 等） |
+| `measured` | 任意 | `object` | ラウンド別の実測スループット等（存在する場合のみ出力） |
 | `pipelineCompile` | 任意 | `object \| null` | WebGPU パイプラインコンパイル統計（`pipelineCount`・`compileMs`・`layoutHits`・`layoutMisses`、`T1452`） |
+| `thermalDrift` | 任意 | `object \| null` | 複数ラウンド実行時のサーマルドリフト評価統計（`evaluateThermalDrift()` の出力） |
 | `nextgen` | 任意 | `object \| null` | 次世代カーネル比較（MXFP4 / Ergo MoE / Sparse Attention / ViT） |
-| `results` | 必須 | `object` | 各セクション結果（`cpu`・`gpu`・`storage`・`line`・`memory`）。欠損セクションは集計時に `—` として安全に扱われる |
+| `results` | 必須 | `object` | 各セクション結果（`device`・`cpu`・`model`・`gpu`・`nextgen`・`storage`・`line`・`memory`）。欠損セクションは集計時に `—` として安全に扱われる |
 
 ### 最小提出 JSON 例
 
@@ -77,6 +86,7 @@
     "layoutHits": 10,
     "layoutMisses": 4
   },
+  "thermalDrift": null,
   "nextgen": null,
   "results": {
     "cpu": { "data": { "threads": [{ "threads": 8, "ms_tok": 9.2, "gb_s": 22.9, "tok_s": 108.7 }] } },
@@ -88,11 +98,19 @@
 ## 比較表の同期と検証
 
 1. 新規 JSON を `docs/notes/benchmarks/YYYY-MM-DD-<deviceKey>.json` に配置する。
-2. 以下を実行して [`docs/performance.md`](../../performance.md) の比較表を同期・検証する:
+2. [`scripts/summarize_benchmarks.py`](../../../scripts/summarize_benchmarks.py) で [`docs/performance.md`](../../performance.md) の比較表を同期・検証する:
 
 ```bash
 python3 scripts/summarize_benchmarks.py --write
 python3 scripts/summarize_benchmarks.py --check
+```
+
+3. 必要に応じてクロスプラットフォーム比較 JSON の生成や関連テストを実行する（[`scripts/build_benchmark_tables.py`](../../../scripts/build_benchmark_tables.py)）:
+
+```bash
+python3 scripts/build_benchmark_tables.py --comparison
+pytest -q tests/unit/test_summarize_benchmarks.py tests/unit/test_build_benchmark_tables_t2601.py
+npx vitest run tests/unit/bench-quant-3axis-audit.test.ts
 ```
 
 CI（[`.github/workflows/tests.yml`](../../../.github/workflows/tests.yml)）は `python3 scripts/summarize_benchmarks.py --check` を実行し、`docs/performance.md` とのドリフトを自動検出する。
