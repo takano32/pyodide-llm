@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T2386 [低][ベンチマーク][保守] `src/runtime/benchmark/reader.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 未着手
-  - [ ] T2386.1 [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T2386.1.1 [低][分析] `src/runtime/benchmark/reader.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T2386.1.2 [低][設計] `src/runtime/benchmark/reader.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T2386.2 [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T2386.2.1 [低][実装] `src/runtime/benchmark/reader.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T2386.2.2 [低][整合] `src/runtime/benchmark/reader.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T2386.3 [低][検証] `src/runtime/benchmark/reader.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T2386.3.1 [低][テスト] `src/runtime/benchmark/reader.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T2386.3.2 [低][CI] `src/runtime/benchmark/reader.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T2388 [低][ベンチマーク][保守] `src/runtime/benchmark/storage.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 未着手
   - [ ] T2388.1 [低][ベンチマーク] `src/runtime/benchmark/storage.ts` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T2388.1.1 [低][分析] `src/runtime/benchmark/storage.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -3478,21 +3468,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T2386 [低][ベンチマーク][保守] `src/runtime/benchmark/reader.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 状態: **未着手**
-- 背景: `src/runtime/benchmark/reader.ts`（26行・履歴4コミット）の計測再現性と低 RAM 端末完走性を保証する。
-
-#### T2386.1 [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T2386.1.1 [低][分析] `src/runtime/benchmark/reader.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T2386.1.2 [低][設計] `src/runtime/benchmark/reader.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T2386.2 [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T2386.2.1 [低][実装] `src/runtime/benchmark/reader.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T2386.2.2 [低][整合] `src/runtime/benchmark/reader.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T2386.3 [低][検証] `src/runtime/benchmark/reader.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T2386.3.1 [低][テスト] `src/runtime/benchmark/reader.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T2386.3.2 [低][CI] `src/runtime/benchmark/reader.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T2388 [低][ベンチマーク][保守] `src/runtime/benchmark/storage.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証 — 状態: **未着手**
 - 背景: `src/runtime/benchmark/storage.ts`（179行・履歴8コミット）の計測再現性と低 RAM 端末完走性を保証する。

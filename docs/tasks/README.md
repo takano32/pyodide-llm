@@ -18015,6 +18015,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2385.3](T2385.md) [中][検証] `src/runtime/benchmark/nextgen.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2385.3.1](T2385.md) [中][テスト] `src/runtime/benchmark/nextgen.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2385.3.2](T2385.md) [中][CI] `src/runtime/benchmark/nextgen.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2386](T2386.md) [低][ベンチマーク][保守] `src/runtime/benchmark/reader.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
+  - [x] [T2386.1](T2386.md) [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2386.1.1](T2386.md) [低][分析] `src/runtime/benchmark/reader.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2386.1.2](T2386.md) [低][設計] `src/runtime/benchmark/reader.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2386.2](T2386.md) [低][ベンチマーク] `src/runtime/benchmark/reader.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2386.2.1](T2386.md) [低][実装] `src/runtime/benchmark/reader.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2386.2.2](T2386.md) [低][整合] `src/runtime/benchmark/reader.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2386.3](T2386.md) [低][検証] `src/runtime/benchmark/reader.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2386.3.1](T2386.md) [低][テスト] `src/runtime/benchmark/reader.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2386.3.2](T2386.md) [低][CI] `src/runtime/benchmark/reader.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2387](T2387.md) [高][ベンチマーク][保守] `src/runtime/benchmark/sections.ts` の計測精度・タイムアウト耐性・JSON スキーマ整合およびモバイル省メモリ実行検証
   - [x] [T2387.1](T2387.md) [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T2387.1.1](T2387.md) [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

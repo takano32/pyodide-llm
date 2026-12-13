@@ -21,13 +21,16 @@ export type ReaderLoopResult = { rounds: number; chunksRead: number; timedOut: b
 /** T1455: Pure, testable reader control loop with optional wait timeout and chunk progress reporting. */
 export function runReaderLoop(ctl: Int32Array, read: ReaderReadFn, options: ReaderLoopOptions): ReaderLoopResult {
   const { GO, DONE, COUNT, TOTAL, STOP, NEXT } = READER_CTL;
+  if (ctl.length < 6) throw new Error("reader control buffer must hold at least 6 Int32 words");
   const { base, chunk, chunks, share, timeoutMs, onReady, onProgress } = options;
   const waitFn: ReaderWaitFn = options.wait ?? ((arr, idx, val, ms) => Atomics.wait(arr, idx, val, ms));
   let seen = Atomics.load(ctl, GO);
   let rounds = 0;
   let chunksRead = 0;
   onReady?.();
-  if (chunk <= 0 || chunks <= 0) return { rounds: 0, chunksRead: 0, timedOut: false };
+  if (!Number.isFinite(base) || base < 0 || !Number.isFinite(chunk) || !Number.isFinite(chunks) || chunk <= 0 || chunks <= 0) {
+    return { rounds: 0, chunksRead: 0, timedOut: false };
+  }
   for (;;) {
     const status = waitFn(ctl, GO, seen, timeoutMs);
     if (status === "timed-out") {
