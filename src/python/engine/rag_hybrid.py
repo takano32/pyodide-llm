@@ -15,11 +15,50 @@ from engine.rag import DocumentChunk, SearchHit, VectorIndex
 RagSearchMode = Literal["vector", "hybrid", "hybrid_rerank"]
 
 _EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
+_CAMEL_SOURCE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_CAMEL_SPLIT_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[0-9]|$)|[A-Z]?[a-z]+|[0-9]+")
 _JP_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+")
 _PROPER_TERM_RE = re.compile(
     r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ffー]{3,}|[\u4e00-\u9fff]{3,})"
 )
 _JP_PARTICLES = frozenset({"の", "は", "が", "を", "に", "で", "と", "も", "へ", "や", "か", "ね", "よ"})
+
+# T2828: Symbolic index patterns for Python, JS/TS, and Rust definitions
+_SYMBOL_DEF_PATTERNS: tuple[re.Pattern[str], ...] = (
+    # Python: def / async def / class
+    re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.MULTILINE),
+    re.compile(r"^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(|:)", re.MULTILINE),
+    # JS/TS: function / class / interface / type / enum / arrow-const
+    re.compile(
+        r"^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*[<(]",
+        re.MULTILINE,
+    ),
+    re.compile(
+        r"^\s*(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+([A-Za-z_$][A-Za-z0-9_$]*)\b",
+        re.MULTILINE,
+    ),
+    re.compile(
+        r"^\s*(?:export\s+)?(?:interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b",
+        re.MULTILINE,
+    ),
+    re.compile(
+        r"^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)",
+        re.MULTILINE,
+    ),
+    # Rust: fn / struct / enum / trait / mod / type / impl
+    re.compile(
+        r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*[<(]",
+        re.MULTILINE,
+    ),
+    re.compile(
+        r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|mod|type)\s+([A-Za-z_][A-Za-z0-9_]*)\b",
+        re.MULTILINE,
+    ),
+    re.compile(
+        r"^\s*impl(?:<[^>]*>)?\s+(?:[A-Za-z_][A-Za-z0-9_:]*\s+for\s+)?([A-Za-z_][A-Za-z0-9_]*)\b",
+        re.MULTILINE,
+    ),
+)
 
 
 def normalize_rag_text(text: str) -> str:
@@ -41,9 +80,17 @@ def tokenize_hybrid(text: str) -> list[str]:
         tok = m.group(0).strip("._-")
         if tok:
             tokens.append(tok)
-            # Also split hyphen/dot compounds so both exact IDs and parts match
-            if "-" in tok or "." in tok:
-                tokens.extend(sub for sub in re.split(r"[-.]", tok) if sub and sub != tok)
+            # Also split hyphen/dot/underscore compounds so both exact IDs and parts match
+            if "-" in tok or "." in tok or "_" in tok:
+                tokens.extend(sub for sub in re.split(r"[-._]", tok) if sub and sub != tok)
+    # Emit camelCase / PascalCase sub-tokens for code identifier recall
+    for m in _CAMEL_SOURCE_RE.finditer(norm):
+        raw_ident = m.group(0).strip("_")
+        if not raw_ident:
+            continue
+        parts = [p.lower() for p in _CAMEL_SPLIT_RE.findall(raw_ident) if p]
+        if len(parts) > 1:
+            tokens.extend(p for p in parts if p != raw_ident.lower())
     for m in _JP_SEGMENT_RE.finditer(lower):
         seg = m.group(0)
         if len(seg) == 1:
@@ -70,6 +117,51 @@ def extract_proper_terms(text: str) -> set[str]:
     return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(norm) if len(m.group(0)) >= 2}
 
 
+def split_identifier_parts(identifier: str) -> list[str]:
+    """T2828: Split camelCase, PascalCase, and snake_case identifiers into lowercase sub-tokens."""
+    norm = normalize_rag_text(identifier).strip()
+    if not norm:
+        return []
+    parts: list[str] = []
+    for seg in re.split(r"[_.\-]+", norm):
+        if not seg:
+            continue
+        for p in _CAMEL_SPLIT_RE.findall(seg):
+            low = p.lower()
+            if low:
+                parts.append(low)
+    return parts
+
+
+def extract_code_symbols(text: str) -> set[str]:
+    """T2828: Extract declared function, class, type, and struct symbol names from source code."""
+    if not text:
+        return set()
+    norm = normalize_rag_text(text)
+    symbols: set[str] = set()
+    for pat in _SYMBOL_DEF_PATTERNS:
+        for match in pat.finditer(norm):
+            sym = match.group(1).strip().lower()
+            if len(sym) >= 2:
+                symbols.add(sym)
+    return symbols
+
+
+def extract_query_symbol_candidates(query: str) -> set[str]:
+    """T2828: Extract candidate code symbol identifiers from a user search query."""
+    if not query:
+        return set()
+    norm = normalize_rag_text(query)
+    candidates: set[str] = set()
+    for match in _CAMEL_SOURCE_RE.finditer(norm):
+        ident = match.group(0).strip("_")
+        low = ident.lower()
+        if len(low) < 2 or low.isdigit() or low in _EN_STOPWORDS:
+            continue
+        candidates.add(low)
+    return candidates
+
+
 def _chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
     return (chunk.doc_id, chunk.chunk_index)
 
@@ -87,16 +179,24 @@ class BM25Index:
         self._doc_lens: list[int] = []
         self._doc_freq: Counter[str] = Counter()
         self._doc_lower: list[str] = []
+        self._doc_symbols: list[set[str]] = []
+        self._doc_symbol_parts: list[set[str]] = []
         self._avg_len: float = 0.0
 
     def add_chunks(self, chunks: Sequence[DocumentChunk]) -> None:
         for chunk in chunks:
             toks = tokenize_hybrid(chunk.text)
             tf = Counter(toks)
+            syms = extract_code_symbols(chunk.text)
+            sym_parts: set[str] = set()
+            for sym in syms:
+                sym_parts.update(split_identifier_parts(sym))
             self._chunks.append(chunk)
             self._doc_tfs.append(tf)
             self._doc_lens.append(len(toks))
             self._doc_lower.append(normalize_rag_text(chunk.text).lower())
+            self._doc_symbols.append(syms)
+            self._doc_symbol_parts.append(sym_parts)
             for term in tf:
                 self._doc_freq[term] += 1
         total = sum(self._doc_lens)
@@ -111,6 +211,7 @@ class BM25Index:
         top_k: int = 10,
         *,
         proper_noun_boost: float = 1.25,
+        symbol_boost: float = 1.6,
     ) -> list[SearchHit]:
         if not self._chunks or top_k <= 0:
             return []
@@ -118,6 +219,10 @@ class BM25Index:
         if not q_tokens:
             return []
         proper_terms = extract_proper_terms(query) if proper_noun_boost > 1.0 else set()
+        query_symbols = extract_query_symbol_candidates(query) if symbol_boost > 1.0 else set()
+        query_sym_parts: set[str] = set()
+        for qs in query_symbols:
+            query_sym_parts.update(split_identifier_parts(qs))
         n_docs = len(self._chunks)
         avg_dl = max(self._avg_len, 1e-6)
         unique_q = list(dict.fromkeys(q_tokens))
@@ -139,6 +244,18 @@ class BM25Index:
                 matched = sum(1 for pt in proper_terms if pt in doc_l)
                 if matched:
                     score *= 1.0 + (proper_noun_boost - 1.0) * (matched / len(proper_terms))
+            if score > 0.0 and query_symbols:
+                doc_syms = self._doc_symbols[idx]
+                if doc_syms:
+                    exact_sym_hits = len(query_symbols & doc_syms)
+                    if exact_sym_hits:
+                        score *= 1.0 + (symbol_boost - 1.0) * (exact_sym_hits / len(query_symbols))
+                    elif query_sym_parts:
+                        part_hits = len(query_sym_parts & self._doc_symbol_parts[idx])
+                        if part_hits:
+                            score *= 1.0 + 0.5 * (symbol_boost - 1.0) * (
+                                part_hits / len(query_sym_parts)
+                            )
             if score > 0.0:
                 scored.append((score, idx))
 
@@ -227,7 +344,17 @@ def _default_cross_encoder_logit(query: str, text: str) -> float:
             span = max(1, positions[-1] - positions[0] + 1)
             proximity_bonus = min(1.5, len(matched) / float(span))
 
-    return -3.0 + 4.0 * coverage + phrase_bonus + proper_bonus + proximity_bonus
+    # T2828: Symbolic definition coverage bonus for code chunks
+    symbol_bonus = 0.0
+    q_syms = extract_query_symbol_candidates(query)
+    if q_syms:
+        doc_syms = extract_code_symbols(text)
+        if doc_syms:
+            sym_hits = len(q_syms & doc_syms)
+            if sym_hits:
+                symbol_bonus = 1.5 * (sym_hits / len(q_syms))
+
+    return -3.0 + 4.0 * coverage + phrase_bonus + proper_bonus + proximity_bonus + symbol_bonus
 
 
 class CrossEncoderReranker:
@@ -314,6 +441,7 @@ class HybridRagRetriever:
         alpha: float = 0.5,
         rrf_k: int = 60,
         proper_noun_boost: float = 1.25,
+        symbol_boost: float = 1.6,
         rerank_candidates: int = 15,
         latency_budget_ms: float | None = None,
         use_mmr: bool = False,
@@ -325,7 +453,12 @@ class HybridRagRetriever:
             raw = self.vector_index.search(query, top_k=pool if use_mmr else top_k)
             return select_mmr_hits(raw, top_k=top_k, lambda_mult=mmr_lambda, dedup_threshold=dedup_threshold) if use_mmr else raw[:top_k]
 
-        bm25_hits = self.bm25_index.search(query, top_k=pool, proper_noun_boost=proper_noun_boost)
+        bm25_hits = self.bm25_index.search(
+            query,
+            top_k=pool,
+            proper_noun_boost=proper_noun_boost,
+            symbol_boost=symbol_boost,
+        )
         vec_hits = self.vector_index.search(query, top_k=pool)
         fused = reciprocal_rank_fusion(
             bm25_hits,
