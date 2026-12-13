@@ -18885,6 +18885,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2472.3](T2472.md) [低][検証] `hf-deepseek-r1-qwen-1.5b-multilingual` の自動検証ゲート・リンクチェック通過確認
     - [x] [T2472.3.1](T2472.md) [低][テスト] `hf-deepseek-r1-qwen-1.5b-multilingual` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2472.3.2](T2472.md) [低][CI] `hf-deepseek-r1-qwen-1.5b-multilingual` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2473](T2473.md) [低][カタログ][検証] カタログモデル `hf-llm-jp-3-1.8b-instruct3`（llm-jp-3 1.8B instruct3）の取得 URL・ライセンス・メタデータ・トークナイザ・端末収容判定の整合検証
+  - [x] [T2473.1](T2473.md) [低][カタログ] `hf-llm-jp-3-1.8b-instruct3` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2473.1.1](T2473.md) [低][検証] `hf-llm-jp-3-1.8b-instruct3` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2473.1.2](T2473.md) [低][ライセンス] `hf-llm-jp-3-1.8b-instruct3` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2473.2](T2473.md) [低][カタログ] `hf-llm-jp-3-1.8b-instruct3` のカタログ定義修正と生成物再ビルド
+    - [x] [T2473.2.1](T2473.md) [低][Python] `hf-llm-jp-3-1.8b-instruct3` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2473.2.2](T2473.md) [低][UI] `hf-llm-jp-3-1.8b-instruct3` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2473.3](T2473.md) [低][検証] `hf-llm-jp-3-1.8b-instruct3` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2473.3.1](T2473.md) [低][テスト] `hf-llm-jp-3-1.8b-instruct3` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2473.3.2](T2473.md) [低][CI] `hf-llm-jp-3-1.8b-instruct3` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
   - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
     - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
