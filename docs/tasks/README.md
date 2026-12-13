@@ -20205,6 +20205,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2604.3](T2604.md) [低][CI] `scripts/build_models_facts.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2604.3.1](T2604.md) [低][CI] `scripts/build_models_facts.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2604.3.2](T2604.md) [低][記録] `scripts/build_models_facts.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2605](T2605.md) [低][ツール][スクリプト] `scripts/build_ui_static.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2605.1](T2605.md) [低][CI] `scripts/build_ui_static.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2605.1.1](T2605.md) [低][分析] `scripts/build_ui_static.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2605.1.2](T2605.md) [低][設計] `scripts/build_ui_static.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2605.2](T2605.md) [低][実装] `scripts/build_ui_static.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2605.2.1](T2605.md) [低][実装] `scripts/build_ui_static.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2605.2.2](T2605.md) [低][検証] `scripts/build_ui_static.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2605.3](T2605.md) [低][CI] `scripts/build_ui_static.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2605.3.1](T2605.md) [低][CI] `scripts/build_ui_static.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2605.3.2](T2605.md) [低][記録] `scripts/build_ui_static.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2610](T2610.md) [中][ツール][スクリプト] `scripts/check_hf_links.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
   - [x] [T2610.1](T2610.md) [中][CI] `scripts/check_hf_links.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T2610.1.1](T2610.md) [中][分析] `scripts/check_hf_links.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
