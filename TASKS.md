@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1982 [低][WASM][性能] WASM `memory.copy` / `memory.fill` バルクメモリ命令の有効化確認とクリア処理高速化 — 未着手
-  - [ ] T1982.1 [低][WASM] `memory.copy` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1982.1.1 [低][WASM] `memory.copy` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1982.1.2 [低][性能] `memory.copy` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1982.2 [低][WASM] `memory.copy` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1982.2.1 [低][WASM] `memory.copy` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1982.2.2 [低][性能] `memory.copy` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1982.3 [低][検証] `memory.copy` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1982.3.1 [低][テスト] `memory.copy` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1982.3.2 [低][ベンチマーク] `memory.copy` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1983 [低][WASM][性能] WASM SIMD ロード/ストアのアライメントヒント明示化による ARM NEON / x86 AVX 翻訳効率向上検証 — 未着手
   - [ ] T1983.1 [低][WASM] 「### T1983 [低][WASM][性能] WASM SIMD ロード/スト…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1983.1.1 [低][WASM] 「### T1983 [低][WASM][性能] WASM SIMD ロード/スト…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -4338,21 +4328,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1982 [低][WASM][性能] WASM `memory.copy` / `memory.fill` バルクメモリ命令の有効化確認とクリア処理高速化 — 状態: **未着手**
-- 背景: KV キャッシュやワーク領域初期化を高速化する。
-
-#### T1982.1 [低][WASM] `memory.copy` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1982.1.1 [低][WASM] `memory.copy` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1982.1.2 [低][性能] `memory.copy` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1982.2 [低][WASM] `memory.copy` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1982.2.1 [低][WASM] `memory.copy` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1982.2.2 [低][性能] `memory.copy` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1982.3 [低][検証] `memory.copy` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1982.3.1 [低][テスト] `memory.copy` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1982.3.2 [低][ベンチマーク] `memory.copy` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1983 [低][WASM][性能] WASM SIMD ロード/ストアのアライメントヒント明示化による ARM NEON / x86 AVX 翻訳効率向上検証 — 状態: **未着手**
 - 背景: ブラウザ JIT（V8 TurboFan / SpiderMonkey / JavaScriptCore）の生成コード品質を高める。
