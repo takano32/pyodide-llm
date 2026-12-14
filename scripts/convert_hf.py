@@ -123,7 +123,7 @@ def dry_run(directory, dtype="float32", max_seq_len=2048):
     dtype_name = str(dtype_obj)
     header = checkpoint_header(norm, source, max_seq_len)
     form = checkpoint_form(config, source)
-    size = int(checkpoint_size(header, dtype_obj, form))
+    size = int(checkpoint_size(header, dtype_name, form))
     return {
         "directory": str(directory),
         "model_type": norm.get("model_type", "unknown"),
