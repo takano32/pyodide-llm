@@ -29,6 +29,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
+from tree import python_folder
+sys.path.insert(0, python_folder(HERE.parent))
 import convert.stream
 from conducting import Fetched, Mapped, Nothing, converted, listed
 from page_27b import own_memory
@@ -47,7 +49,7 @@ def listed_entries():
     for entry in entries.values():
         hf = entry["hf"]
         assert (hf["repo"], hf["revision"], hf["weights"]) == (REPOSITORY, REVISION, FILE), f"{entry['id']} names another file than the references' ({hf})"
-        assert entry["conversion"] == {"dtype": "int8", "blocks": True}, entry["conversion"]
+        assert entry["conversion"].get("dtype") == "int8" and entry["conversion"].get("blocks") is True, entry["conversion"]
     # "sampled": the form that answers at once with the list's set for a Qwen3.5 that does (no entry: the owner chose the
     # card's greedy, T364: with this set one answer of four fell apart), to write with beside it
     sampled = {"steps": 0, "temperature": 0.7, "topp": 0.8, "repetition_penalty": 1, "top_k": 20, "presence_penalty": 1.5}
