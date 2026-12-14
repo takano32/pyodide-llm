@@ -482,7 +482,7 @@ REFUSED = [
     ({"sliding_window": 0}, "its config.json has no usable sliding_window"),
     ({"rope_local_base_freq": 0}, "its config.json has no usable base of RoPE"),
     ({"rope_theta": "1e6"}, "its config.json has an invalid rope_theta='1e6'"),
-    ({"query_pre_attn_scalar": 168}, "it scales its attention's scores by 168, not by the size of its heads"),
+    ({"query_pre_attn_scalar": 0}, "its config.json has no usable query_pre_attn_scalar"),
     ({"rope_scaling": {"rope_type": "yarn", "factor": 2.0}}, "it uses RoPE scaling of the yarn kind"),
     # T613: the full-attention layers' linear scaling is read (the 4B's); any other kind, or one of the local layers, is not
     ({"rope_scaling": {"rope_type": "llama3", "factor": 8.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0,
@@ -540,3 +540,44 @@ GGUF_LAYER = {"input_layernorm": "attn_norm", "post_attention_layernorm": "post_
 GEMMA = {"dim": 64, "hidden_dim": 128, "head_dim": 32}
 
 
+@pytest.mark.parametrize("scalar", [21, 25, 9])
+def test_custom_query_pre_attn_scalar_matches_reference_logits(scalar):
+    """T3008: Gemma 3 with query_pre_attn_scalar != head_dim (e.g. 27B's 168 vs 128) folds
+    sqrt(head_dim / query_pre_attn_scalar) into q_norm and matches naive_gemma3_logits."""
+    tensors, config = gemma3_model()
+    custom = {**config, "query_pre_attn_scalar": scalar}
+    tokens = [2, 11, 27, 5, 19, 3, 14]
+    llama_custom, _ = engine(tensors, custom, "float32")
+    llama_default, _ = engine(tensors, config, "float32")
+    ours = np.stack([llama_custom.forward(tok, pos) for pos, tok in enumerate(tokens)])
+    unscaled = np.stack([llama_default.forward(tok, pos) for pos, tok in enumerate(tokens)])
+    reference = naive_gemma3_logits(tensors, custom, tokens)
+    assert np.allclose(ours, reference, atol=1e-4, rtol=1e-4)
+    assert not np.allclose(ours, unscaled, atol=1e-3), "custom query_pre_attn_scalar must change logits"
+    # Verify q_norm carries the exact sqrt(head_dim / query_pre_attn_scalar) factor
+    expected_ratio = math.sqrt(config["head_dim"] / scalar)
+    assert np.allclose(llama_custom.q_norm, llama_default.q_norm * expected_ratio, atol=1e-6)
+
+
+def test_gemma3_27b_scale_and_gguf_done_one_interaction():
+    """T3008: Gemma 3 27B (head_dim=128, query_pre_attn_scalar=168) scale factor and GGUF done='one' stripping."""
+    from convert.families import FAMILIES
+    from convert.plan import transformed
+    from convert.stream import left_to_do
+
+    _, config = gemma3_model()
+    cfg_27b = normalize({**config, "hidden_size": 5376, "num_attention_heads": 32, "head_dim": 128, "query_pre_attn_scalar": 168})
+    scale = FAMILIES["gemma3_text"].scale(cfg_27b)
+    assert scale == pytest.approx(math.sqrt(128 / 168))
+
+    # GGUF already has +1 applied to attn_q_norm.weight (done="one"); left_to_do must strip "one" and keep permute + scale
+    plan_transform = (("permute", 1), ("one",), ("scale", scale))
+    gguf_transform = left_to_do(plan_transform, "one")
+    assert gguf_transform == (("permute", 1), ("scale", scale))
+
+    rng = np.random.default_rng(3008)
+    raw_hf = rng.standard_normal(128).astype(np.float32)
+    raw_gguf = raw_hf + np.float32(1.0)
+    from_hf = transformed(raw_hf, plan_transform, 128)
+    from_gguf = transformed(raw_gguf, gguf_transform, 128)
+    assert np.allclose(from_hf, from_gguf, atol=1e-6)

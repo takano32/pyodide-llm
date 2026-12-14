@@ -247,13 +247,21 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
     rows = d.rows()
     sources = (family or of_layout(arch)).sources(d, prefix, rotary)
     if scale != 1.0:
-        if {"bq", "q_norm"} & {row.name for row in rows}:
+        row_names = {row.name for row in rows}
+        if arch == "gemma3" and "q_norm" in row_names:
+            # T3008: Gemma 3 applies q_norm (f32 vector) after RMSNorm and before linear RoPE, so folding
+            # sqrt(head_dim / query_pre_attn_scalar) into q_norm scales attention scores identically to
+            # 1 / sqrt(query_pre_attn_scalar) across Python, TS, WASM, and WebGPU runtimes.
+            name, turn = sources["q_norm"]
+            sources["q_norm"] = (name, (*steps_of(turn), ("scale", scale)))
+        elif {"bq", "q_norm"} & row_names:
             # a norm of q's heads undoes whatever q was multiplied by, and a bias of q would have to be multiplied too:
             # no Granite has either, and one that had would go through as another model without a word
             raise ValueError("This model cannot be converted: it scales its attention's scores, and has a bias or a "
                              "norm on its queries.")
-        name, turn = sources["wq"]
-        sources["wq"] = (name, (turn, ("scale", scale)))
+        else:
+            name, turn = sources["wq"]
+            sources["wq"] = (name, (*steps_of(turn), ("scale", scale)))
     plan = []
     for row in rows:
         if row.role in (TABLE, CODES):

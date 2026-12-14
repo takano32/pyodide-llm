@@ -121,9 +121,8 @@ def gemma3_config(config: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def gemma3_check(config: Mapping[str, Any]) -> None:
-    """T261: what transformers' Gemma3 computes and the engine has not (scores capped by a tanh, or the logits;
-    attention in both directions; scores scaled by another number than the size of a head, which is what the engine
-    divides them by: Gemma 3 27B's 168), and a config.json that does not say its layers."""
+    """T261, T3008: what transformers' Gemma3 computes and the engine has not (scores capped by a tanh, or the logits;
+    attention in both directions; a non-positive query_pre_attn_scalar), and a config.json that does not say its layers."""
     _require_mapping(config, "config")
     if config.get("hidden_activation", "gelu_pytorch_tanh") != "gelu_pytorch_tanh":
         refuse(f"its activation is {config['hidden_activation']}, not gelu_pytorch_tanh")
@@ -151,8 +150,30 @@ def gemma3_check(config: Mapping[str, Any]) -> None:
     if not positive(head):
         refuse(f"its attention head size is {head!r}, not a positive number")
     scalar = config.get("query_pre_attn_scalar", head)
-    if not finite(scalar) or scalar != head:
-        refuse(f"it scales its attention's scores by {scalar}, not by the size of its heads")
+    if not positive(scalar):
+        refuse("its config.json has no usable query_pre_attn_scalar")
+
+
+def gemma3_scale(config: Mapping[str, Any]) -> float:
+    """T3008: what q_norm's weight is multiplied by so the engine's 1 / sqrt(head_dim) attention scaling matches
+    transformers' 1 / sqrt(query_pre_attn_scalar): sqrt(head_dim / query_pre_attn_scalar) (1.0 when equal;
+    sqrt(128 / 168) for Gemma 3 27B). Folded into q_norm (f32 vector applied after RMSNorm and before linear RoPE)."""
+    _require_mapping(config, "config")
+    try:
+        head = head_size(config)
+    except (KeyError, TypeError, ZeroDivisionError) as exc:
+        refuse(f"its attention head size cannot be determined ({exc})")
+    if not positive(head):
+        refuse(f"its attention head size is {head!r}, not a positive number")
+    raw_scalar = config.get("query_pre_attn_scalar", head)
+    if not positive(raw_scalar):
+        refuse("its config.json has no usable query_pre_attn_scalar")
+    if float(raw_scalar) == float(head):
+        return 1.0
+    scale = math.sqrt(float(head) / float(raw_scalar))
+    if not math.isfinite(scale) or scale <= 0:
+        refuse("its config.json has no usable attention scale")
+    return scale
 
 
 def gemma3_prefix(source: Container[str]) -> str:
@@ -246,11 +267,27 @@ def gemma3_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     rope_theta = _parse_positive_float(key("rope.freq_base", THETA), "GGUF rope.freq_base")
     rope_local_base_freq = _parse_positive_float(key("rope.freq_base_swa", LOCAL_THETA), "GGUF rope.freq_base_swa")
     config = gguf_config(key, tensors)
+    raw_head = config.get("head_dim")
+    size: Any = DEFAULT_HEAD_DIM if raw_head is None else raw_head
+    if layers == 62:
+        hidden_size = config.get("hidden_size")
+        num_heads = config.get("num_attention_heads")
+        if (
+            not _is_strict_int(hidden_size)
+            or hidden_size <= 0
+            or not _is_strict_int(num_heads)
+            or num_heads <= 0
+        ):
+            refuse("its GGUF metadata has no usable hidden_size/num_attention_heads for 62-layer query_pre_attn_scalar")
+        scalar: Any = hidden_size // num_heads
+    else:
+        scalar = size
     config.update(
         layer_types=kinds,
         sliding_window=window,
         rope_theta=rope_theta,
         rope_local_base_freq=rope_local_base_freq,
+        query_pre_attn_scalar=scalar,
         final_logit_softcapping=key("final_logit_softcapping"),
         hidden_activation="gelu_pytorch_tanh",
     )
@@ -319,6 +356,7 @@ GEMMA3: Final[Family] = Family(
     gemma3_check,
     before=gemma3_config,
     options=local_options,
+    scale=gemma3_scale,
     prefix=gemma3_prefix,
     free_heads=True,
     scaled=True,

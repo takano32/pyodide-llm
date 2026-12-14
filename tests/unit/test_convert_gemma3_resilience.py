@@ -21,6 +21,7 @@ from convert.families.gemma3 import (
     gemma3_gguf_config,
     gemma3_gguf_marks,
     gemma3_prefix,
+    gemma3_scale,
     gemma3_sources,
     language_model,
     linear_scaling,
@@ -154,10 +155,19 @@ class TestGemma3Check:
         with pytest.raises(ValueError, match="sliding-attention layers"):
             gemma3_check(_valid_config(local_rope_scaling={"rope_type": "linear", "factor": 2.0}))
 
-    @pytest.mark.parametrize("bad_scalar", [True, False, float("nan"), float("inf"), "8", 16])
-    def test_rejects_invalid_or_mismatched_query_pre_attn_scalar(self, bad_scalar: Any) -> None:
-        with pytest.raises(ValueError, match="scales its attention's scores"):
+    @pytest.mark.parametrize("bad_scalar", [True, False, 0, -4, None, float("nan"), float("inf"), "8"])
+    def test_rejects_invalid_query_pre_attn_scalar(self, bad_scalar: Any) -> None:
+        with pytest.raises(ValueError, match="query_pre_attn_scalar"):
             gemma3_check(_valid_config(query_pre_attn_scalar=bad_scalar))
+
+    def test_accepts_custom_query_pre_attn_scalar_and_computes_scale(self) -> None:
+        gemma3_check(_valid_config(head_dim=128, query_pre_attn_scalar=168))
+        assert gemma3_scale(_valid_config(head_dim=128, query_pre_attn_scalar=168)) == pytest.approx(math.sqrt(128 / 168))
+        assert gemma3_scale(_valid_config(head_dim=128, query_pre_attn_scalar=128)) == 1.0
+        assert gemma3_scale(_valid_config(head_dim=128)) == 1.0
+        for bad in (0, -1, None, True, float("nan"), "168"):
+            with pytest.raises(ValueError, match="query_pre_attn_scalar"):
+                gemma3_scale(_valid_config(head_dim=128, query_pre_attn_scalar=bad))
 
     def test_rejects_missing_or_zero_head_size(self) -> None:
         with pytest.raises(ValueError, match="num_attention_heads must be a positive integer"):
@@ -217,11 +227,30 @@ class TestGgufAndAgreement:
         assert cfg["rope_theta"] == THETA
         assert cfg["rope_local_base_freq"] == LOCAL_THETA
 
+        assert cfg["query_pre_attn_scalar"] == 8
+
         cfg_list = gemma3_gguf_config(
             _gguf_key(_valid_gguf_values(**{"attention.sliding_window_pattern": [True, False, True]})),
             {},
         )
         assert cfg_list["layer_types"] == [SLIDING, FULL, SLIDING]
+
+        cfg_27b = gemma3_gguf_config(
+            _gguf_key(_valid_gguf_values(
+                block_count=62,
+                embedding_length=5376,
+                **{"attention.head_count": 32, "attention.head_count_kv": 16, "attention.key_length": 128},
+            )),
+            {},
+        )
+        assert cfg_27b["head_dim"] == 128
+        assert cfg_27b["query_pre_attn_scalar"] == 168
+
+        with pytest.raises(ValueError, match="62-layer query_pre_attn_scalar"):
+            gemma3_gguf_config(
+                _gguf_key(_valid_gguf_values(block_count=62, embedding_length=0)),
+                {},
+            )
 
     def test_gemma3_gguf_config_rejects_non_callable_key(self) -> None:
         with pytest.raises(TypeError, match="key must be callable"):
