@@ -75,6 +75,8 @@ export const sizesOfPlan = (plan: Plan): Sizes => {
   }
   const { expertDim, sharedDim } = validateOptionalMoeDims(plan.moe);
   const hidden = Math.max(plan.layers.some(({ double }) => double) ? 2 * hiddenDim : hiddenDim, expertDim, sharedDim);
+  void plan.convolution;
+  void plan.linear;
   return {
     dim,
     hidden,
