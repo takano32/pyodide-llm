@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1381 [最優先][CI][検証] デプロイ済み最新サイトに対して `Browsers`（`.github/workflows/browsers.yml`）5 OS マトリクスを実行し `T978` モバイル UI・`mobile-overflow.ts` の全ブラウザ通過を確認 — 未着手
-  - [ ] T1381.1 [最優先][CI] `Browsers` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T1381.1.1 [最優先][分析] `Browsers` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T1381.1.2 [最優先][設計] `Browsers` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T1381.2 [最優先][実装] `Browsers` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T1381.2.1 [最優先][実装] `Browsers` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T1381.2.2 [最優先][検証] `Browsers` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T1381.3 [高][CI] `Browsers` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T1381.3.1 [高][CI] `Browsers` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T1381.3.2 [高][記録] `Browsers` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 未着手
   - [ ] T942.1 [高][実機] Android（Xiaomi 13T Pro / Chrome）最優先ターゲットの最新実測と `deviceMemory=8` 境界検証 — 未着手
     - [ ] T942.1.1 [高][実機] `?run=standard`・`?run=quick` を Xiaomi 13T Pro Chrome で実行し USB `chrome://inspect` ログと計測 JSON を採取 — 未着手
@@ -69,29 +59,6 @@
   - [ ] T2994.3 [中][記録] 「### T2994 [高][終盤][実機] Android Xiaomi 13T…」 の結果アーカイブと自動回帰ゲート反映 — 未着手
     - [ ] T2994.3.1 [中][記録] 「### T2994 [高][終盤][実機] Android Xiaomi 13T…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
     - [ ] T2994.3.2 [中][テスト] 「### T2994 [高][終盤][実機] Android Xiaomi 13T…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
-- [ ] T2995 [高][終盤][CI] 全 16 GitHub Actions ワークフロー（`deploy`, `tests (full+updated)`, `browsers`, `gpu-prompt`, `quant-quality`, `catalog-links`, `coi`, `bench`, `preview` 等）完全グリーン認定 — 未着手
-  - [ ] T2995.1 [高][CI] `deploy` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2995.1.1 [高][分析] `deploy` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2995.1.2 [高][設計] `deploy` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2995.2 [高][実装] `deploy` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2995.2.1 [高][実装] `deploy` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2995.2.2 [高][検証] `deploy` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 進行中
-  - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 完了
-    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 完了
-    - [ ] T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 完了
-    - [ ] T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 完了
-  - [ ] T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 完了
-    - [ ] T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 完了
-    - [ ] T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 完了
-    - [ ] T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 完了
-  - [ ] T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 進行中
-    - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
-    - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
-    - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
 - [ ] T104 [低][性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
   - [ ] T104.1 [低][調査] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 のブラウザ実装状況（Chrome / Firefox / Safari 既定有効化）定期追跡 — 保留
     - [ ] T104.1.1 [低][調査] WebAssembly Relaxed/FP16 (`f16x8`) 提案の標準化ステータスと主要 3 エンジン実装状況確認 — 保留
@@ -102,6 +69,17 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
+- [ ] T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 未着手
+  - [ ] T3007.1 [中][変換] `src/python/convert/families/` に `gpt-oss` ファミリー定義とテンソル名マッピングを追加 — 未着手
+  - [ ] T3007.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gpt-oss-20b-q4` を解除し変換・出力整合を検証 — 未着手
+- [ ] T3008 [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 未着手
+  - [ ] T3008.1 [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 未着手
+  - [ ] T3008.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 未着手
+- [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）アーキテクチャ名整合と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 未着手
+  - [ ] T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 未着手
+  - [ ] T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 未着手
+- [ ] T3010 [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 未着手
+  - [ ] T3010.1 [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -148,21 +126,6 @@
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
-### T1381 [最優先][CI][検証] デプロイ済み最新サイトに対して `Browsers`（`.github/workflows/browsers.yml`）5 OS マトリクスを実行し `T978` モバイル UI・`mobile-overflow.ts` の全ブラウザ通過を確認 — 状態: **未着手**
-- 背景: 前回実行は `a9305943` 時点であり、`T978` および `dbe7c86b` 反映後の Chromium / Firefox / WebKit / Chrome / Edge 横断確認を行う。
-
-#### T1381.1 [最優先][CI] `Browsers` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T1381.1.1 [最優先][分析] `Browsers` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T1381.1.2 [最優先][設計] `Browsers` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T1381.2 [最優先][実装] `Browsers` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T1381.2.1 [最優先][実装] `Browsers` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T1381.2.2 [最優先][検証] `Browsers` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T1381.3 [高][CI] `Browsers` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T1381.3.1 [高][CI] `Browsers` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T1381.3.2 [高][記録] `Browsers` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
 ### T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 状態: **未着手**
 - 背景: `docs/notes/owner-devices.md` のターゲット 6 端末のうち最新実機確認を終えたのは iPhone Safari（`T876`）のみ。最優先ターゲットの Android（Xiaomi 13T Pro）を含む残 5 環境の最新実測と固有制約の回帰確認を計画的に進める。
 
@@ -196,39 +159,6 @@
 ##### T2994.3.1 [中][記録] 「### T2994 [高][終盤][実機] Android Xiaomi 13T…」 の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
 ##### T2994.3.2 [中][テスト] 「### T2994 [高][終盤][実機] Android Xiaomi 13T…」 で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
-### T2995 [高][終盤][CI] 全 16 GitHub Actions ワークフロー（`deploy`, `tests (full+updated)`, `browsers`, `gpu-prompt`, `quant-quality`, `catalog-links`, `coi`, `bench`, `preview` 等）完全グリーン認定 — 状態: **未着手**
-- 背景: CI パイプライン全体の無欠陥動作を認定する。
-
-#### T2995.1 [高][CI] `deploy` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2995.1.1 [高][分析] `deploy` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2995.1.2 [高][設計] `deploy` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2995.2 [高][実装] `deploy` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2995.2.1 [高][実装] `deploy` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2995.2.2 [高][検証] `deploy` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 状態: **進行中**
-- 背景: 現行の WebGPU パイプライン生成は個別に `layout: "auto"` を用いており、`createPipelineLayout` の共有や `createComputePipelineAsync` の並列化による初回モデル起動・シェーダコンパイル時間短縮の余地がある。
-
-#### T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 状態: **完了**
-##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 状態: **完了**
-##### T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 状態: **完了**
-##### T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 状態: **完了**
-
-#### T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 状態: **完了**
-##### T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 状態: **完了**
-##### T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 状態: **完了**
-##### T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 状態: **完了**
-
-#### T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 状態: **進行中**
-##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
-##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
-##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
 ### T104 [低][性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 状態: **保留（2026-09-25、持ち主の判断）**
 - 中身: 半精度の SIMD 命令で、活性値や float16 の重みを広げずに計算する。
 - 保留の理由: 提案は実験段階で、既定で使えるブラウザが無い。効くのは活性値の帯域（重みに比べて小さい）と float16 の原本で、見込みは小さい。
@@ -245,6 +175,29 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
+
+### T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
+- 背景: `18aad509` で `hf-gpt-oss-20b-q4` は変換器が `gpt-oss` GGUF を拒否するため `tests/eval/format_check.py` の `UNCONVERTIBLE` に一時登録されている。
+
+#### T3007.1 [中][変換] `src/python/convert/families/` に `gpt-oss` ファミリー定義とテンソル名マッピングを追加 — 状態: **未着手**
+#### T3007.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gpt-oss-20b-q4` を解除し変換・出力整合を検証 — 状態: **未着手**
+
+### T3008 [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
+- 背景: `18aad509` 時点で `gemma3_check` が `query_pre_attn_scalar=168 != head_dim=128` を拒否するため `hf-gemma-3-27b-q2` を `UNCONVERTIBLE` に一時登録している。
+
+#### T3008.1 [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 状態: **未着手**
+#### T3008.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 状態: **未着手**
+
+### T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）アーキテクチャ名整合と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
+- 背景: bartowski GGUF 側の `qwen4exp_text` と上流 `Qwen/Qwen4-35B-A3B` 側の `qwen4_moe` の名称不一致で `gguf_agrees` が拒否するため `hf-qwen4-35b-a3b-iq2` を `UNCONVERTIBLE` に一時登録している。
+
+#### T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 状態: **未着手**
+#### T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 状態: **未着手**
+
+### T3010 [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 状態: **未着手**
+- 背景: `npm run types` の実行時に非 null 表明（`!`）実績が 7 件まで減少しており `SURE_MOST`（現在 8）の引き締めヒントが出ている。
+
+#### T3010.1 [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 状態: **未着手**
 
 ## やらないと決めたこと
 

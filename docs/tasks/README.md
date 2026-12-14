@@ -3823,6 +3823,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T950](T950.md) `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — **完了**
   - [x] [T950.2](T950.md) `iframe` + `postMessage` オリジン検証付き通信ブリッジ — **完了**
   - [x] [T950.3](T950.md) 埋め込み Web Component・オリジン検証の E2E 検証 — **完了**
+- [x] [T951](T951.md) [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 2026-12-14
+  - [x] [T951.1](T951.md) [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 2026-12-14
+    - [x] [T951.1.1](T951.md) [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 2026-12-14
+    - [x] [T951.1.2](T951.md) [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 2026-12-14
+    - [x] [T951.1.3](T951.md) [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 2026-12-14
+  - [x] [T951.2](T951.md) [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 2026-12-14
+    - [x] [T951.2.1](T951.md) [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 2026-12-14
+    - [x] [T951.2.2](T951.md) [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 2026-12-14
+    - [x] [T951.2.3](T951.md) [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 2026-12-14
+  - [x] [T951.3](T951.md) [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 2026-12-14
+    - [x] [T951.3.1](T951.md) [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 2026-12-14
+    - [x] [T951.3.2](T951.md) [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 2026-12-14
+    - [x] [T951.3.3](T951.md) [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 2026-12-14
 - [x] [T952](T952.md) `picker.css` の責務別分割と重複セレクタ整理 — **完了**
   - [x] [T952.2](T952.md) Biome CSS リント編入とテーマ整合整備 — **完了**
   - [x] [T952.3](T952.md) モバイル画面幅（375px / 390px）はみ出し・視認性回帰検証 — **完了**
@@ -7995,6 +8008,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1380.3](T1380.md) [低][検証] `src/python/convert/tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1380.3.1](T1380.md) [低][テスト] `src/python/convert/tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1380.3.2](T1380.md) [低][CI] `src/python/convert/tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1381](T1381.md) [最優先][CI][検証] デプロイ済み最新サイトに対して `Browsers`（`.github/workflows/browsers.yml`）5 OS マトリクスを実行し `T978` モバイル UI・`mobile-overflow.ts` の全ブラウザ通過を確認 — 2026-12-14
+  - [x] [T1381.1](T1381.md) [最優先][CI] `Browsers` の現行実行ログ・所要時間・失敗要因監査 — 2026-12-14
+    - [x] [T1381.1.1](T1381.md) [最優先][分析] `Browsers` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 2026-12-14
+    - [x] [T1381.1.2](T1381.md) [最優先][設計] `Browsers` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 2026-12-14
+  - [x] [T1381.2](T1381.md) [最優先][実装] `Browsers` のワークフロー／スクリプト改修とローカル再現確認 — 2026-12-14
+    - [x] [T1381.2.1](T1381.md) [最優先][実装] `Browsers` の定義更新・エラーハンドリング強化・不要重複コード削除 — 2026-12-14
+    - [x] [T1381.2.2](T1381.md) [最優先][検証] `Browsers` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 2026-12-14
+  - [x] [T1381.3](T1381.md) [高][CI] `Browsers` の GitHub Actions 実走グリーン確認と運用記録 — 2026-12-14
+    - [x] [T1381.3.1](T1381.md) [高][CI] `Browsers` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 2026-12-14
+    - [x] [T1381.3.2](T1381.md) [高][記録] `Browsers` の変更点と運用手順を関連ドキュメントへ反映 — 2026-12-14
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
@@ -24115,6 +24138,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2993.3](T2993.md) [中][認定] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の総合レポート記録と次期ベースライン確定
     - [x] [T2993.3.1](T2993.md) [中][記録] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の総括レポート・ライブサイト検証結果をドキュメントへ記録
     - [x] [T2993.3.2](T2993.md) [中][完了] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認
+- [x] [T2995](T2995.md) [高][終盤][CI] 全 16 GitHub Actions ワークフロー（`deploy`, `tests (full+updated)`, `browsers`, `gpu-prompt`, `quant-quality`, `catalog-links`, `coi`, `bench`, `preview` 等）完全グリーン認定 — 2026-12-14
+  - [x] [T2995.1](T2995.md) [高][CI] `deploy` の現行実行ログ・所要時間・失敗要因監査 — 2026-12-14
+    - [x] [T2995.1.1](T2995.md) [高][分析] `deploy` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 2026-12-14
+    - [x] [T2995.1.2](T2995.md) [高][設計] `deploy` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 2026-12-14
+  - [x] [T2995.2](T2995.md) [高][実装] `deploy` のワークフロー／スクリプト改修とローカル再現確認 — 2026-12-14
+    - [x] [T2995.2.1](T2995.md) [高][実装] `deploy` の定義更新・エラーハンドリング強化・不要重複コード削除 — 2026-12-14
+    - [x] [T2995.2.2](T2995.md) [高][検証] `deploy` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 2026-12-14
+  - [x] [T2995.3](T2995.md) [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 2026-12-14
+    - [x] [T2995.3.1](T2995.md) [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 2026-12-14
+    - [x] [T2995.3.2](T2995.md) [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 2026-12-14
 - [x] [T2996](T2996.md) [終盤][マイルストーン] T2500→T3000 期の全アーカイブタスク（`docs/tasks/`）と `CHANGELOG.md`・`TASKS.md` 台帳完全整合チェック
   - [x] [T2996.1](T2996.md) [終盤][監査] `docs/tasks/` の達成基準チェックリスト策定と現状メトリクス集計
     - [x] [T2996.1.1](T2996.md) [終盤][指標] `docs/tasks/` の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集
@@ -24165,3 +24198,29 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T3000.3](T3000.md) [終盤][認定] 「### T3000 [終盤][マイルストーン][総合監査] T3000 マイルス…」 の総合レポート記録と次期ベースライン確定
     - [x] [T3000.3.1](T3000.md) [終盤][記録] 「### T3000 [終盤][マイルストーン][総合監査] T3000 マイルス…」 の総括レポート・ライブサイト検証結果をドキュメントへ記録
     - [x] [T3000.3.2](T3000.md) [終盤][完了] 「### T3000 [終盤][マイルストーン][総合監査] T3000 マイルス…」 の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認
+- [x] [T3001](T3001.md) [中][CI][Deploy] `deploy.yml` のルート smoke-test モデルファイルキャッシュ追加 — 2026-12-11
+  - [x] [T3001.1](T3001.md) [中][CI] `.github/workflows/deploy.yml` のキャッシュパスへルート smoke-test モデルファイルを追加 — 2026-12-11
+- [x] [T3002](T3002.md) [最優先][CI][品質] T3000 後の全 CI 安定化（Python 型検査・単体テスト・契約検査・WebGPU NaN/Dawn・ページ初期化・Saluki） — 2026-12-14
+  - [x] [T3002.1](T3002.md) [最優先][Python] Python 型検査（pyright）・単体テスト・Saluki スクリプトの修正 — 2026-12-14
+    - [x] [T3002.1.1](T3002.md) [最優先][Python] `4ba58c7d` / `bb4c54ee` で Python 型検査・`test_convert_zero_variance_quant.py` の `from __future__ import annotations` 以降の import 順序・HF リンクを修正 — 2026-12-13
+    - [x] [T3002.1.2](T3002.md) [最優先][Python] `e7fb3351` / `fa926e5f` で `tests/page/page_27b.py` の `make_ternary.py` パスと Saluki テストの `python_folder` `sys.path`・変換チェックを修正 — 2026-12-14
+    - [x] [T3002.1.3](T3002.md) [最優先][Python] `5682f929` で `scripts/convert_hf.py` の `checkpoint_size` 引数を文字列 `dtype_name` に揃え pyright を解消 — 2026-12-14
+  - [x] [T3002.2](T3002.md) [最優先][WebGPU] WebGPU f16 NaN/Inf 伝播保持・Dawn `webgpu/index.js` 解決・`gpu/dispatcher` 契約整合 — 2026-12-14
+    - [x] [T3002.2.1](T3002.md) [最優先][WebGPU] `e84565be` で f16 WebGPU タイルと KV パッキングの NaN/Inf 伝播を保持 — 2026-12-13
+    - [x] [T3002.2.2](T3002.md) [最優先][契約] `70644c85` / `11716b3f` で `gpu/dispatcher.ts` の `python-ts-boundary` 記載・Dawn `webgpu/index.js` 解決・`plan-keys` ToGpu / `sizesOfPlan` を整合 — 2026-12-14
+  - [x] [T3002.3](T3002.md) [最優先][テスト] `light.sh` 契約チェック・`kernel_signatures`・`opening.ts`・`names-follow`・`quick-e2e` 修正 — 2026-12-14
+    - [x] [T3002.3.1](T3002.md) [最優先][テスト] `78cb3467` / `1b33e2a8` で `kernel_signatures` 正規表現・`read-css`・`opening.ts` import 順・`light.sh` の `page_modules` / GPU / worker / 契約チェック失敗を全解消 — 2026-12-14
+    - [x] [T3002.3.2](T3002.md) [最優先][テスト] `81cc24e9` で `names-follow` の Shiki 照合・`quick-e2e` 空 GPU リスト・WebKit ビューポートログ・GPU ティアダウンを修正 — 2026-12-14
+- [x] [T3003](T3003.md) [高][WebGPU][Safari] WebKit `GPUDevice` `uncapturederror`・エラースコープ保護によるティアダウンクラッシュ防止 — 2026-12-14
+  - [x] [T3003.1](T3003.md) [高][WebGPU] `GPUDevice` の `uncapturederror` およびパイプラインエラースコープ保護を実装 — 2026-12-14
+  - [x] [T3003.2](T3003.md) [高][CI] WebKit を含むブラウザ・GPU 系 CI のクラッシュ解消を確認 — 2026-12-14
+- [x] [T3004](T3004.md) [高][変換][評価] `format_check.py`・変換器のカタログ整合修正（EuroLLM-1.7B・gated 上流スキップ・PLaMo 3 `tie_word_embeddings`/BOS・`keptName` 長ハッシュ短縮・Qwen Q2/IQ2） — 2026-12-14
+  - [x] [T3004.1](T3004.md) [高][評価] `d83b90bd` / `321f21e2` で `utter-project/EuroLLM-1.7B-Instruct` を `ORIGINALS` へ追加し gated 上流参照取得をスキップ — 2026-12-14
+  - [x] [T3004.2](T3004.md) [高][変換] `5c91d575` で `OVERRIDES` の `tie_word_embeddings`（boolean）対応と 255 文字超 `keptName` の 64-bit ハッシュ短縮を実装 — 2026-12-14
+  - [x] [T3004.3](T3004.md) [高][評価] `18aad509` で PLaMo 3 NICT base の `BOS_PIECES`・Qwen Q2/IQ2 の `enable_thinking: False`・既知変換拒否 3 件の `UNCONVERTIBLE` スキップを追加 — 2026-12-14
+- [x] [T3005](T3005.md) [高][CI][並列化] `Tests (full=true)` ワークフローの並列ファンアウト分割と `Tests (join)` 合流ジョブ導入 — 2026-12-14
+  - [x] [T3005.1](T3005.md) [高][CI] `tests/eval/format_check.py` へ `--shard k/n` 分割オプションを追加 — 2026-12-14
+  - [x] [T3005.2](T3005.md) [高][CI] `.github/workflows/tests.yml` を並列ファンアウト＋`Tests (join)` ファンイン構成へ刷新し実走グリーンを確認 — 2026-12-14
+- [x] [T3006](T3006.md) [高][UI][モバイル] チャット最下部スクロールボタンの最下部到達時トップジャンプ（`↑`）切替 — 2026-12-14
+  - [x] [T3006.1](T3006.md) [高][UI] `src/page/mobile-ui.ts`・`src/page/draw.ts` に `chatScrollJumpMode()` と最下部時 `↑` トップジャンプ切替を実装 — 2026-12-14
+  - [x] [T3006.2](T3006.md) [高][i18n][テスト] 日英ロケールへ `chat.scrollToTop` を追加し `tests/unit/mobile-auto-scroll-t993.test.ts` で単体検証 — 2026-12-14
