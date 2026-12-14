@@ -28,16 +28,19 @@ const work = scratch("names-follow-");
 
 // the site built into a folder of work's, with the script of the file touched (none: as it is); its _astro/ files by name.
 // (A script is known by its chunk's name, what is before the hash, and its side: two are called gpu, the model's GPU worker
-// and /benchmark/'s, whose name carries "benchmark-" before it: astro.config.mjs)
+// and /benchmark/'s, whose name carries "benchmark-" before it: vite.config.ts)
 async function built(folder: string, touched: string | null): Promise<Map<string, string>> {
   const target = touched?.replace(/\.[^.]+\.js$/, "");
-  const prefixOf = (chunk: { facadeModuleId?: string | null }) =>
-    chunk.facadeModuleId?.includes("/runtime/benchmark/")
-      ? "benchmark-"
-      : chunk.facadeModuleId?.includes("@shikijs/langs/")
-        ? "shiki-"
-        : "";
-  const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (target && `${prefixOf(chunk)}${chunk.name}` === target
+  const nameOf = (chunk: { name: string; facadeModuleId?: string | null }) => {
+    const fid = chunk.facadeModuleId ?? "";
+    if (fid.includes("/runtime/benchmark/")) return `benchmark-${chunk.name}`;
+    if (fid.includes("@shikijs/langs/")) return `shiki-${chunk.name}`;
+    if (fid.includes("@shikijs/themes/")) return `shiki-theme-${chunk.name}`;
+    if (fid.includes("@shikijs/core") || fid.includes("/shiki/dist/core")) return "shiki-core";
+    if (fid.includes("@shikijs/engine-javascript") || fid.includes("/shiki/dist/engine-javascript")) return "shiki-engine-js";
+    return chunk.name;
+  };
+  const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (target && nameOf(chunk) === target
     ? `${code}\nglobalThis.touched = "T438";\n` : null) };
   const outDir = path.join(work, folder);
   await build({ root, logLevel: "error", build: { outDir }, plugins: [touch], worker: { plugins: () => [touch] } });

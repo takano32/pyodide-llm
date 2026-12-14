@@ -445,6 +445,9 @@ if (recovered.length) console.log(`parts that broke off and were fetched again: 
 const missing = errors.filter((text) => /Failed to load resource: the server responded with a status of 404/.test(text)).slice(0, missingAnswered);
 if (missing.length) console.log(`files a repository may not have, answered 404: ${missingAnswered} (the browser's ${missing.length} lines about them are no failure)`);
 recovered.push(...missing);
+// (T983: index.html declares interactive-widget=resizes-content for Android Chrome; WebKit logs an ignored-key message)
+const viewportHint = errors.filter((text) => /Viewport argument key "interactive-widget" not recognized and ignored/.test(text));
+recovered.push(...viewportHint);
 const unexplained = errors.filter((text) => !recovered.includes(text) || (recovered.splice(recovered.indexOf(text), 1), false));
 if (unexplained.length) failures.push(`console errors: ${unexplained.join(" | ")}`);
 if (!/tok\/s/.test(result.meta)) failures.push("no speed line under the answer");

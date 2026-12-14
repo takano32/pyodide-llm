@@ -174,7 +174,7 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
         failed = wentWrong = true;
       }
       const gpuFound = (results as Record<string, any>).gpu?.data?.found ?? {};
-      const heavyPresent = HEAVY_FULL_GPU_KEYS.filter((k) => gpuFound[k] !== undefined);
+      const heavyPresent = HEAVY_FULL_GPU_KEYS.filter((k) => (Array.isArray(gpuFound[k]) ? gpuFound[k].length > 0 : gpuFound[k] !== undefined));
       if (heavyPresent.length > 0) {
         console.log(`quick gpu plan: FAILED, heavy full-only steps ran in quick mode: ${heavyPresent.join(", ")}`);
         failed = wentWrong = true;

@@ -142,6 +142,7 @@ const widestHead = (plan: Pick<Started, "headSize" | "shapes">) => Math.max(plan
 //   model.tokenForm  tokenforms.ts  the form of a token's layer chosen here, its ms a step and what each form came to
 // (tests/gpu/gpu-modules-check.ts holds every field read to one its owner declares, and every write to its owner)
 let model: Model | null = null;
+let detachUncapturedError: (() => void) | null = null;
 let stopping = false;  // a stop was asked: start() ends at its next step
 let lost: string | null = null;  // why the device was lost, once it is
 // a stop was asked (start.ts's stop(): the worker ends at once, or start() does at its next step)
@@ -278,7 +279,7 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
       lost = formatDeviceLostReason(info.reason, info.message);
       if (!stopping && info.reason !== "destroyed") postMessage({ type: "lost", reason: lost } satisfies FromGpu);
     });
-    attachUncapturedErrorLogger(device);
+    detachUncapturedError = attachUncapturedErrorLogger(device);
     // T148: what the page keeps of an earlier visit counts only for the same adapter and browser
     // (and the shaders of this deployment: a site whose shaders changed chooses anew, the review of T148)
     // (T232: a ternary model's key holds its own shaders too; T547.2.3: and a model of Q4_K blocks its own)
@@ -308,6 +309,9 @@ function unusable(reason: string) {
 function end() {
   if (model) {
     try {
+      try { detachUncapturedError?.(); } catch (err) { console.warn(`gpu end: uncaptured error detach failed: ${whyOf(err)}`); }
+      detachUncapturedError = null;
+      try { bindGroupCacheFor(model.device).clear(); } catch (err) { console.warn(`gpu end: bind group cache clear failed: ${whyOf(err)}`); }
       try { stagingPoolFor(model.device).destroyAll(); } catch (err) { console.warn(`gpu end: staging pool cleanup failed: ${whyOf(err)}`); }
       for (const buf of model.owned) {
         try { buf.destroy(); } catch (err) { console.warn(`gpu end: owned buffer destroy failed: ${whyOf(err)}`); }
