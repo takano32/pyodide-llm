@@ -187,6 +187,12 @@ TEMPLATE_SAYS = {"hf-ternary-bonsai-2-27b-thinking": {"reasoning_effort": "mediu
                  "hf-underdog-saluki-27b-thinking": {"reasoning_effort": "medium"},
                  # T597.1: the one form of an entry whose card says to answer at once (its name says no form)
                  "hf-spark-x2.5-4b-japanese": {"enable_thinking": False},
+                 # T842/T843: Q2/IQ2 entries whose catalog template disables thinking without "(no thinking)" in name
+                 "hf-qwen3.5-27b-iq2": {"enable_thinking": False},
+                 "hf-qwen3.5-35b-a3b-iq2": {"enable_thinking": False},
+                 "hf-qwen3-30b-a3b-q2": {"enable_thinking": False},
+                 "hf-qwen3-32b-q2": {"enable_thinking": False},
+                 "hf-qwen4-35b-a3b-iq2": {"enable_thinking": False},
                  # (T669: PLaMo 3 Translate's entries, whose request is pfml_tokens()'s: sent() and its target_lang)
                  }
 # T517: the format a model card writes where the repository has no chat template (LINE's japanese-large-lm
@@ -237,7 +243,14 @@ CARDS_SPIECE = {"hf-japanese-large-lm-1.7b-instruction-sft", "hf-japanese-large-
 # real tokenizer spells it (a second copy of the list's: LINE's 1.7B begins with </s>, its 3.6B with <s>, T249). An
 # entry with a bos and no format that is not here fails, and so does one whose bos spells another token.
 BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftext|>",
-              "hf-japanese-large-lm-1.7b": "</s>", "hf-japanese-large-lm-3.6b": "<s>"}
+              "hf-japanese-large-lm-1.7b": "</s>", "hf-japanese-large-lm-3.6b": "<s>",
+              "hf-plamo-3-nict-2b-base": "<|plamo:bos|>", "hf-plamo-3-nict-8b-base": "<|plamo:bos|>"}
+# T3000: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
+UNCONVERTIBLE = {
+    "hf-gpt-oss-20b-q4": "This GGUF holds a gpt-oss",
+    "hf-gemma-3-27b-q2": "scales its attention's scores by 168",
+    "hf-qwen4-35b-a3b-iq2": "its architecture is qwen4exp_text here and qwen4_moe there",
+}
 # The reference of a GGUF that has its own vocabulary: the original at the revision the list had before the GGUF
 # (T136's first stage; T144). A GGUF with the original's vocabulary (hf.vocabulary, T136's second stage) says its own.
 ORIGINALS = {"Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
@@ -407,7 +420,14 @@ def main():
         selected = selected[k - 1::n]
         print(f"shard {k}/{n}: {len(selected)} models", flush=True)
     for entry in selected:
-        folder, made = converted(entry, directory)
+        try:
+            folder, made = converted(entry, directory)
+        except ValueError as err:
+            expected_err = UNCONVERTIBLE.get(entry["id"])
+            if expected_err and expected_err in str(err):
+                print(f"skip {entry['id']}: known unconvertible ({expected_err})", flush=True)
+                continue
+            raise
         if folder is None:
             print(f"skip {entry['id']}: upstream reference repository is gated (conversion ok)", flush=True)
             continue
