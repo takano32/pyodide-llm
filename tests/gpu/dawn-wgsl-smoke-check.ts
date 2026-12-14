@@ -107,7 +107,7 @@ if (!arg || arg === "--static-only") {
 }
 
 // Live Dawn / Tint compilation and smoke-dispatch verification
-const webgpuEntry = path.resolve(arg, "dist/index.cjs");
+const webgpuEntry = ["index.js", "dist/index.cjs", "index.cjs"].map((f) => path.resolve(arg, f)).find((c) => fs.existsSync(c)) ?? path.resolve(arg, "index.js");
 const webgpuMod = await import(pathToFileURL(webgpuEntry).href);
 const create = webgpuMod.create ?? webgpuMod.default?.create;
 const globals = webgpuMod.globals ?? webgpuMod.default?.globals;

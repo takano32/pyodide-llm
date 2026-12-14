@@ -10,6 +10,7 @@
 //   node tests/gpu/kv-q8-0-dawn-check.ts <path-to-dawn-webgpu-package>
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -256,7 +257,7 @@ if (!arg || arg === "--cpu-only") {
 }
 
 // Live Dawn execution for all head sizes (64, 128, 256)
-const webgpuEntry = path.resolve(arg, "dist/index.cjs");
+const webgpuEntry = ["index.js", "dist/index.cjs", "index.cjs"].map((f) => path.resolve(arg, f)).find((c) => fs.existsSync(c)) ?? path.resolve(arg, "index.js");
 const webgpuMod = await import(pathToFileURL(webgpuEntry).href);
 const create = webgpuMod.create ?? webgpuMod.default?.create;
 const globals = webgpuMod.globals ?? webgpuMod.default?.globals;

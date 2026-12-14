@@ -34,9 +34,9 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | Layer 1: ビルド時 Python 生成 | 48 | 13,360 |
 | Layer 2: Python テスト統一 | 387 | 69,655 |
 | Layer 2: Worker Pyodide | 101 | 29,516 |
-| Layer 3: TS/AS/WGSL 残留 | 171 | 33,959 |
+| Layer 3: TS/AS/WGSL 残留 | 172 | 34,205 |
 | 整理対象 (T977.2) | 6 | 24 |
-| **合計** | **735** | **148,753** |
+| **合計** | **736** | **148,999** |
 
 ## 全ファイル分類表
 
@@ -301,6 +301,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/gpu/block.ts` | 465 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/convolution.ts` | 160 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/device.ts` | 451 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/dispatcher.ts` | 246 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extensions-chunk.ts` | 191 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extensions.ts` | 351 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/forms.ts` | 338 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
