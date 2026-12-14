@@ -461,7 +461,7 @@ export interface ErrorIssuePayload {
   truncated: boolean;
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+function isSupportPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -470,7 +470,7 @@ function extractRecentErrors(report?: SupportReport): RingEvent[] {
   if (!Array.isArray(raw)) return [];
   const out: RingEvent[] = [];
   for (const item of raw.slice(-5)) {
-    if (!isPlainRecord(item)) continue;
+    if (!isSupportPlainRecord(item)) continue;
     const ts = typeof item.ts === "string" ? item.ts : "";
     const source = typeof item.source === "string" ? redactSensitiveText(item.source, 64) : "unknown";
     const levelRaw = item.level;
@@ -528,7 +528,7 @@ export function formatDiagnosticMarkdown(
 
   if (ctx.report) {
     const envObj = sanitizeObject(ctx.report.environment);
-    if (isPlainRecord(envObj)) {
+    if (isSupportPlainRecord(envObj)) {
       if (typeof envObj.user_agent === "string" && envObj.user_agent) {
         lines.push(`- User-Agent: ${redactSensitiveText(envObj.user_agent, 160)}`);
       }

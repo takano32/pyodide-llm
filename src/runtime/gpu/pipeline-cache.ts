@@ -117,17 +117,17 @@ export function validateWorkgroupSizeLimits(
   const prefix = label ? `WGSL "${label}"` : "WGSL shader";
   if (typeof limits.maxComputeWorkgroupSizeX === "number" && size.x > limits.maxComputeWorkgroupSizeX) {
     throw new Error(
-      `${prefix}: @workgroup_size.x (${size.x}) exceeds device maxComputeWorkgroupSizeX (${limits.maxComputeWorkgroupSizeX})`,
+      `${prefix}: workgroup_size.x (${size.x}) exceeds device maxComputeWorkgroupSizeX (${limits.maxComputeWorkgroupSizeX})`,
     );
   }
   if (typeof limits.maxComputeWorkgroupSizeY === "number" && size.y > limits.maxComputeWorkgroupSizeY) {
     throw new Error(
-      `${prefix}: @workgroup_size.y (${size.y}) exceeds device maxComputeWorkgroupSizeY (${limits.maxComputeWorkgroupSizeY})`,
+      `${prefix}: workgroup_size.y (${size.y}) exceeds device maxComputeWorkgroupSizeY (${limits.maxComputeWorkgroupSizeY})`,
     );
   }
   if (typeof limits.maxComputeWorkgroupSizeZ === "number" && size.z > limits.maxComputeWorkgroupSizeZ) {
     throw new Error(
-      `${prefix}: @workgroup_size.z (${size.z}) exceeds device maxComputeWorkgroupSizeZ (${limits.maxComputeWorkgroupSizeZ})`,
+      `${prefix}: workgroup_size.z (${size.z}) exceeds device maxComputeWorkgroupSizeZ (${limits.maxComputeWorkgroupSizeZ})`,
     );
   }
   if (
@@ -135,7 +135,7 @@ export function validateWorkgroupSizeLimits(
     size.invocations > limits.maxComputeInvocationsPerWorkgroup
   ) {
     throw new Error(
-      `${prefix}: @workgroup_size total invocations (${size.x}x${size.y}x${size.z}=${size.invocations}) exceeds device maxComputeInvocationsPerWorkgroup (${limits.maxComputeInvocationsPerWorkgroup})`,
+      `${prefix}: workgroup_size total invocations (${size.x}x${size.y}x${size.z}=${size.invocations}) exceeds device maxComputeInvocationsPerWorkgroup (${limits.maxComputeInvocationsPerWorkgroup})`,
     );
   }
   return size;

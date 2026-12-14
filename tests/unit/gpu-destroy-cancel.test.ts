@@ -2,12 +2,12 @@
 // promises after WebGPU device.destroy() in src/runtime/gpu.ts.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GpuHandlers } from "../../src/runtime/gpu.ts";
+import type { GpuHandlers } from "../../src/runtime/gpu/dispatcher.ts";
 
 async function loadGpuModule() {
   vi.stubGlobal("onmessage", null);
   vi.resetModules();
-  return import("../../src/runtime/gpu.ts");
+  return import("../../src/runtime/gpu/dispatcher.ts");
 }
 
 function deferred<T>() {

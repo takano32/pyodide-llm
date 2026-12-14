@@ -286,7 +286,8 @@ function grow(m: Model, needed: number) {
 // the cache grown where it does not hold positions yet (a block's, a step's, a check's)
 function roomFor(m: Model, positions: number) {
   if (!Number.isInteger(positions) || positions < 0) throw new Error(`roomFor: invalid positions (${positions})`);
-  if (!m.block.cache || positions > m.block.cache.capacity) grow(m, positions);
+  const target = Math.min(positions, m.plan.seqLen);
+  if (!m.block.cache || target > m.block.cache.capacity) grow(m, target);
 }
 
 // T148: what a whole block takes here, from the submission to its keys and values read back, for 16 and for 64 tokens

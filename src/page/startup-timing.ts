@@ -22,7 +22,7 @@ export type PerformanceLike = {
   mark?(name: string): unknown;
 };
 
-function finiteNonNegative(value: unknown): number | null {
+function finiteNonNegativeTiming(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
@@ -31,8 +31,8 @@ export function readTtfbMs(perf?: PerformanceLike): number | null {
   const entries = perf?.getEntriesByType?.("navigation");
   const nav = entries && entries.length > 0 ? entries[0] : undefined;
   if (!nav) return null;
-  const responseStart = finiteNonNegative(Reflect.get(nav, "responseStart"));
-  const requestStart = finiteNonNegative(Reflect.get(nav, "requestStart"));
+  const responseStart = finiteNonNegativeTiming(Reflect.get(nav, "responseStart"));
+  const requestStart = finiteNonNegativeTiming(Reflect.get(nav, "requestStart"));
   if (responseStart === null || requestStart === null) return null;
   return Math.max(0, responseStart - requestStart);
 }
@@ -47,7 +47,7 @@ export function readWasmResourceMs(perf?: PerformanceLike): number | null {
     const rawName = Reflect.get(entry, "name");
     const name = typeof rawName === "string" ? rawName : "";
     if (!name.includes(".wasm")) continue;
-    const duration = finiteNonNegative(Reflect.get(entry, "duration"));
+    const duration = finiteNonNegativeTiming(Reflect.get(entry, "duration"));
     if (duration !== null) {
       total += duration;
       found = true;
@@ -67,7 +67,7 @@ export function captureStartupTimings(
   const modelMs = downloadMs + constructMs;
   const ttfbMs = readTtfbMs(perf ?? undefined);
   const wasmMs = readWasmResourceMs(perf ?? undefined);
-  const totalToReadyMs = perf ? finiteNonNegative(perf.now()) : null;
+  const totalToReadyMs = perf ? finiteNonNegativeTiming(perf.now()) : null;
   try {
     perf?.mark?.("pyodide-llm:ready");
   } catch (error) {

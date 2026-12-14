@@ -85,7 +85,7 @@ export const sizesOfPlan = (plan: Plan): Sizes => {
     widths: plan.widths,
     gate: Boolean(plan.tensors.wg ?? plan.tensors.head_gate),
     headGate: Boolean(plan.tensors.head_gate),
-    numbers: { convolution: plan.convolution, linear: plan.linear },
+    numbers: plan,
   };
 };
 

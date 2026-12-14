@@ -69,11 +69,11 @@ export function clampTtsRate(rate: number): number {
   return Math.round(Math.min(MAX_TTS_RATE, Math.max(MIN_TTS_RATE, rate)) * 10) / 10;
 }
 
-function defaultStorage(): StorageLike | undefined {
+function voiceDefaultStorage(): StorageLike | undefined {
   return typeof localStorage !== "undefined" ? localStorage : undefined;
 }
 
-export function loadTtsSettings(storage: StorageLike | undefined = defaultStorage()): TtsSettings {
+export function loadTtsSettings(storage: StorageLike | undefined = voiceDefaultStorage()): TtsSettings {
   const fallback: TtsSettings = { enabled: false, rate: DEFAULT_TTS_RATE, voiceName: "" };
   if (!storage) return fallback;
   try {
@@ -94,7 +94,7 @@ export function loadTtsSettings(storage: StorageLike | undefined = defaultStorag
 
 export function saveTtsSettings(
   settings: TtsSettings,
-  storage: StorageLike | undefined = defaultStorage(),
+  storage: StorageLike | undefined = voiceDefaultStorage(),
 ): TtsSettings {
   const normalized: TtsSettings = {
     enabled: Boolean(settings.enabled),

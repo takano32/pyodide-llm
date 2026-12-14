@@ -160,7 +160,7 @@ try {
     assert.equal(await page.isDisabled("#export-json"), false, `[${profile.name}] JSON export remained disabled`);
     assert.deepEqual(pageErrors, [], `[${profile.name}] uncaught page errors: ${pageErrors.join("; ")}`);
 
-    await context.close();
+    await closed(() => context.close());
   }
 
   console.log(`decide-profiles-e2e: ok (${DECIDE_DEVICE_PROFILES.map((p) => p.name).join(", ")})`);

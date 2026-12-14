@@ -282,7 +282,7 @@ for (const [isGone, event, told, askedFor] of [
 for (const throwing of ["layerWeightsOf", "gpuOnlyWeights"]) {
   const { run, context } = harness(true);
   const memory = run("new WebAssembly.Memory({ initial: 1, maximum: 4, shared: true })");
-  context.stand = { forward: { gpuOnlyPlan: () => ({}), needsWide: () => false, weightsMemory: () => ({ memory, base: 0 }), growMemory: () => {}, layerWeightsOf: () => 1, gpuOnlyWeights: () => ({}),
+  context.stand = { forward: { gpuOnlyPlan: () => ({}), needsWide: () => false, weightsMemory: () => ({ memory, base: 0 }), growMemory: () => {}, layerWeightsOf: () => 1, gpuOnlyWeights: () => ({}), gpuOnlyFlowBytes: () => 0,
     [throwing]() { throw new Error(`${throwing} threw`); } } };
   run("forwardModule = stand.forward; weightsPool = weightsNow = undefined");
   const thrown = (() => { try { run("gpuOnlyBuffer")(100, [], {}, { tensors: {}, stored: 50, gpuOnly: 100 }); } catch (error) { return error; } })() as any;

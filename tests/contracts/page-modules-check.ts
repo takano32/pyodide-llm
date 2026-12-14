@@ -42,7 +42,7 @@ export const OWNERS: Record<string, string[]> = { "src/page": ["model.ts", "answ
 const OWNERS_GLOBALS = new Set("Boolean Math undefined".split(" "));
 
 // what a page has without declaring it, as far as these files use it (__BUILD__: astro.config.mjs defines it)
-const GLOBALS = new Set(("AbortSignal Array Boolean Error Event Blob CharacterData HTMLElement HTMLButtonElement HTMLDetailsElement HTMLFormElement HTMLInputElement HTMLProgressElement HTMLSelectElement HTMLTextAreaElement JSON Map Math NaN Number Object Option Promise RegExp Set String URL URLSearchParams Uint32Array Worker __BUILD__ confirm console " +
+const GLOBALS = new Set(("AbortSignal Array AudioContext Boolean Error Event Blob CharacterData HTMLElement HTMLButtonElement HTMLDetailsElement HTMLFormElement HTMLInputElement HTMLProgressElement HTMLSelectElement HTMLTextAreaElement JSON Map Math NaN Number Object Option Promise RegExp Set String URL URLSearchParams Uint32Array Worker __BUILD__ confirm console " +
   "WeakMap WeakSet crypto document fetch globalThis history innerHeight innerWidth localStorage location navigator self sessionStorage setTimeout undefined window " +
   // (/benchmark/'s)
   "SharedArrayBuffer addEventListener clearInterval clearTimeout getSelection performance removeEventListener setInterval " +
@@ -178,7 +178,7 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
     reached.add(name);
   })(ENTRY);
   // T799.2: lazy on-demand modules not statically imported from the page entry
-  const LAZY = new Set(["src/page/markdown-enhance.ts", "src/page/shiki-langs.ts", "src/page/asr-panel.ts", "src/page/decide-runtime.ts", "src/page/embed-bridge.ts", "src/page/embed-element.ts", "src/page/openai-client.ts", "src/page/thermal-badge.ts", "src/page/tool-card.ts"]);
+  const LAZY = new Set(["src/page/markdown-enhance.ts", "src/page/shiki-langs.ts", "src/page/asr-panel.ts", "src/page/decide-runtime.ts", "src/page/embed-bridge.ts", "src/page/embed-element.ts", "src/page/openai-client.ts", "src/page/thermal-badge.ts", "src/page/tool-card.ts", "src/page/chat-windowing.ts", "src/page/prewarm.ts"]);
   assert.deepEqual([...files.keys()].filter((name) => !reached.has(name) && !LAZY.has(name)), [], `files of ${FOLDER}/ that the page's script never imports`);
   console.log(`page-modules-check: the imports go round nowhere; in the order they run: ${[...reached].map((name) => path.posix.basename(name)).join(", ")}`);
 

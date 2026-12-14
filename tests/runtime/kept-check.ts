@@ -82,6 +82,7 @@ function browser({ opfs = true, room = Infinity } = {}) {
 }
 
 const kept = await import(runtimeUrl("kept.ts")) as any;
+const { invalidateOpfsManifestCache } = await import(runtimeUrl("kept/opfs.ts"));
 const model = { id: "m", name: "M", hf: { repo: "a/b", revision: "0123" }, conversion: {} };
 const bytes = Uint8Array.from({ length: 20 * 1024 * 1024 + 5 }, (_, i) => (i * 7) & 255);  // three parts, the last short
 const manifest = { id: "m", name: "M", repo: "a/b", revision: "0123", bytes: bytes.length, options: { dtype: "int8" } };
@@ -243,12 +244,14 @@ const readBack = async (found: any) => {
   const manifestOf = async () => (await (await root.getDirectoryHandle("converted-v1")).getDirectoryHandle(kept.keptName(model))).children.get("manifest.json");
   await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
   ((await manifestOf()) as File).bytes = new TextEncoder().encode(JSON.stringify(manifest));  // as before T116: no converter
+  invalidateOpfsManifestCache();
   const [old] = await kept.keptModels();
   assert.ok(kept.outdated(old) && !kept.serves(old, model));
   assert.equal(await kept.openKept(model), undefined);
   assert.equal((await kept.keptModels()).length, 0, "the older one is deleted");
   await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
   ((await manifestOf()) as File).bytes = new TextEncoder().encode(JSON.stringify({ ...manifest, converter: kept.CONVERTER + 1 }));
+  invalidateOpfsManifestCache();
   const [newer] = await kept.keptModels();
   assert.ok(!kept.outdated(newer) && !kept.serves(newer, model));
   assert.equal(await kept.openKept(model), undefined);

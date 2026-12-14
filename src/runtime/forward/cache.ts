@@ -185,9 +185,6 @@ export function keyValueCache({
         throw new Error("Cannot grow the key-value cache before place() has been called.");
       }
       requireNonNegativeInt(pos, "pos");
-      if (pos >= seqLen) {
-        throw new Error(`Cannot grow key-value cache for position ${pos} beyond seqLen (${seqLen}).`);
-      }
       if (pos < capacity) return;
       const larger = Math.min(Math.max(2 * capacity, pos + 1), seqLen);
       if (larger <= capacity) return;

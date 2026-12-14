@@ -80,7 +80,7 @@ export type JsonSchemaInferResult =
   | { ok: true; source: "json" | "typescript"; schema: Record<string, unknown> }
   | { ok: false; error: string };
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+function isSchemaPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -145,7 +145,7 @@ export function validateJsonSchemaText(raw: string): JsonSchemaValidationResult 
     }
     return { ok: false, error: `JSON syntax error: ${msg}` };
   }
-  if (!isPlainRecord(parsed)) {
+  if (!isSchemaPlainRecord(parsed)) {
     return { ok: false, error: "JSON Schema root must be a JSON object ({ ... })." };
   }
   if ("type" in parsed && parsed.type !== undefined) {
@@ -163,7 +163,7 @@ export function validateJsonSchemaText(raw: string): JsonSchemaValidationResult 
       return { ok: false, error: 'JSON Schema "type" must be a string or array of type names.' };
     }
   }
-  if ("properties" in parsed && parsed.properties !== undefined && !isPlainRecord(parsed.properties)) {
+  if ("properties" in parsed && parsed.properties !== undefined && !isSchemaPlainRecord(parsed.properties)) {
     return { ok: false, error: 'JSON Schema "properties" must be an object.' };
   }
   if ("required" in parsed && parsed.required !== undefined) {
@@ -225,11 +225,11 @@ function inferSchemaFromJsonValue(value: unknown): Record<string, unknown> {
     if (value.length === 0) {
       return { type: "array", items: {} };
     }
-    if (value.every((item) => isPlainRecord(item))) {
+    if (value.every((item) => isSchemaPlainRecord(item))) {
       const mergedProps: Record<string, Record<string, unknown>[]> = {};
       const keyCounts = new Map<string, number>();
       for (const item of value) {
-        if (!isPlainRecord(item)) {
+        if (!isSchemaPlainRecord(item)) {
           continue;
         }
         for (const [k, v] of Object.entries(item)) {
@@ -263,7 +263,7 @@ function inferSchemaFromJsonValue(value: unknown): Record<string, unknown> {
       items: mergeSchemas(itemSchemas),
     };
   }
-  if (isPlainRecord(value)) {
+  if (isSchemaPlainRecord(value)) {
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const [k, v] of Object.entries(value)) {
@@ -843,7 +843,7 @@ function normalizeStructuredInput(data: unknown): unknown {
 export function structuredResultToTableRows(data: unknown): StructuredTablePreview {
   const value = normalizeStructuredInput(data);
 
-  if (isPlainRecord(value)) {
+  if (isSchemaPlainRecord(value)) {
     const rawCols = value.columns;
     const rawRows = value.rows;
     if (
@@ -856,7 +856,7 @@ export function structuredResultToTableRows(data: unknown): StructuredTablePrevi
         if (Array.isArray(row)) {
           return columns.map((_, idx) => formatTableCell(row[idx]));
         }
-        if (isPlainRecord(row)) {
+        if (isSchemaPlainRecord(row)) {
           return columns.map((col) => formatTableCell(row[col]));
         }
         return columns.map((_, idx) => (idx === 0 ? formatTableCell(row) : ""));
@@ -879,11 +879,11 @@ export function structuredResultToTableRows(data: unknown): StructuredTablePrevi
       return { columns: [], rows: [] };
     }
 
-    if (value.some((item) => isPlainRecord(item))) {
+    if (value.some((item) => isSchemaPlainRecord(item))) {
       const columns: string[] = [];
       const seen = new Set<string>();
       for (const item of value) {
-        if (!isPlainRecord(item)) {
+        if (!isSchemaPlainRecord(item)) {
           continue;
         }
         for (const key of Object.keys(item)) {
@@ -894,7 +894,7 @@ export function structuredResultToTableRows(data: unknown): StructuredTablePrevi
         }
       }
       const rows = value.map((item) => {
-        if (isPlainRecord(item)) {
+        if (isSchemaPlainRecord(item)) {
           return columns.map((col) => formatTableCell(item[col]));
         }
         return columns.map((_, idx) => (idx === 0 ? formatTableCell(item) : ""));
@@ -1071,7 +1071,7 @@ function matchesJsonSchemaType(value: unknown, expectedType: string): boolean {
   if (expectedType === "number") return typeof value === "number" && Number.isFinite(value);
   if (expectedType === "integer") return typeof value === "number" && Number.isInteger(value);
   if (expectedType === "array") return Array.isArray(value);
-  if (expectedType === "object") return isPlainRecord(value);
+  if (expectedType === "object") return isSchemaPlainRecord(value);
   return true;
 }
 
@@ -1111,7 +1111,7 @@ function validateValueAgainstSchema(
     }
   }
 
-  if (Array.isArray(value) && isPlainRecord(schema.items)) {
+  if (Array.isArray(value) && isSchemaPlainRecord(schema.items)) {
     for (let i = 0; i < value.length; i += 1) {
       const itemErr = validateValueAgainstSchema(value[i], schema.items, `${pathLabel}[${i}]`);
       if (itemErr !== null) {
@@ -1120,7 +1120,7 @@ function validateValueAgainstSchema(
     }
   }
 
-  if (isPlainRecord(value)) {
+  if (isSchemaPlainRecord(value)) {
     if (Array.isArray(schema.required)) {
       for (const reqKey of schema.required) {
         if (typeof reqKey === "string" && !(reqKey in value)) {
@@ -1128,10 +1128,10 @@ function validateValueAgainstSchema(
         }
       }
     }
-    const props = isPlainRecord(schema.properties) ? schema.properties : null;
+    const props = isSchemaPlainRecord(schema.properties) ? schema.properties : null;
     if (props !== null) {
       for (const [k, propSchema] of Object.entries(props)) {
-        if (k in value && isPlainRecord(propSchema)) {
+        if (k in value && isSchemaPlainRecord(propSchema)) {
           const propErr = validateValueAgainstSchema(value[k], propSchema, `${pathLabel}.${k}`);
           if (propErr !== null) {
             return propErr;

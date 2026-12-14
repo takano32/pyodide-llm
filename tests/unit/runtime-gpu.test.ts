@@ -1,12 +1,12 @@
 // tests/unit/runtime-gpu.test.ts (T1769): Unit & contract tests for src/runtime/gpu.ts.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Opened, Started, ToGpu } from "../../src/runtime/contracts/gpu/protocol.ts";
-import type { GpuHandlers } from "../../src/runtime/gpu.ts";
+import type { GpuHandlers } from "../../src/runtime/gpu/dispatcher.ts";
 
 async function loadGpuModule() {
   vi.stubGlobal("onmessage", null);
   vi.resetModules();
-  return import("../../src/runtime/gpu.ts");
+  return import("../../src/runtime/gpu/dispatcher.ts");
 }
 
 function makeOpenedPlan(): Opened {

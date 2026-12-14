@@ -56,7 +56,8 @@ def quantize(x, n, stride, tokens):
     x = np.frombuffer(bytes(x), dtype=np.float32)
     codes, scales = np.zeros(tokens * stride, dtype=np.int8), np.zeros(tokens * stride // GROUP, dtype=np.float32)
     for t in range(tokens):
-        c, s = quantized(x[t * stride: t * stride + n].reshape(1, n))
+        row = np.nan_to_num(x[t * stride: t * stride + n], nan=0.0, posinf=0.0, neginf=0.0)
+        c, s = quantized(row.reshape(1, n))
         codes[t * stride: t * stride + n] = c.reshape(-1)
         scales[t * stride // GROUP: t * stride // GROUP + n // GROUP] = s
     return codes.tobytes(), scales.tobytes()

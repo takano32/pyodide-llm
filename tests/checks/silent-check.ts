@@ -237,6 +237,23 @@ const SILENT = {
   "src/page/tool-card.ts": [
     ["formatToolPayload", "catch { return String(value); }", "a circular or non-serializable tool payload falls back to String(value) for display"],
   ],
+  "src/page/json-schema-ui.ts": [
+    ["inferJsonSchemaFromSample", "catch {}", "non-JSON input falls through to the TypeScript interface/type parser"],
+    ["formatTableCell", "catch { return String(value); }", "non-serializable values fall back to String(value) for display"],
+    ["normalizeStructuredInput", "catch { return data; }", "non-JSON string input is returned as-is for downstream handling"],
+  ],
+  "src/page/markdown-enhance.ts": [
+    ["attachCopySourceButton", "clipboard.writeText(source).then(() => { button.textContent  … .catch(() => {})", "clipboard copy refusal in restricted contexts leaves the button intact without throwing"],
+  ],
+  "src/page/openai-client.ts": [
+    ["getBrowserStorage", "catch (_err) { return null; }", "storage access refusal in restricted browsers falls back to no persistence"],
+    ["safeStorageGet", "catch (_err) { return null; }", "storage read failure in restricted browsers returns null"],
+    ["safeStorageSet", "catch (_err) { return false; }", "storage write failure in restricted browsers returns false"],
+    ["safeStorageRemove", "catch (_err) { return false; }", "storage remove failure in restricted browsers returns false"],
+  ],
+  "src/page/parameters.ts": [
+    ["parseShareParams", "catch { return {}; }", "malformed URL query string in share link falls back to empty overrides"],
+  ],
   "src/page/voice.ts": [
     ["stop", "catch {}", "stopping an already ended SpeechRecognition session throws harmlessly and needs no reporting"],
   ],
@@ -244,6 +261,25 @@ const SILENT = {
     ["requestLock", "got.release?.().catch?.(() => {})", "a wake lock released immediately after generation ended may already be released by the browser"],
     ["requestLock", "catch {}", "wake lock refusal under battery saver or hidden tab leaves generation running normally"],
     ["dropLock", "heldLock?.release?.().catch?.(() => {})", "releasing a wake lock the browser already reclaimed needs no error reporting"],
+  ],
+  "src/runtime/built.ts": [
+    ["built", "res.body.cancel().catch((_err) => undefined)", "cancelling an already-closed or errored response body needs no reporting"],
+    ["built", "res.body.cancel().catch((_err) => undefined)", "cancelling an already-closed or errored response body on retry needs no reporting"],
+  ],
+  "src/runtime/gpu/dispatcher.ts": [
+    ["invokeCancel", "catch (_err) {}", "best-effort cancellation callback never blocks teardown"],
+    ["guardMapAsync", "Promise.resolve(promise).then(() => {}, () => {},)", "suppresses late mapAsync rejection after device destroy"],
+    ["destroyDeviceSafely", "catch (_err) {}", "device may already be lost or destroyed during idempotent teardown"],
+    ["defaultReportFailure", "catch (_err) {}", "worker channel is already closed so failure cannot be posted"],
+  ],
+  "src/runtime/gpu/start.ts": [
+    ["take", "catch (_err) { done(); }", "queue.onSubmittedWorkDone failure during weight streaming still notifies flow counter"],
+  ],
+  "src/runtime/worker/outdated.ts": [
+    ["goneNow", "Promise.resolve(gone(namer, probe)).then((result) => Boolean(result)).catch((_err) => false)", "probe failure while checking for a 404 build update defaults to not-outdated"],
+    ["goneNow", "catch (_err) { return Promise.resolve(false); }", "synchronous probe throw while checking for a 404 build update defaults to not-outdated"],
+    ["notice", "catch (_err) { return noticed; }", "outdated notice handler failure leaves noticed flag unchanged"],
+    ["notice", "catch (_err) { noticed = false; return false; }", "outdated notice emit failure resets noticed flag and returns false"],
   ],
   "src/runtime/worker/kv-snapshot.ts": [
     ["parseKvSnapshotHeader", "catch { return null; }", "a truncated or corrupt KV snapshot header is treated as unreadable so callers discard it"],
@@ -346,7 +382,7 @@ for (const file of new Set([...found.keys(), ...Object.keys(SILENT)])) {
   assert.deepEqual(listed.map(key), here.map(key), `${file}: the rows of the table are not in the order of the file`);
 }
 assert.equal(SILENT["public/coi.js"].length, 1, "public/coi.js is counted and not changed for this table");
-const SILENT_MOST = 92;
+const SILENT_MOST = 111;
 assert.ok(rows <= SILENT_MOST, `silent-check: ${rows} silent catches exceeds SILENT_MOST (${SILENT_MOST}): migrate to console.warn or update ratchet intentionally`);
 const files = Object.keys(SILENT).length;
 console.log(`silent-check: ${rows} catches in ${files} files tell nobody, each with a row that says why it may (${sourcesOf(root).length} sources read)`);

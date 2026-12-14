@@ -160,8 +160,6 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
   const began = now();
   starting = startAsked = true;
   try {
-    const planIssue = validateStartedPlan(plan);
-    if (planIssue) return unusable(`the GPU plan is invalid (${planIssue})`);
     let bytes: number;
     if (plan.direct) {
       // T156: opened before the checkpoint came, its layers written as they came (the worker waited for the last)
@@ -169,10 +167,14 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
       if (failure && !stopping) return unusable(`the layers did not go up to the GPU (${failure})`);
       if (stopping || !model) return end();
       if (unwritten(model)) return unusable("the layers' bytes did not all come to the GPU");
+      const planIssue = validateStartedPlan(plan);
+      if (planIssue) return unusable(`the GPU plan is invalid (${planIssue})`);
       handed(memory, plan);
       bytes = openedBytes + (await uploadRest(model));
     } else {
       if (!(await openDevice(plan, unusable, now))) return;
+      const planIssue = validateStartedPlan(plan);
+      if (planIssue) return unusable(`the GPU plan is invalid (${planIssue})`);
       handed(memory, plan);
       if (!model) return;
       bytes = await upload(model);

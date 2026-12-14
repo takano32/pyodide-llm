@@ -72,8 +72,8 @@ export function breathe(): Promise<void> {
       settled = true;
       active.port1.onmessage = null;
       active.port1.onmessageerror = null;
-      active.port1.close();
-      active.port2.close();
+      if (typeof active.port1.close === "function") active.port1.close();
+      if (typeof active.port2.close === "function") active.port2.close();
       resolve();
     };
     active.port1.onmessage = finish;
