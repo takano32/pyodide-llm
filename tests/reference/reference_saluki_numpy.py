@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parents[1]
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 import engine.model
 import gguf_check

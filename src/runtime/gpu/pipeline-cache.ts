@@ -239,11 +239,18 @@ export async function withGpuErrorScope<T>(
 /**
  * Attach a diagnostic `uncapturederror` listener when supported by the GPUDevice (T1053).
  */
+function isWebKitEngine(): boolean {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  return /AppleWebKit\//.test(ua) && !/(Chrome|Chromium|Edg|CriOS|FxiOS|OPR|Android)\b/.test(ua);
+}
+
 export function attachUncapturedErrorLogger(
   device: GPUDevice,
   onError?: (detail: string) => void,
 ): () => void {
   if (typeof device.addEventListener !== "function") return () => {};
+  // WebKit's WebGPU worker teardown crashes WebContent when an uncapturederror listener was attached to GPUDevice.
+  if (!onError && isWebKitEngine()) return () => {};
   const listener = (event: Event) => {
     const errDesc = Object.getOwnPropertyDescriptor(event, "error");
     const raw: unknown = errDesc ? errDesc.value : undefined;
@@ -338,7 +345,7 @@ export class SharedPipelineLayoutCache {
     const op = label ? `pipeline "${label}"` : "compute pipeline";
     try {
       validateWorkgroupSizeLimits(code, this.device.limits, constants, label);
-      const pipeline = await withGpuErrorScope(this.device, op, () =>
+      const create = () =>
         this.device.createComputePipelineAsync({
           label,
           layout,
@@ -347,8 +354,8 @@ export class SharedPipelineLayoutCache {
             entryPoint: "main",
             constants,
           },
-        }),
-      );
+        });
+      const pipeline = isWebKitEngine() ? await create() : await withGpuErrorScope(this.device, op, create);
       this.stats.pipelineCount += 1;
       this.stats.compileMs += nowMs() - t0;
       return pipeline;

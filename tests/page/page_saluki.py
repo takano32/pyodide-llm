@@ -30,6 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 import convert.stream
 from conducting import Fetched, Mapped, Nothing, converted, listed
