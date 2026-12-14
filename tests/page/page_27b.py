@@ -127,7 +127,7 @@ def made_up(directory):
     directory = Path(directory)
     (directory / "f32").mkdir(parents=True, exist_ok=True)
     (directory / "saved").mkdir(exist_ok=True)
-    subprocess.check_call([sys.executable, str(HERE / "make_ternary.py"), str(directory / "page"), "ternary", "rotated"])
+    subprocess.check_call([sys.executable, str(HERE / "make" / "make_ternary.py"), str(directory / "page"), "ternary", "rotated"])
     options = json.loads((directory / "page.json").read_text())
     model = Llama((directory / "page.bin").read_bytes(), (directory / "page.tokenizer.bin").read_bytes(), kernels=None, **options)
     for index, prompt in enumerate(([1, 5, 7, 9, 11], [3, 300, 2, 2, 9, 40, 41])):
