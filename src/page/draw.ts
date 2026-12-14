@@ -48,6 +48,7 @@ export function message(kind: string, text = "") {
   element.append(bubble);
   chat.append(element);
   chat.scrollTop = chat.scrollHeight;
+  syncScrollToBottomButton();
   return element;
 }
 

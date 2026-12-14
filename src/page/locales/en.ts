@@ -87,6 +87,7 @@ export const en = {
   "code.copied": "Copied",
   "code.copyFailed": "Copy failed",
   "chat.scrollToBottom": "Jump to latest",
+  "chat.scrollToTop": "Jump to top",
   "localFolder.unsupportedHint": "Folder picker is unavailable in this browser — select a .gguf file or pick a model from the catalog.",
   "recovery.backgroundGpuLost": "WebGPU context was released while the tab was in the background. Reload the model or switch to CPU to continue.",
   "hint.firstInference.webgpu": "WebGPU acceleration is active on this device",

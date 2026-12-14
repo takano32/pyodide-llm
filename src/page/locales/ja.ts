@@ -89,6 +89,7 @@ export const ja: Record<MessageKey, string> = {
   "code.copied": "コピー済み",
   "code.copyFailed": "コピー失敗",
   "chat.scrollToBottom": "最新へ移動",
+  "chat.scrollToTop": "先頭へ移動",
   "localFolder.unsupportedHint": "このブラウザではフォルダ選択が非対応です。.gguf ファイルを選ぶか一覧からモデルを選択してください。",
   "recovery.backgroundGpuLost": "バックグラウンド中に WebGPU コンテキストが解放されました。モデルを再読み込みするか CPU モードへ切り替えて続行してください。",
   "hint.firstInference.webgpu": "この端末では WebGPU が有効です",
