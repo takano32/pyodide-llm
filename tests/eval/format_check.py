@@ -29,6 +29,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.error
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -289,9 +290,14 @@ def converted(entry, directory, dtype="int8"):
                                 dtype=dtype, sink=conducting.Nothing(), **blocks)
     original = hf.get("vocabulary") or ({"repo": entry["original"], "revision": ORIGINALS[entry["original"]]} if gguf(entry) else hf)
     reference = conducting.Fetched.of(original, directory, between="__", remember=True)
-    for name in dict.fromkeys(["config.json", "tokenizer_config.json", "chat_template.jinja", "tokenizer.json",
-                               "special_tokens_map.json", *candidates_of(hf)]):
-        reference.path("weights", name)
+    try:
+        for name in dict.fromkeys(["config.json", "tokenizer_config.json", "chat_template.jinja", "tokenizer.json",
+                                   "special_tokens_map.json", *candidates_of(hf)]):
+            reference.path("weights", name)
+    except urllib.error.HTTPError as err:
+        if err.code in (401, 403) and original != hf:
+            return None, made
+        raise
     # T649.3: a tokenizer of the repository's own code (auto_map: PLaMo's tokenization_plamo.py) and its file
     module = own_code(reference.folder("weights"))
     if module:
@@ -386,6 +392,9 @@ def main():
         if only and entry["id"] not in only:
             continue
         folder, made = converted(entry, directory)
+        if folder is None:
+            print(f"skip {entry['id']}: upstream reference repository is gated (conversion ok)", flush=True)
+            continue
         options = {**made.options, **({} if alone else entry.get("options", {}))}
         template = (None if alone else entry.get("template")) or made.options.get("template")
         # (T312: a base model's entry whose format is what was typed, where its tokenizer has its instruct's template.
