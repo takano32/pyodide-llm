@@ -33,6 +33,7 @@ const OVERRIDDEN: Record<string, (value: unknown) => boolean> = {
     const ids: unknown[] = Array.isArray(value) ? value : [value];
     return ids.length > 0 && ids.every((id) => Number.isInteger(id) && (id as number) >= 0);
   },
+  boolean: (value) => typeof value === "boolean",
 };
 assert.deepEqual(Object.keys(OVERRIDDEN).sort(), [...new Set(Object.values(PYTHON_OVERRIDES))].sort(), "a kind of OVERRIDES that this check does not know");
 function overridesWrong(id: string, overrides: object) {

@@ -134,6 +134,9 @@
               }
             }
           ]
+        },
+        "tie_word_embeddings": {
+          "type": "boolean"
         }
       }
     },

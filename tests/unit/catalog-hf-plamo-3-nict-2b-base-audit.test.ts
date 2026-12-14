@@ -170,6 +170,7 @@ describe("T2480: catalog model hf-plamo-3-nict-2b-base (PFN PLaMo 3 NICT 2B base
       max_position_embeddings: 4096,
       rope_scaling_factor: 1,
       eos_token_id: 2,
+      tie_word_embeddings: true,
     });
 
     const weightsUrl = new URL(

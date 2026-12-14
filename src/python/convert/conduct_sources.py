@@ -180,6 +180,7 @@ OVERRIDES: Final[dict[str, str]] = {
     "max_position_embeddings": "count",
     "rope_scaling_factor": "number",
     "eos_token_id": "tokens",
+    "tie_word_embeddings": "boolean",
 }
 
 
@@ -201,10 +202,15 @@ def _valid_tokens(value: object) -> bool:
     return isinstance(value, list) and bool(value) and all(integral(one) and one >= 0 for one in value)
 
 
+def _valid_boolean(value: object) -> bool:
+    return isinstance(value, bool)
+
+
 OVERRIDDEN: Final[dict[str, Callable[[object], bool]]] = {
     "count": _valid_count,
     "number": _valid_number,
     "tokens": _valid_tokens,
+    "boolean": _valid_boolean,
 }
 
 

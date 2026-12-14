@@ -29,7 +29,7 @@ AGENTS.md の「物を足す手順」節から移し、宣言的カタログ（`
 
 種別ごとの追加必須・任意フィールド:
 1. **`RemoteEntry`**（Hugging Face 取得）: `hf`（`repo`, `revision` 40 桁 commit SHA, `weights` 必須; 任意: `config`, `tokenizer`, `vocabulary`, `mmproj`）と `download` が必須。任意で `original`, `conversion`（`dtype`, `max_seq_len`, `blocks`, `longest`）, `shares`, `weights`, `converted`, `loaded`, `table`, `rebuilt`。
-   - `hf.vocabulary`: `repo`, `revision`（40 桁 SHA）必須; 任意で `config`, `tokenizer`, `overrides`（`ConfigOverrides`: `max_position_embeddings`, `rope_scaling_factor`, `eos_token_id`）。
+   - `hf.vocabulary`: `repo`, `revision`（40 桁 SHA）必須; 任意で `config`, `tokenizer`, `overrides`（`ConfigOverrides`: `max_position_embeddings`, `rope_scaling_factor`, `eos_token_id`, `tie_word_embeddings`）。
    - `hf.mmproj`: マルチモーダル射影重み（`repo`, `revision`, `file`, `bytes` 必須）。
 2. **`SiteEntry`**（サイト同梱）: `source`, `checkpoint`, `tokenizer`, `bytes` が必須。
 3. **`TranslatingEntry`**（翻訳モデル）: `source`, `translation`（`folder`, `model`, `source`, `target`, `from`, `to` 必須; 任意 `shortlist: { file, bytes }`）, `bytes` が必須。
@@ -99,5 +99,5 @@ npx vitest run
 9. **K 量子化・i 量子化のブロック保持モデル**: `conversion: { dtype: "int8", blocks: true }`、`loaded`（展開後バイト数）、`rebuilt: true` を設定する（`modelBytes()` は `bytes` → `loaded` → `converted` の順で読む）。`models-check.ts` が `conversion.blocks` の全項目に整合規則を適用する。
 10. **README と `docs/architecture.md` の件数同期**: HF 件数・GGUF 件数・Q8_0 件数を変更したら `node tests/checks/docs-check.ts` が通るよう両ドキュメントの数を更新する。
 11. **`hf.vocabulary.overrides`（GGUF と語彙リポジトリの `config.json` 差分上書き）**:
-    - 書けるキーは `catalog/schema.json` の `ConfigOverrides` および `src/python/convert/conduct.py` の `OVERRIDES` にある 3 種（`max_position_embeddings`, `rope_scaling_factor`, `eos_token_id`）のみ（`scripts/python_facts.py` 経由で型生成）。
+    - 書けるキーは `catalog/schema.json` の `ConfigOverrides` および `src/python/convert/conduct.py` の `OVERRIDES` にある 4 種（`max_position_embeddings`, `rope_scaling_factor`, `eos_token_id`, `tie_word_embeddings`）のみ（`scripts/python_facts.py` 経由で型生成）。
     - 上書きを付けると保存キー名が長くなる（`models-check.ts` の上限 255 字）。`rope_parameters` 側のキー（`rope_theta` 等）は上書き対象にしない。

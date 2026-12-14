@@ -5,19 +5,15 @@ name: Tests
 # `extra` runs more commands after them, for a branch's own measurements (the same process takes the old and the new,
 # as AGENTS.md says).
 #
-# T193 (the owner, 2026-09-27: "たまーにフルテストする感じでコミットたくさんあるときは軽くしたい"): by default the light
-# suite, the very steps the deploy runs (tests/suite.sh light: pytest, the page's modules, smoke; then the build).
-# full=true, and the nightly schedule on main, run the full one (tests/suite.sh full: and forward-check shared, --plain
-# and --wide, gpu-default-check, threads-check). An empty full= is the default, light (a dispatch fills an empty input
-# with its default: T192).
+# T193 / T3000: by default the light suite, the very steps the deploy runs (tests/suite.sh light: pytest, the page's
+# modules, smoke; then the build). full=true, and the nightly schedule on main, fan out the heavy full-suite parts
+# (full-core, full-families-a/b, full-unicode, 4-way sharded format_check, and nightly-browsers) in parallel and join
+# them in the `join` job.
 #
 #   node tests/checks/ci.ts run tests.yml [full=true] [extra="node tests/bench/profile.ts"] [runner=ubuntu-24.04-arm] --ref <branch>
 #
-# T238: only_extra=true runs the `extra` commands alone (no models, no suite, no build: a job that needs none of them,
-# like tests/reference/reference_27b.sh, which builds another program and fetches a model of its own), and minutes= is the job's
+# T238: only_extra=true runs the `extra` commands alone (no models, no suite, no build), and minutes= is the job's
 # time limit (90 where it says nothing).
-# (T628.8: only_extra makes no facts of the Python either: an extra that reads src/models.ts or the runtime begins with
-# `make kernels`, which writes them)
 # T233: what the extra commands leave in .tmp/keep is kept with the run (an artifact, a week).
 on:
   schedule:
@@ -26,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'T193: the full suite (forward-check, gpu-default-check, threads-check too), not only the light one the deploy runs'
+        description: 'T193: the full suite (forward-check, gpu-default-check, threads-check, format_check in parallel)'
         type: boolean
         required: false
         default: false
@@ -64,7 +60,7 @@ concurrency:
 
 jobs:
   tests:
-    name: tests (${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && 'full' || 'light' }})
+    name: tests (light + build)
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
     steps:
@@ -123,21 +119,10 @@ jobs:
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
+            python3 scripts/python_facts.py
             python3 scripts/python_archive.py
           fi
           echo "STEP_PREP_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
-
-      # T266: the full suite's tests/eval/format_check.py reads the real apply_chat_template (tests/requirements-reference.txt's
-      # transformers and protobuf; tokenizers stays the one above, which the every-code-point tests are held to), and
-      # PLaMo's tokenizer of its own imports numba, which goes into .tmp/numba-site (no deps: numba's own pins would move
-      # NumPy) as on the development machine (tests/runtime/plamo_tokenizer_check.py)
-      - name: The reference tools (full)
-        if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
-        run: |
-          # (T266's review: the tokenizers just installed is named, so that transformers' own range cannot move it
-          # under the every-code-point tests: if it does not take that one, this step fails, not those tests)
-          pip install transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
-          pip install --target .tmp/numba-site --no-deps numba llvmlite
 
       # T913: naga-cli 31.0.1 is the latest crates.io release (2026-12-05); upstream wgpu#5555/#8202
       # still rejects the `enable subgroups;` header while natively type-checking subgroup builtins,
@@ -175,17 +160,16 @@ jobs:
           NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
           echo "STEP_NAGA_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
-      - name: Tests (tests/suite.sh)
+      - name: Tests (tests/suite.sh light)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         env:
-          SUITE: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && 'full' || 'light' }}
           WHY: ${{ github.event_name }}
         run: |
           t0=$(date +%s)
-          echo "suite: $SUITE, by $WHY, $(node -p 'require("os").cpus()[0].model')"
-          bash tests/suite.sh "$SUITE"
+          echo "suite: light, by $WHY, $(node -p 'require("os").cpus()[0].model')"
+          bash tests/suite.sh light
           echo "STEP_TESTS_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
-          echo "SUITE_MODE=$SUITE" >> "$GITHUB_ENV"
+          echo "SUITE_MODE=light" >> "$GITHUB_ENV"
 
       - name: Python coverage ratchet & summary (T946)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -216,24 +200,6 @@ jobs:
           node tests/checks/dist-check.ts
           node tests/checks/bundle-budget-check.ts
 
-      # T441: a page left open across a deployment (tests/browser/updated-in-browser.ts: 41 cases, the model page's and
-      # /benchmark/'s), in the three engines, on the site just built: nightly, as nothing else runs it on a schedule
-      - name: Install the browsers (nightly)
-        if: ${{ (github.event_name == 'schedule' || inputs.updated == true || inputs.updated == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
-        timeout-minutes: 20
-        run: |
-          bash tests/scripts/apt-timeouts.sh
-          npx playwright-core install --with-deps chromium firefox webkit
-
-      - name: A page left open across a deployment (nightly)
-        if: ${{ (github.event_name == 'schedule' || inputs.updated == true || inputs.updated == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
-        timeout-minutes: 45
-        run: |
-          failed=0
-          for engine in chromium firefox webkit; do node tests/browser/updated-in-browser.ts "$engine" || failed=1; done
-          for engine in chromium firefox webkit; do node tests/browser/mobile-overflow.ts "$engine" || failed=1; done
-          exit "$failed"
-
       - name: More
         if: ${{ inputs.extra != '' }}
         env:
@@ -241,8 +207,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash -c "$EXTRA"
 
-      # T233: what the extra commands put in .tmp/keep stays with the run for a week (tests/page/page_27b.sh: the references
-      # of the 27B, 50 minutes of a runner, which a later run takes with REFERENCES=<this run's id>)
+      # T233: what the extra commands put in .tmp/keep stays with the run for a week
       - name: Keep what the extra commands left in .tmp/keep
         if: ${{ always() && inputs.extra != '' }}
         uses: actions/upload-artifact@v7
@@ -285,3 +250,289 @@ jobs:
             echo "| Test suite (${SUITE_MODE:-light}) | ${STEP_TESTS_S:--} | - |"
             echo "| **Total** | **${total}** | ${budget_status} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  full-core:
+    name: full (core + site forward/threads)
+    if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
+        with:
+          python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache test models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/models
+            translations
+            llm-jp-3-150m.bin
+            llm-jp-3-150m.tokenizer.bin
+            tiny-lm.bin
+            tiny-lm.f16
+            tiny-lm.tokenizer.bin
+            stories15M.bin
+            stories15M.f32
+            stories42M.bin
+            stories3_5M-v4k.bin
+            stories260K.bin
+            tokenizer.bin
+            tok4096.bin
+            tok512.bin
+          key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
+
+      - name: Prep models and kernels
+        run: |
+          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          npm ci
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
+            make models
+          fi
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+
+      - name: Run full-core suite
+        run: bash tests/suite.sh full-core
+
+  full-families:
+    name: full (${{ matrix.part }})
+    if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [full-families-a, full-families-b]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
+        with:
+          python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Prep kernels and deps
+        run: |
+          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          npm ci
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+
+      - name: Run ${{ matrix.part }}
+        run: bash tests/suite.sh "${{ matrix.part }}"
+
+  full-unicode:
+    name: full (every code point)
+    if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
+        with:
+          python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Prep Python deps
+        run: |
+          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+
+      - name: Run full-unicode suite
+        run: bash tests/suite.sh full-unicode
+
+  full-formats:
+    name: full (format_check ${{ matrix.shard }})
+    if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
+        with:
+          python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Prep reference tools and facts
+        run: |
+          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
+          pip install --quiet --target .tmp/numba-site --no-deps numba llvmlite
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            npm ci
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+
+      - name: Run format_check shard ${{ matrix.shard }}
+        run: bash tests/suite.sh full-formats --shard "${{ matrix.shard }}"
+
+  nightly-browsers:
+    name: nightly (updated-in-browser + mobile-overflow)
+    if: ${{ (github.event_name == 'schedule' || inputs.updated == true || inputs.updated == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python and Node
+        uses: ./.github/actions/setup
+        with:
+          python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache test models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/models
+            translations
+            llm-jp-3-150m.bin
+            llm-jp-3-150m.tokenizer.bin
+            tiny-lm.bin
+            tiny-lm.f16
+            tiny-lm.tokenizer.bin
+            stories15M.bin
+            stories15M.f32
+            stories42M.bin
+            stories3_5M-v4k.bin
+            stories260K.bin
+            tokenizer.bin
+            tok4096.bin
+            tok512.bin
+          key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
+
+      - name: Build site
+        run: |
+          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools
+          npm ci
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
+            make models
+          fi
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+          npm run build
+
+      - name: Install the browsers (nightly)
+        timeout-minutes: 20
+        run: |
+          bash tests/scripts/apt-timeouts.sh
+          npx playwright-core install --with-deps chromium firefox webkit
+
+      - name: A page left open across a deployment (nightly)
+        timeout-minutes: 45
+        run: |
+          failed=0
+          for engine in chromium firefox webkit; do node tests/browser/updated-in-browser.ts "$engine" || failed=1; done
+          for engine in chromium firefox webkit; do node tests/browser/mobile-overflow.ts "$engine" || failed=1; done
+          exit "$failed"
+
+  join:
+    name: Tests (join)
+    needs: [tests, full-core, full-families, full-unicode, full-formats, nightly-browsers]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all parallel test jobs succeeded
+        env:
+          RES_TESTS: ${{ needs.tests.result }}
+          RES_FULL_CORE: ${{ needs.full-core.result }}
+          RES_FULL_FAMILIES: ${{ needs.full-families.result }}
+          RES_FULL_UNICODE: ${{ needs.full-unicode.result }}
+          RES_FULL_FORMATS: ${{ needs.full-formats.result }}
+          RES_NIGHTLY: ${{ needs.nightly-browsers.result }}
+        run: |
+          {
+            echo "## Parallel Tests Fan-In Summary"
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| tests (light + build) | ${RES_TESTS} |"
+            echo "| full-core | ${RES_FULL_CORE} |"
+            echo "| full-families (a, b) | ${RES_FULL_FAMILIES} |"
+            echo "| full-unicode | ${RES_FULL_UNICODE} |"
+            echo "| full-formats (4 shards) | ${RES_FULL_FORMATS} |"
+            echo "| nightly-browsers | ${RES_NIGHTLY} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for r in "$RES_TESTS" "$RES_FULL_CORE" "$RES_FULL_FAMILIES" "$RES_FULL_UNICODE" "$RES_FULL_FORMATS" "$RES_NIGHTLY"; do
+            if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"

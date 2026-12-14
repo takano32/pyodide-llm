@@ -263,12 +263,12 @@ def test_what_the_list_sets_over_the_vocabularys_config_is_a_key_of_the_table_of
     assert json.loads(conducting.overridden(text, {"eos_token_id": [2, 7], "max_position_embeddings": 4096})) == \
         {"model_type": "llama", "eos_token_id": [2, 7], "max_position_embeddings": 4096}
     assert json.loads(conducting.overridden(text, {"rope_scaling_factor": 1.5}))["rope_scaling_factor"] == 1.5
-    assert list(conducting.OVERRIDES) == ["max_position_embeddings", "rope_scaling_factor", "eos_token_id"]
+    assert list(conducting.OVERRIDES) == ["max_position_embeddings", "rope_scaling_factor", "eos_token_id", "tie_word_embeddings"]
     with pytest.raises(ValueError, match="sets rope_theta over config.json, which is not one of the keys it may set"):
         conducting.overridden(text, {"eos_token_id": 2, "rope_theta": 1e6})
     for key, value in (("max_position_embeddings", 0), ("max_position_embeddings", 4096.0), ("max_position_embeddings", True),
                        ("rope_scaling_factor", 0), ("rope_scaling_factor", "1"), ("eos_token_id", -1), ("eos_token_id", []),
-                       ("eos_token_id", [2, "3"]), ("eos_token_id", None)):
+                       ("eos_token_id", [2, "3"]), ("eos_token_id", None), ("tie_word_embeddings", 1), ("tie_word_embeddings", "true")):
         with pytest.raises(ValueError, match=f"sets {key} over config.json to .*, which is not a"):
             conducting.overridden(text, {key: value})
     for config in ("not JSON", "[1]"):

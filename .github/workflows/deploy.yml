@@ -87,6 +87,7 @@ jobs:
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
+            python3 scripts/python_facts.py
             python3 scripts/python_archive.py
           fi
           echo "STEP_PREP_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"

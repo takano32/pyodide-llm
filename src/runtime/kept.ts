@@ -71,14 +71,30 @@ const quantized = (dtype: string) => PYTHON_QUANTIZED.some((q) => q === dtype);
 // quantized file is the same at every context but for its header's seq_len, which is set as it is read
 // (contextRead()). What was kept before under a name of its context (BEFORE) is read under that name (keptNames()),
 // not moved: OPFS has no folder to rename, and the Cache API would copy every part. context: the one to name (BEFORE's)
+function hashOverrides(text: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x050c5d1f;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x01000193) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+
 export function keptName(model: Converted, context = quantized(model.conversion?.dtype ?? "int8") ? undefined : contextOf(model)) {
   const { dtype = "int8", blocks = false } = model.conversion ?? {};
   const { vocabulary, weights } = model.hf;
   const overrides = Object.entries(vocabulary?.overrides ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
   const set = overrides.length ? `{${overrides.map(([key, value]) => `${key}=${JSON.stringify(value)}`).join(",")}}` : "";
-  const from = vocabulary ? `+${vocabulary.repo}@${vocabulary.revision}${set}` : "";
   const file = model.id === "local" && weights && weights !== "model.safetensors" ? `/${weights}` : "";
-  return encodeURIComponent(`${model.hf.repo}@${model.hf.revision}${file}${from}:${dtype}${context === undefined ? "" : `:${context}`}${blocks ? ":blocks" : ""}`);
+  const suffix = `:${dtype}${context === undefined ? "" : `:${context}`}${blocks ? ":blocks" : ""}`;
+  const format = (overrideTag: string) => {
+    const from = vocabulary ? `+${vocabulary.repo}@${vocabulary.revision}${overrideTag}` : "";
+    return encodeURIComponent(`${model.hf.repo}@${model.hf.revision}${file}${from}${suffix}`);
+  };
+  const encoded = format(set);
+  return encoded.length > 255 && overrides.length ? format(`{#${hashOverrides(set)}}`) : encoded;
 }
 // T326: a conversion's two names, its own and the one it was kept under before (BEFORE said): one where they are the same
 const named = (model: Converted) => [...new Set([keptName(model), keptName(model, BEFORE)])];

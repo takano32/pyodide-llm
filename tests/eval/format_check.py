@@ -376,21 +376,37 @@ def main():
     arguments = sys.argv[1:]
     alone = "--hf" in arguments  # T143: the converter's options and format only, as ?hf= has them
     arguments = [argument for argument in arguments if argument != "--hf"]
+    shard = None
+    if "--shard" in arguments:
+        at = arguments.index("--shard")
+        if at + 1 >= len(arguments):
+            sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--shard K/N] [--prompt <text> ...] <directory> [model id ...]")
+        parts = arguments[at + 1].split("/")
+        if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+            sys.exit(f"invalid --shard {arguments[at + 1]!r} (expected K/N, 1 <= K <= N)")
+        k, n = int(parts[0]), int(parts[1])
+        if k < 1 or n < 1 or k > n:
+            sys.exit(f"invalid --shard {arguments[at + 1]!r} (expected 1 <= K <= N)")
+        shard = (k, n)
+        del arguments[at:at + 2]
     prompts = list(PROMPTS)
     while "--prompt" in arguments:
         at = arguments.index("--prompt")
         if at + 1 >= len(arguments):
-            sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--prompt <text> ...] <directory> [model id ...]")
+            sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--shard K/N] [--prompt <text> ...] <directory> [model id ...]")
         prompts.append(arguments[at + 1])
         del arguments[at:at + 2]
     if not arguments:
-        sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--prompt <text> ...] <directory> [model id ...]")
+        sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--shard K/N] [--prompt <text> ...] <directory> [model id ...]")
     directory, only = Path(arguments[0]), arguments[1:]
     accepted = set(inspect.signature(llm.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
     failed, stale = [], []
-    for entry in entries():
-        if only and entry["id"] not in only:
-            continue
+    selected = [entry for entry in entries() if not only or entry["id"] in only]
+    if shard is not None:
+        k, n = shard
+        selected = selected[k - 1::n]
+        print(f"shard {k}/{n}: {len(selected)} models", flush=True)
+    for entry in selected:
         folder, made = converted(entry, directory)
         if folder is None:
             print(f"skip {entry['id']}: upstream reference repository is gated (conversion ok)", flush=True)

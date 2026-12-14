@@ -7,7 +7,7 @@ Hugging Face からの取得・変換パイプライン・GGUF 単独読み込�
 - **順次ストリーミング**: HF は CORS + Range 206 対応だが 1 リクエストの RTT が大きいため、変換器はファイル順に受け取る（`src/python/convert/stream.py` の `Stream`）。初回チャンク 8 MiB、速度 ≥ 4 MB/s かつ `deviceMemory > 4` なら 16 MiB へ引き上げ。署名付き URL は約 1 時間で失効。
 - **変換カーネル**: 量子化（`quantize_x`）・展開（`widen_*`）・relaxed 補正（`int8_sums`）は `src/python/convert/readers.py` の `kernel_readers()` 経由で WASM カーネルを使用。律速はネットワーク取得であり、変換のマルチスレッド化は行わない。
 - **RoPE・並べ替え**: RoPE 周波数表の計算は `src/python/convert/config.py` の `rope_frequencies()` の 1 箇所のみ。回転の並べ替えは `q` と `k` のみ（Qwen2 の `q`/`k` bias も同様に並べ替えが必要）。ファイルから判別できない設定は `Conversion.options` 経路も必ずテストする。
-- **`hf.vocabulary.overrides`**: 許可キーは `src/python/convert/conduct_sources.py` の `OVERRIDES`（`src/python/convert/conduct.py` から re-export：`max_position_embeddings`・`rope_scaling_factor`・`eos_token_id`）のみ。`src/runtime/kept.ts` の保存名 `keptName()` に含まれるため書式変更時は既存キャッシュが再変換になる（255 字上限は `node tests/contracts/models-check.ts` が検査）。
+- **`hf.vocabulary.overrides`**: 許可キーは `src/python/convert/conduct_sources.py` の `OVERRIDES`（`src/python/convert/conduct.py` から re-export：`max_position_embeddings`・`rope_scaling_factor`・`eos_token_id`・`tie_word_embeddings`）のみ。`src/runtime/kept.ts` の保存名 `keptName()` に含まれるため書式変更時は既存キャッシュが再変換になる（255 字上限は `node tests/contracts/models-check.ts` が検査）。
 
 ## GGUF 単独変換（`src/python/convert/conversion.py` の `Conversion.from_gguf()`）
 

@@ -55,7 +55,7 @@ export type Hf = {
   files?: File[];
 };
 // (the values of the kinds of OVERRIDES: a whole number above 0, a number above 0, a token's id or ids)
-type Overridden = { count: number; number: number; tokens: number | number[] };
+type Overridden = { count: number; number: number; tokens: number | number[]; boolean: boolean };
 
 /** Typed config overrides restricted to the keys and value kinds declared in `PYTHON_OVERRIDES`. */
 export type ConfigOverrides = { -readonly [Key in keyof typeof PYTHON_OVERRIDES]?: Overridden[(typeof PYTHON_OVERRIDES)[Key]] };

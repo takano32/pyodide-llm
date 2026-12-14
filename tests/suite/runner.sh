@@ -27,7 +27,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")' "$seconds" "$@"
 formats() {
   # (the downloads in .tmp, transformers' own files too: nothing under $HOME)
   HF_HOME="$PWD/.tmp/hf" PYTHONPATH="$PWD/.tmp/numba-site${PYTHONPATH:+:$PYTHONPATH}" \
-    python_limited "${FORMATS_LIMIT:-1800}" tests/eval/format_check.py .tmp/format-check
+    python_limited "${FORMATS_LIMIT:-1800}" tests/eval/format_check.py "$@" .tmp/format-check
 }
 # each part's name and seconds, for the log (tests/checks/ci.ts reads the lines that start with "suite:" and "--- ")
 part() {

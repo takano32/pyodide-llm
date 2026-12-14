@@ -353,6 +353,7 @@ describe("T2539: catalog model hf-plamo-3-nict-8b-base (PFN PLaMo 3 NICT 8B base
           max_position_embeddings: 4096,
           rope_scaling_factor: 1,
           eos_token_id: 2,
+          tie_word_embeddings: true,
         },
       },
     });
