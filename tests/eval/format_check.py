@@ -247,7 +247,8 @@ ORIGINALS = {"Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9
              "SakanaAI/TinySwallow-1.5B-Instruct": "91e9fcc30f56d224aea84356c4d850cc4c5a3260",
              "HuggingFaceTB/SmolLM2-135M-Instruct": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
              "HuggingFaceTB/SmolLM2-360M-Instruct": "a10cc1512eabd3dde888204e902eca88bddb4951",
-             "HuggingFaceTB/SmolLM2-1.7B-Instruct": "31b70e2e869a7173562077fd711b654946d38674"}
+             "HuggingFaceTB/SmolLM2-1.7B-Instruct": "31b70e2e869a7173562077fd711b654946d38674",
+             "utter-project/EuroLLM-1.7B-Instruct": "a128f91d71776d9798b9006dc142be01f3f92201"}
 
 
 def entries():
