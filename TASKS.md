@@ -69,6 +69,16 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
+- [ ] T3011 [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 進行中
+- [ ] T3012 [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 進行中
+- [ ] T3013 [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 進行中
+- [ ] T3014 [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 進行中
+- [ ] T3015 [高][型][負債] 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 — 進行中
+- [ ] T3016 [高][CI][性能] GitHub Actions（`deploy.yml`・`browsers.yml`・`tests.yml`）のキャッシュ最適化と並列化による所要時間短縮 — 未着手
+- [ ] T3017 [高][性能][フロントエンド] `dist/index.html` 初期 JS ペイロード削減（`bench.ts` 定数分離）と `ModelPicker` バックドロップ a11y 改善 — 未着手
+- [ ] T3018 [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 未着手
+- [ ] T3019 [中][ドキュメント][衛生] `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 — 未着手
+- [ ] T3020 [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -164,6 +174,49 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
+
+### T3011 [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 状態: **進行中**
+- 内容:
+  - `src/runtime/gpu/start.ts:175`: `validateStartedPlan(plan)` を `openDevice()` より前に移動
+  - `src/runtime/forward/cache.ts:183`: `pos >= seqLen` 時に `grow(pos)` がエラーを送出するよう修正
+  - `src/runtime/gpu/block-cache.ts:143`: `m.weights?.vectors?.attnSinks` で null 安全化
+  - `src/runtime/forward/ngram-ple.ts:36`: `wasm64-pointer-lint-check.ts` 準拠の非 32-bit 切り捨て `BigInt` 変換へ修正
+  - `tests/gpu/token-extensions-dispatch-check.ts:248`: `makeMockModel` に `emptyBias` を補完
+  - `tests/unit/browser-compat-viewport.test.ts:5`: 未使用 `fs` import 削除（Biome エラー解消）
+  - `docs/notes/python-ts-boundary.md`: `engine.ts` / `device.ts` 行数同期
+
+### T3012 [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 状態: **進行中**
+- 内容:
+  - `src/runtime/gpu/block.ts:383-400`・`src/runtime/gpu/tokenrun.ts:141-160`: `routerBuf` に誤って `vecs.ffn` を渡していた結線を修正し `block.ts:399` の `continue;` による post-FFN スキップを `else` 分岐へ修正
+  - `src/runtime/shaders/wgsl/ergo_moe.wgsl:49`: `em_bias` に層オフセットを加算（`build_wgsl.py` 再生成・WGSL 検証含む）
+  - `src/runtime/forward/gpufit.ts`: `ngram_ple`・学習済み `sparse_attn`・`moe.experts > 256`（および未アップロード MoE 行列）の安全な CPU フォールバックガードを追加
+
+### T3013 [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 状態: **進行中**
+- 内容: `src/python/engine/dtypes.py:98` で `self.block` が truthy なだけで無条件に True 扱いとなっていたバグを `(count // self.group(length) * self.block) % 4 == 0` 検証へ修正し、`MXFP4`・`Q3_K`・`Q6_K` 等の境界アラインメント単体テストを追加。
+
+### T3014 [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 状態: **進行中**
+- 内容:
+  - `src/python/engine/model.py`・`src/python/engine/kv_snapshot.py`: `snapshot_state()`/`restore_state()`・`non_rewindable_reason()`・`truncate_kv_cache()` に `ple_conv_state`・`indexer_k_cache`・`_forward_tokens` を統合
+  - `src/python/convert/families/qwen4.py`: メタデータ欠落 GGUF での `sparse_attn`/`hyper_connections` テンソル形状推論フォールバックを `qwen4_enrich_form_from_source` と統一
+  - `src/python/engine/modelforward.py`: `sparse_attn` 経路の `score_softcap`/`attn_sinks`・スライディングウィンドウ整合を修正・検証
+
+### T3015 [高][型][負債] 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 — 状態: **進行中**
+- 内容: `src/benchmark/`・`src/runtime/` に残る `!` 7 件と内部キャスト 10 件を型ガード・リテラル構築で解消し、`tests/types.ts` の上限を引き締める。
+
+### T3016 [高][CI][性能] GitHub Actions（`deploy.yml`・`browsers.yml`・`tests.yml`）のキャッシュ最適化と並列化による所要時間短縮 — 状態: **未着手**
+- 内容: `tests/suite/light.sh` の `pytest -n auto` 並列化・pip/npm/Playwright（`~/.cache/ms-playwright`）キャッシュ導入・`tests.yml` での `pytest` 二重実行解消。
+
+### T3017 [高][性能][フロントエンド] `dist/index.html` 初期 JS ペイロード削減（`bench.ts` 定数分離）と `ModelPicker` バックドロップ a11y 改善 — 状態: **未着手**
+- 内容: `src/bench.ts` から `reportUrl`/`CPU_SPEED_KEY`/`USAGE_KEY` 等の軽量定数を分離してチャット画面初期ロードから `bench.*.js`（70.6 KB）を除去し、`ModelPicker.tsx:435` のバックドロップへ `role="presentation"` を付与。
+
+### T3018 [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 状態: **未着手**
+- 内容: `deepseek_mla.py`・`layers.py`・`gated_residual.py`・`sparse_attn.py` の意図的オーバーフロー検証箇所へ `np.errstate` を適用、`src/python/convert/lora.py` の `# type: ignore` 5 件を `Protocol` 化、`_rmsnorm_1d`/`_ple_rmsnorm` を `engine.layers.rmsnorm` へ統合。
+
+### T3019 [中][ドキュメント][衛生] `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 — 状態: **未着手**
+- 内容: 削除済み `docs/notes/` を指す 10 件のリンクを修正し `tests/unit/test_docs_links.py` の検証対象を `docs/tasks/*.md` へ拡張。
+
+### T3020 [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 状態: **未着手**
+- 内容: コア UI フローの状態遷移・フィルタリング・停止/エラー復帰を検証する軽量 Vitest テストを追加。
 
 ## やらないと決めたこと
 
