@@ -25,7 +25,7 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
    ```
 
 <!-- BEGIN:FAMILY_CONSTRAINTS -->
-### 対応家族一覧と既知制約（全 28 家族・`schema/families.json` 自動生成）
+### 対応家族一覧と既知制約（全 29 家族・`schema/families.json` 自動生成）
 
 | 家族名 | `model_type` | `arch` | GGUF | 最大コンテキスト制約 | 対応バックエンド | 推奨量子化 | 主な特徴 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -41,7 +41,7 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
 | Mixtral | `mixtral` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
 | Qwen3.5 | `qwen3_5_text`, `qwen3_5` | `qwen35` | `qwen35` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
 | Qwen3.5 MoE | `qwen3_5_moe_text`, `qwen3_5_moe` | `qwen35` | `qwen35moe` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
-| Qwen4 | `qwen4exp_text`, `qwen4exp` | `qwen35` | `qwen4exp` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
+| Qwen4 | `qwen4exp_text`, `qwen4exp`, `qwen4_moe_text`, `qwen4_moe` | `qwen35` | `qwen4exp` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
 | LFM2 | `lfm2` | `lfm2` | `lfm2` | ハイブリッド（convolution 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:convolution |
 | LFM3 | `lfm3` | `lfm3` | — | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | stateful:convolution, local_attention |
 | Gemma 2 | `gemma2` | `gemma2` | `gemma2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
@@ -57,4 +57,5 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
 | DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | MLA |
 | Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE / Chunked Attention 可変 | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | iRoPE, Chunked Attention, Shared+Routed MoE |
 | RWKV-7 | `rwkv7` | `llama` | `rwkv7` | O(1) 定数状態（KV 不要・無制限） | Python / WASM (O(1) RNN) | Q4_K_M / Q8_0 (GGUF), int8 | O(1) RNN, KV-cache-free |
+| gpt-oss | `gpt_oss` | `gpt_oss` | `gpt-oss` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 <!-- END:FAMILY_CONSTRAINTS -->
