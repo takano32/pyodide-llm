@@ -165,12 +165,56 @@ def head_norms(d):
     return [d.stack("q_norm", VECTOR, ATTENDING, d.head_size), d.stack("k_norm", VECTOR, ATTENDING, d.head_size)]
 
 
+def _has_hyper_connections(d):
+    """T3009.2: True when the checkpoint replaces RMSNorm/output_norm with 4-stream Hyper-Connections."""
+    return bool(d.gated_residual and d.gated_residual.get("hyper_connections"))
+
+
+def attn_norm_rows(d):
+    """Pre-attention norm: standard RMSNorm or Qwen4 4-stream Hyper-Connections (T3009.2)."""
+    if _has_hyper_connections(d):
+        streams, rank = d.gated_residual["streams"], d.gated_residual["rank"]
+        hc_dim = streams * d.dim
+        return [
+            d.stack("hc_attn_norm", VECTOR, EVERY, hc_dim),
+            d.stack("hc_attn_down_inject", MATRIX, EVERY, rank + streams, hc_dim),
+            d.stack("hc_attn_up", MATRIX, EVERY, hc_dim, rank),
+        ]
+    return [d.stack("rms_att_weight", VECTOR, EVERY, d.dim)]
+
+
+def ffn_norm_rows(d):
+    """Pre-FFN norm: standard RMSNorm or Qwen4 4-stream Hyper-Connections (T3009.2)."""
+    if _has_hyper_connections(d):
+        streams, rank = d.gated_residual["streams"], d.gated_residual["rank"]
+        hc_dim = streams * d.dim
+        return [
+            d.stack("hc_ffn_norm", VECTOR, EVERY, hc_dim),
+            d.stack("hc_ffn_down_inject", MATRIX, EVERY, rank + streams, hc_dim),
+            d.stack("hc_ffn_up", MATRIX, EVERY, hc_dim, rank),
+        ]
+    return [d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim)]
+
+
+def final_norm_rows(d):
+    """Final output norm: standard RMSNorm or Qwen4 output Hyper-Connections collapse (T3009.2)."""
+    if _has_hyper_connections(d):
+        streams, rank = d.gated_residual["streams"], d.gated_residual["rank"]
+        hc_dim = streams * d.dim
+        return [
+            Row("output_hc_norm", VECTOR, (hc_dim,)),
+            Row("output_hc_down", MATRIX, (rank, hc_dim)),
+            Row("output_hc_up", MATRIX, (hc_dim, rank)),
+        ]
+    return [Row("rms_final_weight", VECTOR, (d.dim,))]
+
+
 def gated_ffn(d):
     """The norm before the FFN and its three matrices (gate, down, up), or Sparse MoE router + experts (T836.1)."""
     if d.moe is not None:
         m = d.moe
         rows = [
-            d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim),
+            *ffn_norm_rows(d),
             d.stack("moe_router", VECTOR, EVERY, m["experts"], d.dim),
         ]
         if m.get("router_bias"):
@@ -192,8 +236,10 @@ def gated_ffn(d):
                 d.stack("moe_shared_w2", MATRIX, EVERY, d.dim, m["shared_dim"]),
                 d.stack("moe_shared_w3", MATRIX, EVERY, m["shared_dim"], d.dim),
             ])
+            if m.get("shared_gate"):
+                rows.append(d.stack("moe_shared_gate", VECTOR, EVERY, d.dim))
         return rows
-    return [d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim), d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
+    return [*ffn_norm_rows(d), d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
             d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim), d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim)]
 
 
@@ -214,8 +260,8 @@ def after(rows, name, *more):
 def llama(d):
     """A Llama (llama2.c's file), and what was added behind it so that a checkpoint without is the file it always
     was: the q, k and v biases of a Qwen2, then the norms of the heads of q and k of a Qwen3."""
-    rows = [*embedding(d), d.stack("rms_att_weight", VECTOR, EVERY, d.dim), *attention(d), *gated_ffn(d),
-            Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
+    rows = [*embedding(d), *attn_norm_rows(d), *attention(d), *gated_ffn(d),
+            *final_norm_rows(d), *rope_tables(d), *classifier(d)]
     if d.form["bias"]:
         rows += [d.stack("bq", VECTOR, ATTENDING, d.q_dim), d.stack("bk", VECTOR, ATTENDING, d.kv_dim),
                  d.stack("bv", VECTOR, ATTENDING, d.kv_dim)]
@@ -229,14 +275,14 @@ def qwen35(d):
     convolution, dt_bias, the decay, the norm of a value head, the output), and the FFN of every layer."""
     mixed, _, read = linear_widths(d.linear)
     values = d.linear["value_heads"]
-    return [*embedding(d), d.stack("rms_att_weight", VECTOR, EVERY, d.dim),
+    return [*embedding(d), *attn_norm_rows(d),
             *after(attention(d), "wq", d.stack("wg", MATRIX, ATTENDING, d.q_dim, d.dim)), *head_norms(d),
             d.stack("wqkv", MATRIX, STATEFUL, mixed, d.dim), d.stack("wz", MATRIX, STATEFUL, read, d.dim),
             d.stack("wb", VECTOR, STATEFUL, values, d.dim), d.stack("wa", VECTOR, STATEFUL, values, d.dim),
             d.stack("conv", VECTOR, STATEFUL, d.linear["conv"], mixed),
             d.stack("dt_bias", VECTOR, STATEFUL, values), d.stack("decay", VECTOR, STATEFUL, values),
             d.stack("delta_norm", VECTOR, STATEFUL, d.linear["value_dim"]), d.stack("wout", MATRIX, STATEFUL, d.dim, read),
-            *gated_ffn(d), Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
+            *gated_ffn(d), *final_norm_rows(d), *rope_tables(d), *classifier(d)]
 
 
 def lfm2(d):

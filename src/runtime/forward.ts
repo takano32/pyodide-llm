@@ -30,7 +30,7 @@ import { LAYER_KINDS } from "./forward/kinds.ts";
 import { tableHole } from "./forward/perlayer.ts";
 import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu } from "./forward/sparse-attn.ts";
 export type { SparseAttnGpuThresholds, SparseAttnRouteDecision, SparseAttnRouteOptions } from "./forward/sparse-attn.ts";
-import { computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu } from "./forward/gated-residual.ts";
+import { computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, hyperConnectionMixCpu, hyperConnectionCombineCpu } from "./forward/gated-residual.ts";
 import { NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow } from "./forward/ngram-ple.ts";
 import { ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu } from "./forward/ergo.ts";
 import { ExpertLruCache, recommendExpertSlots } from "./forward/expert-cache.ts";
@@ -62,7 +62,7 @@ type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntrie
 export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf, KV_Q8_THRESHOLDS, kvBytesForMode, hybridKvMemoryBytes, shouldUseKvQ8_0, WASM32_HEAP_LIMIT_2G, WASM32_HEAP_LIMIT_4G, WASM32_SAFETY_HEADROOM, checkWasm32HeapFit, WASM64_HEAP_LIMIT, WASM64_RAM_WARN_RATIO, WASM64_RAM_CRITICAL_RATIO, WASM64_MIN_OS_RESERVE, checkWasm64MemoryPressure,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, gpuOnlyFlowBytes, measureGpuOnlyPeakRamSavings, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
-  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache, recommendExpertSlots, nopeTemperatureScale, chunkedAttentionStart, Llama4KvCacheCpu, llama4LayerForwardStepCpu, llama4ForwardStepCpu, defaultGemvCpu, MlaCompressedCacheCpu, mlaForwardStepCpu, estimateRwkv7Memory, canRewindRwkv7Position, Rwkv7StateCpu, defaultRwkv7WkvCpu, rwkv7ForwardStepCpu };
+  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, hyperConnectionMixCpu, hyperConnectionCombineCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache, recommendExpertSlots, nopeTemperatureScale, chunkedAttentionStart, Llama4KvCacheCpu, llama4LayerForwardStepCpu, llama4ForwardStepCpu, defaultGemvCpu, MlaCompressedCacheCpu, mlaForwardStepCpu, estimateRwkv7Memory, canRewindRwkv7Position, Rwkv7StateCpu, defaultRwkv7WkvCpu, rwkv7ForwardStepCpu };
 // T329.2.2: a model whose table of every layer's inputs is not in the memory (tableHole(): one stretch of the
 // checkpoint), which holds the rest packed without it (stored bytes), a tensor at place(its offset in the checkpoint);
 // rows reads the table's from where the checkpoint is kept (perlayer.ts's Rows)

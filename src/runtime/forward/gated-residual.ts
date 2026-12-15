@@ -181,3 +181,121 @@ export function gatedResidualWriteCpu(
   }
   return out;
 }
+
+export type HyperConnectionMixResult = {
+  mixed: Float32Array;
+  inject: Float32Array | null;
+};
+
+/** T3009.2: Qwen4 4-stream low-rank Hyper-Connection mix (replaces RMSNorm / output_norm). */
+export function hyperConnectionMixCpu(opts: {
+  streams: Float32Array;
+  hcNorm: Float32Array;
+  hcDownInject: Float32Array;
+  hcUp: Float32Array;
+  numStreams: number;
+  dim: number;
+  rank: number;
+  eps: number;
+  hasInject: boolean;
+}): HyperConnectionMixResult {
+  const { streams, hcNorm, hcDownInject, hcUp, numStreams, dim, rank, eps, hasInject } = opts;
+  assertPositiveInt(numStreams, "numStreams", MAX_RESIDUAL_STREAMS);
+  assertPositiveInt(dim, "dim", MAX_RESIDUAL_ELEMENTS);
+  assertPositiveInt(rank, "rank", MAX_RESIDUAL_ELEMENTS);
+  if (!Number.isFinite(eps) || eps <= 0) {
+    throw new Error(`gated-residual: eps must be a positive finite number, got ${String(eps)}`);
+  }
+
+  const hcDim = numStreams * dim;
+  const downRows = hasInject ? rank + numStreams : rank;
+  assertBuffer(streams, hcDim, "streams");
+  assertBuffer(hcNorm, hcDim, "hcNorm");
+  assertBuffer(hcDownInject, downRows * hcDim, "hcDownInject");
+  assertBuffer(hcUp, hcDim * rank, "hcUp");
+
+  // 1. Per-stream RMSNorm
+  const normed = new Float32Array(hcDim);
+  for (let s = 0; s < numStreams; s++) {
+    const off = s * dim;
+    let ss = 0;
+    for (let d = 0; d < dim; d++) {
+      const v = streams[off + d] ?? 0;
+      ss += v * v;
+    }
+    const invRms = 1 / Math.sqrt(ss / dim + eps);
+    for (let d = 0; d < dim; d++) {
+      normed[off + d] = (streams[off + d] ?? 0) * invRms * (hcNorm[off + d] ?? 0);
+    }
+  }
+
+  // 2. Low-rank down (+ optional inject) projection scaled by 1 / numStreams
+  const invS = 1 / numStreams;
+  const downSilu = new Float32Array(rank);
+  for (let r = 0; r < rank; r++) {
+    const row = r * hcDim;
+    let acc = 0;
+    for (let j = 0; j < hcDim; j++) acc += (hcDownInject[row + j] ?? 0) * (normed[j] ?? 0);
+    const scaled = acc * invS;
+    if (!Number.isFinite(scaled)) {
+      throw new Error(`gated-residual: hcDown overflowed at rank ${r}`);
+    }
+    downSilu[r] = scaled * sigmoid(scaled);
+  }
+
+  let inject: Float32Array | null = null;
+  if (hasInject) {
+    inject = new Float32Array(numStreams);
+    for (let s = 0; s < numStreams; s++) {
+      const row = (rank + s) * hcDim;
+      let acc = 0;
+      for (let j = 0; j < hcDim; j++) acc += (hcDownInject[row + j] ?? 0) * (normed[j] ?? 0);
+      const scaled = acc * invS;
+      inject[s] = 2 * sigmoid(scaled);
+    }
+  }
+
+  // 3. Up-projection + sigmoid gate + stream mean
+  const mixed = new Float32Array(dim);
+  for (let s = 0; s < numStreams; s++) {
+    const sOff = s * dim;
+    for (let d = 0; d < dim; d++) {
+      const idx = sOff + d;
+      const row = idx * rank;
+      let acc = 0;
+      for (let r = 0; r < rank; r++) acc += (hcUp[row + r] ?? 0) * (downSilu[r] ?? 0);
+      const g = sigmoid(acc);
+      mixed[d] = (mixed[d] ?? 0) + g * (normed[idx] ?? 0);
+    }
+  }
+  for (let d = 0; d < dim; d++) {
+    mixed[d] = (mixed[d] ?? 0) * invS;
+  }
+  return { mixed, inject };
+}
+
+/** T3009.2: Inject `sublayerOut` [dim] into `streams` [numStreams * dim] via per-stream `inject` [numStreams]. */
+export function hyperConnectionCombineCpu(
+  streams: Float32Array,
+  sublayerOut: Float32Array,
+  inject: Float32Array,
+  numStreams: number,
+  dim: number,
+): Float32Array {
+  assertPositiveInt(numStreams, "numStreams", MAX_RESIDUAL_STREAMS);
+  assertPositiveInt(dim, "dim", MAX_RESIDUAL_ELEMENTS);
+  const hcDim = numStreams * dim;
+  assertBuffer(streams, hcDim, "streams");
+  assertBuffer(sublayerOut, dim, "sublayerOut");
+  assertBuffer(inject, numStreams, "inject");
+
+  const out = new Float32Array(hcDim);
+  for (let s = 0; s < numStreams; s++) {
+    const off = s * dim;
+    const w = inject[s] ?? 0;
+    for (let d = 0; d < dim; d++) {
+      out[off + d] = (streams[off + d] ?? 0) + w * (sublayerOut[d] ?? 0);
+    }
+  }
+  return out;
+}

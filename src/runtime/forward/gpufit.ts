@@ -192,6 +192,8 @@ export function gpuFit({ shape, weights, device, direct }:
     // T884.2.1: routed Sparse MoE (including Ergo sigmoid & dense_layers), Sparse Attention, and Gated Residuals fit on GPU;
     // shared-expert MoE stays on CPU until shared-expert GPU pass is added.
     if (shape.moe && (shape.moe.shared > 0 || shape.moe.experts < 2 || shape.moe.top_k < 1)) return REASONS.pair;
+    // T3009.2: Qwen4 4-stream Hyper-Connections replace RMSNorm/output_norm and run on CPU until WebGPU HC pass is added.
+    if (shape.gatedResidual?.hyper_connections) return REASONS.pair;
     if ((attPost || ffnPost) && layerNorm) return REASONS.pair;
     // T334.1: a Gemma 4's layers are on the GPU's blocks (heads of their sizes, keys and values of another layer's, the
     // heads of v normalized, an input of every layer, the layer's number), but for an FFN of its wider ones in a layer a

@@ -28,6 +28,7 @@ from typing import Any
 
 import numpy as np
 
+from engine.gated_residual import hyper_connection_combine, hyper_connection_mix
 from engine.layers import (
     GPT_OSS_SWIGLU_ALPHA,
     delta_rule,
@@ -66,7 +67,7 @@ from engine.plan import ATTENTION
 
 
 class _LlamaForwardMixin:
-    def forward(self: Any, token, pos, need_logits=True, return_hidden=False, embedding=None):
+    def forward(self: Any, token, pos, need_logits=True, return_hidden=False, embedding=None) -> Any:
         """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
         are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
         first_kv = self.key_cache[0]
@@ -110,10 +111,32 @@ class _LlamaForwardMixin:
         if self.rotated is not None:  # T237: the table holds rotated rows
             x = unrotate(x, self.rotated["signs"][self.dim], self.rotated["block"])
 
+        # T3009.2: Optional Qwen4 4-stream Hyper-Connections replacing RMSNorm / output_norm
+        use_hc = bool(
+            self.gated_residual
+            and self.gated_residual.get("hyper_connections")
+            and self.hc_attn_norm is not None
+        )
+        hc_streams = (
+            np.broadcast_to(x[None, :], (int(self.gated_residual["streams"]), self.dim)).astype(np.float32, copy=True)
+            if use_hc
+            else None
+        )
+
         # Forward all the layers
         for l, facts in enumerate(self.layers):
             a = facts["place"]  # (its place among the layers of its kind)
-            xb = norm(x, self.rms_att_weight[l], self.ln_att_bias[l] if layer_norm and self.ln_att_bias is not None else None)
+            attn_inject = None
+            if use_hc and hc_streams is not None and self.hc_attn_norm is not None:
+                xb, attn_inject = hyper_connection_mix(
+                    hc_streams,
+                    self.hc_attn_norm[l],
+                    self.hc_attn_down_inject[l],
+                    self.hc_attn_up[l],
+                    eps=eps,
+                )
+            else:
+                xb = norm(x, self.rms_att_weight[l], self.ln_att_bias[l] if layer_norm and self.ln_att_bias is not None else None)
             if facts["kind"] != ATTENTION:  # T229: a linear-attention layer, the a-th of them; T260: or an LFM2's convolution layer
                 assert stateful is not None
                 attended = stateful(a, xb)
@@ -184,11 +207,21 @@ class _LlamaForwardMixin:
                 attended = rmsnorm(attended, self.rms_att_post_weight[l], eps)
             # GPT-NeoX with use_parallel_residual: both branches read the x this layer began with
             before = x
-            x = x + attended
-
-            # FFN: w2(act(w1(x)) * w3(x)), or GPT-2's w2(act(w1(x) + b1) + b2, and residual connection
-            xb = norm(before if self.parallel_residual else x, self.rms_ffn_weight[l],
-                      self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
+            ffn_inject = None
+            if use_hc and hc_streams is not None and attn_inject is not None:
+                hc_streams = hyper_connection_combine(hc_streams, attended, attn_inject)
+                xb, ffn_inject = hyper_connection_mix(
+                    hc_streams,
+                    self.hc_ffn_norm[l],
+                    self.hc_ffn_down_inject[l],
+                    self.hc_ffn_up[l],
+                    eps=eps,
+                )
+            else:
+                x = x + attended
+                # FFN: w2(act(w1(x)) * w3(x)), or GPT-2's w2(act(w1(x) + b1) + b2, and residual connection
+                xb = norm(before if self.parallel_residual else x, self.rms_ffn_weight[l],
+                          self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
             xr = turned(xb)
             if self.moe is not None:
                 # T836.2.2, T3007.2: Sparse Top-K MoE FFN with optional router/expert biases, clipped SwiGLU & shared expert
@@ -226,10 +259,20 @@ class _LlamaForwardMixin:
                     hb_out += np.float32(weight) * down_v
                 if self.moe["shared"] > 0:
                     sh = activation(self.moe_shared_w1[l] @ xr) * (self.moe_shared_w3[l] @ xr)
-                    hb_out += self.moe_shared_w2[l] @ turned(sh)
+                    shared_out = self.moe_shared_w2[l] @ turned(sh)
+                    if self.moe_shared_gate is not None:
+                        gate_logit = np.dot(self.moe_shared_gate[l], xb)
+                        gate_s = np.float32(1.0) / (
+                            np.float32(1.0) + np.exp(np.clip(-gate_logit, np.float32(-80.0), np.float32(80.0)))
+                        )
+                        shared_out = gate_s * shared_out
+                    hb_out += shared_out
                 if self.rms_ffn_post_weight is not None:
                     hb_out = rmsnorm(hb_out, self.rms_ffn_post_weight[l], eps)
-                x = x + hb_out
+                if use_hc and hc_streams is not None and ffn_inject is not None:
+                    hc_streams = hyper_connection_combine(hc_streams, hb_out, ffn_inject)
+                else:
+                    x = x + hb_out
             else:
                 # (T331: the FFN of the layer's width, and its place in their stacks)
                 named, at = "_double" if facts["double"] else "", facts["ffn"]
@@ -243,21 +286,42 @@ class _LlamaForwardMixin:
                     hb = w2[at] @ turned(hb)
                     if self.rms_ffn_post_weight is not None:
                         hb = rmsnorm(hb, self.rms_ffn_post_weight[l], eps)
-                    x = x + hb
+                    if use_hc and hc_streams is not None and ffn_inject is not None:
+                        hc_streams = hyper_connection_combine(hc_streams, hb, ffn_inject)
+                    else:
+                        x = x + hb
                 else:
                     assert self.b1 is not None and self.b2 is not None
-                    x = x + w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
+                    ffn_plain_out = w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
+                    if use_hc and hc_streams is not None and ffn_inject is not None:
+                        hc_streams = hyper_connection_combine(hc_streams, ffn_plain_out, ffn_inject)
+                    else:
+                        x = x + ffn_plain_out
             if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
                 x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
             if self.layer_scale is not None:  # T331: a Gemma 4's layer ends by scaling the stream
                 x = x * self.layer_scale[l]
 
-        if return_hidden:
-            return norm(x, self.rms_final_weight, self.ln_final_bias).astype(np.float32, copy=False)
-        if not need_logits:
-            return None
-        # Final norm, then the classifier into logits (60% of all the multiply-adds of stories15M)
-        logits = self.wcls @ turned(norm(x, self.rms_final_weight, self.ln_final_bias))
+        if use_hc and hc_streams is not None:
+            if not need_logits and not return_hidden:
+                return None
+            final_hidden, _ = hyper_connection_mix(
+                hc_streams,
+                self.output_hc_norm,
+                self.output_hc_down,
+                self.output_hc_up,
+                eps=eps,
+            )
+            if return_hidden:
+                return final_hidden.astype(np.float32, copy=False)
+            logits = self.wcls @ turned(final_hidden)
+        else:
+            if return_hidden:
+                return norm(x, self.rms_final_weight, self.ln_final_bias).astype(np.float32, copy=False)
+            if not need_logits:
+                return None
+            # Final norm, then the classifier into logits (60% of all the multiply-adds of stories15M)
+            logits = self.wcls @ turned(norm(x, self.rms_final_weight, self.ln_final_bias))
         if self.softcap:  # T331: a Gemma 4 caps its logits
             logits = (np.float32(self.softcap) * np.tanh(logits / np.float32(self.softcap))).astype(np.float32)
         return logits

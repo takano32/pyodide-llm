@@ -47,9 +47,11 @@ export type TensorName =
   // T283: a BitNet b1.58's norms of what wo and w2 read
   | "rms_att_sub_weight" | "rms_ffn_sub_weight"
   // T836.1: Sparse MoE router, routed expert FFN stacks, and optional shared expert FFN stacks
-  | "moe_router" | "moe_router_bias" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_b1" | "moe_b2" | "moe_b3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3"
+  | "moe_router" | "moe_router_bias" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_b1" | "moe_b2" | "moe_b3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3" | "moe_shared_gate"
   // T3007.1: learned per-head attention sinks (f32 [n_heads] per attending layer)
-  | "attn_sinks";
+  | "attn_sinks"
+  // T3009.2: Qwen4 4-stream Hyper-Connections replacing RMSNorm / output_norm
+  | "hc_attn_norm" | "hc_attn_down_inject" | "hc_attn_up" | "hc_ffn_norm" | "hc_ffn_down_inject" | "hc_ffn_up" | "output_hc_norm" | "output_hc_down" | "output_hc_up";
 
 /** Feed-forward activation function identifier matching `engine/layout.py`. */
 export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2";

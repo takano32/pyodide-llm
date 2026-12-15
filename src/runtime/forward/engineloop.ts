@@ -11,6 +11,23 @@ import type { ForwardExtensions } from "./engine-types.ts";
 type Held = NonNullable<Product[0]>;
 type KeyValueCache = ReturnType<typeof keyValueCache>;
 
+export type HyperConnectionsInput = {
+  streams: number;
+  rank: number;
+  hcNormed: number;
+  hcDown: number;
+  hcGate: number;
+  attnNorm: number;
+  attnDownInject: Held | null;
+  attnUp: Held | null;
+  ffnNorm: number;
+  ffnDownInject: Held | null;
+  ffnUp: Held | null;
+  outputNorm: number;
+  outputDown: Held | null;
+  outputUp: Held | null;
+};
+
 export type EngineLoopInput = {
   room: Room;
   views: () => void;
@@ -62,6 +79,7 @@ export type EngineLoopInput = {
   notHere: () => Error;
   gatedResidual?: GatedResidual | null;
   residualStreams?: number;
+  hyperConnections?: HyperConnectionsInput | null;
   extensions?: ForwardExtensions;
 };
 
@@ -70,7 +88,7 @@ export function createEngineLoop(p: EngineLoopInput) {
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct,
     x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
-    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, extensions,
+    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, hyperConnections = null, extensions,
   } = p;
 
   let unrounding = false;
@@ -131,6 +149,84 @@ export function createEngineLoop(p: EngineLoopInput) {
     stateAt = -1;
   }
 
+  const doMatmuls = ownKinds ? matmulsByKind : matmulsAlike;
+
+  function runHcMix(
+    F: Float32Array,
+    hc: HyperConnectionsInput,
+    count: number,
+    layerIdx: number,
+    normAddr: number,
+    downMatrix: Held | null,
+    upMatrix: Held | null,
+    outBase: number,
+    outStride: number,
+    injectOut: Float32Array | null,
+  ) {
+    const streams = hc.streams;
+    const rank = hc.rank;
+    const hcDim = streams * dim;
+    const invS = 1 / streams;
+    const normLayerOff = layerIdx >= 0 ? layerIdx * hcDim * 4 : 0;
+    const matLayer = layerIdx >= 0 ? layerIdx : 0;
+    for (let t = 0; t < count; t++) {
+      for (let s = 0; s < streams; s++) {
+        k.rms_norm(
+          hc.hcNormed + t * S + s * D,
+          residualStreams + t * S + s * D,
+          normAddr + normLayerOff + s * D,
+          dim,
+          eps,
+        );
+      }
+    }
+    doMatmuls(hc.hcNormed, count, [[downMatrix, hc.hcDown, S, matLayer]]);
+    for (let t = 0; t < count; t++) {
+      const downOff = (hc.hcDown + t * S) / 4;
+      for (let r = 0; r < rank; r++) {
+        const v = F[downOff + r] * invS;
+        F[downOff + r] = v / (1 + Math.exp(-v));
+      }
+      if (injectOut) {
+        for (let s = 0; s < streams; s++) {
+          const v = F[downOff + rank + s] * invS;
+          const clamped = v < -80 ? -80 : v > 80 ? 80 : v;
+          injectOut[t * streams + s] = 2 / (1 + Math.exp(-clamped));
+        }
+      }
+    }
+    doMatmuls(hc.hcDown, count, [[upMatrix, hc.hcGate, S, matLayer]]);
+    for (let t = 0; t < count; t++) {
+      const normOff = (hc.hcNormed + t * S) / 4;
+      const gateOff = (hc.hcGate + t * S) / 4;
+      const outOff = (outBase + t * outStride) / 4;
+      for (let d = 0; d < dim; d++) {
+        let acc = 0;
+        for (let s = 0; s < streams; s++) {
+          const idx = s * dim + d;
+          const gv = F[gateOff + idx];
+          const gc = gv < -80 ? -80 : gv > 80 ? 80 : gv;
+          const g = 1 / (1 + Math.exp(-gc));
+          acc += g * F[normOff + idx];
+        }
+        F[outOff + d] = acc * invS;
+      }
+    }
+  }
+
+  function runHcCombine(F: Float32Array, hc: HyperConnectionsInput, count: number, subOutBase: number, inject: Float32Array) {
+    const streams = hc.streams;
+    for (let t = 0; t < count; t++) {
+      const sOff = (residualStreams + t * S) / 4;
+      const subOff = (subOutBase + t * S) / 4;
+      for (let s = 0; s < streams; s++) {
+        const w = inject[t * streams + s];
+        const dst = sOff + s * dim;
+        for (let d = 0; d < dim; d++) F[dst + d] += w * F[subOff + d];
+      }
+    }
+  }
+
   function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array, embeds?: Float32Array) {
     const count = embeds ? embeds.length / dim : tokens.length;
     unrounding = pos0 === 0 && unroundedFirst;
@@ -154,8 +250,10 @@ export function createEngineLoop(p: EngineLoopInput) {
     const grSpec = gatedResidual ?? null;
     const grW = extensions?.gatedResidual ?? null;
     const ergo = extensions?.ergo ?? null;
-    const useGatedResidual = Boolean(grSpec && grW && residualStreams);
-    if (useGatedResidual && grSpec) {
+    const hc = hyperConnections;
+    const useHyperConnections = Boolean(hc && residualStreams);
+    const useGatedResidual = Boolean(grSpec && !useHyperConnections && grW && residualStreams);
+    if ((useGatedResidual || useHyperConnections) && grSpec) {
       for (let t = 0; t < count; t++) {
         const xOff = (x + t * S) / 4;
         const sOff = (residualStreams + t * S) / 4;
@@ -166,6 +264,26 @@ export function createEngineLoop(p: EngineLoopInput) {
     }
     if (perLayered) perLayered.inputs(embeds ? new Array(count).fill(0) : tokens, count);
     for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
+      if (useHyperConnections && hc) {
+        const attnInject = new Float32Array(count * hc.streams);
+        runHcMix(F, hc, count, l, hc.attnNorm, hc.attnDownInject, hc.attnUp, xb, S, attnInject);
+        steps[l](count, pos0);
+        for (let t = 0; t < count; t++) {
+          if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
+          if (bo) k.add(xb2 + t * S, bo + l * D, dim);
+        }
+        runHcCombine(F, hc, count, xb2, attnInject);
+        const ffnInject = new Float32Array(count * hc.streams);
+        runHcMix(F, hc, count, l, hc.ffnNorm, hc.ffnDownInject, hc.ffnUp, xb, S, ffnInject);
+        for (let t = 0; t < count; t++) F.fill(0, (x + t * S) / 4, (x + t * S) / 4 + dim);
+        ffn(l, count);
+        runHcCombine(F, hc, count, x, ffnInject);
+        if (extensions?.expertCache && l + 1 < stop) {
+          const hot = extensions.expertCache.hotExperts(l + 1);
+          if (hot.length > 0) extensions.expertCache.prefetchLayer(l + 1, hot);
+        }
+        continue;
+      }
       const layerGates = useGatedResidual && grSpec && grW && grW.wDown[l] ? new Array<ReturnType<typeof computeResidualGatesCpu>>(count) : null;
       const savedX = layerGates ? new Array<Float32Array>(count) : null;
       if (layerGates && savedX && grSpec && grW) {
@@ -263,15 +381,31 @@ export function createEngineLoop(p: EngineLoopInput) {
     }
     if (keeping.length) stateAt = pos0 + count;
     if (hiddenOut) {
-      for (let t = 0; t < count; t++) {
-        norm(xb, x + t * S, finalW, finalB);
-        hiddenOut.set(F.subarray(xb / 4, xb / 4 + dim), t * dim);
+      if (useHyperConnections && hc) {
+        runHcMix(F, hc, count, -1, hc.outputNorm, hc.outputDown, hc.outputUp, xb, S, null);
+        for (let t = 0; t < count; t++) {
+          const xbOff = (xb + t * S) / 4;
+          hiddenOut.set(F.subarray(xbOff, xbOff + dim), t * dim);
+        }
+      } else {
+        for (let t = 0; t < count; t++) {
+          norm(xb, x + t * S, finalW, finalB);
+          hiddenOut.set(F.subarray(xb / 4, xb / 4 + dim), t * dim);
+        }
       }
       return;
     }
     if (!needLogits) return;
-    const last = x + (count - 1) * S;
-    norm(xb, last, finalW, finalB);
+    if (useHyperConnections && hc) {
+      if (count > 1) {
+        const lastOff = (residualStreams + (count - 1) * S) / 4;
+        F.copyWithin(residualStreams / 4, lastOff, lastOff + hc.streams * dim);
+      }
+      runHcMix(F, hc, 1, -1, hc.outputNorm, hc.outputDown, hc.outputUp, xb, S, null);
+    } else {
+      const last = x + (count - 1) * S;
+      norm(xb, last, finalW, finalB);
+    }
     channels.forEach((c, i) => {
       F[picked / 4 + i] = F[xb / 4 + c];
       F[xb / 4 + c] = 0;

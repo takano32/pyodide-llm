@@ -328,6 +328,7 @@ def shared_routed_moe_forward(
     shared_w1: np.ndarray | None = None,
     shared_w2: np.ndarray | None = None,
     shared_w3: np.ndarray | None = None,
+    shared_gate_weight: np.ndarray | None = None,
     router_act: str = "sigmoid",
     norm_topk_prob: bool = False,
     router_bias: np.ndarray | None = None,
@@ -404,5 +405,11 @@ def shared_routed_moe_forward(
                 f"Incompatible shared expert shapes: w1={sw1.shape}, w2={sw2.shape}, w3={sw3.shape} for dim={d_dim}"
             )
         shared_out = sw2 @ (silu(sw1 @ x_arr) * (sw3 @ x_arr))
+        if shared_gate_weight is not None:
+            sg_w = _require_f32_array(shared_gate_weight, "shared_gate_weight", ndim=1)
+            if sg_w.shape != (d_dim,):
+                raise ValueError(f"shared_gate_weight shape {sg_w.shape} does not match expected {(d_dim,)}")
+            gate = _sigmoid(np.asarray(np.dot(sg_w, x_arr), dtype=np.float32))
+            shared_out = gate * shared_out
         out += shared_out.astype(np.float32)
     return out.astype(np.float32)

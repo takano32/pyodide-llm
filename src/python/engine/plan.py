@@ -195,7 +195,7 @@ def forward_plan(dims, dtype, read, settings=None, **said):
     # (T363.5: nor of a classifier the form gave a kind that is no dtype's packing: llama.cpp's blocks are multiplied
     # as they are, their activations in all 8 bits, and no weight of them is read alone)
     classifier = held["wcls"]
-    if int8 and rotated is None and classifier.kind in {DTYPES[name].short for name in QUANTIZED}:
+    if int8 and rotated is None and "rms_final_weight" in held and classifier.kind in {DTYPES[name].short for name in QUANTIZED}:
         raw = read(held["rms_final_weight"].offset, dims.dim * 4)
         weight = np.frombuffer(bytes(plain(raw)), dtype=np.float32)
         channels = [int(c) for c in outlier_channels(weight, min(OUTLIER_CHANNELS, dims.dim))]

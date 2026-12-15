@@ -142,6 +142,17 @@ class Llama(_LlamaForwardMixin):
     moe_shared_w1: Any
     moe_shared_w2: Any
     moe_shared_w3: Any
+    moe_shared_gate: Any
+    gated_residual: Any
+    hc_attn_norm: Any
+    hc_attn_down_inject: Any
+    hc_attn_up: Any
+    hc_ffn_norm: Any
+    hc_ffn_down_inject: Any
+    hc_ffn_up: Any
+    output_hc_norm: Any
+    output_hc_down: Any
+    output_hc_up: Any
     ple_proj: Any
     ple_gate: Any
     ple_post: Any
@@ -333,11 +344,17 @@ class Llama(_LlamaForwardMixin):
         self.layer_scale = None  # T331
         self.per_layer_table = self.ple_gate = None  # T329
         self.per_layer = dims.per_layer
+        self.rms_att_weight = self.rms_ffn_weight = self.rms_final_weight = None
         self.moe = dims.moe
         self.moe_router = self.moe_router_bias = None
         self.moe_w1 = self.moe_w2 = self.moe_w3 = None
         self.moe_b1 = self.moe_b2 = self.moe_b3 = None
         self.moe_shared_w1 = self.moe_shared_w2 = self.moe_shared_w3 = None
+        self.moe_shared_gate = None
+        self.gated_residual = dims.gated_residual
+        self.hc_attn_norm = self.hc_attn_down_inject = self.hc_attn_up = None
+        self.hc_ffn_norm = self.hc_ffn_down_inject = self.hc_ffn_up = None
+        self.output_hc_norm = self.output_hc_down = self.output_hc_up = None
         # what the file holds: its rows
         self.rows = dims.rows()
         self.ln_att_bias = self.ln_ffn_bias = self.ln_final_bias = None

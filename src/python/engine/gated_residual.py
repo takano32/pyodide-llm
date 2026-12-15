@@ -23,6 +23,8 @@ __all__ = [
     "compute_residual_gates",
     "gated_residual_read",
     "gated_residual_write",
+    "hyper_connection_combine",
+    "hyper_connection_mix",
 ]
 
 
@@ -145,4 +147,97 @@ def gated_residual_write(
     out = (mixed + beta_f32[:, None] * sub_f32[None, :]).astype(np.float32)
     if not np.all(np.isfinite(out)):
         raise ValueError("gated_residual_write overflowed to non-finite values")
+    return out
+
+
+def _silu(x: Float32Array) -> Float32Array:
+    return (x * _sigmoid(x)).astype(np.float32)
+
+
+def hyper_connection_mix(
+    streams: ArrayLike,
+    hc_norm: ArrayLike,
+    hc_down_inject: ArrayLike,
+    hc_up: ArrayLike,
+    eps: float = 1e-6,
+) -> tuple[Float32Array, Float32Array | None]:
+    """T3009.2: Qwen4 4-stream low-rank Hyper-Connection mix (replaces RMSNorm / output_norm).
+
+    - `streams`: [S, D] multi-stream residual state
+    - `hc_norm`: [S * D] per-stream RMSNorm weights
+    - `hc_down_inject`: [R + S, S * D] fused down+inject (per-layer) or [R, S * D] down-only (output_hc)
+    - `hc_up`: [S * D, R] low-rank gate up-projection
+    Returns `(mixed [D], inject [S] | None)` where:
+      - `normed[s] = rmsnorm(streams[s], hc_norm[s*D:(s+1)*D], eps)`
+      - `down_inject = (hc_down_inject @ normed.reshape(-1)) / S`
+      - `down = down_inject[:R]`, `inject = 2 * sigmoid(down_inject[R:])` (if `R + S` rows)
+      - `gate = sigmoid(hc_up @ silu(down)).reshape(S, D)`
+      - `mixed = mean_s(gate[s] * normed[s])`
+    """
+    streams_f32 = _as_finite_f32(streams, "streams", ndim=2)
+    norm_f32 = _as_finite_f32(hc_norm, "hc_norm", ndim=1)
+    down_f32 = _as_finite_f32(hc_down_inject, "hc_down_inject", ndim=2)
+    up_f32 = _as_finite_f32(hc_up, "hc_up", ndim=2)
+    if isinstance(eps, bool) or not np.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"eps must be a positive finite float, got {eps!r}")
+
+    s_cnt, dim = streams_f32.shape
+    hc_dim = s_cnt * dim
+    if norm_f32.shape != (hc_dim,):
+        raise ValueError(f"hc_norm shape {norm_f32.shape} != expected {(hc_dim,)}")
+    if up_f32.shape[0] != hc_dim:
+        raise ValueError(f"hc_up rows ({up_f32.shape[0]}) != expected {hc_dim}")
+    rank = up_f32.shape[1]
+    _check_stream_dim_bounds(s_cnt, dim, rank)
+    if down_f32.shape[1] != hc_dim:
+        raise ValueError(f"hc_down_inject cols ({down_f32.shape[1]}) != expected {hc_dim}")
+    if down_f32.shape[0] == rank + s_cnt:
+        has_inject = True
+    elif down_f32.shape[0] == rank:
+        has_inject = False
+    else:
+        raise ValueError(
+            f"hc_down_inject rows ({down_f32.shape[0]}) must equal rank ({rank}) or rank + streams ({rank + s_cnt})"
+        )
+
+    eps_f32 = np.float32(eps)
+    inv_rms = (1.0 / np.sqrt(np.mean(streams_f32 * streams_f32, axis=1, keepdims=True) + eps_f32)).astype(np.float32)
+    normed = (streams_f32 * inv_rms * norm_f32.reshape(s_cnt, dim)).astype(np.float32)
+    flat_normed = normed.reshape(-1)
+
+    inv_s = np.float32(1.0 / s_cnt)
+    di = ((down_f32 @ flat_normed) * inv_s).astype(np.float32)
+    if not np.all(np.isfinite(di)):
+        raise ValueError("hyper_connection_mix down_inject overflowed to non-finite values")
+    down_h = di[:rank]
+    inject = (np.float32(2.0) * _sigmoid(di[rank:])).astype(np.float32) if has_inject else None
+
+    gate_logits = (up_f32 @ _silu(down_h)).astype(np.float32)
+    if not np.all(np.isfinite(gate_logits)):
+        raise ValueError("hyper_connection_mix up projection overflowed to non-finite values")
+    gate = _sigmoid(gate_logits).reshape(s_cnt, dim)
+    mixed = (gate * normed).mean(axis=0, dtype=np.float32)
+    if not np.all(np.isfinite(mixed)):
+        raise ValueError("hyper_connection_mix output overflowed to non-finite values")
+    return mixed, inject
+
+
+def hyper_connection_combine(
+    streams: ArrayLike,
+    sublayer_out: ArrayLike,
+    inject: ArrayLike,
+) -> Float32Array:
+    """T3009.2: Inject `sublayer_out` [D] into `streams` [S, D] via per-stream `inject` [S]."""
+    streams_f32 = _as_finite_f32(streams, "streams", ndim=2)
+    sub_f32 = _as_finite_f32(sublayer_out, "sublayer_out", ndim=1)
+    inject_f32 = _as_finite_f32(inject, "inject", ndim=1)
+    s_cnt, dim = streams_f32.shape
+    _check_stream_dim_bounds(s_cnt, dim)
+    if sub_f32.shape != (dim,):
+        raise ValueError(f"sublayer_out shape {sub_f32.shape} != expected {(dim,)}")
+    if inject_f32.shape != (s_cnt,):
+        raise ValueError(f"inject shape {inject_f32.shape} != expected {(s_cnt,)}")
+    out = (streams_f32 + inject_f32[:, None] * sub_f32[None, :]).astype(np.float32)
+    if not np.all(np.isfinite(out)):
+        raise ValueError("hyper_connection_combine overflowed to non-finite values")
     return out

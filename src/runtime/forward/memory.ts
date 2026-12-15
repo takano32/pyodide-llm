@@ -107,14 +107,17 @@ export type Framed = [string, number];
 export type KindFrame = { arrays: Framed[]; widest?: number };
 const frameArrays = (dim: number, hidden: number, kvDim: number, qDim = dim, kinds: KindFrame[] = [], rotated: Rotated | number | null = null, scaleBytes = 4, moe: Form["moe"] = null, sparseAttn: Form["sparse_attn"] = null, gatedResidual: Form["gated_residual"] = null): Framed[] => {
   const read = Math.max(0, ...kinds.map(({ widest = 0 }) => widest));
-  const D = dim * 4, HD = hidden * 4, KF = kvDim * 4, QD = Math.max(dim, qDim, read) * 4, XQ = Math.max(dim, hidden, qDim, read);
+  const hcDim = gatedResidual?.hyper_connections ? gatedResidual.streams * dim : 0;
+  const hcRank = gatedResidual?.hyper_connections ? gatedResidual.rank : 0;
+  const D = dim * 4, HD = hidden * 4, KF = kvDim * 4, QD = Math.max(dim, qDim, read) * 4, XQ = Math.max(dim, hidden, qDim, read, hcDim, hcRank);
   return [["x", D], ["xb", QD], ["xb2", D], ["q", qDim * 4], ["kNow", KF], ["vNow", KF], ["before", D], ["hb", HD],
     ["hb2", HD], ["xq", XQ], ["xs", Math.ceil(XQ / 32) * scaleBytes],
     ...kinds.flatMap(({ arrays }) => arrays),
     ...(rotated ? [["xr", XQ * 4]] satisfies Framed[] : []),
     ...(moe ? [["moeLogits", moe.experts * 4], ["moeOut", D]] satisfies Framed[] : []),
     ...(sparseAttn ? [["sparseQIndex", sparseAttn.index_heads * sparseAttn.index_dim * 4], ["sparseSelected", sparseAttn.top_blocks * 4]] satisfies Framed[] : []),
-    ...(gatedResidual ? [["residualStreams", gatedResidual.streams * D], ["residualGateH", gatedResidual.rank * 4]] satisfies Framed[] : [])];
+    ...(gatedResidual ? [["residualStreams", gatedResidual.streams * D], ["residualGateH", gatedResidual.rank * 4]] satisfies Framed[] : []),
+    ...(gatedResidual?.hyper_connections ? [["hcNormed", hcDim * 4], ["hcDown", (gatedResidual.rank + gatedResidual.streams) * 4], ["hcGate", hcDim * 4]] satisfies Framed[] : [])];
 };
 const frameBytes = (arrays: Framed[]) => arrays.reduce((size, [, bytes]) => size + align(bytes), 0);
 

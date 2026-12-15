@@ -98,6 +98,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
   const sharedW1 = shared > 0 ? matrix("moe_shared_w1") : null;
   const sharedW2 = shared > 0 ? matrix("moe_shared_w2") : null;
   const sharedW3 = shared > 0 ? matrix("moe_shared_w3") : null;
+  const sharedGate = shared > 0 ? floats("moe_shared_gate") : 0;
   if (shared > 0 && (!sharedW1 || !sharedW2 || !sharedW3)) throw new Error("moeFfn with shared > 0 requires moe_shared_w1..3.");
   const denseSet = new Set(moe.dense_layers ?? []);
   const denseW1 = denseSet.size > 0 ? matrix("w1") : null;
@@ -271,12 +272,26 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
       }
     }
 
-    // 2. Optional shared expert (batched over all count tokens)
+    // 2. Optional shared expert (batched over all count tokens, with optional sigmoid gate ffn_gate_inp_shexp)
     if (shared > 0 && sharedW1 && sharedW2 && sharedW3) {
       matmuls(xb, count, [[sharedW1, hb, S, l], [sharedW3, hb2, S, l]]);
       for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, sharedDim);
       matmuls(hb, count, [[sharedW2, xb2, S, l]]);
-      for (let t = 0; t < count; t++) k.add(moeOut + t * S, xb2 + t * S, dim);
+      if (sharedGate) {
+        const sgOff = sharedGate / 4 + l * dim;
+        for (let t = 0; t < count; t++) {
+          const xbOff = (xb + t * S) / 4;
+          let dot = 0;
+          for (let j = 0; j < dim; j++) dot += F[sgOff + j] * F[xbOff + j];
+          const clamped = dot > 80 ? 80 : dot < -80 ? -80 : dot;
+          const g = 1 / (1 + Math.exp(-clamped));
+          const outOff = (moeOut + t * S) / 4;
+          const xb2Off = (xb2 + t * S) / 4;
+          for (let j = 0; j < dim; j++) F[outOff + j] += g * F[xb2Off + j];
+        }
+      } else {
+        for (let t = 0; t < count; t++) k.add(moeOut + t * S, xb2 + t * S, dim);
+      }
     }
 
     // 3. Optional post-FFN norm and residual add

@@ -159,6 +159,11 @@ def moe_form(moe):
         if not math.isfinite(alpha) or alpha <= 0.0:
             raise ValueError(f"Invalid MoE swiglu_alpha: {raw_alpha!r}.")
         out["swiglu_alpha"] = alpha
+    if "shared_gate" in moe and moe["shared_gate"] is not None:
+        shared_gate = bool(moe["shared_gate"])
+        if shared_gate and shared <= 0:
+            raise ValueError("MoE shared_gate requires shared > 0 and shared_dim > 0.")
+        out["shared_gate"] = shared_gate
     return out
 
 
@@ -186,7 +191,7 @@ GATED_RESIDUAL = ("streams", "rank")
 
 
 def gated_residual_form(gated_residual):
-    """T838.1: Gated Residuals parameters as a validated dict, or None for standard single residual."""
+    """T838.1, T3009.2: Gated Residuals / Hyper-Connections parameters as a validated dict, or None."""
     if gated_residual is None:
         return None
     gated_residual = plain(gated_residual)
@@ -194,7 +199,14 @@ def gated_residual_form(gated_residual):
     rank = int(gated_residual.get("rank", 256))
     if streams < 2 or rank < 1:
         raise ValueError(f"Invalid gated_residual form parameters: {gated_residual!r}.")
-    return {"streams": streams, "rank": rank}
+    out: dict[str, int | bool] = {"streams": streams, "rank": rank}
+    if "hyper_connections" in gated_residual and gated_residual["hyper_connections"] is not None:
+        raw_hc = gated_residual["hyper_connections"]
+        if not isinstance(raw_hc, bool):
+            raise ValueError(f"Invalid gated_residual hyper_connections: {raw_hc!r}.")
+        if raw_hc:
+            out["hyper_connections"] = True
+    return out
 
 
 # T839.1: N-gram Embedding (PLE) OPFS on-demand table parameters

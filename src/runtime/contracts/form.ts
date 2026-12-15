@@ -24,14 +24,14 @@ export type Rotated = { block: number; signs: Record<string, unknown> };
 export type Moe = {
   experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean;
   router?: "softmax" | "sigmoid"; routed_scaling_factor?: number; expert_norm?: boolean; dense_layers?: number[];
-  router_bias?: boolean; expert_bias?: boolean; swiglu_limit?: number; swiglu_alpha?: number;
+  router_bias?: boolean; expert_bias?: boolean; swiglu_limit?: number; swiglu_alpha?: number; shared_gate?: boolean;
 };
 
 /** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */
 export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number };
 
 /** Multi-stream Gated Residual configuration (`streams` and low-rank `rank`) matching `layout.py`'s `GATED_RESIDUAL`. */
-export type GatedResidual = { streams: number; rank: number };
+export type GatedResidual = { streams: number; rank: number; hyper_connections?: boolean };
 
 /** On-demand OPFS N-gram per-layer embedding (PLE) table specification matching `layout.py`'s `NGRAM_PLE`. */
 export type NgramPle = { n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4" };

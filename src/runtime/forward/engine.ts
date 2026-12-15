@@ -163,6 +163,10 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const wq = matrix("wq"), wk = matrix("wk"), wv = matrix("wv"), wo = matrix("wo");
   const w1 = matrix("w1"), w2 = matrix("w2"), w3 = matrix("w3"), wcls = matrix("wcls");
   const attW = floats("rms_att_weight"), ffnW = floats("rms_ffn_weight"), finalW = floats("rms_final_weight");
+  // T3009.2: Qwen4 4-stream Hyper-Connections tensors (0 / null when model uses standard RMSNorm)
+  const hcAttnNorm = floats("hc_attn_norm"), hcAttnDownInject = matrix("hc_attn_down_inject"), hcAttnUp = matrix("hc_attn_up");
+  const hcFfnNorm = floats("hc_ffn_norm"), hcFfnDownInject = matrix("hc_ffn_down_inject"), hcFfnUp = matrix("hc_ffn_up");
+  const outputHcNorm = floats("output_hc_norm"), outputHcDown = matrix("output_hc_down"), outputHcUp = matrix("output_hc_up");
   // T261: the norms behind the attention and behind the FFN (0: the model has none; the FFN's is ffn.ts's to read)
   const attPost = floats("rms_att_post_weight"), ffnPost = floats("rms_ffn_post_weight");
   const attB = floats("ln_att_bias"), ffnB = floats("ln_ffn_bias"), finalB = floats("ln_final_bias");
@@ -292,6 +296,24 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     notHere: () => onGpu.notHere(),
     gatedResidual: plan.gated_residual ?? null,
     residualStreams: at.residualStreams ?? 0,
+    hyperConnections: plan.gated_residual?.hyper_connections && hcAttnNorm
+      ? {
+          streams: plan.gated_residual.streams,
+          rank: plan.gated_residual.rank,
+          hcNormed: at.hcNormed ?? 0,
+          hcDown: at.hcDown ?? 0,
+          hcGate: at.hcGate ?? 0,
+          attnNorm: hcAttnNorm,
+          attnDownInject: hcAttnDownInject,
+          attnUp: hcAttnUp,
+          ffnNorm: hcFfnNorm,
+          ffnDownInject: hcFfnDownInject,
+          ffnUp: hcFfnUp,
+          outputNorm: outputHcNorm,
+          outputDown: outputHcDown,
+          outputUp: outputHcUp,
+        }
+      : null,
     extensions: resolvedExtensions,
   });
   loop = createdLoop;
