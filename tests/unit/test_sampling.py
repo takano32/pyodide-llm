@@ -320,6 +320,7 @@ def test_the_gpus_steps_read_the_settings_once_and_draw_a_number_a_step():
     sampling = Counted(temperature=0.8, topp=0.6, repetition_penalty=1.2)
     rng = Numbers([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7])
     steps = part.gpu_steps(sampling, rng)
+    assert steps is not None
     read = len(sampling.reads)
     assert steps(1, 0, [1], 4, [0]) is None and steps(1, 0, [1], 3, [0]) is None
     # each setting in its place, the numbers in the order drawn, one for every step (before the GPU answered)
@@ -328,5 +329,7 @@ def test_the_gpus_steps_read_the_settings_once_and_draw_a_number_a_step():
     # greedy draws none
     engine.asked.clear()
     rng = Numbers([])
-    assert part.gpu_steps(Sampling(repetition_penalty=1.2), rng)(1, 0, [1], 4, [0]) is None
+    greedy = part.gpu_steps(Sampling(repetition_penalty=1.2), rng)
+    assert greedy is not None
+    assert greedy(1, 0, [1], 4, [0]) is None
     assert engine.asked == [(4, 0.0, 0.9, 1.2, [])] and rng.drawn == 0

@@ -234,6 +234,7 @@ def test_a_model_outside_runs_by_what_its_engine_offers():
     # one that takes a prompt's blocks, with and without a size of its own
     outside = Outside(checkpoint, ("blocks",))
     llama = Llama(None, tokenizer, backend=outside)
+    assert llama.forward_many is not None
     llama.forward_many((1, 2, 3), 9)
     assert outside.engine.asked == [("many", [1, 2, 3], 9)] and llama.prompt_block() == 7
     llama = Llama(None, tokenizer, backend=Outside(checkpoint, ("blocks without a size",)))
@@ -245,6 +246,7 @@ def test_a_model_outside_runs_by_what_its_engine_offers():
     history = list(range(100))
     outside.engine.answer = np.array([4, 5, 6], dtype=np.int32)
     steps = llama.gpu_steps(Sampling(temperature=0.8, topp=0.9, repetition_penalty=1.2), Numbers([0.1, 0.2, 0.3, 0.4]))
+    assert steps is not None
     ids = steps(99, 100, history, 4, [1, 2])
     assert ids == [4, 5, 6] and all(type(i) is int for i in ids)
     assert outside.engine.asked == [("steps", 99, 100, history[-REPETITION_WINDOW:], 100, 4, 0.8, 0.9, 1.2,
@@ -258,7 +260,9 @@ def test_a_step_the_gpu_gives_back_is_none_and_the_cpu_takes_it():
     outside = Outside(checkpoint, ("steps",))
     llama = Llama(None, tokenizer, backend=outside)
     llama.stop_tokens = {-1}
-    assert llama.gpu_steps(Sampling(), None)(1, 0, [1], 4, [1]) is None
+    steps = llama.gpu_steps(Sampling(), None)
+    assert steps is not None
+    assert steps(1, 0, [1], 4, [1]) is None
     outside.engine.asked.clear()
     list(llama.generate("", steps=3, temperature=0.0))
     kinds = [asked[0] for asked in outside.engine.asked]

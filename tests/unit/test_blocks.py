@@ -104,6 +104,7 @@ def test_the_blocks_are_kinds_of_a_row_and_no_dtype_of_a_file():
 def test_a_block_is_256_weights_in_its_bytes_with_its_scales_inside(name):
     kind = BLOCKS[name]
     assert kind.name == name and kind.block == SIZES[name] == SOURCES[name].size == SUPERBLOCKS[name][1]
+    assert kind.group is not None
     assert kind.group(256) == kind.group(17408) == 256 and not kind.bits and not kind.itemsize and not kind.rounds
     assert kind.pack is None and kind.packer is None, "nothing is rounded into blocks"
     assert kind.stored_bytes(5 * 256, 256) == (5 * SIZES[name], 0)
@@ -120,6 +121,7 @@ def test_the_quantized_dtypes_are_stored_as_they_were():
     float16), and bits a value."""
     for name, (values, scales, scale) in {"int8": (1024, 128, 4), "int6": (768, 128, 4), "ternary": (256, 16, 2)}.items():
         kind = DTYPES[name]
+        assert kind.group is not None
         assert kind.stored_bytes(1024, kind.group(1024)) == (values, scales) and kind.scale == scale and not kind.block and kind.read is None
     assert not DTYPES["float32"].group and DTYPES["float32"].suits(7) and KINDS["uint8"].itemsize == 1
 
@@ -382,8 +384,10 @@ def test_the_gates_small_matrices_are_read_in_the_kinds_the_form_gives_their_lay
         for layer, kind in enumerate(row.kind):
             part = np.asarray(asked[layer], dtype=np.float32)
             if kind in QUANTIZED:
-                packed, scales = DTYPES[kind].pack(part)
-                part = (DTYPES[kind].unpack(np.ascontiguousarray(packed).reshape(-1)).reshape(-1, 32).astype(np.float32) * scales[:, None]).reshape(part.shape)
+                q = DTYPES[kind]
+                assert q.pack is not None and q.unpack is not None
+                packed, scales = q.pack(part)
+                part = (q.unpack(np.ascontiguousarray(packed).reshape(-1)).reshape(-1, 32).astype(np.float32) * scales[:, None]).reshape(part.shape)
             elif kind == "float16":
                 part = np.asarray(asked[layer]).astype(np.float16).astype(np.float32)  # (rounded once, from the float64)
             assert np.array_equal(model.wa[layer], part), f"layer {layer}, {kind}"

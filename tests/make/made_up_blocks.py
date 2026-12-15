@@ -46,6 +46,7 @@ def checkpoint(header, form=None, dtype="float32", *, tensor, blocks=None):
                 out.append(np.ascontiguousarray(values[layer] if layers else values, dtype=stored.name).tobytes())
             else:
                 part = np.asarray(values[layer] if layers else values, dtype=np.float32).reshape(-1, row.shape[-1])
+                assert stored.pack is not None
                 packed, scales = stored.pack(part)
                 out += [np.ascontiguousarray(packed).tobytes(), np.ascontiguousarray(scales, dtype=stored.scale_type).tobytes()]
     return b"".join(out)

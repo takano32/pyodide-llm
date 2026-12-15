@@ -135,6 +135,7 @@ def test_steps_on_the_gpu_return_ids_or_none():
     # before the GPU is asked)
     numbers = iter((0.1, 0.2, 0.3, 0.4) * 2)
     steps = part.gpu_steps(Sampling(temperature=0.8, topp=0.9, repetition_penalty=1.2), types.SimpleNamespace(random=lambda: next(numbers)))
+    assert steps is not None
     # T152: the GPU did not take the steps: None, and the CPU takes them
     assert steps(99, 100, history, 4, {1}) is None
     # the ids it sampled, as Python's integers
@@ -148,7 +149,9 @@ def test_steps_on_the_gpu_return_ids_or_none():
     assert len(outside.engine.asked[1][3]) == REPETITION_WINDOW
     # (a history shorter than the window is handed whole)
     # (a history shorter than the window is handed whole; greedy draws no number)
-    part.gpu_steps(Sampling(temperature=0.0, topp=1.0), None)(1, 2, [7, 8], 1, ())
+    greedy_steps = part.gpu_steps(Sampling(temperature=0.0, topp=1.0), None)
+    assert greedy_steps is not None
+    greedy_steps(1, 2, [7, 8], 1, ())
     assert outside.engine.asked[-1][3:5] == ([7, 8], 2) and outside.engine.asked[-1][6:] == (0.0, 1.0, 1.0, [], [])
     outside.engine.tokenBlock = 0  # (the CPU is faster now)
     assert part.token_block() == 0

@@ -107,6 +107,7 @@ def test_a_quantized_dtype_packs_what_it_says_it_stores_and_reads_it_back(name):
     dtype = DTYPES[name]
     for length in (128, 256) if name != "int8" else (128, 48, 20, 7):
         assert dtype.suits(length)
+        assert dtype.group is not None and dtype.pack is not None and dtype.unpack is not None
         group = dtype.group(length)
         values = AS_THEY_ARE[name]((5, length)) if name in AS_THEY_ARE else np.random.default_rng(length).standard_normal((5, length)).astype(np.float32)
         packed, scales = dtype.pack(values)

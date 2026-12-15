@@ -147,6 +147,7 @@ def test_mxfp4_registered_in_blocks_and_kept_by_stays():
     assert GGUF_TENSORS[39] == "MXFP4"
     dtype = BLOCKS["MXFP4"]
     assert dtype.block == MXFP4_BYTES == 17
+    assert dtype.group is not None
     assert dtype.group(2880) == MXFP4_BLOCK == 32
     assert dtype.scale == 0
     assert dtype.rounds is False

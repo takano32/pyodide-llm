@@ -337,9 +337,17 @@ def reference_of(folder):
         # would be a refusal where the stdin is closed)
         return AutoTokenizer.from_pretrained(folder, trust_remote_code=False)
     import importlib.util
+    import types
     named = json.loads((folder / "tokenizer_config.json").read_text())["auto_map"]["AutoTokenizer"][0]
-    spec = importlib.util.spec_from_file_location(module, folder / f"{module}.py")
+    pkg_name = f"_hf_tok_{abs(hash(str(folder)))}"
+    if pkg_name not in sys.modules:
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(folder)]
+        sys.modules[pkg_name] = pkg
+    spec = importlib.util.spec_from_file_location(f"{pkg_name}.{module}", folder / f"{module}.py")
+    assert spec is not None and spec.loader is not None
     code = importlib.util.module_from_spec(spec)
+    sys.modules[f"{pkg_name}.{module}"] = code
     spec.loader.exec_module(code)
     return getattr(code, named.split(".")[1]).from_pretrained(folder)
 

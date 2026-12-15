@@ -191,7 +191,7 @@ def upstream(work, check, rng):
     subprocess.run(["gcc", "-O2", "-I", str(work / UPSTREAM), "-o", str(work / "upstream"), str(work / "upstream.c"), "-lm"],
                    check=True, cwd=work)
     # (every type of ggml's that is read but the four older than this tool: F32, F16, BF16 and Q8_0)
-    check(set(SUPERBLOCKS) == {name for name, source in llama2_convert.SOURCES.items() if source.ggml < 100} - {"F32", "F16", "BF16", "Q8_0"}
+    check(set(SUPERBLOCKS) == {name for name, source in llama2_convert.SOURCES.items() if source.ggml is not None and source.ggml < 100} - {"F32", "F16", "BF16", "Q8_0"}
           and set(SUPERBLOCKS) >= set(superblocks.SUPERBLOCKS) | set(superblocks.WIDENED),
           "every reader of llama.cpp's quantized types but Q8_0's is held to llama.cpp's")
     for name, (theirs, scales) in SUPERBLOCKS.items():
