@@ -18,6 +18,7 @@ from engine.dtypes import KINDS
 from engine.layout import placed
 
 MOE_EXPERT_TENSORS: Final[tuple[str, str, str]] = ("moe_w1", "moe_w2", "moe_w3")
+MOE_EXPERT_BIAS_TENSORS: Final[tuple[str, str, str]] = ("moe_b1", "moe_b2", "moe_b3")
 SLOT_ALIGNMENT_BYTES: Final[int] = 64
 
 _SPAN_KEYS: Final[frozenset[str]] = frozenset({"offset", "bytes", "scales_offset", "scales_bytes", "kind", "group"})
@@ -37,6 +38,7 @@ _INDEX_KEYS: Final[frozenset[str]] = frozenset(
 )
 
 __all__ = [
+    "MOE_EXPERT_BIAS_TENSORS",
     "MOE_EXPERT_TENSORS",
     "SLOT_ALIGNMENT_BYTES",
     "ExpertCache",
@@ -110,6 +112,9 @@ class ExpertSlotIndex:
     w1: ExpertSpan
     w2: ExpertSpan
     w3: ExpertSpan
+    b1: ExpertSpan | None = None
+    b2: ExpertSpan | None = None
+    b3: ExpertSpan | None = None
 
     def __post_init__(self) -> None:
         _require_int(self.layer, "layer", min_value=0)
@@ -117,10 +122,13 @@ class ExpertSlotIndex:
         for field_name, span in (("w1", self.w1), ("w2", self.w2), ("w3", self.w3)):
             if not isinstance(span, ExpertSpan):
                 raise TypeError(f"{field_name} must be ExpertSpan, got {type(span).__name__}")
+        for field_name, opt_span in (("b1", self.b1), ("b2", self.b2), ("b3", self.b3)):
+            if opt_span is not None and not isinstance(opt_span, ExpertSpan):
+                raise TypeError(f"{field_name} must be ExpertSpan or None, got {type(opt_span).__name__}")
 
     @property
     def total_bytes(self) -> int:
-        return (
+        total = (
             self.w1.bytes
             + self.w1.scales_bytes
             + self.w2.bytes
@@ -128,6 +136,10 @@ class ExpertSlotIndex:
             + self.w3.bytes
             + self.w3.scales_bytes
         )
+        for opt_span in (self.b1, self.b2, self.b3):
+            if opt_span is not None:
+                total += opt_span.bytes + opt_span.scales_bytes
+        return total
 
 
 @dataclass(frozen=True)
@@ -179,7 +191,11 @@ class ExpertIndex:
                 raise ValueError(
                     f"Expert slot {key} total_bytes ({slot.total_bytes}) exceeds slot_bytes ({self.slot_bytes})"
                 )
-            for tensor_name, span in (("w1", slot.w1), ("w2", slot.w2), ("w3", slot.w3)):
+            slot_spans = [("w1", slot.w1), ("w2", slot.w2), ("w3", slot.w3)]
+            for b_name, b_span in (("b1", slot.b1), ("b2", slot.b2), ("b3", slot.b3)):
+                if b_span is not None:
+                    slot_spans.append((b_name, b_span))
+            for tensor_name, span in slot_spans:
                 if span.offset + span.bytes > self.total_bytes:
                     raise ValueError(
                         f"Expert slot {key} {tensor_name} span [{span.offset}, {span.offset + span.bytes}) "
@@ -227,9 +243,15 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
     _require_int(sub_size, "sub_size", min_value=0)
 
     kind = KINDS[kind_name]
-    rows, cols = place.row.shape[-2], place.row.shape[-1]
-    if rows <= 0 or cols <= 0:
-        raise ValueError(f"Invalid matrix dimensions ({rows}, {cols}) for {place.row.name!r}")
+    if len(place.row.shape) == 3:
+        elems = place.row.shape[-1]
+        if elems <= 0:
+            raise ValueError(f"Invalid vector dimension ({elems},) for {place.row.name!r}")
+    else:
+        rows, cols = place.row.shape[-2], place.row.shape[-1]
+        if rows <= 0 or cols <= 0:
+            raise ValueError(f"Invalid matrix dimensions ({rows}, {cols}) for {place.row.name!r}")
+        elems = rows * cols
 
     if kind.group:
         _require_int(base_scales, "base_scales", min_value=base_offset)
@@ -256,7 +278,7 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
             group=group,
         )
 
-    elem_bytes = rows * cols * kind.itemsize
+    elem_bytes = elems * kind.itemsize
     end_offset = base_offset + (idx + 1) * elem_bytes
     if end_offset > base_offset + sub_size:
         raise ValueError(
@@ -304,8 +326,27 @@ def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
     if tuple(w3_p.row.shape) != expected_w3:
         raise ValueError(f"moe_w3 shape {w3_p.row.shape} does not match expected {expected_w3}")
 
+    bias_present = [name for name in MOE_EXPERT_BIAS_TENSORS if name in by_name]
+    if bias_present and len(bias_present) != len(MOE_EXPERT_BIAS_TENSORS):
+        missing_bias = [name for name in MOE_EXPERT_BIAS_TENSORS if name not in by_name]
+        raise ValueError(f"Incomplete MoE expert bias tensors in checkpoint rows: missing {missing_bias}")
+    has_bias = len(bias_present) == len(MOE_EXPERT_BIAS_TENSORS)
+    b1_p = b2_p = b3_p = None
+    if has_bias:
+        b1_p, b2_p, b3_p = by_name["moe_b1"], by_name["moe_b2"], by_name["moe_b3"]
+        expected_b1 = (n_layers, experts, expert_dim)
+        expected_b2 = (n_layers, experts, dim)
+        expected_b3 = (n_layers, experts, expert_dim)
+        if tuple(b1_p.row.shape) != expected_b1:
+            raise ValueError(f"moe_b1 shape {b1_p.row.shape} does not match expected {expected_b1}")
+        if tuple(b2_p.row.shape) != expected_b2:
+            raise ValueError(f"moe_b2 shape {b2_p.row.shape} does not match expected {expected_b2}")
+        if tuple(b3_p.row.shape) != expected_b3:
+            raise ValueError(f"moe_b3 shape {b3_p.row.shape} does not match expected {expected_b3}")
+
     total_bytes = places[-1].offset + places[-1].size if places else 28
-    expert_bytes = sum(by_name[name].size for name in MOE_EXPERT_TENSORS)
+    indexed_names = MOE_EXPERT_TENSORS + (MOE_EXPERT_BIAS_TENSORS if has_bias else ())
+    expert_bytes = sum(by_name[name].size for name in indexed_names)
     resident_bytes = total_bytes - expert_bytes
     if resident_bytes < 0:
         raise ValueError(
@@ -319,6 +360,9 @@ def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
             w1=_span_for(w1_p, layer_idx, expert_idx, experts),
             w2=_span_for(w2_p, layer_idx, expert_idx, experts),
             w3=_span_for(w3_p, layer_idx, expert_idx, experts),
+            b1=_span_for(b1_p, layer_idx, expert_idx, experts) if b1_p is not None else None,
+            b2=_span_for(b2_p, layer_idx, expert_idx, experts) if b2_p is not None else None,
+            b3=_span_for(b3_p, layer_idx, expert_idx, experts) if b3_p is not None else None,
         )
         for layer_idx in range(n_layers)
         for expert_idx in range(experts)
@@ -343,7 +387,12 @@ def serialize_expert_index(index: ExpertIndex) -> str:
     """Serialize ExpertIndex to compact JSON for OPFS sidecar storage."""
     if not isinstance(index, ExpertIndex):
         raise TypeError(f"index must be ExpertIndex, got {type(index).__name__}")
-    return json.dumps(asdict(index), separators=(",", ":"))
+    payload = asdict(index)
+    for slot in payload["slots"]:
+        for key in ("b1", "b2", "b3"):
+            if slot.get(key) is None:
+                slot.pop(key, None)
+    return json.dumps(payload, separators=(",", ":"))
 
 
 def _parse_span_dict(raw_span: Any, label: str) -> ExpertSpan:
@@ -396,6 +445,9 @@ def deserialize_expert_index(raw: str) -> ExpertIndex:
                 w1=_parse_span_dict(entry["w1"], f"slots[{i}].w1"),
                 w2=_parse_span_dict(entry["w2"], f"slots[{i}].w2"),
                 w3=_parse_span_dict(entry["w3"], f"slots[{i}].w3"),
+                b1=_parse_span_dict(entry["b1"], f"slots[{i}].b1") if entry.get("b1") is not None else None,
+                b2=_parse_span_dict(entry["b2"], f"slots[{i}].b2") if entry.get("b2") is not None else None,
+                b3=_parse_span_dict(entry["b3"], f"slots[{i}].b3") if entry.get("b3") is not None else None,
             )
         )
 
@@ -567,7 +619,9 @@ class ExpertCache:
         self._misses += 1
         t0 = _require_finite_float(self._clock(), "clock()")
         chunks: list[bytes] = []
-        for span in (slot.w1, slot.w2, slot.w3):
+        fetch_spans = [slot.w1, slot.w2, slot.w3]
+        fetch_spans.extend(s for s in (slot.b1, slot.b2, slot.b3) if s is not None)
+        for span in fetch_spans:
             chunks.append(self._read_exact(span.offset, span.bytes))
             if span.scales_bytes > 0:
                 chunks.append(self._read_exact(span.scales_offset, span.scales_bytes))

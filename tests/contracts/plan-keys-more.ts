@@ -40,7 +40,7 @@ export async function runMore() {
     { name: "llama", header: [256, 768, 4, 8, 8, -2048, 320], form: {}, more: { outliers: true, unturned: [1, 3] } },
     { name: "qwen2 and qwen3", header: [256, 768, 4, 4, 2, 2048, 320], form: { bias: true, qk_norm: true, head_dim: 128 }, more: {} },
     { name: "llama, rotated", header: [256, 768, 4, 8, 8, 2048, 320], form: { rotated: true }, more: {} },
-    { name: "llama, moe", header: [256, 768, 4, 8, 8, -2048, 320], form: { moe: { experts: 4, top_k: 2, shared: 1, expert_dim: 128, shared_dim: 128, norm_topk: true } }, more: {} },
+    { name: "llama, moe", header: [256, 768, 4, 8, 8, -2048, 320], form: { moe: { experts: 4, top_k: 2, shared: 1, expert_dim: 128, shared_dim: 128, norm_topk: true, router_bias: true, expert_bias: true, swiglu_limit: 7.0 } }, more: {} },
     { name: "gpt2", header: [256, 1024, 3, 8, 8, 2048, 320], form: { arch: "gpt2" }, more: {} },
     { name: "neox", header: [256, 1024, 3, 8, 8, -2048, 320], form: { arch: "neox" }, more: { rotary: 8, parallel_residual: true } },
     { name: "qwen35", header: [256, 768, 8, 4, 2, 2048, 320], form: { arch: "qwen35", head_dim: 128, linear: LINEAR, rotated: true }, more: { rotary: 32 } },

@@ -8,6 +8,32 @@ import type { Core, Held } from "./kinds.ts";
 
 export type Ffn = (l: number, count: number) => void;
 
+/** T3007.2: Default slope factor for clipped gpt-oss SwiGLU. */
+export const GPT_OSS_SWIGLU_ALPHA = 1.702;
+
+/** T3007.2: Clipped gpt-oss SwiGLU in-place on `F[gateOff .. gateOff+len)`:
+ * gate_c = min(gate, limit), up_c = clamp(up, -limit, limit),
+ * out = (up_c + 1.0) * gate_c * sigmoid(alpha * gate_c). */
+export function gptOssSwigluInPlace(
+  F: Float32Array,
+  gateOff: number,
+  upOff: number,
+  len: number,
+  limit: number,
+  alpha = GPT_OSS_SWIGLU_ALPHA,
+): void {
+  for (let j = 0; j < len; j++) {
+    const gRaw = F[gateOff + j];
+    const uRaw = F[upOff + j];
+    const g = gRaw > limit ? limit : gRaw;
+    const u = uRaw > limit ? limit : uRaw < -limit ? -limit : uRaw;
+    let z = -alpha * g;
+    if (z > 80) z = 80;
+    else if (z < -80) z = -80;
+    F[gateOff + j] = (u + 1.0) * g / (1.0 + Math.exp(z));
+  }
+}
+
 /** w2(act(w1 x) * w3 x): every architecture but GPT-2's two. The activation of the gate is the plan's (a SiLU, or
  * T261 a Gemma's GELU, or T342 a Spark-X2.5's exact GELU), and what the FFN gives is normalized before it joins the stream where the model has the norm
  * for that (rms_ffn_post_weight: a Gemma's), and what w2 reads where it has the norm for that (T283: rms_ffn_sub_weight,
@@ -62,8 +88,11 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
   const gate = k[GATES[plan.activation]];
   const { dim } = plan, { x, xb, xb2, hb, hb2, moeLogits, moeOut } = at, D = dim * 4;
   const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK, router: routerKind = "softmax", routed_scaling_factor: scalingFactor = 1 } = moe;
-  const router = floats("moe_router"), post = floats("rms_ffn_post_weight");
+  const swigluLimit = moe.swiglu_limit ?? 0;
+  const swigluAlpha = moe.swiglu_alpha ?? GPT_OSS_SWIGLU_ALPHA;
+  const router = floats("moe_router"), routerBiasTensor = floats("moe_router_bias"), post = floats("rms_ffn_post_weight");
   const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
+  const b1Tensor = floats("moe_b1"), b2Tensor = floats("moe_b2"), b3Tensor = floats("moe_b3");
   const expertCache = extensions?.expertCache ?? null;
   if (!router || (!expertCache && (!w1 || !w2 || !w3))) throw new Error("moeFfn requires moe_router and either expertCache or moe_w1..3.");
   const sharedW1 = shared > 0 ? matrix("moe_shared_w1") : null;
@@ -132,6 +161,10 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
       k.mul_mat_vec_f32(logitsT, xbT, routerAt, dim, 0, experts);
 
       const logitsOff = logitsT / 4;
+      if (routerBiasTensor) {
+        const rbOff = routerBiasTensor / 4 + l * experts;
+        for (let e = 0; e < experts; e++) F[logitsOff + e] += F[rbOff + e];
+      }
       if (routerKind === "sigmoid" || routerBias) {
         const routed = ergoRouteCpu(F.subarray(logitsOff, logitsOff + experts), topK, {
           router: routerKind,
@@ -191,22 +224,36 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
       for (let i = 0; i < topK; i++) {
         const eid = pickedIdx[i];
         const w = pickedW[i];
+        let eb1At = b1Tensor ? b1Tensor + (l * experts + eid) * expertDim * 4 : 0;
+        let eb2At = b2Tensor ? b2Tensor + (l * experts + eid) * D : 0;
+        let eb3At = b3Tensor ? b3Tensor + (l * experts + eid) * expertDim * 4 : 0;
         if (expertCache && useCacheAddrs && cachedW1 && cachedW2 && cachedW3) {
           const addrs = expertCache.get(l, eid);
+          if (addrs.b1) eb1At = addrs.b1;
+          if (addrs.b2) eb2At = addrs.b2;
+          if (addrs.b3) eb3At = addrs.b3;
           const m1 = cachedW1(addrs.w1, addrs.w1Scales);
           const m3 = cachedW3(addrs.w3, addrs.w3Scales);
           const m2 = cachedW2(addrs.w2, addrs.w2Scales);
           matmuls(xbT, 1, [[m1, hb, S, 0], [m3, hb2, S, 0]]);
-          gate(hb, hb, hb2, expertDim);
+          if (eb1At) k.add(hb, eb1At, expertDim);
+          if (eb3At) k.add(hb2, eb3At, expertDim);
+          if (swigluLimit > 0) gptOssSwigluInPlace(F, hb / 4, hb2 / 4, expertDim, swigluLimit, swigluAlpha);
+          else gate(hb, hb, hb2, expertDim);
           matmuls(hb, 1, [[m2, xb2, S, 0]]);
+          if (eb2At) k.add(xb2, eb2At, dim);
         } else if (w1 && w2 && w3) {
           if (expertCache) expertCache.get(l, eid);
           const [m1, s1] = expertOf(w1, l, eid);
           const [m3, s3] = expertOf(w3, l, eid);
           const [m2, s2] = expertOf(w2, l, eid);
           matmuls(xbT, 1, [[m1, hb, S, s1], [m3, hb2, S, s3]]);
-          gate(hb, hb, hb2, expertDim);
+          if (eb1At) k.add(hb, eb1At, expertDim);
+          if (eb3At) k.add(hb2, eb3At, expertDim);
+          if (swigluLimit > 0) gptOssSwigluInPlace(F, hb / 4, hb2 / 4, expertDim, swigluLimit, swigluAlpha);
+          else gate(hb, hb, hb2, expertDim);
           matmuls(hb, 1, [[m2, xb2, S, s2]]);
+          if (eb2At) k.add(xb2, eb2At, dim);
         }
         const xb2Off = xb2 / 4;
         if (expertNorm) {

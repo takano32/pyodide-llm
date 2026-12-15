@@ -60,7 +60,7 @@ describe("wgsl/moe.wgsl", () => {
       "layer_offset: u32",
       "x_stride: u32",
       "tokens: u32",
-      "pad0: u32",
+      "has_bias: u32",
     ]);
     // 8 * 4 = 32 bytes (16-byte aligned) matching moeRouterParams
     const packed = moeRouterParams(64, 8, 2, true, 0, 64, 1);
@@ -71,6 +71,7 @@ describe("wgsl/moe.wgsl", () => {
     expect(code).toContain("@group(0) @binding(2) var<storage, read_write> moe_topk_idx: array<u32>;");
     expect(code).toContain("@group(0) @binding(3) var<storage, read_write> moe_topk_weight: array<f32>;");
     expect(code).toContain("@group(0) @binding(4) var<uniform> moe_rp: MoeRouterParams;");
+    expect(code).toContain("@group(0) @binding(5) var<storage, read> moe_router_bias: array<f32>;");
   });
 
   it("respects WebGPU default workgroup size and shared memory limits", () => {

@@ -41,7 +41,7 @@ export const EXTENSION_SHADER_NAMES = [
 ] as const;
 
 export type ExtensionShaderName = (typeof EXTENSION_SHADER_NAMES)[number];
-export type MoeGateUpActivation = "silu" | "gelu" | "relu2";
+export type MoeGateUpActivation = "silu" | "gelu" | "relu2" | "gpt_oss_swiglu";
 
 export type ShaderValidationResult =
   | { ok: true; name: string; entryPointCount: number }
@@ -76,7 +76,7 @@ export function resolveExtensionShader(
 ): string {
   if (name === "moeExpertGateUpShader") {
     const activation = opts.activation ?? "silu";
-    if (activation !== "silu" && activation !== "gelu" && activation !== "relu2") {
+    if (activation !== "silu" && activation !== "gelu" && activation !== "relu2" && activation !== "gpt_oss_swiglu") {
       throw new Error(`Unsupported moeExpertGateUpShader activation: ${String(activation)}.`);
     }
     return moeExpertGateUpShader({ activation });

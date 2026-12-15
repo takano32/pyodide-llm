@@ -9,7 +9,7 @@ struct MoeRouterParams {
   layer_offset: u32,
   x_stride: u32,
   tokens: u32,
-  pad0: u32,
+  has_bias: u32,
 }
 
 @group(0) @binding(0) var<storage, read> moe_x: array<f32>;
@@ -17,6 +17,7 @@ struct MoeRouterParams {
 @group(0) @binding(2) var<storage, read_write> moe_topk_idx: array<u32>;
 @group(0) @binding(3) var<storage, read_write> moe_topk_weight: array<f32>;
 @group(0) @binding(4) var<uniform> moe_rp: MoeRouterParams;
+@group(0) @binding(5) var<storage, read> moe_router_bias: array<f32>;
 
 var<workgroup> moe_logits_smem: array<f32, 256>;
 var<workgroup> moe_probs_smem: array<f32, 256>;
@@ -30,12 +31,16 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
   if (token >= moe_rp.tokens || n_exp == 0u) { return; }
   let x_base = token * moe_rp.x_stride;
   let r_base = moe_rp.layer_offset;
+  let bias_base = r_base / moe_rp.dim;
 
   for (var e = tid; e < n_exp; e += 64u) {
     var acc = 0.0;
     let row = r_base + e * moe_rp.dim;
     for (var i = 0u; i < moe_rp.dim; i++) {
       acc += moe_router[row + i] * moe_x[x_base + i];
+    }
+    if (moe_rp.has_bias != 0u) {
+      acc += moe_router_bias[bias_base + e];
     }
     moe_logits_smem[e] = acc;
     moe_used_smem[e] = 0u;

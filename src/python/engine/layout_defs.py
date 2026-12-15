@@ -170,10 +170,20 @@ def gated_ffn(d):
         rows = [
             d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim),
             d.stack("moe_router", VECTOR, EVERY, m["experts"], d.dim),
+        ]
+        if m.get("router_bias"):
+            rows.append(d.stack("moe_router_bias", VECTOR, EVERY, m["experts"]))
+        rows.extend([
             d.stack("moe_w1", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
             d.stack("moe_w2", MATRIX, EVERY, m["experts"], d.dim, m["expert_dim"]),
             d.stack("moe_w3", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
-        ]
+        ])
+        if m.get("expert_bias"):
+            rows.extend([
+                d.stack("moe_b1", VECTOR, EVERY, m["experts"], m["expert_dim"]),
+                d.stack("moe_b2", VECTOR, EVERY, m["experts"], d.dim),
+                d.stack("moe_b3", VECTOR, EVERY, m["experts"], m["expert_dim"]),
+            ])
         if m["shared"] > 0:
             rows.extend([
                 d.stack("moe_shared_w1", MATRIX, EVERY, m["shared_dim"], d.dim),

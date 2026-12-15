@@ -19,6 +19,9 @@ export type ExpertIndexEntry = {
   w1: ExpertSpan;
   w2: ExpertSpan;
   w3: ExpertSpan;
+  b1?: ExpertSpan;
+  b2?: ExpertSpan;
+  b3?: ExpertSpan;
 };
 
 export type CachedExpertAddrs = {
@@ -28,6 +31,9 @@ export type CachedExpertAddrs = {
   w2Scales: number;
   w3: number;
   w3Scales: number;
+  b1?: number;
+  b2?: number;
+  b3?: number;
 };
 
 export type ExpertCacheStats = {
@@ -50,7 +56,10 @@ function entrySlotBytes(entry: ExpertIndexEntry): number {
   return (
     align(entry.w1.bytes) + align(entry.w1.scalesBytes) +
     align(entry.w2.bytes) + align(entry.w2.scalesBytes) +
-    align(entry.w3.bytes) + align(entry.w3.scalesBytes)
+    align(entry.w3.bytes) + align(entry.w3.scalesBytes) +
+    (entry.b1 ? align(entry.b1.bytes) + align(entry.b1.scalesBytes) : 0) +
+    (entry.b2 ? align(entry.b2.bytes) + align(entry.b2.scalesBytes) : 0) +
+    (entry.b3 ? align(entry.b3.bytes) + align(entry.b3.scalesBytes) : 0)
   );
 }
 
@@ -144,7 +153,13 @@ export class ExpertLruCache {
     const [w1, w1Scales] = loadSpan(entry.w1);
     const [w2, w2Scales] = loadSpan(entry.w2);
     const [w3, w3Scales] = loadSpan(entry.w3);
-    const addrs: CachedExpertAddrs = { w1, w1Scales, w2, w2Scales, w3, w3Scales };
+    const b1 = entry.b1 ? loadSpan(entry.b1)[0] : 0;
+    const b2 = entry.b2 ? loadSpan(entry.b2)[0] : 0;
+    const b3 = entry.b3 ? loadSpan(entry.b3)[0] : 0;
+    const addrs: CachedExpertAddrs = {
+      w1, w1Scales, w2, w2Scales, w3, w3Scales,
+      ...(b1 ? { b1 } : {}), ...(b2 ? { b2 } : {}), ...(b3 ? { b3 } : {}),
+    };
     this.resident.set(key, { slot, addrs });
     return addrs;
   }
@@ -197,7 +212,16 @@ export class ExpertLruCache {
       const [w1, w1Scales] = loadSpan(entry.w1);
       const [w2, w2Scales] = loadSpan(entry.w2);
       const [w3, w3Scales] = loadSpan(entry.w3);
-      this.resident.set(key, { slot, addrs: { w1, w1Scales, w2, w2Scales, w3, w3Scales } });
+      const b1 = entry.b1 ? loadSpan(entry.b1)[0] : 0;
+      const b2 = entry.b2 ? loadSpan(entry.b2)[0] : 0;
+      const b3 = entry.b3 ? loadSpan(entry.b3)[0] : 0;
+      this.resident.set(key, {
+        slot,
+        addrs: {
+          w1, w1Scales, w2, w2Scales, w3, w3Scales,
+          ...(b1 ? { b1 } : {}), ...(b2 ? { b2 } : {}), ...(b3 ? { b3 } : {}),
+        },
+      });
       this.prefetches += 1;
       loaded += 1;
     }

@@ -24,6 +24,7 @@ export type Rotated = { block: number; signs: Record<string, unknown> };
 export type Moe = {
   experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean;
   router?: "softmax" | "sigmoid"; routed_scaling_factor?: number; expert_norm?: boolean; dense_layers?: number[];
+  router_bias?: boolean; expert_bias?: boolean; swiglu_limit?: number; swiglu_alpha?: number;
 };
 
 /** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */

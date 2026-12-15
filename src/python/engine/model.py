@@ -132,9 +132,13 @@ class Llama(_LlamaForwardMixin):
     wcls: Any
     moe: Any
     moe_router: Any
+    moe_router_bias: Any
     moe_w1: Any
     moe_w2: Any
     moe_w3: Any
+    moe_b1: Any
+    moe_b2: Any
+    moe_b3: Any
     moe_shared_w1: Any
     moe_shared_w2: Any
     moe_shared_w3: Any
@@ -329,7 +333,9 @@ class Llama(_LlamaForwardMixin):
         self.per_layer_table = self.ple_gate = None  # T329
         self.per_layer = dims.per_layer
         self.moe = dims.moe
-        self.moe_router = self.moe_w1 = self.moe_w2 = self.moe_w3 = None
+        self.moe_router = self.moe_router_bias = None
+        self.moe_w1 = self.moe_w2 = self.moe_w3 = None
+        self.moe_b1 = self.moe_b2 = self.moe_b3 = None
         self.moe_shared_w1 = self.moe_shared_w2 = self.moe_shared_w3 = None
         # what the file holds: its rows
         self.rows = dims.rows()

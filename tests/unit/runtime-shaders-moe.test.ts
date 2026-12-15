@@ -59,13 +59,17 @@ describe("runtime/shaders/moe WGSL invariants, uniform builders, and CPU referen
     expect(Array.from(erpU32.subarray(0, 8))).toEqual([128, 16, 4, 0, 2048, 256, 2, 1]);
     expect(erpF32[8]).toBeCloseTo(2.5, 6);
 
-    const ep = moeExpertParams(64, 128, 8, 2, 65536, 64, 3, 5);
-    expect(ep.byteLength).toBe(32);
-    expect(Array.from(ep)).toEqual([64, 128, 8, 2, 65536, 64, 3, 5]);
+    const ep = moeExpertParams(64, 128, 8, 2, 65536, 64, 3, 5, true, 7.0, 1.702);
+    expect(ep.byteLength).toBe(48);
+    const epU32 = new Uint32Array(ep.buffer);
+    const epF32 = new Float32Array(ep.buffer);
+    expect(Array.from(epU32.subarray(0, 9))).toEqual([64, 128, 8, 2, 65536, 64, 3, 5, 1]);
+    expect(epF32[9]).toBeCloseTo(7.0, 6);
+    expect(epF32[10]).toBeCloseTo(1.702, 6);
 
-    const dp = moeDownParams(64, 128, 8, 2, 128, true, 3, 5);
-    expect(dp.byteLength).toBe(32);
-    expect(Array.from(dp)).toEqual([64, 128, 8, 2, 128, 1, 3, 5]);
+    const dp = moeDownParams(64, 128, 8, 2, 128, true, 3, 5, true);
+    expect(dp.byteLength).toBe(48);
+    expect(Array.from(dp)).toEqual([64, 128, 8, 2, 128, 1, 3, 5, 1, 0, 0, 0]);
 
     // Upper u32 boundary (0xFFFF_FFFF) succeeds for offsets/layers.
     const maxOffset = 0xffff_ffff;

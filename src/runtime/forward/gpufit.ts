@@ -103,6 +103,7 @@ export type Placed = {
   // gpu: T545 an LFM2's matrices in and out of its convolution layers and their taps; T271.2 a Qwen3.5's linear-attention
   // layers' matrices and their gates' vectors, and the gate of its full-attention layers' output), where the model has them
   own: { matrices: Record<string, Held>; vectors: Record<string, Vector> };
+  moeRouterBias?: number; moeB1?: number; moeB2?: number; moeB3?: number;
 };
 // what the GPU is to take of the model (gpuFit()'s matrices and vectors), why it would take none or no steps, and the
 // places in the memory it answers into (0: none)
@@ -136,9 +137,9 @@ export function safariTablesFit({ totalGpuBytes, tableBytes, embeddingBytes = 0,
 export function gpuFit({ shape, weights, device, direct }:
   { shape: Shape; weights: Placed; device: { gpuRoom: number | undefined; sharedMemory: boolean; oneThread?: boolean; deviceMemory?: number; maxBufferSize?: number }; direct: Direct | undefined }) {
   const { dim, layers, headSize, vocab, seqLen, hidden, kvDim, qDim, D, layerNorm, gatedFfn, activation, local, extras, gpuKinds, stateful,
-    rotated, sharedClassifier, kinds, stateBytes, layerShapes, perLayer, counts, stackPlaces } = shape;
+    rotated, sharedClassifier, kinds, stateBytes, layerShapes, perLayer, counts, stackPlaces, moe } = shape;
   const { embedding, wq, wk, wv, wo, w1, w2, w3, wcls, attW, ffnW, attB, ffnB, bo, b1, b2, bq, bk, bv, qNorm, kNorm, positions, attPost, ffnPost, own, sized,
-    layerScale, channels } = weights;
+    layerScale, channels, moeRouterBias = 0, moeB1 = 0, moeB2 = 0, moeB3 = 0 } = weights;
   // (T334.1: the size of a Gemma 4's wide heads)
   const wideHead = Math.max(headSize, ...layerShapes.map(({ head }) => head));
   // T545: how many layers a matrix or a vector of that name is of (every layer, or those of its kind: kindOf()); T334.1:
@@ -304,7 +305,11 @@ export function gpuFit({ shape, weights, device, direct }:
       ...(sized.qNormWide ? { qNormWide: { at: sized.qNormWide, size: wideHead, ...stacked("q_norm_wide") }, kNormWide: { at: sized.kNormWide, size: wideHead, ...stacked("k_norm_wide") } } : {}),
       // (T334.1: and the norm of the projection of the embedded rows into the inputs of every layer, one, every layer's)
       ...(perLayer ? { perLayerNorm: { at: sized.perLayerNorm, size: perLayer.width, count: 1 } } : {}),
-      ...(sized.plePost ? { plePost: { at: sized.plePost, size: dim } } : {}), ...(layerScale ? { layerScale: { at: layerScale, size: 1 } } : {}) };
+      ...(sized.plePost ? { plePost: { at: sized.plePost, size: dim } } : {}), ...(layerScale ? { layerScale: { at: layerScale, size: 1 } } : {}),
+      ...(moeRouterBias && moe ? { moeRouterBias: { at: moeRouterBias, size: moe.experts } } : {}),
+      ...(moeB1 && moe ? { moeB1: { at: moeB1, size: moe.experts * moe.expert_dim } } : {}),
+      ...(moeB2 && moe ? { moeB2: { at: moeB2, size: moe.experts * dim } } : {}),
+      ...(moeB3 && moe ? { moeB3: { at: moeB3, size: moe.experts * moe.expert_dim } } : {}) };
   }
   // (a vector's count of layers where its stack is of some of them alone, as its tensor counts them)
   function stacked(tensor: TensorName) {

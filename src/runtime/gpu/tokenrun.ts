@@ -147,9 +147,13 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         tokens: 1,
         xBuf: g.xb,
         routerBuf: V.ffn,
+        ...(V.moeRouterBias ? { biasBuf: V.moeRouterBias } : {}),
         w1Buf: W.matrices.moe_w1.pieces[0].layers[0][0],
         w2Buf: W.matrices.moe_w2.pieces[0].layers[0][0],
         w3Buf: W.matrices.moe_w3.pieces[0].layers[0][0],
+        ...(V.moeB1 ? { b1Buf: V.moeB1 } : {}),
+        ...(V.moeB2 ? { b2Buf: V.moeB2 } : {}),
+        ...(V.moeB3 ? { b3Buf: V.moeB3 } : {}),
         outBuf: g.h,
         addResidual: true,
       }));

@@ -128,6 +128,21 @@ def silu(x):
     return x / (1.0 + np.exp(-x))
 
 
+GPT_OSS_SWIGLU_ALPHA = 1.702
+
+
+def gpt_oss_swiglu(gate, up, limit=7.0, alpha=GPT_OSS_SWIGLU_ALPHA):
+    """T3007.2: Clipped gpt-oss SwiGLU activation:
+    gate_c = min(gate, limit), up_c = clamp(up, -limit, limit),
+    out = (up_c + 1.0) * gate_c * sigmoid(alpha * gate_c)."""
+    lim = np.float32(limit)
+    alp = np.float32(alpha)
+    g = np.minimum(np.asarray(gate, dtype=np.float32), lim)
+    u = np.clip(np.asarray(up, dtype=np.float32), -lim, lim)
+    sig = np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-alp * g, np.float32(-80.0), np.float32(80.0))))
+    return ((u + np.float32(1.0)) * g * sig).astype(np.float32, copy=False)
+
+
 def relu2(x):
     """T283: the square of the ReLU (transformers' "relu2", a BitNet b1.58's gate), as the kernel computes it: max(x,
     0) times itself."""

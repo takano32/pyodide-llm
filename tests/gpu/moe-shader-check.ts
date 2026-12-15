@@ -9,7 +9,7 @@ import type { Model } from "../../src/runtime/gpu/device.ts";
 assert.ok(MOE_ROUTER_TOPK.includes("@compute @workgroup_size(64)"));
 assert.ok(MOE_ROUTER_TOPK.includes("fn main("));
 assert.ok(MOE_EXPERT_DOWN_ACCUM.includes("fn main("));
-for (const act of ["silu", "gelu", "gelu_erf", "relu2"] as const) {
+for (const act of ["silu", "gelu", "relu2", "gpt_oss_swiglu"] as const) {
   const code = moeExpertGateUpShader({ activation: act });
   assert.ok(code.includes("@compute @workgroup_size(64)"), `gateUp(${act}) missing workgroup_size`);
   assert.ok(!code.includes("undefined"), `gateUp(${act}) leaked undefined`);
@@ -17,8 +17,8 @@ for (const act of ["silu", "gelu", "gelu_erf", "relu2"] as const) {
 
 // 2. Uniform buffer builders produce 32-byte aligned Uint32Array(8)
 assert.equal(moeRouterParams(64, 8, 2, true, 0, 64, 1).byteLength, 32);
-assert.equal(moeExpertParams(64, 128, 8, 2, 65536, 64, 1, 0).byteLength, 32);
-assert.equal(moeDownParams(64, 128, 8, 2, 64, true, 1, 0).byteLength, 32);
+assert.equal(moeExpertParams(64, 128, 8, 2, 65536, 64, 1, 0).byteLength, 48);
+assert.equal(moeDownParams(64, 128, 8, 2, 64, true, 1, 0).byteLength, 48);
 
 // 3. CPU reference router matches softmax + Top-K + norm_topk
 const { indices, weights } = moeRouteLikeCpu(new Float32Array([0.1, 2.0, -1.0, 2.0, 0.5]), 2, true);
@@ -53,7 +53,7 @@ const mockModel = {
 
 const state = await prepareMoe(mockModel, moe, 4);
 assert.equal(createdShaders.length, 3);
-assert.equal(createdBuffers.length, 4);
+assert.equal(createdBuffers.length, 5);
 
 const passes = moePasses(mockModel, state, {
   layer: 1,

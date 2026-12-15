@@ -60,7 +60,7 @@ export const ENGINE_SHADERS = [
   ...EITHER.map((subgroups) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32 })),
   ...EITHER.flatMap((subgroups) => FUSED_INPUTS.flatMap((input) => FUSED_OUTPUTS.map((output) => made({ fusedMatVec }, { input, output, subgroups })))),
   ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "int8" })),
-  ...(["silu", "gelu", "relu2"] as const).map((activation) => made({ moeExpertGateUpShader }, { activation }))];
+  ...(["silu", "gelu", "relu2", "gpt_oss_swiglu"] as const).map((activation) => made({ moeExpertGateUpShader }, { activation }))];
 /** T232: and those of a model of ternary weights alone, after them (its tiles: devicePromptForms' ternary) */
 export const TERNARY_SHADERS = [
   ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "ternary" })),

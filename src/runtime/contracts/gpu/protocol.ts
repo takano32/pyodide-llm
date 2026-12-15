@@ -62,6 +62,11 @@ export type Vectors = {
   perLayerNorm?: Vector;
   plePost?: Vector;
   layerScale?: Vector;
+  // T3007.2: optional gpt-oss MoE router bias and per-expert additive biases
+  moeRouterBias?: Vector;
+  moeB1?: Vector;
+  moeB2?: Vector;
+  moeB3?: Vector;
 };
 
 /** Partial map of GPU-resident `Matrix` descriptors keyed by canonical `TensorName`. */

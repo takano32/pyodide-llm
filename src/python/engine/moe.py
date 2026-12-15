@@ -7,12 +7,15 @@ storage (e.g. OPFS) while keeping only a small working set of active experts in 
 
 from __future__ import annotations
 
+import math
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, TypeGuard
 
 import numpy as np
+
+from engine.layers import GPT_OSS_SWIGLU_ALPHA, gpt_oss_swiglu
 
 __all__ = [
     "MAX_RESIDENT_EXPERTS",
@@ -59,7 +62,7 @@ def _require_f32_array(
 
 def _expert_nbytes(expert: object) -> int:
     total = 0
-    for attr in ("w1", "w2", "w3"):
+    for attr in ("w1", "w2", "w3", "b1", "b2", "b3"):
         arr = getattr(expert, attr, None)
         if isinstance(arr, np.ndarray):
             total += int(arr.nbytes)
@@ -82,6 +85,7 @@ def topk_route(
     top_k: int = 8,
     norm_topk_prob: bool = True,
     router_act: str = "softmax",
+    router_bias: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute Top-K expert indices and routing weights for hidden vector x (D,).
 
@@ -100,6 +104,13 @@ def topk_route(
         )
 
     logits = rw_arr @ x_arr
+    if router_bias is not None:
+        rb_arr = _require_f32_array(router_bias, "router_bias", ndim=1)
+        if rb_arr.shape[0] != rw_arr.shape[0]:
+            raise ValueError(
+                f"router_bias length ({rb_arr.shape[0]}) does not match router_weight experts ({rw_arr.shape[0]})"
+            )
+        logits = logits + rb_arr
     if not np.all(np.isfinite(logits)):
         raise ValueError("router logits overflowed to NaN or Inf")
     k = min(top_k, logits.shape[0])
@@ -123,11 +134,16 @@ def topk_route(
 
 @dataclass
 class SwiGLUExpert:
-    """Single SwiGLU expert: w2 @ (silu(w1 @ x) * (w3 @ x))."""
+    """Single SwiGLU expert with optional additive biases and clipped gpt-oss SwiGLU."""
 
     w1: np.ndarray  # (H, D) gate
     w2: np.ndarray  # (D, H) down
     w3: np.ndarray  # (H, D) up
+    b1: np.ndarray | None = None  # (H,) gate bias
+    b2: np.ndarray | None = None  # (D,) down bias
+    b3: np.ndarray | None = None  # (H,) up bias
+    swiglu_limit: float | None = None
+    swiglu_alpha: float = GPT_OSS_SWIGLU_ALPHA
 
     def __post_init__(self) -> None:
         self.w1 = _require_f32_array(self.w1, "w1", ndim=2)
@@ -138,12 +154,43 @@ class SwiGLUExpert:
             raise ValueError(f"w3 shape {self.w3.shape} must match w1 shape {self.w1.shape}")
         if self.w2.shape != (d_dim, h_dim):
             raise ValueError(f"w2 shape {self.w2.shape} must be {(d_dim, h_dim)}")
+        if self.b1 is not None:
+            self.b1 = _require_f32_array(self.b1, "b1", ndim=1)
+            if self.b1.shape != (h_dim,):
+                raise ValueError(f"b1 shape {self.b1.shape} must be {(h_dim,)}")
+        if self.b2 is not None:
+            self.b2 = _require_f32_array(self.b2, "b2", ndim=1)
+            if self.b2.shape != (d_dim,):
+                raise ValueError(f"b2 shape {self.b2.shape} must be {(d_dim,)}")
+        if self.b3 is not None:
+            self.b3 = _require_f32_array(self.b3, "b3", ndim=1)
+            if self.b3.shape != (h_dim,):
+                raise ValueError(f"b3 shape {self.b3.shape} must be {(h_dim,)}")
+        if self.swiglu_limit is not None:
+            if isinstance(self.swiglu_limit, bool) or not math.isfinite(float(self.swiglu_limit)) or float(self.swiglu_limit) <= 0.0:
+                raise ValueError(f"swiglu_limit must be a positive finite float, got {self.swiglu_limit!r}")
+            self.swiglu_limit = float(self.swiglu_limit)
+        if isinstance(self.swiglu_alpha, bool) or not math.isfinite(float(self.swiglu_alpha)) or float(self.swiglu_alpha) <= 0.0:
+            raise ValueError(f"swiglu_alpha must be a positive finite float, got {self.swiglu_alpha!r}")
+        self.swiglu_alpha = float(self.swiglu_alpha)
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
         x_arr = _require_f32_array(x, "x", ndim=1)
         if x_arr.shape[0] != self.w1.shape[1]:
             raise ValueError(f"x dim ({x_arr.shape[0]}) does not match expert input dim ({self.w1.shape[1]})")
-        out = (self.w2 @ (silu(self.w1 @ x_arr) * (self.w3 @ x_arr))).astype(np.float32, copy=False)
+        gate = self.w1 @ x_arr
+        up = self.w3 @ x_arr
+        if self.b1 is not None:
+            gate = gate + self.b1
+        if self.b3 is not None:
+            up = up + self.b3
+        if self.swiglu_limit is not None:
+            hidden = gpt_oss_swiglu(gate, up, limit=self.swiglu_limit, alpha=self.swiglu_alpha)
+        else:
+            hidden = silu(gate) * up
+        out = (self.w2 @ hidden).astype(np.float32, copy=False)
+        if self.b2 is not None:
+            out = (out + self.b2).astype(np.float32, copy=False)
         if not np.all(np.isfinite(out)):
             raise ValueError("SwiGLUExpert output overflowed to NaN or Inf")
         return out
@@ -218,6 +265,7 @@ class MoELayer:
         norm_topk_prob: bool = True,
         shared_expert: SwiGLUExpert | None = None,
         shared_gate_weight: np.ndarray | None = None,
+        router_bias: np.ndarray | None = None,
     ) -> None:
         self.router_weight = _require_f32_array(router_weight, "router_weight", ndim=2)
         if store is None or not callable(getattr(store, "get", None)):
@@ -239,10 +287,21 @@ class MoELayer:
                     f"shared_gate_weight dim ({gate_w.shape[0]}) does not match model dim ({self.router_weight.shape[1]})"
                 )
             self.shared_gate_weight = gate_w
+        if router_bias is None:
+            self.router_bias: np.ndarray | None = None
+        else:
+            rb = _require_f32_array(router_bias, "router_bias", ndim=1)
+            if rb.shape[0] != self.router_weight.shape[0]:
+                raise ValueError(
+                    f"router_bias length ({rb.shape[0]}) does not match experts ({self.router_weight.shape[0]})"
+                )
+            self.router_bias = rb
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
         x_arr = _require_f32_array(x, "x", ndim=1)
-        indices, weights = topk_route(x_arr, self.router_weight, self.top_k, self.norm_topk_prob)
+        indices, weights = topk_route(
+            x_arr, self.router_weight, self.top_k, self.norm_topk_prob, router_bias=self.router_bias
+        )
         out = np.zeros_like(x_arr, dtype=np.float32)
         for eid, w in zip(indices, weights, strict=False):
             out += np.float32(w) * self.store.get(int(eid))(x_arr)
@@ -271,6 +330,12 @@ def shared_routed_moe_forward(
     shared_w3: np.ndarray | None = None,
     router_act: str = "sigmoid",
     norm_topk_prob: bool = False,
+    router_bias: np.ndarray | None = None,
+    expert_b1: np.ndarray | None = None,
+    expert_b2: np.ndarray | None = None,
+    expert_b3: np.ndarray | None = None,
+    swiglu_limit: float | None = None,
+    swiglu_alpha: float = GPT_OSS_SWIGLU_ALPHA,
 ) -> np.ndarray:
     """T960.2.3: Combine Shared Expert output and Top-K Routed MoE output (`shared(x) + sum_k w_k * expert_k(x)`)."""
     x_arr = _require_f32_array(x, "x", ndim=1)
@@ -294,17 +359,40 @@ def shared_routed_moe_forward(
     if any(shared_present) and not all(shared_present):
         raise ValueError("shared_w1, shared_w2, and shared_w3 must either all be provided or all be None")
 
+    eb1 = _require_f32_array(expert_b1, "expert_b1", ndim=2) if expert_b1 is not None else None
+    eb2 = _require_f32_array(expert_b2, "expert_b2", ndim=2) if expert_b2 is not None else None
+    eb3 = _require_f32_array(expert_b3, "expert_b3", ndim=2) if expert_b3 is not None else None
+    if eb1 is not None and eb1.shape != (n_experts, h_dim):
+        raise ValueError(f"expert_b1 shape {eb1.shape} does not match expected {(n_experts, h_dim)}")
+    if eb2 is not None and eb2.shape != (n_experts, d_dim):
+        raise ValueError(f"expert_b2 shape {eb2.shape} does not match expected {(n_experts, d_dim)}")
+    if eb3 is not None and eb3.shape != (n_experts, h_dim):
+        raise ValueError(f"expert_b3 shape {eb3.shape} does not match expected {(n_experts, h_dim)}")
+
     indices, weights = topk_route(
         x_arr,
         rw_arr,
         top_k=top_k,
         norm_topk_prob=norm_topk_prob,
         router_act=router_act,
+        router_bias=router_bias,
     )
     out = np.zeros_like(x_arr, dtype=np.float32)
     for eid, weight in zip(indices, weights, strict=False):
         idx = int(eid)
-        routed = ew2[idx] @ (silu(ew1[idx] @ x_arr) * (ew3[idx] @ x_arr))
+        gate_v = ew1[idx] @ x_arr
+        up_v = ew3[idx] @ x_arr
+        if eb1 is not None:
+            gate_v = gate_v + eb1[idx]
+        if eb3 is not None:
+            up_v = up_v + eb3[idx]
+        if swiglu_limit is not None:
+            hidden_v = gpt_oss_swiglu(gate_v, up_v, limit=swiglu_limit, alpha=swiglu_alpha)
+        else:
+            hidden_v = silu(gate_v) * up_v
+        routed = ew2[idx] @ hidden_v
+        if eb2 is not None:
+            routed = routed + eb2[idx]
         out += np.float32(weight) * routed.astype(np.float32)
     if all(shared_present):
         sw1 = _require_f32_array(shared_w1, "shared_w1", ndim=2)

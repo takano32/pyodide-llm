@@ -29,7 +29,9 @@ from typing import Any
 import numpy as np
 
 from engine.layers import (
+    GPT_OSS_SWIGLU_ALPHA,
     delta_rule,
+    gpt_oss_swiglu,
     head_norm,
     l2_heads,
     layernorm,
@@ -183,9 +185,11 @@ class _LlamaForwardMixin:
                       self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
             xr = turned(xb)
             if self.moe is not None:
-                # T836.2.2: Sparse Top-K MoE FFN with optional shared expert
+                # T836.2.2, T3007.2: Sparse Top-K MoE FFN with optional router/expert biases, clipped SwiGLU & shared expert
                 top_k = self.moe["top_k"]
                 logits_e = self.moe_router[l] @ xb
+                if self.moe_router_bias is not None:
+                    logits_e = logits_e + self.moe_router_bias[l]
                 shifted = logits_e - np.max(logits_e)
                 probs = np.exp(shifted)
                 probs /= np.sum(probs)
@@ -195,11 +199,25 @@ class _LlamaForwardMixin:
                     denom = float(np.sum(weights))
                     if denom > 0.0:
                         weights /= np.float32(denom)
+                swiglu_limit = self.moe.get("swiglu_limit")
+                swiglu_alpha = self.moe.get("swiglu_alpha", GPT_OSS_SWIGLU_ALPHA)
                 hb_out = np.zeros_like(x, dtype=np.float32)
                 for eid, weight in zip(order, weights, strict=False):
                     e = int(eid)
-                    eh = activation(self.moe_w1[l, e] @ xr) * (self.moe_w3[l, e] @ xr)
-                    hb_out += np.float32(weight) * (self.moe_w2[l, e] @ turned(eh))
+                    gate_v = self.moe_w1[l, e] @ xr
+                    up_v = self.moe_w3[l, e] @ xr
+                    if self.moe_b1 is not None:
+                        gate_v = gate_v + self.moe_b1[l, e]
+                    if self.moe_b3 is not None:
+                        up_v = up_v + self.moe_b3[l, e]
+                    if swiglu_limit is not None:
+                        eh = gpt_oss_swiglu(gate_v, up_v, limit=swiglu_limit, alpha=swiglu_alpha)
+                    else:
+                        eh = activation(gate_v) * up_v
+                    down_v = self.moe_w2[l, e] @ turned(eh)
+                    if self.moe_b2 is not None:
+                        down_v = down_v + self.moe_b2[l, e]
+                    hb_out += np.float32(weight) * down_v
                 if self.moe["shared"] > 0:
                     sh = activation(self.moe_shared_w1[l] @ xr) * (self.moe_shared_w3[l] @ xr)
                     hb_out += self.moe_shared_w2[l] @ turned(sh)

@@ -423,7 +423,8 @@ const failures: string[] = [];
   const bIdx = empty(moeRefIdx.byteLength);
   const bW = empty(moeRefW.byteLength);
   const bRP = made(uMoeRouter, UNIFORM | COPY_DST);
-  await runPass(ENGINE.MOE_ROUTER_TOPK, [bX, bRouter, bIdx, bW, bRP], moeSpec.tokens);
+  const bDummyBias = empty(16);
+  await runPass(ENGINE.MOE_ROUTER_TOPK, [bX, bRouter, bIdx, bW, bRP, bDummyBias], moeSpec.tokens);
   const gotIdx = new Uint32Array(await readBack(bIdx, moeRefIdx.byteLength));
   const gotW = new Float32Array(await readBack(bW, moeRefW.byteLength));
   const wOff = apart(gotW, moeRefW);
@@ -437,7 +438,7 @@ const failures: string[] = [];
   const bEP = made(uMoeExpert, UNIFORM | COPY_DST);
   await runPass(
     ENGINE.moeExpertGateUpShader({ activation: "silu" }),
-    [bX, bW1, bW3, bIdx, bHidden, bEP],
+    [bX, bW1, bW3, bIdx, bHidden, bEP, bDummyBias, bDummyBias],
     Math.ceil(moeSpec.expert_dim / 64),
     moeSpec.tokens * moeSpec.top_k,
   );
@@ -446,7 +447,7 @@ const failures: string[] = [];
   const bDP = made(uMoeDown, UNIFORM | COPY_DST);
   await runPass(
     ENGINE.MOE_EXPERT_DOWN_ACCUM,
-    [bHidden, bW2, bIdx, bW, bOut, bDP],
+    [bHidden, bW2, bIdx, bW, bOut, bDP, bDummyBias],
     Math.ceil(moeSpec.dim / 64),
     moeSpec.tokens,
   );

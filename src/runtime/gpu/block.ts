@@ -384,8 +384,15 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         const mw1 = m.weights.matrices.moe_w1.pieces[0].layers[0][0];
         const mw2 = m.weights.matrices.moe_w2.pieces[0].layers[0][0];
         const mw3 = m.weights.matrices.moe_w3.pieces[0].layers[0][0];
+        const vecs = m.weights.vectors;
         for (const [pipe, group, dx, dy] of moePasses(m, moe, {
-          layer: l, tokens: count, xBuf: m.block.xb, routerBuf: m.weights.vectors.ffn, w1Buf: mw1, w2Buf: mw2, w3Buf: mw3, outBuf: x, addResidual: true,
+          layer: l, tokens: count, xBuf: m.block.xb, routerBuf: vecs.ffn,
+          ...(vecs.moeRouterBias ? { biasBuf: vecs.moeRouterBias } : {}),
+          w1Buf: mw1, w2Buf: mw2, w3Buf: mw3,
+          ...(vecs.moeB1 ? { b1Buf: vecs.moeB1 } : {}),
+          ...(vecs.moeB2 ? { b2Buf: vecs.moeB2 } : {}),
+          ...(vecs.moeB3 ? { b3Buf: vecs.moeB3 } : {}),
+          outBuf: x, addResidual: true,
         })) {
           dispatch(pass, pipe, group, dx, dy);
         }

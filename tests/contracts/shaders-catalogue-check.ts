@@ -51,7 +51,7 @@ const ORDER = {
     ...EITHER.flatMap((subgroups) => ["norm", "plain"].flatMap((input) => ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"].map((output) => `fusedMatVec(input=${input}, output=${output}, subgroups=${subgroups})`))),
     "fusedDp4aMatVec(output=rope, weights=int8)", "fusedDp4aMatVec(output=add, weights=int8)", "fusedDp4aMatVec(output=swiglu, weights=int8)", "fusedDp4aMatVec(output=write, weights=int8)",
     "fusedDp4aMatVec(output=geglu, weights=int8)", "fusedDp4aMatVec(output=geglu_erf, weights=int8)",
-    "moeExpertGateUpShader(activation=silu)", "moeExpertGateUpShader(activation=gelu)", "moeExpertGateUpShader(activation=relu2)"],
+    "moeExpertGateUpShader(activation=silu)", "moeExpertGateUpShader(activation=gelu)", "moeExpertGateUpShader(activation=relu2)", "moeExpertGateUpShader(activation=gpt_oss_swiglu)"],
   ternary: [
     "fusedDp4aMatVec(output=rope, weights=ternary)", "fusedDp4aMatVec(output=add, weights=ternary)", "fusedDp4aMatVec(output=swiglu, weights=ternary)", "fusedDp4aMatVec(output=write, weights=ternary)",
     "fusedDp4aMatVec(output=geglu, weights=ternary)", "fusedDp4aMatVec(output=geglu_erf, weights=ternary)",

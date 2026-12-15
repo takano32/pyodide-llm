@@ -130,6 +130,10 @@ export function buildGpuModelDescriptor(input: DescriptorInput): { shape: Shape;
     cosTable, sinTable, positions, channels, attPost, ffnPost,
     localCos: floats("local_cis_real"), localSin: floats("local_cis_imag"),
     layerScale,
+    moeRouterBias: floats("moe_router_bias"),
+    moeB1: floats("moe_b1"),
+    moeB2: floats("moe_b2"),
+    moeB3: floats("moe_b3"),
     sized: {
       matrices: Object.fromEntries(
         (["wq_wide", "wk_wide", "wv_wide", "wo_wide", "per_layer_projection", "ple_gate", "ple_proj", "w1_double", "w2_double", "w3_double"] satisfies TensorName[])

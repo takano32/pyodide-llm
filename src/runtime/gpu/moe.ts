@@ -2,7 +2,7 @@
 // boundary/dimension validation, buffer cleanup, and per-layer pass dispatch.
 import type { Moe } from "../contracts/form.ts";
 import { ENGINE } from "../shaders/engine.ts";
-import { ergoMoeRouterParams, moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
+import { GPT_OSS_SWIGLU_ALPHA, ergoMoeRouterParams, moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
 import type { Bound, Model, Pass } from "./device.ts";
 import { STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
 
@@ -76,6 +76,12 @@ export function validateMoeConfig(moe: Moe, dim: number, batch: number): void {
   assertPositiveSafeInt(batch, "batch");
   if (moe.routed_scaling_factor !== undefined && !Number.isFinite(moe.routed_scaling_factor)) {
     throw new Error(`Invalid MoE routed_scaling_factor: expected finite number, got ${String(moe.routed_scaling_factor)}.`);
+  }
+  if (moe.swiglu_limit !== undefined && (!Number.isFinite(moe.swiglu_limit) || moe.swiglu_limit <= 0)) {
+    throw new Error(`Invalid MoE swiglu_limit: expected positive finite number, got ${String(moe.swiglu_limit)}.`);
+  }
+  if (moe.swiglu_alpha !== undefined && (!Number.isFinite(moe.swiglu_alpha) || moe.swiglu_alpha <= 0)) {
+    throw new Error(`Invalid MoE swiglu_alpha: expected positive finite number, got ${String(moe.swiglu_alpha)}.`);
   }
 }
 
@@ -156,9 +162,10 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
   const { dim, activation } = m.plan;
   const { topkBytes, hiddenBytes, outBytes } = moeScratchSizes(moe, dim, batch);
   const ergoRouter = moe.router === "sigmoid";
+  const gateUpActivation = moe.swiglu_limit !== undefined ? "gpt_oss_swiglu" : activation === "gelu_erf" ? "gelu" : activation;
   const [routerPipe, gateUpPipe, downAccumPipe] = await Promise.all([
     pipelineOf(m, ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK),
-    pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })),
+    pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: gateUpActivation })),
     pipelineOf(m, ENGINE.MOE_EXPERT_DOWN_ACCUM),
   ]);
 
@@ -169,7 +176,7 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
     return b;
   };
   try {
-    const emptyBias = ergoRouter ? allocateTracked(Math.max(MIN_STORAGE_BUFFER_BYTES, moe.experts * 4)) : null;
+    const emptyBias = allocateTracked(Math.max(MIN_STORAGE_BUFFER_BYTES, moe.experts * 4));
     const topkIdx = allocateTracked(topkBytes);
     const topkWeight = allocateTracked(topkBytes);
     const expertHidden = allocateTracked(hiddenBytes);
@@ -215,12 +222,15 @@ export function moePasses(
     w1Buf: Bound;
     w2Buf: Bound;
     w3Buf: Bound;
+    b1Buf?: GPUBuffer;
+    b2Buf?: GPUBuffer;
+    b3Buf?: GPUBuffer;
     outBuf: GPUBuffer;
     addResidual: boolean;
   },
 ): Pass[] {
   const { moe, dim } = state;
-  const { layer, tokens, xBuf, routerBuf, biasBuf, w1Buf, w2Buf, w3Buf, outBuf, addResidual } = opts;
+  const { layer, tokens, xBuf, routerBuf, biasBuf, w1Buf, w2Buf, w3Buf, b1Buf, b2Buf, b3Buf, outBuf, addResidual } = opts;
   assertNonNegativeSafeInt(layer, "layer");
   const grid = moeDispatchGrid(state, tokens);
 
@@ -236,9 +246,14 @@ export function moePasses(
   if (!Number.isFinite(scalingFactor)) {
     throw new Error(`Invalid MoE routed_scaling_factor: expected finite number, got ${String(scalingFactor)}.`);
   }
-  if (state.ergoRouter && !biasBuf && !state.emptyBias) {
-    throw new Error("Ergo MoE router requires either biasBuf or an allocated emptyBias buffer.");
+  const fallbackBias = state.emptyBias;
+  if (!fallbackBias && (!biasBuf || !b1Buf || !b2Buf || !b3Buf)) {
+    throw new Error("MoE passes require either explicit bias buffers or an allocated emptyBias buffer.");
   }
+  const hasExpertGateUpBias = Boolean(b1Buf && b3Buf);
+  const hasExpertDownBias = Boolean(b2Buf);
+  const swigluLimit = moe.swiglu_limit ?? 7.0;
+  const swigluAlpha = moe.swiglu_alpha ?? GPT_OSS_SWIGLU_ALPHA;
 
   const rp = state.ergoRouter
     ? uniform(
@@ -255,34 +270,45 @@ export function moePasses(
           scalingFactor,
         ),
       )
-    : uniform(m, moeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, routerLayerOffset, dim, tokens));
-  const ep = uniform(m, moeExpertParams(dim, moe.expert_dim, moe.experts, moe.top_k, expertLayerStride, dim, tokens, layer));
-  const dp = uniform(m, moeDownParams(dim, moe.expert_dim, moe.experts, moe.top_k, dim, addResidual, tokens, layer));
+    : uniform(m, moeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, routerLayerOffset, dim, tokens, Boolean(biasBuf)));
+  const ep = uniform(
+    m,
+    moeExpertParams(dim, moe.expert_dim, moe.experts, moe.top_k, expertLayerStride, dim, tokens, layer, hasExpertGateUpBias, swigluLimit, swigluAlpha),
+  );
+  const dp = uniform(
+    m,
+    moeDownParams(dim, moe.expert_dim, moe.experts, moe.top_k, dim, addResidual, tokens, layer, hasExpertDownBias),
+  );
+
+  const routerBias = biasBuf ?? fallbackBias;
+  const b1 = b1Buf ?? fallbackBias;
+  const b2 = b2Buf ?? fallbackBias;
+  const b3 = b3Buf ?? fallbackBias;
+  if (!routerBias || !b1 || !b2 || !b3) {
+    throw new Error("MoE passes missing fallback bias buffer.");
+  }
 
   const routerPass: Pass = [
     state.routerPipe,
     bind(
       m,
       state.routerPipe,
-      (() => {
-        const bias = biasBuf ?? state.emptyBias;
-        return state.ergoRouter && bias
-          ? [xBuf, routerBuf, bias, state.topkIdx, state.topkWeight, rp]
-          : [xBuf, routerBuf, state.topkIdx, state.topkWeight, rp];
-      })(),
+      state.ergoRouter
+        ? [xBuf, routerBuf, routerBias, state.topkIdx, state.topkWeight, rp]
+        : [xBuf, routerBuf, state.topkIdx, state.topkWeight, rp, routerBias],
     ),
     grid.router[0],
     grid.router[1],
   ];
   const gateUpPass: Pass = [
     state.gateUpPipe,
-    bind(m, state.gateUpPipe, [xBuf, w1Buf, w3Buf, state.topkIdx, state.expertHidden, ep]),
+    bind(m, state.gateUpPipe, [xBuf, w1Buf, w3Buf, state.topkIdx, state.expertHidden, ep, b1, b3]),
     grid.gateUp[0],
     grid.gateUp[1],
   ];
   const downAccumPass: Pass = [
     state.downAccumPipe,
-    bind(m, state.downAccumPipe, [state.expertHidden, w2Buf, state.topkIdx, state.topkWeight, outBuf, dp]),
+    bind(m, state.downAccumPipe, [state.expertHidden, w2Buf, state.topkIdx, state.topkWeight, outBuf, dp, b2]),
     grid.downAccum[0],
     grid.downAccum[1],
   ];

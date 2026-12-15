@@ -146,8 +146,9 @@ export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow>
       routerParams[7] = 1; // has_bias
       new Float32Array(routerParams.buffer, 32, 1)[0] = 1.0; // scaling_factor
 
-      const gateParams = new Uint32Array([dim, expertDim, experts, topK, 0, dim, 1, 0]);
-      const downParams = new Uint32Array([dim, expertDim, experts, topK, dim, 0, 1, 0]);
+      const gateParams = new Uint32Array([dim, expertDim, experts, topK, 0, dim, 1, 0, 0, 0, 0, 0]);
+      const downParams = new Uint32Array([dim, expertDim, experts, topK, dim, 0, 1, 0, 0, 0, 0, 0]);
+      const dummyBias = new Float32Array(4);
 
       gpuMs = await runGpuDispatches(
         handle.device,
@@ -173,6 +174,8 @@ export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow>
               { data: topkIdx, usage: STORAGE_BIT },
               { data: hiddenBuf, usage: STORAGE_BIT },
               { data: gateParams, usage: UNIFORM_BIT },
+              { data: dummyBias, usage: STORAGE_BIT },
+              { data: dummyBias, usage: STORAGE_BIT },
             ],
             workgroups: [Math.ceil(expertDim / 64), topK, 1],
           },
@@ -185,6 +188,7 @@ export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow>
               { data: topkWeight, usage: STORAGE_BIT },
               { data: outBuf, usage: STORAGE_BIT },
               { data: downParams, usage: UNIFORM_BIT },
+              { data: dummyBias, usage: STORAGE_BIT },
             ],
             workgroups: [Math.ceil(dim / 64), 1, 1],
           },

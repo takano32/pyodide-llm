@@ -47,7 +47,7 @@ export type TensorName =
   // T283: a BitNet b1.58's norms of what wo and w2 read
   | "rms_att_sub_weight" | "rms_ffn_sub_weight"
   // T836.1: Sparse MoE router, routed expert FFN stacks, and optional shared expert FFN stacks
-  | "moe_router" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3";
+  | "moe_router" | "moe_router_bias" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_b1" | "moe_b2" | "moe_b3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3";
 
 /** Feed-forward activation function identifier matching `engine/layout.py`. */
 export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2";

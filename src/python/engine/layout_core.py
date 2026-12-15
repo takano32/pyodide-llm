@@ -30,6 +30,7 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+import math
 from collections.abc import Callable
 from typing import NamedTuple
 
@@ -137,6 +138,26 @@ def moe_form(moe):
         out["expert_norm"] = bool(moe["expert_norm"])
     if "dense_layers" in moe and moe["dense_layers"] is not None:
         out["dense_layers"] = [int(i) for i in moe["dense_layers"]]
+    if "router_bias" in moe and moe["router_bias"] is not None:
+        out["router_bias"] = bool(moe["router_bias"])
+    if "expert_bias" in moe and moe["expert_bias"] is not None:
+        out["expert_bias"] = bool(moe["expert_bias"])
+    if "swiglu_limit" in moe and moe["swiglu_limit"] is not None:
+        raw_limit = moe["swiglu_limit"]
+        if isinstance(raw_limit, bool):
+            raise ValueError(f"Invalid MoE swiglu_limit: {raw_limit!r}.")
+        limit = float(raw_limit)
+        if not math.isfinite(limit) or limit <= 0.0:
+            raise ValueError(f"Invalid MoE swiglu_limit: {raw_limit!r}.")
+        out["swiglu_limit"] = limit
+    if "swiglu_alpha" in moe and moe["swiglu_alpha"] is not None:
+        raw_alpha = moe["swiglu_alpha"]
+        if isinstance(raw_alpha, bool):
+            raise ValueError(f"Invalid MoE swiglu_alpha: {raw_alpha!r}.")
+        alpha = float(raw_alpha)
+        if not math.isfinite(alpha) or alpha <= 0.0:
+            raise ValueError(f"Invalid MoE swiglu_alpha: {raw_alpha!r}.")
+        out["swiglu_alpha"] = alpha
     return out
 
 
