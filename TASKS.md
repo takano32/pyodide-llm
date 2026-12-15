@@ -69,11 +69,6 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 進行中
-  - [ ] T3009.1 [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 完了
-  - [ ] T3009.2 [中][推論] RMSNorm/`output_norm` を置換する 4-stream Hyper-Connections（`hc_*_norm`/`down_inject`/`up`・`output_hc_*`）と `ffn_gate_inp_shexp` をチェックポイント・ランタイムへ実装 — 完了
-  - [ ] T3009.3 [中][推論] Sparse Attention Indexer（`blk.N.indexer.*`）と N-gram PLE（`per_layer_token_embd`・`blk.1.ple_*`）をチェックポイント・ランタイムへ統合 — 完了
-  - [ ] T3009.4 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -169,14 +164,6 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
-
-### T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 状態: **進行中**
-- 背景: 実 GGUF（`Qwen4-35B-A3B-IQ2_XS.gguf` 912 テンソル）監査の結果、名称不一致だけでなく 407 テンソル未マップ・201 必須テンソル欠落（Hyper-Connections 4-stream 置換・fused `attn_qkv_gate`/`ssm_beta_alpha`・Sparse Attention Indexer・N-gram PLE・`ffn_gate_inp_shexp`・`blk.40` MTP 層・`qwen4exp.*` メタデータキー）があると判明。
-
-#### T3009.1 [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 状態: **完了（2026-12-15）**
-#### T3009.2 [中][推論] RMSNorm/`output_norm` を置換する 4-stream Hyper-Connections（`hc_*_norm`/`down_inject`/`up`・`output_hc_*`）と `ffn_gate_inp_shexp` をチェックポイント・ランタイムへ実装 — 状態: **完了（2026-12-15）**
-#### T3009.3 [中][推論] Sparse Attention Indexer（`blk.N.indexer.*`）と N-gram PLE（`per_layer_token_embd`・`blk.1.ple_*`）をチェックポイント・ランタイムへ統合 — 状態: **完了（2026-12-15）**
-#### T3009.4 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 状態: **未着手**
 
 ## やらないと決めたこと
 

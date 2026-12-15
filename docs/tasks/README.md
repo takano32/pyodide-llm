@@ -24232,5 +24232,10 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3008](T3008.md) [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 2026-12-14
   - [x] [T3008.1](T3008.md) [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 2026-12-14
   - [x] [T3008.2](T3008.md) [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 2026-12-14
+- [x] [T3009](T3009.md) [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 2026-12-15
+  - [x] [T3009.1](T3009.md) [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 2026-12-15
+  - [x] [T3009.2](T3009.md) [中][推論] RMSNorm/`output_norm` を置換する 4-stream Hyper-Connections（`hc_*_norm`/`down_inject`/`up`・`output_hc_*`）と `ffn_gate_inp_shexp` をチェックポイント・ランタイムへ実装 — 2026-12-15
+  - [x] [T3009.3](T3009.md) [中][推論] Sparse Attention Indexer（`blk.N.indexer.*`）と N-gram PLE（`per_layer_token_embd`・`blk.1.ple_*`）をチェックポイント・ランタイムへ統合 — 2026-12-15
+  - [x] [T3009.4](T3009.md) [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 2026-12-15
 - [x] [T3010](T3010.md) [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 2026-12-14
   - [x] [T3010.1](T3010.md) [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 2026-12-14
