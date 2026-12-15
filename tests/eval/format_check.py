@@ -336,6 +336,7 @@ def reference_of(folder):
         # own (auto_map), which a tokenizer needs not, and the question "[y/N]" waited 15 s for each Spark entry, and
         # would be a refusal where the stdin is closed)
         return AutoTokenizer.from_pretrained(folder, trust_remote_code=False)
+    import importlib.machinery
     import importlib.util
     import types
     named = json.loads((folder / "tokenizer_config.json").read_text())["auto_map"]["AutoTokenizer"][0]
@@ -343,6 +344,8 @@ def reference_of(folder):
     if pkg_name not in sys.modules:
         pkg = types.ModuleType(pkg_name)
         pkg.__path__ = [str(folder)]
+        pkg.__spec__ = importlib.machinery.ModuleSpec(pkg_name, None, is_package=True)
+        pkg.__spec__.submodule_search_locations = [str(folder)]
         sys.modules[pkg_name] = pkg
     spec = importlib.util.spec_from_file_location(f"{pkg_name}.{module}", folder / f"{module}.py")
     assert spec is not None and spec.loader is not None

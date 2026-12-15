@@ -245,6 +245,7 @@ def test_a_model_outside_runs_by_what_its_engine_offers():
     assert llama.token_block() == 4 and llama.forward_many is None
     history = list(range(100))
     outside.engine.answer = np.array([4, 5, 6], dtype=np.int32)
+    assert llama.gpu_steps is not None
     steps = llama.gpu_steps(Sampling(temperature=0.8, topp=0.9, repetition_penalty=1.2), Numbers([0.1, 0.2, 0.3, 0.4]))
     assert steps is not None
     ids = steps(99, 100, history, 4, [1, 2])
@@ -260,6 +261,7 @@ def test_a_step_the_gpu_gives_back_is_none_and_the_cpu_takes_it():
     outside = Outside(checkpoint, ("steps",))
     llama = Llama(None, tokenizer, backend=outside)
     llama.stop_tokens = {-1}
+    assert llama.gpu_steps is not None
     steps = llama.gpu_steps(Sampling(), None)
     assert steps is not None
     assert steps(1, 0, [1], 4, [1]) is None

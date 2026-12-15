@@ -114,6 +114,7 @@ def test_a_quantized_dtype_packs_what_it_says_it_stores_and_reads_it_back(name):
         stored, scaled = dtype.stored_bytes(values.size, group)
         assert (packed.nbytes, scales.nbytes) == (stored, scaled) and scales.dtype == dtype.scale_type
         assert packed.shape == (values.size // group, group * dtype.bits // 8), "rows of a group's bytes"
+        assert dtype.unpack is not None
         back = (dtype.unpack(np.frombuffer(packed.tobytes(), dtype=np.uint8)).reshape(-1, group) * scales[:, None]).reshape(values.shape)
         # at most half a step of the kind away: a step is the group's largest over 127 (int8) or 31 (int6); none (ternary)
         steps = {"int8": 127.0, "int6": 31.0}
