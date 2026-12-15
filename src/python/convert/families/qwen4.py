@@ -281,36 +281,100 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
             ),
             "quant": raw_quant,
         }
-    # T3009.3, T3009.4: Enable checkpoint weight slots only when the GGUF carries HC / shared_gate / indexer / PLE tensors.
+    # T3009.3, T3009.4, T3014: Enable checkpoint weight slots when the GGUF carries HC / shared_gate / indexer / PLE tensors,
+    # inferring shapes cleanly even when metadata keys are omitted (aligned with `qwen4_enrich_form_from_source`).
     if isinstance(tensors, Mapping):
         n_main = cfg.get("num_hidden_layers")
+
+        def _tshape(name: str) -> tuple[int, ...] | None:
+            entry = tensors.get(name)
+            if isinstance(entry, Mapping) and "shape" in entry:
+                return tuple(int(v) for v in entry["shape"])
+            return None
+
         if "output_hc_norm.weight" in tensors or "blk.0.hc_attn_norm.weight" in tensors:
             if "gated_residual" in cfg:
                 cfg["gated_residual"] = {**cfg["gated_residual"], "hyper_connections": True}
-            elif "output_hc_norm.weight" in tensors and cfg.get("hidden_size"):
-                hc_dim = int(tensors["output_hc_norm.weight"]["shape"][0])
-                dim = int(cfg["hidden_size"])
-                streams = hc_dim // dim if dim > 0 and hc_dim % dim == 0 else 4
-                rank = (
-                    int(tensors["output_hc_down.weight"]["shape"][0])
-                    if "output_hc_down.weight" in tensors
-                    else 256
+            else:
+                dim = int(cfg.get("hidden_size") or 0)
+                norm_s = _tshape("output_hc_norm.weight") or _tshape("blk.0.hc_attn_norm.weight")
+                streams = (
+                    norm_s[0] // dim
+                    if (norm_s and dim > 0 and norm_s[0] % dim == 0 and norm_s[0] // dim >= 2)
+                    else 4
                 )
+                down_s = _tshape("output_hc_down.weight")
+                up_s = _tshape("blk.0.hc_attn_up.weight")
+                di_s = _tshape("blk.0.hc_attn_down_inject.weight")
+                if down_s and len(down_s) >= 1 and down_s[0] >= 1:
+                    rank = down_s[0]
+                elif up_s and len(up_s) >= 2 and up_s[1] >= 1:
+                    rank = up_s[1]
+                elif di_s and len(di_s) >= 1 and di_s[0] > streams:
+                    rank = di_s[0] - streams
+                else:
+                    rank = 256
                 cfg["gated_residual"] = {"streams": streams, "rank": rank, "hyper_connections": True}
 
         if "blk.0.ffn_gate_inp_shexp.weight" in tensors:
             cfg["moe_shared_gate"] = True
 
-        has_indexer_weights = any(
-            name.startswith("blk.")
+        idx_layers = sorted(
+            int(name.split(".")[1])
+            for name in tensors
+            if name.startswith("blk.")
             and name.endswith(".indexer.q_proj.weight")
             and len(name.split(".")) == 5
             and name.split(".")[1].isdigit()
             and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
-            for name in tensors
         )
-        if has_indexer_weights and "sparse_attn" in cfg:
-            cfg["sparse_attn"] = {**cfg["sparse_attn"], "weights": True}
+        if idx_layers:
+            if "sparse_attn" in cfg:
+                cfg["sparse_attn"] = {**cfg["sparse_attn"], "weights": True}
+            else:
+                first_idx = idx_layers[0]
+                k_s = _tshape(f"blk.{first_idx}.indexer.k_proj.weight")
+                q_s = _tshape(f"blk.{first_idx}.indexer.q_proj.weight")
+                idx_dim = (
+                    k_s[0]
+                    if (k_s and k_s[0] >= 1)
+                    else _parse_int(
+                        key("attention.indexer.key_length", 128),
+                        "attention.indexer.key_length",
+                        min_value=1,
+                        max_value=MAX_SPARSE_DIM,
+                    )
+                )
+                idx_heads = (
+                    q_s[0] // idx_dim
+                    if (q_s and idx_dim > 0 and q_s[0] >= idx_dim and q_s[0] % idx_dim == 0)
+                    else 4
+                )
+                compress_ratio = 4
+                compress_ratios_raw = key("attention.compress_ratios", None)
+                if compress_ratios_raw is not None:
+                    ratios = _parse_int_seq(
+                        compress_ratios_raw,
+                        "attention.compress_ratios",
+                        min_value=0,
+                        max_value=MAX_SPARSE_BLOCK_SIZE,
+                    )
+                    positive_ratios = [r for r in ratios if r > 0]
+                    if positive_ratios:
+                        compress_ratio = positive_ratios[0]
+                top_blocks = _parse_int(
+                    key("attention.indexer.top_k", 2048),
+                    "attention.indexer.top_k",
+                    min_value=1,
+                    max_value=MAX_SPARSE_TOP_BLOCKS,
+                )
+                cfg["sparse_attn"] = {
+                    "index_heads": idx_heads,
+                    "index_dim": idx_dim,
+                    "block_size": compress_ratio,
+                    "top_blocks": top_blocks,
+                    "weights": True,
+                }
 
         if "per_layer_token_embd.weight" in tensors:
             ple_conv_layers = sorted(

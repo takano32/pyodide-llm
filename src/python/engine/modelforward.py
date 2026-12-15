@@ -188,14 +188,15 @@ class _LlamaForwardMixin:
                     self.key_cache[held][:, pos] = turned_heads(kv, cos, sin, facts, partly)
                     self.value_cache[held][:, pos] = vv.reshape(l_kv_heads, size)
 
+                attended: Any = None
                 if (
                     self.sparse_attn is not None
                     and self.indexer_q is not None
                     and self.indexer_k is not None
                     and self.indexer_k_cache is not None
-                    and first == 0
                 ):
-                    # T3009.3: Qwen4 Sparse Attention Indexer scoring + Top-K block selection.
+                    # T3009.3 / T3014: Populate indexer_k_cache on every attending layer (including sliding-window),
+                    # and run Top-K sparse attention on full-context layers with score_softcap / attn_sinks support.
                     sa = self.sparse_attn
                     q_idx, k_idx = project_indexer_qk(
                         xb,
@@ -208,21 +209,24 @@ class _LlamaForwardMixin:
                         eps=eps,
                     )
                     self.indexer_k_cache[a, pos] = k_idx
-                    k_blocks = aggregate_key_blocks(
-                        self.indexer_k_cache[a], pos, block_size=int(sa["block_size"])
-                    )
-                    selected = select_sparse_blocks(
-                        q_idx, k_blocks, top_blocks=int(sa["top_blocks"])
-                    )
-                    attended = sparse_attention(
-                        q.reshape(self.n_heads, size),
-                        self.key_cache[held],
-                        self.value_cache[held],
-                        selected,
-                        pos,
-                        block_size=int(sa["block_size"]),
-                    )
-                else:
+                    if not facts["window"]:
+                        k_blocks = aggregate_key_blocks(
+                            self.indexer_k_cache[a], pos, block_size=int(sa["block_size"])
+                        )
+                        selected = select_sparse_blocks(
+                            q_idx, k_blocks, top_blocks=int(sa["top_blocks"])
+                        )
+                        attended = sparse_attention(
+                            q.reshape(self.n_heads, size),
+                            self.key_cache[held],
+                            self.value_cache[held],
+                            selected,
+                            pos,
+                            block_size=int(sa["block_size"]),
+                            score_softcap=self.score_softcap,
+                            attn_sinks=self.attn_sinks[a] if self.attn_sinks is not None else None,
+                        )
+                if attended is None:
                     # Multihead attention over all timesteps so far (or the last of them), all heads at once
                     keys = self.key_cache[held][:, first:pos + 1]      # (n_kv_heads, pos + 1 - first, size)
                     values = self.value_cache[held][:, first:pos + 1]

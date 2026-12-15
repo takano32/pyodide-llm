@@ -62,6 +62,8 @@ def non_rewindable_reason(model: Any) -> str | None:
         return "external_backend"
     if getattr(model, "stateful", None) is not None:
         return f"stateful_layer:{model.stateful}"
+    if getattr(model, "ple_conv_state", None) is not None:
+        return "stateful_layer:ple_conv_state"
     if getattr(model, "local", None):
         return "sliding_window_layer"
     layers = getattr(model, "layers", None)
@@ -114,13 +116,22 @@ def truncate_kv_cache(model: Any, pos: int) -> int:
             _zero_cache_from(key_cache, pos)
         if value_cache is not None:
             _zero_cache_from(value_cache, pos)
+    indexer_k_cache = getattr(model, "indexer_k_cache", None)
+    if isinstance(indexer_k_cache, np.ndarray) and indexer_k_cache.ndim >= 2 and pos < indexer_k_cache.shape[1]:
+        indexer_k_cache[:, pos:] = 0
     if pos == 0:
         for state_name in getattr(model, "states", ()):
             arr = getattr(model, state_name, None)
             if isinstance(arr, np.ndarray):
                 arr.fill(0)
+        ple_conv_state = getattr(model, "ple_conv_state", None)
+        if isinstance(ple_conv_state, np.ndarray):
+            ple_conv_state.fill(0)
         if hasattr(model, "state_at"):
             model.state_at = 0
+    if hasattr(model, "_forward_tokens"):
+        prev_fwd = list(getattr(model, "_forward_tokens", ()))
+        model._forward_tokens = prev_fwd[:pos]
     prev = list(getattr(model, "_kv_tokens", ()))
     model._kv_tokens = prev[:pos]
     return len(model._kv_tokens)

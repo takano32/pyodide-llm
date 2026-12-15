@@ -174,6 +174,7 @@ GGUF_ARCH_ALIASES: dict[str, str] = {
     "qwen3.5": "qwen35",
     "qwen3_5_moe": "qwen35moe",
     "qwen3.5_moe": "qwen35moe",
+    "qwen4": "qwen4exp",
     "qwen4_moe": "qwen4exp",
     "qwen4_moe_text": "qwen4exp",
     # Gemma family derivatives

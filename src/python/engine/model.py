@@ -490,7 +490,7 @@ class Llama(_LlamaForwardMixin):
         return non_rewindable_reason(self)
 
     def snapshot_state(self) -> dict[str, Any]:
-        """T1165: deep-copy attention KV cache and any recurrent hybrid states (`delta_state`, `conv_state`)."""
+        """T1165 / T3014: deep-copy attention KV cache, recurrent hybrid states, and Qwen4 PLE/indexer state."""
         if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
             kc: Any = self.key_cache.copy()
             vc: Any = self.value_cache.copy()
@@ -501,16 +501,21 @@ class Llama(_LlamaForwardMixin):
             kc = None
             vc = None
         recurrent = {name: getattr(self, name).copy() for name in self.states}
+        ple_conv = getattr(self, "ple_conv_state", None)
+        idx_cache = getattr(self, "indexer_k_cache", None)
         return {
             "state_at": int(getattr(self, "state_at", 0)),
             "kv_tokens": list(self._kv_tokens),
             "key_cache": kc,
             "value_cache": vc,
             "recurrent": recurrent,
+            "ple_conv_state": ple_conv.copy() if isinstance(ple_conv, np.ndarray) else None,
+            "indexer_k_cache": idx_cache.copy() if isinstance(idx_cache, np.ndarray) else None,
+            "forward_tokens": list(getattr(self, "_forward_tokens", ())),
         }
 
     def restore_state(self, snapshot: dict[str, Any]) -> int:
-        """T1165: atomically restore attention KV cache and recurrent hybrid states from `snapshot_state()`."""
+        """T1165 / T3014: atomically restore attention KV cache, recurrent hybrid states, and Qwen4 PLE/indexer state."""
         if not isinstance(snapshot, dict):
             raise ValueError("hybrid state snapshot must be a dict")
         recurrent = snapshot.get("recurrent")
@@ -521,6 +526,16 @@ class Llama(_LlamaForwardMixin):
             src = recurrent[name]
             if not isinstance(src, np.ndarray) or src.shape != cur.shape:
                 raise ValueError(f"hybrid state snapshot shape mismatch for {name}")
+        cur_ple = getattr(self, "ple_conv_state", None)
+        src_ple = snapshot.get("ple_conv_state")
+        if isinstance(cur_ple, np.ndarray):
+            if not isinstance(src_ple, np.ndarray) or src_ple.shape != cur_ple.shape:
+                raise ValueError("hybrid state snapshot ple_conv_state shape mismatch")
+        cur_idx = getattr(self, "indexer_k_cache", None)
+        src_idx = snapshot.get("indexer_k_cache")
+        if isinstance(cur_idx, np.ndarray):
+            if not isinstance(src_idx, np.ndarray) or src_idx.shape != cur_idx.shape:
+                raise ValueError("hybrid state snapshot indexer_k_cache shape mismatch")
         kc = snapshot.get("key_cache")
         vc = snapshot.get("value_cache")
         if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
@@ -537,6 +552,12 @@ class Llama(_LlamaForwardMixin):
             self.value_cache = [None if arr is None else arr.copy() for arr in vc]
         for name in self.states:
             getattr(self, name)[...] = recurrent[name]
+        if isinstance(cur_ple, np.ndarray) and isinstance(src_ple, np.ndarray):
+            cur_ple[...] = src_ple
+        if isinstance(cur_idx, np.ndarray) and isinstance(src_idx, np.ndarray):
+            cur_idx[...] = src_idx
+        if "forward_tokens" in snapshot or hasattr(self, "_forward_tokens"):
+            self._forward_tokens = [int(t) for t in snapshot.get("forward_tokens", ())]
         state_at = int(snapshot.get("state_at", 0))
         if self.states or hasattr(self, "state_at"):
             self.state_at = state_at

@@ -145,6 +145,9 @@ def sparse_attention(
     selected_blocks: ArrayLike,
     pos: int,
     block_size: int = 4,
+    *,
+    score_softcap: float = 0.0,
+    attn_sinks: ArrayLike | None = None,
 ) -> Float32Array:
     """Causal multi-head / GQA attention attending only to tokens inside `selected_blocks`.
 
@@ -155,10 +158,19 @@ def sparse_attention(
         selected_blocks: 1D non-negative int array of block indices
         pos: current causal position (inclusive)
         block_size: tokens per block
+        score_softcap: optional positive logit softcap (`cap * tanh(att / cap)`)
+        attn_sinks: optional `(n_heads,)` per-head attention sink logits
     Returns:
         (n_heads * head_size,) float32
     """
     bs = _strict_int(block_size, "block_size", min_value=1, max_value=MAX_BLOCK_SIZE)
+    if (
+        isinstance(score_softcap, bool)
+        or not isinstance(score_softcap, (int, float))
+        or not math.isfinite(score_softcap)
+        or score_softcap < 0.0
+    ):
+        raise ValueError(f"score_softcap must be a finite non-negative float, got {score_softcap!r}")
     q_f = _as_numeric_f32(q, "q", ndim=2, check_finite=True)
     k_f = _as_numeric_f32(keys, "keys", ndim=3, check_finite=False)
     v_f = _as_numeric_f32(values, "values", ndim=3, check_finite=False)
@@ -175,6 +187,13 @@ def sparse_attention(
 
     p = _strict_int(pos, "pos", min_value=0, max_value=seq_len - 1)
     kv_mul = n_heads // n_kv_heads
+    sinks: Float32Array | None = None
+    if attn_sinks is not None:
+        sinks_f = _as_numeric_f32(attn_sinks, "attn_sinks", ndim=1, check_finite=True)
+        if sinks_f.shape != (n_heads,):
+            raise ValueError(f"attn_sinks shape {sinks_f.shape} != expected ({n_heads},)")
+        sinks = sinks_f.reshape(n_kv_heads, kv_mul, 1)
+
     scale = np.float32(1.0 / math.sqrt(head_size))
 
     # Gather causal token indices belonging to selected_blocks
@@ -198,8 +217,16 @@ def sparse_attention(
     att = (q_grouped @ k_sel.transpose(0, 2, 1)) * scale  # (n_kv_heads, kv_mul, M)
     if not np.all(np.isfinite(att)):
         raise ValueError("attention logits overflowed to non-finite values")
-    att = np.exp(att - np.max(att, axis=-1, keepdims=True))
-    att /= np.sum(att, axis=-1, keepdims=True)
+    if score_softcap > 0.0:
+        cap = np.float32(score_softcap)
+        att = (cap * np.tanh(att / cap)).astype(np.float32)
+    if sinks is not None:
+        max_score = np.maximum(np.max(att, axis=-1, keepdims=True), sinks)
+        att = np.exp(att - max_score)
+        att /= np.sum(att, axis=-1, keepdims=True) + np.exp(sinks - max_score)
+    else:
+        att = np.exp(att - np.max(att, axis=-1, keepdims=True))
+        att /= np.sum(att, axis=-1, keepdims=True)
     out = (att @ v_sel).reshape(n_heads * head_size).astype(np.float32, copy=False)
     if not np.all(np.isfinite(out)):
         raise ValueError("sparse_attention output overflowed to non-finite values")
