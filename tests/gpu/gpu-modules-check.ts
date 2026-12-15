@@ -302,7 +302,7 @@ Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => 
   // follows it, which ends nothing more while the start is still under way; played the other way round, the stop ends
   // the worker before the start does)
   if (handlers.length === 1) {
-    handler({ data: { type: "start", memory: null, plan: { force: {}, matrices: {} } } });
+    handler({ data: { type: "start", memory: null, plan: { dim: 16, hidden: 32, layers: 1, heads: 1, kvHeads: 1, headSize: 16, seqLen: 16, kvStart: 1, batch: 1, eps: 1e-5, force: {}, matrices: {} } } });
     handler({ data: { type: "stop" } });
   }
 } });

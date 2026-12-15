@@ -51,8 +51,9 @@ import { runMore } from "./layer-parts-more.ts";
     cache.grow(25);
     assert.equal(cache.capacity, 26, "or up to the position asked for");
     held();
-    cache.grow(100);
+    cache.grow(29);
     assert.equal(cache.capacity, 30, "and no more than the context");
+    assert.throws(() => cache.grow(100), /Cannot grow/);
     held();
     // a float32 key and value go in as they are or through the kernel, and float16 ones the other way round
     room.U.fill(7, 100, 100 + 32);
