@@ -18,12 +18,16 @@ ADDING_PATH_RE = re.compile(
 )
 
 
+def _all_doc_files() -> list[Path]:
+    return sorted(DOCS_DIR.rglob("*.md"))
+
+
 def _non_task_doc_files() -> list[Path]:
-    return sorted(
+    return [
         p
-        for p in DOCS_DIR.rglob("*.md")
+        for p in _all_doc_files()
         if not (p.parent == DOCS_DIR / "tasks" and TASK_ARCHIVE_RE.match(p.name))
-    )
+    ]
 
 
 def _github_slug(heading: str) -> str:
@@ -85,7 +89,7 @@ def _iter_relative_links(md_path: Path) -> list[tuple[str, Path]]:
 
 def test_no_broken_relative_links_in_docs() -> None:
     root_docs = [p for p in (ROOT / "README.md", ROOT / "AGENTS.md", ROOT / "TASKS.md", ROOT / "CHANGELOG.md") if p.exists()]
-    targets = _non_task_doc_files() + root_docs
+    targets = _all_doc_files() + root_docs
 
     broken: list[str] = []
     for md in targets:
