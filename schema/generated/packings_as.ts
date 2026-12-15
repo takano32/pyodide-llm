@@ -3,7 +3,7 @@
 export const SUPERBLOCK_WEIGHTS: i32 = 256;
 export const CODEBOOK_BYTES: i32 = 33808;
 export const BLOCK_TABLES_BYTES: i32 = 34992;
-export const PACKING_COUNT: i32 = 17;
+export const PACKING_COUNT: i32 = 18;
 
 export const BLOCK_SIZE_INT8: i32 = 32;
 export const DATA_BYTES_INT8: i32 = 32;
@@ -102,6 +102,12 @@ export const DATA_BYTES_IQ1_M: i32 = 56;
 export const SCALE_BYTES_IQ1_M: i32 = 0;
 export const BYTES_PER_BLOCK_IQ1_M: i32 = 56;
 export const GGML_TYPE_IQ1_M: i32 = 29;
+
+export const BLOCK_SIZE_MXFP4: i32 = 32;
+export const DATA_BYTES_MXFP4: i32 = 17;
+export const SCALE_BYTES_MXFP4: i32 = 0;
+export const BYTES_PER_BLOCK_MXFP4: i32 = 17;
+export const GGML_TYPE_MXFP4: i32 = 39;
 
 export function superblockBytes(ggmlType: i32): i32 {
   switch (ggmlType) {

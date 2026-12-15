@@ -173,7 +173,7 @@ for name in QUANTIZED:
     values = dtype.unpack(packed)
     assert len(values) == 3 * n and len(set(values.tolist())) > (1 if dtype.bits == 1 else 2)
     out[dtype.short] = {"group": dtype.group(n), "row": [dtype.stored_bytes(width, dtype.group(width))[0] for width in (128, 256, 1024)], "packed": packed.tolist(), "values": values.tolist(), "scale": dtype.scale}
-blocks = {name: {"short": kind.short, "group": kind.group(256), "row": [kind.stored_bytes(width, BLOCK)[0] for width in (256, 1024)], "scale": kind.scale, "type": SOURCES[name].ggml} for name, kind in BLOCKS.items()}
+blocks = {name: {"short": kind.short, "group": kind.group(256), "row": [kind.stored_bytes(width, kind.group(width))[0] for width in (256, 1024)], "scale": kind.scale, "type": SOURCES[name].ggml} for name, kind in BLOCKS.items()}
 from convert.grids import codebooks
 print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "places": codebooks()[1]}))`, python()], { cwd: fileURLToPath(new URL("../..", import.meta.url)) }).toString()) as { packed: Record<string, any>; blocks: Record<string, any>; codebooks: number; places: Record<string, number> };
   // (T547.3.4: the GPU's IQ texts read the codebooks by the word each grid begins at, superblocks.ts's IQ_WORDS, a second
@@ -182,21 +182,26 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   assert.deepEqual(IQ_WORDS, Object.fromEntries(Object.keys(IQ_WORDS).map((name) => [name, places[name] / 4])), "where each grid begins in the codebooks, a word of 4 bytes (superblocks.ts's IQ_WORDS: convert/grids.py's codebooks() has them)");
   assert.equal(CODEBOOK_BYTES, codebooks, "the bytes of the codebooks (superblocks.ts's CODEBOOK_BYTES: engine/dtypes.py's CODEBOOKS)");
   const tabled = Object.keys(PACKED).filter((name) => PACKED[name].tabled !== undefined);
-  assert.deepEqual(Object.keys(PACKED).filter((name) => !tabled.includes(name)).sort(), Object.keys(said).sort(), "the packings with scales of their own are the quantized dtypes of Python's registry (engine/dtypes.py), by the names a plan's tensors have");
-  // T363.5: and the others llama.cpp's blocks, the kinds a row alone may have (engine/dtypes.py's BLOCKS): the name a
-  // plan's tensor has, the type's number in a GGUF (the converter's SOURCES), a row's bytes, 256 weights to a block
-  // with no scale after it, and one weight of it is never read alone
-  assert.deepEqual(tabled.sort(), Object.keys(blocks).sort(), "the packings the kernels take with the engine's tables are llama.cpp's blocks of Python's registry");
-  assert.deepEqual(Object.keys(BLOCK_TYPES).sort(), tabled);
+  const blockKinds = Object.keys(PACKED).filter((name) => PACKED[name].scale === 0);
+  assert.deepEqual(Object.keys(PACKED).filter((name) => !blockKinds.includes(name)).sort(), Object.keys(said).sort(), "the packings with scales of their own are the quantized dtypes of Python's registry (engine/dtypes.py), by the names a plan's tensors have");
+  // T363.5 / T3007.3: and the others llama.cpp's blocks, the kinds a row alone may have (engine/dtypes.py's BLOCKS):
+  // the name a plan's tensor has, a row's bytes, no separate scale after it, and one weight of it is never read alone
+  assert.deepEqual(blockKinds.sort(), Object.keys(blocks).sort(), "the unscaled packings are llama.cpp's blocks of Python's registry");
+  assert.deepEqual(Object.keys(BLOCK_TYPES).sort(), tabled.sort());
   for (const [name, { short, group, row, scale, type }] of Object.entries(blocks)) {
     const packing = PACKED[name];
     assert.equal(short, name, `${name}: the name a plan's tensor has is the type's`);
-    assert.deepEqual([packing.tabled, packing.group, packing.scale, [256, 1024].map((n) => packing.rowBytes(n))], [type, group, scale, row], `${name}: its type's number, a block's weights, no scale after it, a row's bytes`);
-    assert.deepEqual(BLOCK_TYPES[name], [type, row[0]], `${name}: BLOCK_TYPES`);
+    assert.deepEqual([packing.group, packing.scale, [256, 1024].map((n) => packing.rowBytes(n))], [group, scale, row], `${name}: a block's weights, no scale after it, a row's bytes`);
     assert.ok(packing.value === undefined && typeof packing.row === "function", `${name}: a row is read by a kernel, and no weight alone`);
     const called: any[] = [];
     packing.row(standIn("plain", called), 700)(1, 2, 256);
-    assert.deepEqual(called, [["plain", "sb_row", [1, 2, 700, 256, type]]], `${name}: a row's kernel`);
+    if (packing.tabled !== undefined) {
+      assert.equal(packing.tabled, type, `${name}: its type's number`);
+      assert.deepEqual(BLOCK_TYPES[name], [type, row[0]], `${name}: BLOCK_TYPES`);
+      assert.deepEqual(called, [["plain", "sb_row", [1, 2, 700, 256, type]]], `${name}: a row's kernel`);
+    } else {
+      assert.deepEqual(called, [["plain", "mxfp4_row", [1, 2, 256]]], `${name}: a row's kernel`);
+    }
   }
   assert.ok(BLOCK_TABLES > codebooks, "the kernels' tables hold the checkpoint's codebooks and more");
   const stored = contract("plan.ts").literalsOf("Stored");
@@ -233,6 +238,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   // T363.5: llama.cpp's blocks, all alike: signed 8-bit activations and their sums either way, 16 bytes a group of 32
   const summed: Array<[string, number[]]> = [["quantize_x", [1, 2, 3, 96, 0]], ["sums_x", [2, 1, 96]]];
   for (const name of Object.keys(BLOCK_TYPES)) FACTS[name] = { relaxed: "matmul_sbr", plain: "matmul_sb", signed: "matmul_sbw", sums: null, xs: 16, ready: [summed, summed] };
+  FACTS.MXFP4 = { relaxed: "matmul_mxfp4_interleaved_r", plain: "matmul_mxfp4_interleaved", sums: null, xs: 0, ready: [[], []] };
   assert.deepEqual(Object.keys(PACKED), Object.keys(FACTS));
   for (const [name, fact] of Object.entries(FACTS)) {
     const packing = PACKED[name];
@@ -267,6 +273,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   GPU.Q4_K = { as: "Q4_K", alone: false, dot: true };              // but T547.2.3's Q4_K, as it is, by the packed int8 dot)
   GPU.Q2_K = { as: "Q2_K", alone: false, dot: true };              // (T547.3.3: and Q2_K's, the same way)
   for (const name of ["Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"]) GPU[name] = { as: name, alone: false, dot: true };  // (T547.3.4, T547.3.5, T693.2)
+  GPU.MXFP4 = null;  // (T3007.3: dispatched via extensions GPU mxfp4InterleavedPass)
   assert.deepEqual(Object.fromEntries(Object.entries(PACKED).map(([name, { gpu }]) => [name, gpu])), GPU, "how the GPU holds each packing");
   // (T547.1's review: the GPU plan's packing names, contracts/gpu/protocol.ts's GpuPacking, are the packings with a gpu:
   // a packing given one there and not the name, or the name and no gpu, is said here and by no type)
@@ -290,10 +297,10 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     assert.equal(held.up, name === "int6" ? "widen" : held.stored(1024) !== held.row(1024) ? "spread" : "copy", `${name}: how its values go up`);
     assert.equal(held.scaleUp, held.scale === 2 ? "halves" : "copy", `${name}: how its scales go up`);
   }
-  assert.deepEqual(Object.values(PACKED).map(weightBytes), [1.125, 0.875, 0.265625, 0.140625, ...Object.values(BLOCK_TYPES).map(([, bytes]) => bytes / 256)], "the bytes of a weight: a group's values and its scale, over the group");
+  assert.deepEqual(Object.values(PACKED).map(weightBytes), [1.125, 0.875, 0.265625, 0.140625, ...Object.values(BLOCK_TYPES).map(([, bytes]) => bytes / 256), 17 / 32], "the bytes of a weight: a group's values and its scale, over the group");
   // (the names the packings take the activations by: those of one name read what one ready() made)
   assert.deepEqual(Object.fromEntries(Object.entries(PACKED).map(([name, { takes }]) => [name, takes])),
-    { int8: "biased", int6: "biased", ternary: "interleaved", binary: "interleaved", ...Object.fromEntries(Object.keys(BLOCK_TYPES).map((name) => [name, "summed"])) }, "how each packing's kernels take the activations");
+    { int8: "biased", int6: "biased", ternary: "interleaved", binary: "interleaved", ...Object.fromEntries(Object.keys(BLOCK_TYPES).map((name) => [name, "summed"])), MXFP4: "f32" }, "how each packing's kernels take the activations");
   assert.deepEqual(["IQ2_XXS", "Q4_K"].map(aloneTakes), [false, false], "no model of llama.cpp's blocks on the GPU alone");
   assert.deepEqual(["int8", "int6", "ternary", "binary", "f32", "float32", undefined, "toString"].map(gpuWeightBytes), [1.125, 1.125, 0.28125, 0.28125, 1.125, 1.125, 1.125, 1.125],
     "on the GPU: int6 widened to int8, ternary as it is (T533: its scales widened to float32), binary spread to ternary (T634.3); what the GPU does not take is counted as int8");

@@ -108,19 +108,36 @@ class Dtype(NamedTuple):
         """A table in groups as it is stored, for whoever widens a row at a time: (the int8 values in groups, a scale
         for each), or the rows' blocks."""
         if self.read is not None:
-            return Blocks(raw.reshape(shape[0], -1).copy(), self.read, shape[1:])
+            return Blocks(raw.reshape(*shape[:-1], -1).copy(), self.read, shape[1:])
         assert self.unpack is not None
         return self.unpack(raw).reshape(*shape[:-1], -1, group).copy(), scales.astype(np.float32).reshape(*shape[:-1], -1, 1)
 
 
 class Blocks:
-    """A table held as its rows' blocks: table[row] is the row, float32."""
+    """A tensor held as its rows' raw blocks: indexing a 2D table returns a float32 row; indexing a 3D/4D
+    stack returns a sub-Blocks view; `@ x` multiplies a 2D Blocks matrix by float32 vector/batch `x`."""
 
     def __init__(self, raw, read, shape):
         self.raw, self.read, self.shape = raw, read, (len(raw), *shape)
 
-    def __getitem__(self, row):
-        return self.read(self.raw[row]).reshape(self.shape[1:])
+    def __getitem__(self, index):
+        sub = self.raw[index]
+        if isinstance(index, tuple):
+            rem_shape = self.shape[len(index):]
+        else:
+            rem_shape = self.shape[1:]
+        if len(rem_shape) >= 2:
+            return Blocks(sub, self.read, rem_shape[1:])
+        return self.read(sub).reshape(rem_shape)
+
+    def __matmul__(self, x):
+        if len(self.shape) != 2:
+            raise ValueError(f"Blocks matmul requires 2D shape, got {self.shape}")
+        xf = np.asarray(x, dtype=np.float32)
+        w = self.read(self.raw).reshape(self.shape)
+        if xf.ndim == 1:
+            return (w @ xf).astype(np.float32, copy=False)
+        return (xf @ w.T).astype(np.float32, copy=False)
 
 
 def as_int8(raw):
@@ -153,6 +170,9 @@ DTYPES = {dtype.name: dtype for dtype in (
 # does and the page does not (it multiplies these rows on the kernels).
 BLOCK = 256
 NOT_BLOCKS = "llama.cpp's blocks hold 256 weights of a row, and this model has rows that are no whole blocks."
+MXFP4_BLOCK = 32
+MXFP4_BYTES = 17
+NOT_MXFP4 = "MXFP4 blocks hold 32 weights of a row, and this model has rows that are no whole blocks."
 
 
 def block_reader(name):
@@ -162,12 +182,21 @@ def block_reader(name):
     return read
 
 
-# the type's name in a GGUF, and the bytes of a block
-BLOCKS = {name: Dtype(name, name, group=lambda length: BLOCK, block=size, scale=0, read=block_reader(name), rounds=False,
-                      unsuited=NOT_BLOCKS)
-          for name, size in (("Q2_K", 84), ("Q3_K", 110), ("Q4_K", 144), ("Q5_K", 176), ("Q6_K", 210), ("IQ2_XXS", 66),
-                             ("IQ2_XS", 74), ("IQ3_XXS", 98), ("IQ1_S", 50), ("IQ3_S", 110), ("IQ2_S", 82),
-                             ("IQ4_XS", 136), ("IQ1_M", 56))}
+def mxfp4_reader(raw):
+    from convert.mxfp4 import dequantize_mxfp4_interleaved
+    return dequantize_mxfp4_interleaved(raw)
+
+
+# the type's name in a GGUF, and the bytes of a block (256-weight K/I-quant superblocks + 32-weight MXFP4 type 39)
+BLOCKS = {
+    **{name: Dtype(name, name, group=lambda length: BLOCK, block=size, scale=0, read=block_reader(name), rounds=False,
+                   unsuited=NOT_BLOCKS)
+       for name, size in (("Q2_K", 84), ("Q3_K", 110), ("Q4_K", 144), ("Q5_K", 176), ("Q6_K", 210), ("IQ2_XXS", 66),
+                          ("IQ2_XS", 74), ("IQ3_XXS", 98), ("IQ1_S", 50), ("IQ3_S", 110), ("IQ2_S", 82),
+                          ("IQ4_XS", 136), ("IQ1_M", 56))},
+    "MXFP4": Dtype("MXFP4", "MXFP4", group=lambda length: MXFP4_BLOCK, block=MXFP4_BYTES, scale=0,
+                   read=mxfp4_reader, rounds=False, unsuited=NOT_MXFP4),
+}
 # the codebooks a file with such rows carries for the kernels (layout.py's row "codebooks"): these many bytes, which
 # are convert/grids.py's codebooks()
 BYTES = Dtype("uint8", "u8", itemsize=1)

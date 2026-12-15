@@ -78,6 +78,8 @@ const KINDS: Array<[string, string, number[], KindMeta]> = [
   ["matmul_mxfp4", "plain", [1, 2, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_mxfp4", rowBytes: (n: number) => n / 2, cold: true }],
   ["attention_sinks", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100, 200], { kernel: "flash_attn_sinks" }],
   ["attention_f16_sinks", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100, 200], { kernel: "flash_attn_f16_sinks" }],
+  ["matmul_mxfp4_interleaved", "plain", [1, 2, 4, 7, 20, 30], { kernel: "mul_mat_vec_mxfp4_interleaved", rowBytes: (n: number) => (n / 32) * 17, cold: true }],
+  ["matmul_mxfp4_interleaved_r", "relaxed", [1, 2, 4, 7, 20, 30], { kernel: "mul_mat_vec_mxfp4_interleaved", rowBytes: (n: number) => (n / 32) * 17, cold: true }],
 ];
 const more = (name: string): KindMeta => KINDS.find(([kind]) => kind === name)![3];
 

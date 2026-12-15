@@ -172,3 +172,112 @@ describe("prebuilt blockkernel_*.wasm sanity and live mul_mat_vec_mxfp4 executio
     expect(outView[1]).toBe(77);
   });
 });
+
+function dequantInterleavedMxfp4Row(raw: Uint8Array, offset: number, n: number): Float32Array {
+  const out = new Float32Array(n);
+  const blocksPerRow = n >> 5;
+  for (let b = 0; b < blocksPerRow; b++) {
+    const blk = offset + b * 17;
+    const scale = decodeE8m0(raw[blk] ?? 0);
+    if (scale === 0) continue;
+    for (let i = 0; i < 16; i++) {
+      const byte = raw[blk + 1 + i] ?? 0;
+      const lo = E2M1_TABLE[byte & 0x0f] ?? 0;
+      const hi = E2M1_TABLE[(byte >> 4) & 0x0f] ?? 0;
+      out[b * 32 + i * 2] = Math.fround(lo * scale);
+      out[b * 32 + i * 2 + 1] = Math.fround(hi * scale);
+    }
+  }
+  return out;
+}
+
+function refMulMatVecMxfp4Interleaved(
+  raw: Uint8Array,
+  baseOffset: number,
+  x: Float32Array,
+  rows: number,
+  n: number,
+): Float32Array {
+  const out = new Float32Array(rows);
+  const rowBytes = (n >> 5) * 17;
+  for (let r = 0; r < rows; r++) {
+    const wRow = dequantInterleavedMxfp4Row(raw, baseOffset + r * rowBytes, n);
+    let acc = 0;
+    for (let c = 0; c < n; c++) acc += (wRow[c] ?? 0) * (x[c] ?? 0);
+    out[r] = Math.fround(acc);
+  }
+  return out;
+}
+
+describe("GGML type 39 interleaved MXFP4 WASM kernels (T3007.3)", () => {
+  it("executes mul_mat_vec_mxfp4_interleaved (plain & relaxed) and mxfp4_row for 2D dense and 3D MoE tensors", async () => {
+    const plainBytes = fs.readFileSync(path.join(BUILT_DIR, "blockkernel_plain.wasm"));
+    const relaxedBytes = fs.readFileSync(path.join(BUILT_DIR, "blockkernel_relaxed_plain.wasm"));
+    const memory = new WebAssembly.Memory({ initial: 2 });
+    const plain = (await WebAssembly.instantiate(plainBytes, { env: { memory } })).instance.exports;
+    const relaxed = (await WebAssembly.instantiate(relaxedBytes, { env: { memory } })).instance.exports;
+
+    const plainFn = plain.mul_mat_vec_mxfp4_interleaved;
+    const relaxedFn = relaxed.mul_mat_vec_mxfp4_interleaved;
+    const rowFn = plain.mxfp4_row;
+    expect(typeof plainFn).toBe("function");
+    expect(typeof relaxedFn).toBe("function");
+    expect(typeof rowFn).toBe("function");
+    if (typeof plainFn !== "function" || typeof relaxedFn !== "function" || typeof rowFn !== "function") return;
+
+    const nExperts = 4;
+    const rows = 5;
+    const n = 64;
+    const blocksPerRow = n >> 5;
+    const rowBytes = blocksPerRow * 17;
+    const expertBytes = rows * rowBytes;
+
+    const xOff = 0;
+    const wOff = 1024;
+    const outPlainOff = 8192;
+    const outRelaxedOff = 12288;
+    const dequantOff = 16384;
+
+    const xView = new Float32Array(memory.buffer, xOff, n);
+    const wView = new Uint8Array(memory.buffer, wOff, nExperts * expertBytes);
+    const outPlain = new Float32Array(memory.buffer, outPlainOff, rows);
+    const outRelaxed = new Float32Array(memory.buffer, outRelaxedOff, rows);
+    const dequantView = new Float32Array(memory.buffer, dequantOff, n);
+
+    for (let i = 0; i < n; i++) xView[i] = ((i % 9) - 4) * 0.25;
+    for (let e = 0; e < nExperts; e++) {
+      for (let r = 0; r < rows; r++) {
+        for (let b = 0; b < blocksPerRow; b++) {
+          const blk = e * expertBytes + r * rowBytes + b * 17;
+          // Exercise normal exponents, E8M0=255 zero sentinel, and E8M0=0 subnormal
+          wView[blk] = (e === 1 && r === 2 && b === 0) ? 255 : (e === 2 && r === 0 && b === 1) ? 0 : (125 + ((e + r + b) % 5));
+          for (let i = 0; i < 16; i++) {
+            const lo = (e * 3 + r + b + i) & 0x0f;
+            const hi = (e * 5 + r * 2 + i + 1) & 0x0f;
+            wView[blk + 1 + i] = lo | (hi << 4);
+          }
+        }
+      }
+    }
+
+    for (let e = 0; e < nExperts; e++) {
+      const eOff = wOff + e * expertBytes;
+      outPlain.fill(-999);
+      outRelaxed.fill(-999);
+      Reflect.apply(plainFn, undefined, [outPlainOff, xOff, eOff, n, 0, rows]);
+      Reflect.apply(relaxedFn, undefined, [outRelaxedOff, xOff, eOff, n, 0, rows]);
+
+      const expected = refMulMatVecMxfp4Interleaved(wView, e * expertBytes, xView, rows, n);
+      for (let r = 0; r < rows; r++) {
+        expect(outPlain[r]).toBeCloseTo(expected[r] ?? 0, 5);
+        expect(outRelaxed[r]).toBeCloseTo(expected[r] ?? 0, 5);
+        // Verify mxfp4_row dequantizes each row bit-for-bit
+        Reflect.apply(rowFn, undefined, [dequantOff, eOff + r * rowBytes, n]);
+        const refRow = dequantInterleavedMxfp4Row(wView, e * expertBytes + r * rowBytes, n);
+        for (let c = 0; c < n; c++) {
+          expect(dequantView[c]).toBe(refRow[c]);
+        }
+      }
+    }
+  });
+});

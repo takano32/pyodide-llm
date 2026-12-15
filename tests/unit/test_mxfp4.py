@@ -131,3 +131,95 @@ def test_mxfp4_zero_blocks_subnormals_and_clipping_boundaries():
     assert np.all(np.isfinite(dec_big))
     assert dec_big[0, 0] > 0 and dec_big[0, 1] < 0
     assert np.isclose(dec_big[0, 0], -dec_big[0, 1])
+
+
+# ---- T3007.3: Native kept MXFP4 (GGML type 39) block storage & MoE/dense matvec parity ----
+
+
+def test_mxfp4_registered_in_blocks_and_kept_by_stays():
+    from convert.mxfp4 import MXFP4_BLOCK, MXFP4_BYTES
+    from convert.readers import GGUF_TENSORS, SOURCES
+    from convert.stream import stays
+    from engine.dtypes import BLOCKS, KINDS
+
+    assert "MXFP4" in BLOCKS
+    assert "MXFP4" in KINDS
+    assert GGUF_TENSORS[39] == "MXFP4"
+    dtype = BLOCKS["MXFP4"]
+    assert dtype.block == MXFP4_BYTES == 17
+    assert dtype.group(2880) == MXFP4_BLOCK == 32
+    assert dtype.scale == 0
+    assert dtype.rounds is False
+    # 17 bytes per 32 weights = 4.25 bpw (vs 9.0 bpw for int8); stays() keeps raw MXFP4 blocks
+    assert SOURCES["MXFP4"].bytes(2880) == (2880 // 32) * 17 == 1530
+    assert dtype.block * (2880 // dtype.group(2880)) == 1530
+    assert stays({"dtype": "MXFP4"}, None)
+
+
+def test_mxfp4_kept_blocks_2d_and_3d_moe_bit_exact():
+    from convert.mxfp4 import (
+        MXFP4_BYTES,
+        dequantize_mxfp4_interleaved,
+        mxfp4_matvec_interleaved,
+        pack_mxfp4_interleaved,
+    )
+    from engine.dtypes import BLOCKS
+
+    rng = np.random.default_rng(30073)
+    dtype = BLOCKS["MXFP4"]
+
+    # 2D dense matrix [out, in]
+    out_dim, in_dim = 12, 96
+    w2d_f32 = rng.standard_normal((out_dim, in_dim)).astype(np.float32) * 0.75
+    raw2d = pack_mxfp4_interleaved(w2d_f32)
+    x1d = rng.standard_normal(in_dim).astype(np.float32)
+    x2d = rng.standard_normal((5, in_dim)).astype(np.float32)
+
+    ref_w2d = dequantize_mxfp4_interleaved(raw2d).reshape(out_dim, in_dim)
+    ref_y1d = (ref_w2d @ x1d).astype(np.float32)
+    ref_y2d = (x2d @ ref_w2d.T).astype(np.float32)
+
+    got_y1d = mxfp4_matvec_interleaved(raw2d, x1d, (out_dim, in_dim))
+    got_y2d = mxfp4_matvec_interleaved(raw2d, x2d, (out_dim, in_dim))
+    assert np.array_equal(got_y1d, ref_y1d)
+    assert np.array_equal(got_y2d, ref_y2d)
+
+    # Blocks view via Dtype.stored() + Blocks.__matmul__
+    stored2d = dtype.stored(np.frombuffer(raw2d, dtype=np.uint8), b"", (out_dim, in_dim), 32)
+    assert stored2d.shape == (out_dim, in_dim)
+    assert np.array_equal(stored2d.read(stored2d.raw).reshape(out_dim, in_dim), ref_w2d)
+    assert np.array_equal(stored2d @ x1d, ref_y1d)
+    assert np.array_equal(stored2d @ x2d, ref_y2d)
+
+    # 3D MoE expert tensor [n_experts, out, in]
+    n_experts = 6
+    w3d_f32 = rng.standard_normal((n_experts, out_dim, in_dim)).astype(np.float32)
+    # Force an edge-case block (E8M0=255 zero sentinel, E8M0=0 subnormal) inside expert 2
+    raw3d_arr = np.frombuffer(pack_mxfp4_interleaved(w3d_f32), dtype=np.uint8).copy()
+    expert_bytes = out_dim * (in_dim // 32) * MXFP4_BYTES
+    raw3d_arr[2 * expert_bytes] = 255
+    raw3d_arr[2 * expert_bytes + MXFP4_BYTES] = 0
+    raw3d = bytes(raw3d_arr)
+
+    ref_w3d = dequantize_mxfp4_interleaved(raw3d).reshape(n_experts, out_dim, in_dim)
+    stored3d = dtype.stored(np.frombuffer(raw3d, dtype=np.uint8), b"", (n_experts, out_dim, in_dim), 32)
+    assert stored3d.shape == (n_experts, out_dim, in_dim)
+
+    for e in range(n_experts):
+        ref_e_1d = (ref_w3d[e] @ x1d).astype(np.float32)
+        ref_e_2d = (x2d @ ref_w3d[e].T).astype(np.float32)
+        assert np.array_equal(mxfp4_matvec_interleaved(raw3d, x1d, (n_experts, out_dim, in_dim), expert=e), ref_e_1d)
+        assert np.array_equal(mxfp4_matvec_interleaved(raw3d, x2d, (n_experts, out_dim, in_dim), expert=e), ref_e_2d)
+        assert np.array_equal(stored3d[e] @ x1d, ref_e_1d)
+        assert np.array_equal(stored3d[e] @ x2d, ref_e_2d)
+
+    # 4D stacked MoE expert tensor [n_layers, n_experts, out, in]
+    n_layers = 2
+    w4d_f32 = rng.standard_normal((n_layers, n_experts, out_dim, in_dim)).astype(np.float32)
+    raw4d = pack_mxfp4_interleaved(w4d_f32)
+    ref_w4d = dequantize_mxfp4_interleaved(raw4d).reshape(n_layers, n_experts, out_dim, in_dim)
+    stored4d = dtype.stored(np.frombuffer(raw4d, dtype=np.uint8), b"", (n_layers, n_experts, out_dim, in_dim), 32)
+    for layer in range(n_layers):
+        for e in range(n_experts):
+            ref_le = (ref_w4d[layer, e] @ x1d).astype(np.float32)
+            assert np.array_equal(stored4d[layer, e] @ x1d, ref_le)

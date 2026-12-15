@@ -4,7 +4,7 @@
 import { ERGO_PER_DIM_RESIDUAL, GATED_RESIDUAL_MIX } from "../shaders/gated-residual.ts";
 import { KV_Q8_0_ATTN } from "../shaders/kv-q8-0.ts";
 import { ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, MOE_ROUTER_TOPK, moeExpertGateUpShader } from "../shaders/moe.ts";
-import { MXFP4_MATMUL, MXFP4_MATVEC } from "../shaders/mxfp4.ts";
+import { MXFP4_INTERLEAVED_MATVEC, MXFP4_MATMUL, MXFP4_MATVEC } from "../shaders/mxfp4.ts";
 import { SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN } from "../shaders/sparse-attn.ts";
 import { VIT_ATTN, VIT_PATCH_EMBED } from "../shaders/vit.ts";
 
@@ -13,6 +13,7 @@ export {
   VIT_ATTN,
   MXFP4_MATVEC,
   MXFP4_MATMUL,
+  MXFP4_INTERLEAVED_MATVEC,
   MOE_ROUTER_TOPK,
   ERGO_MOE_ROUTER_TOPK,
   MOE_EXPERT_DOWN_ACCUM,
@@ -29,6 +30,7 @@ export const EXTENSION_SHADER_NAMES = [
   "VIT_ATTN",
   "MXFP4_MATVEC",
   "MXFP4_MATMUL",
+  "MXFP4_INTERLEAVED_MATVEC",
   "MOE_ROUTER_TOPK",
   "ERGO_MOE_ROUTER_TOPK",
   "MOE_EXPERT_DOWN_ACCUM",
@@ -59,6 +61,7 @@ const STATIC_EXTENSION_SHADERS: Record<Exclude<ExtensionShaderName, "moeExpertGa
   VIT_ATTN,
   MXFP4_MATVEC,
   MXFP4_MATMUL,
+  MXFP4_INTERLEAVED_MATVEC,
   MOE_ROUTER_TOPK,
   ERGO_MOE_ROUTER_TOPK,
   MOE_EXPERT_DOWN_ACCUM,

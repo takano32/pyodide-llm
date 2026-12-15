@@ -141,7 +141,8 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
         const job = !relaxed?.mul_mat_vec_sb ? jobs.plain : spread && jobs.signed !== undefined ? jobs.signed : jobs.relaxed;
         return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, layer: (l) => [values + l * rows * rowBytes, tables, type, spread], job, ready: readyOf(packing) };
       }
-      const useRelaxed = Boolean(relaxed) && !(packing.sums && plainActivations(role));
+      const useRelaxed = Boolean(relaxed) && !(packing.sums && plainActivations(role))
+        && (packing.takes !== "f32" || Boolean(relaxed?.mul_mat_vec_mxfp4_interleaved));
       let corrections = 0;
       if (useRelaxed && packing.sums) {
         // relaxed SIMD multiplies by 7-bit unsigned activations with a bias of 64, which this takes out again:
@@ -155,7 +156,8 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       // (a layer's values, scales and corrections: 0 where the packing has none)
       const layer = (l: number) => [values + l * rows * rowBytes, scales + l * scaled, corrections && corrections + l * corrected];
       const job = !useRelaxed ? packing.jobs.plain : pairs && packing.jobs.pairs !== undefined ? packing.jobs.pairs : packing.jobs.relaxed;
-      return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, layer, job, ready: readyOf(packing, useRelaxed),
+      const ready = packing.takes === "f32" ? null : readyOf(packing, useRelaxed);
+      return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, layer, job, ready,
         unrounded: packing.jobs.unrounded };
     }
     // (a layer of a stack that is float32 by itself: widened or taken as it is, where it is)

@@ -121,7 +121,7 @@ export async function runMore() {
   // that does not (?without=int8). Each is the weight as its packing reads it, times the scale of its group.
   let read = 0;
   // (the packings a file's dtype may be: llama.cpp's blocks are a row's alone, tests/kernels/blocks-forward-check.ts)
-  for (const p of plansOf(Object.keys(PACKED).filter((name) => PACKED[name].tabled === undefined).map((dtype) => ({ header, form, dtype })))) {
+  for (const p of plansOf(Object.keys(PACKED).filter((name) => PACKED[name].scale > 0).map((dtype) => ({ header, form, dtype })))) {
     const packing = PACKED[p.dtype];
     for (const packed of [true, false]) {
       const what = `${p.dtype}, ${packed ? "multiplied packed" : "widened"}`, said: Array<[string, any[]]> = [], base = 64;

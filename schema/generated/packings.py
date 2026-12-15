@@ -7,9 +7,9 @@ SUPERBLOCK_WEIGHTS: Final[int] = 256
 CODEBOOK_BYTES: Final[int] = 33808
 BLOCK_TABLES_BYTES: Final[int] = 34992
 
-PackingCategory = Literal["native", "superblock"]
+PackingCategory = Literal["native", "superblock", "block"]
 ScaleType = Literal["float32", "float16", "embedded"]
-ActivationForm = Literal["biased", "interleaved", "summed"]
+ActivationForm = Literal["biased", "interleaved", "summed", "f32"]
 
 
 class PackingSpec(NamedTuple):
@@ -29,7 +29,7 @@ class PackingSpec(NamedTuple):
     takes: ActivationForm
     xs_bytes: int
     sums_kernel: str | None
-    gpu_as: str
+    gpu_as: str | None
     gpu_alone: bool
     gpu_dot: bool
 
@@ -154,6 +154,13 @@ PACKINGS: Final[dict[str, PackingSpec]] = {
         packer=None, ggml_type=29, takes="summed", xs_bytes=16, sums_kernel=None,
         gpu_as="IQ1_M", gpu_alone=False, gpu_dot=True,
     ),
+    "MXFP4": PackingSpec(
+        name="MXFP4", short="MXFP4", category="block",
+        block_size=32, data_bytes_per_block=17, scale_bytes=0, bytes_per_block=17,
+        scale_type="embedded", value_bits=4, bits_per_weight=4.25, rounds=False,
+        packer=None, ggml_type=39, takes="f32", xs_bytes=0, sums_kernel=None,
+        gpu_as=None, gpu_alone=False, gpu_dot=False,
+    ),
 }
 
 PACKING_NAMES: Final[tuple[str, ...]] = (
@@ -174,6 +181,7 @@ PACKING_NAMES: Final[tuple[str, ...]] = (
     "IQ2_S",
     "IQ4_XS",
     "IQ1_M",
+    "MXFP4",
 )
 NATIVE_PACKINGS: Final[tuple[str, ...]] = (
     "int8",
@@ -211,6 +219,7 @@ GGML_TYPES: Final[dict[str, int]] = {
     "IQ2_S": 22,
     "IQ4_XS": 23,
     "IQ1_M": 29,
+    "MXFP4": 39,
 }
 
 BLOCK_SIZES: Final[dict[str, int]] = {
@@ -231,6 +240,7 @@ BLOCK_SIZES: Final[dict[str, int]] = {
     "IQ2_S": 256,
     "IQ4_XS": 256,
     "IQ1_M": 256,
+    "MXFP4": 32,
 }
 
 BYTES_PER_BLOCK: Final[dict[str, int]] = {
@@ -251,6 +261,7 @@ BYTES_PER_BLOCK: Final[dict[str, int]] = {
     "IQ2_S": 82,
     "IQ4_XS": 136,
     "IQ1_M": 56,
+    "MXFP4": 17,
 }
 
 BITS_PER_WEIGHT: Final[dict[str, float]] = {
@@ -271,6 +282,7 @@ BITS_PER_WEIGHT: Final[dict[str, float]] = {
     "IQ2_S": 2.5625,
     "IQ4_XS": 4.25,
     "IQ1_M": 1.75,
+    "MXFP4": 4.25,
 }
 
 FAMILY_TITLES: Final[tuple[str, ...]] = (

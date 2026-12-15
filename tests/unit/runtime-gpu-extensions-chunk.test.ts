@@ -9,6 +9,7 @@ import {
   KV_Q8_0_ATTN,
   MOE_EXPERT_DOWN_ACCUM,
   MOE_ROUTER_TOPK,
+  MXFP4_INTERLEAVED_MATVEC,
   MXFP4_MATMUL,
   MXFP4_MATVEC,
   type MoeGateUpActivation,
@@ -22,14 +23,15 @@ import {
 } from "../../src/runtime/gpu/extensions-chunk.ts";
 
 describe("extensions-chunk WGSL compatibility audit", () => {
-  it("exports all 13 named extension shaders and passes Dawn/naga structural validation for each", () => {
-    expect(EXTENSION_SHADER_NAMES).toHaveLength(13);
+  it("exports all 14 named extension shaders and passes Dawn/naga structural validation for each", () => {
+    expect(EXTENSION_SHADER_NAMES).toHaveLength(14);
 
     const staticShaders: readonly [string, string][] = [
       ["VIT_PATCH_EMBED", VIT_PATCH_EMBED],
       ["VIT_ATTN", VIT_ATTN],
       ["MXFP4_MATVEC", MXFP4_MATVEC],
       ["MXFP4_MATMUL", MXFP4_MATMUL],
+      ["MXFP4_INTERLEAVED_MATVEC", MXFP4_INTERLEAVED_MATVEC],
       ["MOE_ROUTER_TOPK", MOE_ROUTER_TOPK],
       ["ERGO_MOE_ROUTER_TOPK", ERGO_MOE_ROUTER_TOPK],
       ["MOE_EXPERT_DOWN_ACCUM", MOE_EXPERT_DOWN_ACCUM],

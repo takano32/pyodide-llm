@@ -396,6 +396,25 @@
         "alone": false,
         "dot": true
       }
+    },
+    {
+      "name": "MXFP4",
+      "short": "MXFP4",
+      "category": "block",
+      "block_size": 32,
+      "data_bytes_per_block": 17,
+      "scale_bytes": 0,
+      "bytes_per_block": 17,
+      "scale_type": "embedded",
+      "value_bits": 4,
+      "bits_per_weight": 4.25,
+      "rounds": false,
+      "packer": null,
+      "ggml_type": 39,
+      "takes": "f32",
+      "xs_bytes": 0,
+      "sums_kernel": null,
+      "gpu": null
     }
   ]
 }

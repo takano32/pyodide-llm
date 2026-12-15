@@ -89,7 +89,8 @@ def made():
 # ---- the registry
 def test_the_blocks_are_kinds_of_a_row_and_no_dtype_of_a_file():
     # (T505.1: the converter reads three more types of blocks of 256, which no row is stored in: WIDENED)
-    assert set(BLOCKS) == set(SIZES) == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256} - set(WIDENED)
+    assert "MXFP4" in BLOCKS
+    assert set(BLOCKS) - {"MXFP4"} == set(SIZES) == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256} - set(WIDENED)
     assert list(DTYPES) == ["float32", "float16", "int8", "int6", "ternary", "binary"], "a file's dtypes are the five they were and binary (T634)"
     assert not set(BLOCKS) & (set(DTYPES) | set(QUANTIZED) | set(PACKED) | set(EITHER))
     assert set(KINDS) == set(DTYPES) | set(BLOCKS) | {"uint8"} and all(KINDS[name] is DTYPES[name] for name in DTYPES)

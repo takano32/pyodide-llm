@@ -11,7 +11,7 @@ import type { Arch, Convolution, GatedResidual, Linear, Moe, NgramPle, SparseAtt
 
 /** Storage encoding tag for a checkpoint tensor or per-layer slice (native dtypes, `"u8"`, `"layers"`, or GGUF K/IQ blocks). */
 export type Stored = "f32" | "f16" | "int8" | "int6" | "ternary" | "binary" | "u8" | "layers"
-  | "Q2_K" | "Q3_K" | "Q4_K" | "Q5_K" | "Q6_K" | "IQ2_XXS" | "IQ2_XS" | "IQ3_XXS" | "IQ1_S" | "IQ3_S" | "IQ2_S" | "IQ4_XS" | "IQ1_M";
+  | "Q2_K" | "Q3_K" | "Q4_K" | "Q5_K" | "Q6_K" | "IQ2_XXS" | "IQ2_XS" | "IQ3_XXS" | "IQ1_S" | "IQ3_S" | "IQ2_S" | "IQ4_XS" | "IQ1_M" | "MXFP4";
 
 /** Byte layout of a single layer entry inside a heterogeneous `"layers"` tensor stack (`group === 0` means unscaled). */
 export type Part = { kind: Stored; offset: number; group: number; scales: number };

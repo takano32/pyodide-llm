@@ -151,3 +151,66 @@ def dequantize_mxfp4_interleaved(raw: RawBuffer) -> NDArray[np.float32]:
     scales = np.ascontiguousarray(blocks[:, 0])
     payload = np.ascontiguousarray(blocks[:, 1:]).reshape(-1)
     return dequantize_mxfp4_split(payload, scales).reshape(-1)
+
+
+def mxfp4_matvec_interleaved(
+    raw: RawBuffer,
+    x: ArrayLike,
+    shape: tuple[int, ...],
+    *,
+    expert: int | None = None,
+) -> NDArray[np.float32]:
+    """Multiply kept interleaved 17-byte MXFP4 weights by float32 vector/batch `x`.
+
+    Supports 2D dense matrices `(out_dim, in_dim)` and 3D MoE expert stacks
+    `(n_experts, out_dim, in_dim)` (selecting `expert` directly from raw bytes
+    without dequantizing inactive experts). Bit-for-bit identical to
+    `dequantize_mxfp4_interleaved()` followed by float32 matmul.
+    """
+    if len(shape) not in (2, 3):
+        raise ValueError(f"MXFP4 matvec shape must be 2D or 3D, got {shape}.")
+    if any(isinstance(d, bool) or not isinstance(d, int) or d < 0 for d in shape):
+        raise ValueError(f"MXFP4 matvec shape dimensions must be non-negative ints, got {shape}.")
+    out_dim, in_dim = shape[-2], shape[-1]
+    if in_dim % MXFP4_BLOCK != 0:
+        raise ValueError(f"MXFP4 in_dim must be a multiple of {MXFP4_BLOCK}, got {in_dim}.")
+
+    if isinstance(raw, np.ndarray):
+        buf = np.ascontiguousarray(_as_uint8_array(raw, name="interleaved buffer")).reshape(-1)
+    elif isinstance(raw, (bytes, bytearray, memoryview)):
+        buf = np.frombuffer(raw, dtype=np.uint8)
+    else:
+        raise TypeError(f"MXFP4 interleaved input must be a bytes-like object or uint8 ndarray, got {type(raw).__name__}.")
+
+    blocks_per_row = in_dim // MXFP4_BLOCK
+    row_bytes = blocks_per_row * MXFP4_BYTES
+    expert_bytes = out_dim * row_bytes
+
+    if len(shape) == 3:
+        n_experts = shape[0]
+        expected_bytes = n_experts * expert_bytes
+        if buf.size != expected_bytes:
+            raise ValueError(f"MXFP4 3D buffer size {buf.size} does not match expected {expected_bytes} for shape {shape}.")
+        if expert is None:
+            raise ValueError("expert index is required for 3D MXFP4 MoE tensor.")
+        if isinstance(expert, bool) or not isinstance(expert, int) or not (0 <= expert < n_experts):
+            raise ValueError(f"expert index {expert!r} out of range [0, {n_experts}).")
+        start = expert * expert_bytes
+        slice_buf = buf[start:start + expert_bytes]
+    else:
+        if expert is not None:
+            raise ValueError("expert index is only valid for 3D MXFP4 MoE tensors.")
+        if buf.size != expert_bytes:
+            raise ValueError(f"MXFP4 2D buffer size {buf.size} does not match expected {expert_bytes} for shape {shape}.")
+        slice_buf = buf
+
+    xf = np.asarray(x, dtype=np.float32)
+    if xf.ndim not in (1, 2) or xf.shape[-1] != in_dim:
+        raise ValueError(f"MXFP4 input x shape {xf.shape} incompatible with in_dim {in_dim}.")
+    if out_dim == 0 or xf.size == 0:
+        return np.empty((*xf.shape[:-1], out_dim), dtype=np.float32)
+
+    w = dequantize_mxfp4_interleaved(slice_buf).reshape(out_dim, in_dim)
+    if xf.ndim == 1:
+        return (w @ xf).astype(np.float32, copy=False)
+    return (xf @ w.T).astype(np.float32, copy=False)

@@ -118,7 +118,7 @@ class Dims:
                 raise ValueError(f"The tensor {row.name!r} is given {len(row.kind)} kinds, one for a layer, and it is "
                                  f"{'no stack of layers' if row.per is None else f'a stack of {row.shape[0]}'}.")
         # (T363) the codebooks of llama.cpp's blocks, last, where a row is of such a kind
-        blocks = any(kind in BLOCKS for row in rows for kind in kinds_of(row))
+        blocks = any(kind in BLOCKS and kind != "MXFP4" for row in rows for kind in kinds_of(row))
         return [*rows, Row("codebooks", CODES, (CODEBOOKS,), kind=BYTES.name)] if blocks else rows
 
     def layers(self, per):

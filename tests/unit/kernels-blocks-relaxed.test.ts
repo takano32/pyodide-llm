@@ -34,6 +34,7 @@ const EXPECTED_RELAXED_EXPORTS = [
   "mul_mat_sb_wide",
   "signed_dots",
   "mul_mat_vec_mxfp4",
+  "mul_mat_vec_mxfp4_interleaved",
 ] as const;
 
 const BUILT_WASM_VARIANTS = [

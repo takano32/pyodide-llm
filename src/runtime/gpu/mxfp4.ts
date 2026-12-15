@@ -1,17 +1,20 @@
-// gpu/mxfp4.ts (T877.2, hardened in T1814): WebGPU MXFP4 (FP4 E2M1 + E8M0) pipeline compilation and pass builders.
+// gpu/mxfp4.ts (T877.2, hardened in T1814, T3007.3): WebGPU MXFP4 (FP4 E2M1 + E8M0) pipeline compilation and pass builders
+// for both split format and GGML type 39 interleaved 17-byte block format (dense and 3D MoE experts).
 import { ENGINE } from "../shaders/engine.ts";
-import { mxfp4Params } from "../shaders/mxfp4.ts";
+import { MXFP4_BYTES, mxfp4InterleavedParams, mxfp4Params } from "../shaders/mxfp4.ts";
 import { bind, pipelineOf, uniform } from "./device.ts";
 import type { Bound, Model, Pass } from "./device.ts";
 
 export const MXFP4_WORKGROUP_SIZE = 64;
 export const MXFP4_BLOCK_SIZE = 32;
+export const MXFP4_INTERLEAVED_BYTES = MXFP4_BYTES;
 export const DEFAULT_MAX_WORKGROUPS_PER_DIM = 65535;
 const MAX_U32 = 0xffffffff;
 
 export type Mxfp4GpuState = {
   matvecPipe: GPUComputePipeline;
   matmulPipe: GPUComputePipeline;
+  interleavedPipe: GPUComputePipeline;
 };
 
 export type Mxfp4DimensionPlan = {
@@ -25,9 +28,27 @@ export type Mxfp4DimensionPlan = {
   minYBytes: number;
 };
 
+export type Mxfp4InterleavedDimensionPlan = {
+  dispatchX: number;
+  dispatchY: number;
+  blocksPerRow: number;
+  rowBytes: number;
+  baseByteOffset: number;
+  minRawBytes: number;
+  minXBytes: number;
+  minYBytes: number;
+};
+
 function requirePositiveU32(value: number, name: string): number {
   if (!Number.isInteger(value) || value < 1 || value > MAX_U32) {
     throw new Error(`mxfp4: invalid ${name} (${value}); expected positive integer <= ${MAX_U32}`);
+  }
+  return value;
+}
+
+function requireNonNegativeU32(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_U32) {
+    throw new Error(`mxfp4: invalid ${name} (${value}); expected non-negative integer <= ${MAX_U32}`);
   }
   return value;
 }
@@ -86,6 +107,60 @@ export function validateMxfp4Dimensions(
   };
 }
 
+/**
+ * Validate GGML type 39 interleaved 17-byte MXFP4 dimensions and optional 3D MoE expert byte offset.
+ */
+export function validateMxfp4InterleavedDimensions(
+  rows: number,
+  cols: number,
+  tokens = 1,
+  baseByteOffset = 0,
+  maxWorkgroupsPerDim = DEFAULT_MAX_WORKGROUPS_PER_DIM,
+): Mxfp4InterleavedDimensionPlan {
+  requirePositiveU32(rows, "rows");
+  requirePositiveU32(cols, "cols");
+  requirePositiveU32(tokens, "tokens");
+  requireNonNegativeU32(baseByteOffset, "baseByteOffset");
+  requirePositiveU32(maxWorkgroupsPerDim, "maxWorkgroupsPerDim");
+
+  if (cols % MXFP4_BLOCK_SIZE !== 0) {
+    throw new Error(`mxfp4: cols (${cols}) must be a multiple of ${MXFP4_BLOCK_SIZE}`);
+  }
+
+  const blocksPerRow = cols / MXFP4_BLOCK_SIZE;
+  const rowBytes = blocksPerRow * MXFP4_INTERLEAVED_BYTES;
+  const totalBytes = baseByteOffset + rows * rowBytes;
+  if (totalBytes > MAX_U32) {
+    throw new Error(`mxfp4: interleaved byte range (${totalBytes}) exceeds WGSL u32 range`);
+  }
+  if (tokens * cols > MAX_U32) {
+    throw new Error(`mxfp4: input element count (${tokens * cols}) exceeds WGSL u32 range`);
+  }
+  if (tokens * rows > MAX_U32) {
+    throw new Error(`mxfp4: output element count (${tokens * rows}) exceeds WGSL u32 range`);
+  }
+
+  const dispatchX = Math.ceil(rows / MXFP4_WORKGROUP_SIZE);
+  const dispatchY = tokens;
+  if (dispatchX > maxWorkgroupsPerDim) {
+    throw new Error(`mxfp4: dispatchX (${dispatchX}) exceeds maxComputeWorkgroupsPerDimension (${maxWorkgroupsPerDim})`);
+  }
+  if (dispatchY > maxWorkgroupsPerDim) {
+    throw new Error(`mxfp4: dispatchY (${dispatchY}) exceeds maxComputeWorkgroupsPerDimension (${maxWorkgroupsPerDim})`);
+  }
+
+  return {
+    dispatchX,
+    dispatchY,
+    blocksPerRow,
+    rowBytes,
+    baseByteOffset,
+    minRawBytes: Math.ceil(totalBytes / 4) * 4,
+    minXBytes: tokens * cols * 4,
+    minYBytes: tokens * rows * 4,
+  };
+}
+
 function boundByteSize(entry: Bound): number | undefined {
   if ("buffer" in entry && entry.buffer !== undefined) {
     if (typeof entry.size === "number") return entry.size;
@@ -124,16 +199,17 @@ function releaseUniformBuffer(m: Model, buf: GPUBuffer): void {
   }
 }
 
-/** Compile MXFP4 decode (matvec) and prefill (matmul) WGSL pipelines. */
+/** Compile MXFP4 decode (matvec), prefill (matmul), and GGML type 39 interleaved WGSL pipelines. */
 export async function prepareMxfp4(m: Model): Promise<Mxfp4GpuState> {
   if (!m || !m.device) {
     throw new Error("prepareMxfp4: model device is not initialized");
   }
-  const [matvecPipe, matmulPipe] = await Promise.all([
+  const [matvecPipe, matmulPipe, interleavedPipe] = await Promise.all([
     pipelineOf(m, ENGINE.MXFP4_MATVEC),
     pipelineOf(m, ENGINE.MXFP4_MATMUL),
+    pipelineOf(m, ENGINE.MXFP4_INTERLEAVED_MATVEC),
   ]);
-  return { matvecPipe, matmulPipe };
+  return { matvecPipe, matmulPipe, interleavedPipe };
 }
 
 /** Build a WebGPU compute pass for MXFP4 decode row-vector multiply. */
@@ -197,6 +273,44 @@ export function mxfp4MatmulPass(
   try {
     const group = bind(m, state.matmulPipe, [opts.blocksBuf, opts.scalesBuf, opts.xBuf, opts.yBuf, params]);
     return [state.matmulPipe, group, dispatchPlan.dispatchX, dispatchPlan.dispatchY];
+  } catch (error) {
+    releaseUniformBuffer(m, params);
+    throw error;
+  }
+}
+
+/** Build a WebGPU compute pass for GGML type 39 interleaved 17-byte MXFP4 dense or 3D MoE expert multiply. */
+export function mxfp4InterleavedPass(
+  m: Model,
+  state: Mxfp4GpuState,
+  opts: {
+    rawBuf: Bound;
+    xBuf: Bound;
+    yBuf: GPUBuffer;
+    rows: number;
+    cols: number;
+    tokens?: number;
+    expert?: number;
+    baseByteOffset?: number;
+    addResidual?: boolean;
+  },
+): Pass {
+  if (!state?.interleavedPipe) {
+    throw new Error("mxfp4InterleavedPass: interleavedPipe is not initialized");
+  }
+  const tokens = opts.tokens ?? 1;
+  const expert = opts.expert ?? 0;
+  requireNonNegativeU32(expert, "expert");
+  const baseByteOffset = opts.baseByteOffset ?? (expert * opts.rows * (opts.cols / MXFP4_BLOCK_SIZE) * MXFP4_INTERLEAVED_BYTES);
+  const dispatchPlan = validateMxfp4InterleavedDimensions(opts.rows, opts.cols, tokens, baseByteOffset, maxWorkgroupsOf(m));
+  assertBufferFits(opts.rawBuf, dispatchPlan.minRawBytes, "rawBuf");
+  assertBufferFits(opts.xBuf, dispatchPlan.minXBytes, "xBuf");
+  assertBufferFits(opts.yBuf, dispatchPlan.minYBytes, "yBuf");
+
+  const params = uniform(m, mxfp4InterleavedParams(opts.rows, opts.cols, tokens, opts.addResidual ?? false, dispatchPlan.baseByteOffset));
+  try {
+    const group = bind(m, state.interleavedPipe, [opts.rawBuf, opts.xBuf, opts.yBuf, params]);
+    return [state.interleavedPipe, group, dispatchPlan.dispatchX, dispatchPlan.dispatchY];
   } catch (error) {
     releaseUniformBuffer(m, params);
     throw error;

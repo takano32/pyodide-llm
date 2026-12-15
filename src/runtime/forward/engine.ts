@@ -73,9 +73,9 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const T = plan.tensors, derived: Derived = plan.derived ?? {};
   // T363.5: how every tensor of the file is packed, a stack's layers each: the packings there are (jobs.ts's PACKED)
   const packings = Object.values(T).flatMap(partsOf).map(({ kind }) => packingOf(kind)).filter((packing) => packing !== null);
-  // the kernels of llama.cpp's blocks, of modules of their own, on this memory beside the others where the model has
-  // rows of such a type; nowhere else
-  const blocked = packings.find(({ tabled }) => tabled !== undefined);
+  // llama.cpp block kernels on this memory beside the others where the model has rows of such a type; nowhere else
+  const tabled = packings.some((p) => p.tabled !== undefined);
+  const blocked = tabled || packings.some((p) => p.takes === "f32");
   if (blocked && !kernels.blocks) throw new Error("This engine was made without the kernels of llama.cpp's blocks, and the model has rows of them.");
   const blocks = blocked ? (kernels.blocks ?? null) : null;
   const instance = (module: WebAssembly.Module) => new WebAssembly.Instance(module, imports).exports;
@@ -118,7 +118,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
 
   // T363.5: the tables of the kernels of llama.cpp's blocks and the scratch of their signed tile (blocks.ts; 0 where the
   // model has no such rows)
-  const { tables, spread } = blocked ? blockTables({ k, relaxed, alloc, memory, base, tensors: T, partsOf, signed: trying.signed }) : { tables: 0, spread: 0 };
+  const { tables, spread } = tabled ? blockTables({ k, relaxed, alloc, memory, base, tensors: T, partsOf, signed: trying.signed }) : { tables: 0, spread: 0 };
   // T641.2: the model's tensors by their names (tensors.ts): the address of a float32 copy, a matrix as the kernels
   // multiply by it
   // T686: the ternary products with the sums in int16 where this device runs them faster (pairs.ts). What it takes of
@@ -372,7 +372,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   });
   const active = gpu ? gpuBackend({ cpu, gpu: onGpu, direct: Boolean(direct) }) : cpu;
   // (T364.3: a model with rows of llama.cpp's blocks is said by those, the owner's words, whatever its other rows are)
-  const said = blocked ? "llama.cpp's blocks" : wo && !wo.layers && wo.kind !== "f32" ? wo.kind : "int8";
+  const said = tabled ? "llama.cpp's blocks" : wo && !wo.layers && wo.kind !== "f32" ? wo.kind : "int8";
   const backend = (plan.int8 ? `SIMD kernels, ${said}${relaxed ? ", relaxed SIMD" : ""}` : "SIMD kernels, float32") +
     (wide ? ", 64-bit memory" : "");  // T101: the status line says so, as it says every other way the model runs
   return createEngineFacade({

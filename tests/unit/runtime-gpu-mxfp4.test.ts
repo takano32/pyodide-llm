@@ -7,13 +7,23 @@ import {
   DEFAULT_MAX_WORKGROUPS_PER_DIM,
   MXFP4_BLOCK_SIZE,
   MXFP4_WORKGROUP_SIZE,
+  mxfp4InterleavedPass,
   mxfp4MatmulPass,
   mxfp4MatvecPass,
   prepareMxfp4,
   validateMxfp4Dimensions,
+  validateMxfp4InterleavedDimensions,
 } from "../../src/runtime/gpu/mxfp4.ts";
 import { ENGINE } from "../../src/runtime/shaders/engine.ts";
-import { e8m0ToFloat32, matmulMxfp4LikeCpu, matvecMxfp4LikeCpu } from "../../src/runtime/shaders/mxfp4.ts";
+import {
+  MXFP4_BYTES,
+  MXFP4_INTERLEAVED_MATVEC,
+  e8m0ToFloat32,
+  matmulMxfp4InterleavedLikeCpu,
+  matmulMxfp4LikeCpu,
+  matvecMxfp4InterleavedLikeCpu,
+  matvecMxfp4LikeCpu,
+} from "../../src/runtime/shaders/mxfp4.ts";
 
 function makeFakeBuffer(label: string, size: number, onDestroy?: () => void): GPUBuffer {
   return {
@@ -181,7 +191,8 @@ describe("prepareMxfp4, mxfp4MatvecPass, and mxfp4MatmulPass (T1814)", () => {
     const state = await prepareMxfp4(harness.model);
     expect(state.matvecPipe).toBeDefined();
     expect(state.matmulPipe).toBeDefined();
-    expect(harness.compiledCodes).toEqual([ENGINE.MXFP4_MATVEC, ENGINE.MXFP4_MATMUL]);
+    expect(state.interleavedPipe).toBeDefined();
+    expect(harness.compiledCodes).toEqual([ENGINE.MXFP4_MATVEC, ENGINE.MXFP4_MATMUL, ENGINE.MXFP4_INTERLEAVED_MATVEC]);
 
     const badStub: unknown = {};
     if (!isModelLike(badStub)) throw new Error("unreachable");
@@ -325,5 +336,95 @@ describe("MXFP4 numerical stability and E8M0 edge exponents (T1814)", () => {
     expect(vec[0]).toBeCloseTo(1.25 + 32 * 0.5, 5);
     expect(vec[1]).toBeCloseTo(-2.5, 5);
     expect(Array.from(mat)).toEqual(Array.from(vec));
+  });
+});
+
+describe("GGML type 39 interleaved MXFP4 WebGPU shader, pass, and 3D MoE CPU reference (T3007.3)", () => {
+  it("validates MXFP4_INTERLEAVED_MATVEC WGSL structure and 32-byte uniform struct", () => {
+    expect(MXFP4_INTERLEAVED_MATVEC).toContain("@workgroup_size(64)");
+    expect(MXFP4_INTERLEAVED_MATVEC).toContain("base_byte_offset: u32");
+    expect(MXFP4_INTERLEAVED_MATVEC).toContain("@binding(3) var<uniform> mx_p: Mxfp4InterleavedParams");
+  });
+
+  it("builds valid interleaved pass for 2D dense and 3D MoE expert byte offsets", async () => {
+    const harness = createMockModel();
+    const state = await prepareMxfp4(harness.model);
+    const nExperts = 4;
+    const rows = 65;
+    const cols = 64;
+    const expert = 2;
+    const rowBytes = (cols / 32) * MXFP4_BYTES;
+    const expectedOffset = expert * rows * rowBytes;
+    const plan = validateMxfp4InterleavedDimensions(rows, cols, 3, expectedOffset);
+    expect(plan.rowBytes).toBe(rowBytes);
+    expect(plan.baseByteOffset).toBe(expectedOffset);
+
+    const rawBuf = makeFakeBuffer("raw", Math.ceil((nExperts * rows * rowBytes) / 4) * 4);
+    const xBuf = makeFakeBuffer("x", plan.minXBytes);
+    const yBuf = makeFakeBuffer("y", plan.minYBytes);
+    const [pipe, group, gx, gy] = mxfp4InterleavedPass(harness.model, state, {
+      rawBuf,
+      xBuf,
+      yBuf,
+      rows,
+      cols,
+      tokens: 3,
+      expert,
+      addResidual: true,
+    });
+    expect(pipe).toBe(state.interleavedPipe);
+    expect(group.label).toBe("bg:4");
+    expect(gx).toBe(2);
+    expect(gy).toBe(3);
+    expect(Array.from(harness.writtenUniforms[0])).toEqual([rows, cols, 3, 1, expectedOffset, 0, 0, 0]);
+  });
+
+  it("matches split MXFP4 reference exactly for 2D dense and 3D MoE expert slices", () => {
+    const nExperts = 3;
+    const rows = 4;
+    const cols = 64;
+    const blocksPerRow = cols / 32;
+    const rowBytes = blocksPerRow * MXFP4_BYTES;
+    const expertBytes = rows * rowBytes;
+    const raw = new Uint8Array(nExperts * expertBytes);
+
+    for (let e = 0; e < nExperts; e++) {
+      for (let r = 0; r < rows; r++) {
+        for (let b = 0; b < blocksPerRow; b++) {
+          const off = e * expertBytes + r * rowBytes + b * MXFP4_BYTES;
+          raw[off] = (e === 1 && r === 2 && b === 0) ? 255 : (125 + ((e + r + b) % 5));
+          for (let i = 0; i < 16; i++) {
+            const lo = (e * 3 + r + b + i) & 0xf;
+            const hi = (e * 5 + r * 2 + i + 7) & 0xf;
+            raw[off + 1 + i] = lo | (hi << 4);
+          }
+        }
+      }
+    }
+
+    const x = new Float32Array(2 * cols);
+    for (let i = 0; i < x.length; i++) x[i] = ((i % 11) - 5) * 0.25;
+
+    for (let e = 0; e < nExperts; e++) {
+      const blocksBytes = new Uint8Array(rows * blocksPerRow * 16);
+      const scalesBytes = new Uint8Array(Math.ceil((rows * blocksPerRow) / 4) * 4);
+      for (let r = 0; r < rows; r++) {
+        for (let b = 0; b < blocksPerRow; b++) {
+          const src = e * expertBytes + r * rowBytes + b * MXFP4_BYTES;
+          scalesBytes[r * blocksPerRow + b] = raw[src];
+          blocksBytes.set(raw.subarray(src + 1, src + 17), (r * blocksPerRow + b) * 16);
+        }
+      }
+      const blocksU32 = new Uint32Array(blocksBytes.buffer);
+      const scalesU32 = new Uint32Array(scalesBytes.buffer);
+
+      const yVecInter = matvecMxfp4InterleavedLikeCpu(raw, x.subarray(0, cols), rows, cols, { expert: e });
+      const yVecSplit = matvecMxfp4LikeCpu(blocksU32, scalesU32, x.subarray(0, cols), rows, cols);
+      expect(Array.from(yVecInter)).toEqual(Array.from(yVecSplit));
+
+      const yMatInter = matmulMxfp4InterleavedLikeCpu(raw, x, rows, cols, 2, { expert: e });
+      const yMatSplit = matmulMxfp4LikeCpu(blocksU32, scalesU32, x, rows, cols, 2);
+      expect(Array.from(yMatInter)).toEqual(Array.from(yMatSplit));
+    }
   });
 });

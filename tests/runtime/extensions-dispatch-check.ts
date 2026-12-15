@@ -440,7 +440,7 @@ const TOKENS = [1, 4, 7, 4, 7];
     gateBuf: mockBuf(),
   });
   assert.equal(erPass[2], 1);
-  assert.ok(createdShaders.length === 9, `expected 9 compiled WGSL shaders (3 Ergo MoE + 2 Sparse Attn + 1 Gated Residual + 1 Ergo Residual + 2 MXFP4), got ${createdShaders.length}`);
+  assert.ok(createdShaders.length === 10, `expected 10 compiled WGSL shaders (3 Ergo MoE + 2 Sparse Attn + 1 Gated Residual + 1 Ergo Residual + 3 MXFP4), got ${createdShaders.length}`);
 }
 
 // 6. T908.3.2: Sparse Attention Policy-9 threshold routing & single-encoder submit

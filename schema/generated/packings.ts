@@ -4,9 +4,9 @@ export const SUPERBLOCK_WEIGHTS = 256 as const;
 export const CODEBOOK_BYTES = 33808 as const;
 export const BLOCK_TABLES_BYTES = 34992 as const;
 
-export type PackingCategory = "native" | "superblock";
+export type PackingCategory = "native" | "superblock" | "block";
 export type ScaleType = "float32" | "float16" | "embedded";
-export type ActivationForm = "biased" | "interleaved" | "summed";
+export type ActivationForm = "biased" | "interleaved" | "summed" | "f32";
 
 export const PACKING_NAMES = [
   "int8",
@@ -26,6 +26,7 @@ export const PACKING_NAMES = [
   "IQ2_S",
   "IQ4_XS",
   "IQ1_M",
+  "MXFP4",
 ] as const;
 
 export type PackingName = (typeof PACKING_NAMES)[number];
@@ -76,7 +77,7 @@ export type PackingSpec = {
   readonly takes: ActivationForm;
   readonly xsBytes: number;
   readonly sumsKernel: string | null;
-  readonly gpu: PackingGpuSpec;
+  readonly gpu: PackingGpuSpec | null;
 };
 
 export const PACKINGS: Readonly<Record<PackingName, PackingSpec>> = {
@@ -198,6 +199,13 @@ export const PACKINGS: Readonly<Record<PackingName, PackingSpec>> = {
     scaleType: "embedded", valueBits: null, bitsPerWeight: 1.75, rounds: false,
     packer: null, ggmlType: 29, takes: "summed", xsBytes: 16, sumsKernel: null,
     gpu: { as: "IQ1_M", alone: false, dot: true },
+  },
+  MXFP4: {
+    name: "MXFP4", short: "MXFP4", category: "block",
+    blockSize: 32, dataBytesPerBlock: 17, scaleBytes: 0, bytesPerBlock: 17,
+    scaleType: "embedded", valueBits: 4, bitsPerWeight: 4.25, rounds: false,
+    packer: null, ggmlType: 39, takes: "f32", xsBytes: 0, sumsKernel: null,
+    gpu: null,
   },
 } as const;
 

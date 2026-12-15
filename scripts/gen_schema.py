@@ -90,9 +90,9 @@ def render_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]) ->
         f"CODEBOOK_BYTES: Final[int] = {consts['codebook_bytes']}",
         f"BLOCK_TABLES_BYTES: Final[int] = {consts['block_tables_bytes']}",
         "",
-        'PackingCategory = Literal["native", "superblock"]',
+        'PackingCategory = Literal["native", "superblock", "block"]',
         'ScaleType = Literal["float32", "float16", "embedded"]',
-        'ActivationForm = Literal["biased", "interleaved", "summed"]',
+        'ActivationForm = Literal["biased", "interleaved", "summed", "f32"]',
         "",
         "",
         "class PackingSpec(NamedTuple):",
@@ -112,7 +112,7 @@ def render_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]) ->
         "    takes: ActivationForm",
         "    xs_bytes: int",
         "    sums_kernel: str | None",
-        "    gpu_as: str",
+        "    gpu_as: str | None",
         "    gpu_alone: bool",
         "    gpu_dot: bool",
         "",
@@ -122,6 +122,9 @@ def render_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]) ->
 
     for p in packings:
         gpu = p["gpu"]
+        gpu_as = _py_str(gpu["as"]) if gpu is not None else "None"
+        gpu_alone = _py_bool(gpu["alone"]) if gpu is not None else "False"
+        gpu_dot = _py_bool(gpu["dot"]) if gpu is not None else "False"
         lines.extend(
             [
                 f'    {json.dumps(p["name"])}: PackingSpec(',
@@ -132,8 +135,8 @@ def render_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]) ->
                 f"bits_per_weight={p['bits_per_weight']!r}, rounds={_py_bool(p['rounds'])},",
                 f'        packer={_py_str(p["packer"])}, ggml_type={_py_int(p["ggml_type"])}, '
                 f'takes={_py_str(p["takes"])}, xs_bytes={p["xs_bytes"]}, sums_kernel={_py_str(p["sums_kernel"])},',
-                f'        gpu_as={_py_str(gpu["as"])}, gpu_alone={_py_bool(gpu["alone"])}, '
-                f"gpu_dot={_py_bool(gpu['dot'])},",
+                f"        gpu_as={gpu_as}, gpu_alone={gpu_alone}, "
+                f"gpu_dot={gpu_dot},",
                 "    ),",
             ]
         )
@@ -215,9 +218,9 @@ def render_typescript(packings_doc: dict[str, Any], families_doc: dict[str, Any]
         f"export const CODEBOOK_BYTES = {consts['codebook_bytes']} as const;",
         f"export const BLOCK_TABLES_BYTES = {consts['block_tables_bytes']} as const;",
         "",
-        'export type PackingCategory = "native" | "superblock";',
+        'export type PackingCategory = "native" | "superblock" | "block";',
         'export type ScaleType = "float32" | "float16" | "embedded";',
-        'export type ActivationForm = "biased" | "interleaved" | "summed";',
+        'export type ActivationForm = "biased" | "interleaved" | "summed" | "f32";',
         "",
         "export const PACKING_NAMES = [",
         *(f'  {json.dumps(p["name"])},' for p in packings),
@@ -256,7 +259,7 @@ def render_typescript(packings_doc: dict[str, Any], families_doc: dict[str, Any]
         "  readonly takes: ActivationForm;",
         "  readonly xsBytes: number;",
         "  readonly sumsKernel: string | null;",
-        "  readonly gpu: PackingGpuSpec;",
+        "  readonly gpu: PackingGpuSpec | null;",
         "};",
         "",
         "export const PACKINGS: Readonly<Record<PackingName, PackingSpec>> = {",
@@ -264,6 +267,11 @@ def render_typescript(packings_doc: dict[str, Any], families_doc: dict[str, Any]
 
     for p in packings:
         gpu = p["gpu"]
+        gpu_ts = (
+            f'{{ as: {_ts_str(gpu["as"])}, alone: {_ts_bool(gpu["alone"])}, dot: {_ts_bool(gpu["dot"])} }}'
+            if gpu is not None
+            else "null"
+        )
         lines.extend(
             [
                 f'  {p["name"]}: {{',
@@ -274,7 +282,7 @@ def render_typescript(packings_doc: dict[str, Any], families_doc: dict[str, Any]
                 f"bitsPerWeight: {p['bits_per_weight']!r}, rounds: {_ts_bool(p['rounds'])},",
                 f'    packer: {_ts_str(p["packer"])}, ggmlType: {_ts_int(p["ggml_type"])}, '
                 f'takes: {_ts_str(p["takes"])}, xsBytes: {p["xs_bytes"]}, sumsKernel: {_ts_str(p["sums_kernel"])},',
-                f'    gpu: {{ as: {_ts_str(gpu["as"])}, alone: {_ts_bool(gpu["alone"])}, dot: {_ts_bool(gpu["dot"])} }},',
+                f"    gpu: {gpu_ts},",
                 "  },",
             ]
         )
@@ -287,7 +295,7 @@ def render_typescript(packings_doc: dict[str, Any], families_doc: dict[str, Any]
             *(
                 f'  {p["name"]}: [{p["ggml_type"]}, {p["bytes_per_block"]}],'
                 for p in packings
-                if p["ggml_type"] is not None
+                if p["category"] == "superblock" and p["ggml_type"] is not None
             ),
             "} as const;",
             "",
@@ -338,7 +346,7 @@ def render_assemblyscript(packings_doc: dict[str, Any]) -> str:
             *(
                 f"    case GGML_TYPE_{_ident(p['name'])}: return BYTES_PER_BLOCK_{_ident(p['name'])};"
                 for p in packings
-                if p["ggml_type"] is not None
+                if p["category"] == "superblock" and p["ggml_type"] is not None
             ),
             "    default: return 0;",
             "  }",
@@ -417,6 +425,7 @@ def check_live_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]
         sys.path.insert(0, src_python)
 
     from convert.families import FAMILIES, titles
+    from convert.readers import SOURCES
     from convert.superblocks import SUPERBLOCKS
     from engine import dtypes as D
     from engine import layout as L
@@ -484,6 +493,30 @@ def check_live_python(packings_doc: dict[str, Any], families_doc: dict[str, Any]
             for field, got, want in checks:
                 if got != want:
                     errors.append(f"superblocks mismatch for {name}.{field}: schema={got!r} vs live={want!r}")
+        elif p["category"] == "block":
+            if name not in D.BLOCKS or name not in SOURCES:
+                errors.append(f"block packing {name} missing from dtypes.BLOCKS or convert.readers.SOURCES")
+                continue
+            dt = D.BLOCKS[name]
+            src = SOURCES[name]
+            assert dt.group is not None
+            group = dt.group(src.values)
+            bpw = (src.size * 8) / group
+            checks = [
+                ("short", p["short"], dt.short),
+                ("block_size", p["block_size"], group),
+                ("data_bytes_per_block", p["data_bytes_per_block"], dt.block),
+                ("scale_bytes", p["scale_bytes"], dt.scale),
+                ("bytes_per_block", p["bytes_per_block"], src.size),
+                ("scale_type", p["scale_type"], "embedded"),
+                ("bits_per_weight", p["bits_per_weight"], bpw),
+                ("rounds", p["rounds"], dt.rounds),
+                ("packer", p["packer"], None),
+                ("ggml_type", p["ggml_type"], src.ggml),
+            ]
+            for field, got, want in checks:
+                if got != want:
+                    errors.append(f"block mismatch for {name}.{field}: schema={got!r} vs live={want!r}")
         else:
             errors.append(f"unknown packing category for {name}: {p['category']!r}")
 

@@ -69,7 +69,7 @@ export const ADDRESSES = {
   affine_q8: [0, 1, 2, 5, 8, 10],
   mul_mat_vec_q8_f32: [0, 1, 2, 3],
   mul_mat_vec_t2_i16: [0, 1, 2, 3, 4], mul_mat_t2_i16: [0, 1, 2, 3, 4],
-  mul_mat_vec_mxfp4: [0, 1, 2, 3],
+  mul_mat_vec_mxfp4: [0, 1, 2, 3], mul_mat_vec_mxfp4_interleaved: [0, 1, 2], mxfp4_row: [0, 1],
   sparse_block_mean: [0, 1], sparse_block_scores: [0, 1, 2], gated_residual_mix: [0, 1, 2, 3, 4], ergo_sigmoid_probs: [0, 1],
   to_q8_0_kv: [0, 1], from_q8_0_kv: [0, 1], flash_attn_q8_0: [0, 1, 2, 3, 4],
   rwkv7_wkv: [0, 1, 2, 3, 4, 5, 6, 7, 8],
@@ -147,6 +147,8 @@ type Arguments = {
   mul_mat_vec_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
   mul_mat_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
   mul_mat_vec_mxfp4: [out: number, x: number, w: number, scales: number, n: number, row0: number, row1: number];
+  mul_mat_vec_mxfp4_interleaved: [out: number, x: number, w: number, n: number, row0: number, row1: number];
+  mxfp4_row: [out: number, w: number, n: number];
   sparse_block_mean: [outBlocks: number, kIndex: number, len: number, indexDim: number, blockSize: number];
   sparse_block_scores: [outScores: number, qIndex: number, kBlocks: number, numBlocks: number, indexHeads: number, indexDim: number];
   gated_residual_mix: [streamsOut: number, streamsIn: number, sublayerOut: number, beta: number, mix: number, numStreams: number, dim: number];
@@ -399,6 +401,17 @@ export const WORK = kinds({
     one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9, a10) => k.flash_attn_f16_sinks(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9, a10 ?? 0),
     warm: (k, { xq, w, c, out }) => { k.flash_attn_f16_sinks(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 0, w); },
   },
+  // T3007.3: GGML type 39 kept interleaved MXFP4 (17 bytes/block: 1-byte E8M0 + 16-byte FP4 nibbles)
+  matmul_mxfp4_interleaved: {
+    from: "plain", rowBytes: (n) => (n / 32) * 17,
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_mxfp4_interleaved(out, a, a4, a7, r0, r1),
+    warm: unwarmed,
+  },
+  matmul_mxfp4_interleaved_r: {
+    from: "relaxed", rowBytes: (n) => (n / 32) * 17,
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_mxfp4_interleaved(out, a, a4, a7, r0, r1),
+    warm: unwarmed,
+  },
 });
 export type Kind = keyof typeof WORK;
 /** the number of each kind of job: its place in WORK */
@@ -562,6 +575,14 @@ export const PACKED = packings({
   Q2_K: { ...blocks(BLOCK_TYPES.Q2_K), gpu: { as: "Q2_K", alone: false, dot: true } }, Q3_K: { ...blocks(BLOCK_TYPES.Q3_K), gpu: { as: "Q3_K", alone: false, dot: true } }, Q4_K: { ...blocks(BLOCK_TYPES.Q4_K), gpu: { as: "Q4_K", alone: false, dot: true } }, Q5_K: { ...blocks(BLOCK_TYPES.Q5_K), gpu: { as: "Q5_K", alone: false, dot: true } }, Q6_K: { ...blocks(BLOCK_TYPES.Q6_K), gpu: { as: "Q6_K", alone: false, dot: true } }, IQ2_XXS: { ...blocks(BLOCK_TYPES.IQ2_XXS), gpu: { as: "IQ2_XXS", alone: false, dot: true } }, IQ2_XS: { ...blocks(BLOCK_TYPES.IQ2_XS), gpu: { as: "IQ2_XS", alone: false, dot: true } },
   IQ3_XXS: { ...blocks(BLOCK_TYPES.IQ3_XXS), gpu: { as: "IQ3_XXS", alone: false, dot: true } }, IQ1_S: { ...blocks(BLOCK_TYPES.IQ1_S), gpu: { as: "IQ1_S", alone: false, dot: true } }, IQ3_S: { ...blocks(BLOCK_TYPES.IQ3_S), gpu: { as: "IQ3_S", alone: false, dot: true } }, IQ2_S: { ...blocks(BLOCK_TYPES.IQ2_S), gpu: { as: "IQ2_S", alone: false, dot: true } },
   IQ4_XS: { ...blocks(BLOCK_TYPES.IQ4_XS), gpu: { as: "IQ4_XS", alone: false, dot: true } }, IQ1_M: { ...blocks(BLOCK_TYPES.IQ1_M), gpu: { as: "IQ1_M", alone: false, dot: true } },
+  // T3007.3: GGML type 39 interleaved MXFP4 (32 weights = 17 bytes: 1-byte E8M0 + 16-byte FP4 E2M1 nibbles)
+  MXFP4: {
+    rowBytes: (n) => (n / 32) * 17, scale: 0,
+    row: (k) => (out, w, n) => { k.mxfp4_row(out, w, n); },
+    jobs: { relaxed: KIND.matmul_mxfp4_interleaved_r, plain: KIND.matmul_mxfp4_interleaved },
+    takes: "f32", sums: null, ready: () => () => {}, xs: 0,
+    group: 32, gpu: null,
+  },
 });
 export type Packed = keyof typeof PACKED;
 /** the packing of a tensor stored as stored, or null: float32 and float16 are not packed */

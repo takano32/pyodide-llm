@@ -165,7 +165,7 @@ def test_the_types_are_the_tables_and_a_gguf_says_them_by_ggmls_numbers():
         else:
             assert name not in BLOCKS and name not in KINDS
             assert not stays({"dtype": name}, None)
-    assert set(BLOCKS) == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256}
+    assert set(BLOCKS) - {"MXFP4"} == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256}
 
 
 def test_what_is_read_of_blocks_made_the_same_everywhere_is_the_fixtures():

@@ -32,7 +32,7 @@ describe("kernels/blocks.ts entry-point exports", () => {
     expect(BLOCKS_ENTRY).toContain('export { sb_tables } from "./blocks/types";');
     expect(BLOCKS_ENTRY).toContain('export { sums_x, mul_mat_vec_sb } from "./blocks/token";');
     expect(BLOCKS_ENTRY).toContain('export { sb_row } from "./blocks/row";');
-    expect(BLOCKS_ENTRY).toContain('export { mul_mat_vec_mxfp4 } from "./blocks/mxfp4";');
+    expect(BLOCKS_ENTRY).toContain('export { mul_mat_vec_mxfp4, mul_mat_vec_mxfp4_interleaved, mxfp4_row } from "./blocks/mxfp4";');
   });
 });
 
