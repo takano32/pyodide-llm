@@ -69,15 +69,16 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 未着手
-  - [ ] T3007.1 [中][変換] `src/python/convert/families/` に `gpt-oss` ファミリー定義とテンソル名マッピングを追加 — 未着手
-  - [ ] T3007.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gpt-oss-20b-q4` を解除し変換・出力整合を検証 — 未着手
-- [ ] T3008 [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 未着手
-  - [ ] T3008.1 [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 未着手
-  - [ ] T3008.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 未着手
-- [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）アーキテクチャ名整合と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 未着手
-  - [ ] T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 未着手
-  - [ ] T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 未着手
+- [ ] T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換・推論対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 未着手
+  - [ ] T3007.1 [中][推論] 学習済み per-head `attn_sinks`（`[n_heads]`）を `layout_defs.py`・Python CPU・WASM/JS・WebGPU Attention へ追加 — 未着手
+  - [ ] T3007.2 [中][推論] `gpt-oss` 用 MoE 拡張（`moe_router_bias`・`moe_b1/b2/b3`・clipped SwiGLU `swiglu_limit=7.0, alpha=1.702`）を全バックエンドへ実装 — 未着手
+  - [ ] T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 未着手
+  - [ ] T3007.4 [中][変換][評価] `src/python/convert/families/` に `gpt-oss` ファミリーを追加し `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除・検証を完了 — 未着手
+- [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 未着手
+  - [ ] T3009.1 [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 未着手
+  - [ ] T3009.2 [中][推論] RMSNorm/`output_norm` を置換する 4-stream Hyper-Connections（`hc_*_norm`/`down_inject`/`up`・`output_hc_*`）と `ffn_gate_inp_shexp` をチェックポイント・ランタイムへ実装 — 未着手
+  - [ ] T3009.3 [中][推論] Sparse Attention Indexer（`blk.N.indexer.*`）と N-gram PLE（`per_layer_token_embd`・`blk.1.ple_*`）をチェックポイント・ランタイムへ統合 — 未着手
+  - [ ] T3009.4 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -174,23 +175,21 @@
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
 
-### T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
-- 背景: `18aad509` で `hf-gpt-oss-20b-q4` は変換器が `gpt-oss` GGUF を拒否するため `tests/eval/format_check.py` の `UNCONVERTIBLE` に一時登録されている。
+### T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換・推論対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
+- 背景: `18aad509` で `hf-gpt-oss-20b-q4` を `UNCONVERTIBLE` に一時登録。詳細監査の結果、変換のみでは対応不可で 4 つのランタイム／フォーマット拡張（`attn_sinks`・clipped SwiGLU・MoE bias・kept MXFP4 ブロック格納）が必要と判明。
 
-#### T3007.1 [中][変換] `src/python/convert/families/` に `gpt-oss` ファミリー定義とテンソル名マッピングを追加 — 状態: **未着手**
-#### T3007.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gpt-oss-20b-q4` を解除し変換・出力整合を検証 — 状態: **未着手**
+#### T3007.1 [中][推論] 学習済み per-head `attn_sinks`（`[n_heads]`）を `layout_defs.py`・Python CPU・WASM/JS・WebGPU Attention へ追加 — 状態: **未着手**
+#### T3007.2 [中][推論] `gpt-oss` 用 MoE 拡張（`moe_router_bias`・`moe_b1/b2/b3`・clipped SwiGLU `swiglu_limit=7.0, alpha=1.702`）を全バックエンドへ実装 — 状態: **未着手**
+#### T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 状態: **未着手**
+#### T3007.4 [中][変換][評価] `src/python/convert/families/` に `gpt-oss` ファミリーを追加し `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除・検証を完了 — 状態: **未着手**
 
-### T3008 [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
-- 背景: `18aad509` 時点で `gemma3_check` が `query_pre_attn_scalar=168 != head_dim=128` を拒否するため `hf-gemma-3-27b-q2` を `UNCONVERTIBLE` に一時登録している。
+### T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
+- 背景: 実 GGUF（`Qwen4-35B-A3B-IQ2_XS.gguf` 912 テンソル）監査の結果、名称不一致だけでなく 407 テンソル未マップ・201 必須テンソル欠落（Hyper-Connections 4-stream 置換・fused `attn_qkv_gate`/`ssm_beta_alpha`・Sparse Attention Indexer・N-gram PLE・`ffn_gate_inp_shexp`・`blk.40` MTP 層・`qwen4exp.*` メタデータキー）があると判明。
 
-#### T3008.1 [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 状態: **未着手**
-#### T3008.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 状態: **未着手**
-
-### T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）アーキテクチャ名整合と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 状態: **未着手**
-- 背景: bartowski GGUF 側の `qwen4exp_text` と上流 `Qwen/Qwen4-35B-A3B` 側の `qwen4_moe` の名称不一致で `gguf_agrees` が拒否するため `hf-qwen4-35b-a3b-iq2` を `UNCONVERTIBLE` に一時登録している。
-
-#### T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 状態: **未着手**
-#### T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 状態: **未着手**
+#### T3009.1 [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 状態: **未着手**
+#### T3009.2 [中][推論] RMSNorm/`output_norm` を置換する 4-stream Hyper-Connections（`hc_*_norm`/`down_inject`/`up`・`output_hc_*`）と `ffn_gate_inp_shexp` をチェックポイント・ランタイムへ実装 — 状態: **未着手**
+#### T3009.3 [中][推論] Sparse Attention Indexer（`blk.N.indexer.*`）と N-gram PLE（`per_layer_token_embd`・`blk.1.ple_*`）をチェックポイント・ランタイムへ統合 — 状態: **未着手**
+#### T3009.4 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 状態: **未着手**
 
 ## やらないと決めたこと
 

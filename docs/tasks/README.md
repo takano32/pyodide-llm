@@ -24224,5 +24224,8 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3006](T3006.md) [高][UI][モバイル] チャット最下部スクロールボタンの最下部到達時トップジャンプ（`↑`）切替 — 2026-12-14
   - [x] [T3006.1](T3006.md) [高][UI] `src/page/mobile-ui.ts`・`src/page/draw.ts` に `chatScrollJumpMode()` と最下部時 `↑` トップジャンプ切替を実装 — 2026-12-14
   - [x] [T3006.2](T3006.md) [高][i18n][テスト] 日英ロケールへ `chat.scrollToTop` を追加し `tests/unit/mobile-auto-scroll-t993.test.ts` で単体検証 — 2026-12-14
+- [x] [T3008](T3008.md) [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 2026-12-14
+  - [x] [T3008.1](T3008.md) [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 2026-12-14
+  - [x] [T3008.2](T3008.md) [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 2026-12-14
 - [x] [T3010](T3010.md) [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 2026-12-14
   - [x] [T3010.1](T3010.md) [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 2026-12-14
