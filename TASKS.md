@@ -69,7 +69,6 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3011 [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 進行中
 - [ ] T3012 [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 進行中
 - [ ] T3014 [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 進行中
 - [ ] T3015 [高][型][負債] 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 — 進行中
@@ -173,16 +172,6 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
-
-### T3011 [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 状態: **進行中**
-- 内容:
-  - `src/runtime/gpu/start.ts:175`: `validateStartedPlan(plan)` を `openDevice()` より前に移動
-  - `src/runtime/forward/cache.ts:183`: `pos >= seqLen` 時に `grow(pos)` がエラーを送出するよう修正
-  - `src/runtime/gpu/block-cache.ts:143`: `m.weights?.vectors?.attnSinks` で null 安全化
-  - `src/runtime/forward/ngram-ple.ts:36`: `wasm64-pointer-lint-check.ts` 準拠の非 32-bit 切り捨て `BigInt` 変換へ修正
-  - `tests/gpu/token-extensions-dispatch-check.ts:248`: `makeMockModel` に `emptyBias` を補完
-  - `tests/unit/browser-compat-viewport.test.ts:5`: 未使用 `fs` import 削除（Biome エラー解消）
-  - `docs/notes/python-ts-boundary.md`: `engine.ts` / `device.ts` 行数同期
 
 ### T3012 [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 状態: **進行中**
 - 内容:
