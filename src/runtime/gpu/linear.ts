@@ -25,13 +25,14 @@ export const linear: GpuKind = {
   async block(m) {
     const { plan } = m;
     if (!plan.linear) throw new Error("no linear attention plan");
-    const B = plan.batch, { keyHeads, valueHeads, keyDim, valueDim, taps } = plan.linear, places = plan.kinds.filter((kind) => kind === "linear").length;
+    const B = plan.batch, { keyHeads, valueHeads, keyDim, valueDim, taps, normGate } = plan.linear, places = plan.kinds.filter((kind) => kind === "linear").length;
+    const isSigmoidGate = normGate === "sigmoid";
     const keys = keyHeads * keyDim, read = valueHeads * valueDim, mixed = 2 * keys + read, groups = Math.ceil(mixed / 64);
     // (T573: a place's state is bound whole: one past a buffer the device binds is refused before anything is made, as
     // gpuOnlyUnfit() refuses it of a model on the GPU alone)
     if (4 * valueHeads * keyDim * valueDim > m.limit) throw new Error(`a linear-attention layer's state of ${4 * valueHeads * keyDim * valueDim} bytes is past a buffer of this GPU (${m.limit} bytes)`);
-    const [gates, convolving, moving, rule, swiglu] = await within(Promise.all([ENGINE.DELTA_GATES, ENGINE.DELTA_CONV, ENGINE.DELTA_CONV_STATE, ENGINE.DELTA_NET,
-      ENGINE.SWIGLU].map((code) => pipelineOf(m, code))), "the linear attention's shaders");
+    const [gates, convolving, moving, rule, gatePipe] = await within(Promise.all([ENGINE.DELTA_GATES, ENGINE.DELTA_CONV, ENGINE.DELTA_CONV_STATE, ENGINE.DELTA_NET,
+      isSigmoidGate ? ENGINE.OUTPUT_GATE : ENGINE.SWIGLU].map((code) => pipelineOf(m, code))), "the linear attention's shaders");
     const z = buffer(m, B * read * 4);
     // (the l2 norms' weights: 1 / key dim of q's, which norms it over the root of key dim more, and 1 / sqrt(key dim) of k's)
     const units = buffer(m, 2 * keyDim * 4, STORAGE | COPY_DST);
@@ -52,8 +53,9 @@ export const linear: GpuKind = {
       layer({ place, product, out: joins }) {
         const b = m.block, V = m.weights.vectors;
         if (!V || !V.wb || !V.wa || !V.dtBias || !V.decay || !V.conv || !V.deltaNorm) throw new Error("missing linear vectors");
-        // (z quantized for the matrix out: one for every layer, as the block's own inputs' are)
-        const qz = quantizeZ ?? (quantizeZ = b.quantizing(z, read));
+        // (gated output quantized for the matrix out: one for every layer, as the block's own inputs' are)
+        const gatedOut = isSigmoidGate ? out : z;
+        const qz = quantizeZ ?? (quantizeZ = b.quantizing(gatedOut, read));
         const conv = uniform(m, new Uint32Array([mixed, taps, place * taps * mixed, keys, B, 0, 0, 0]));
         const into = product("wqkv", b.xb, mixedOut), zOf = product("wz", b.xb, z);
         const gated = bind(m, gates, [b.xb, V.wb, V.wa, V.dtBias, V.decay, work, uniform(m, new Uint32Array([plan.dim, valueHeads, place * valueHeads, 0])), b.step]);
@@ -62,7 +64,7 @@ export const linear: GpuKind = {
         const kNorm = bind(m, b.headNorm, [convolved, units, headNorm(m, keyDim, keyDim, 1e-6 / keyDim, B * keyHeads), b.step]);
         const ruled = bind(m, rule, [convolved, work, stateOf(place), out, uniform(m, new Uint32Array([keyHeads, valueHeads, keyDim, valueDim, B, stateAt(place), 0, 0])), b.step]);
         const valueNorm = bind(m, b.headNorm, [out, V.deltaNorm, headNorm(m, valueDim, place * valueDim, plan.eps, 0), b.step]);
-        const gate = bind(m, swiglu, [z, out, uniform(m, new Uint32Array([read, 0, 0, 0])), b.step]), wout = joins("wout", z);
+        const gate = bind(m, gatePipe, isSigmoidGate ? [out, z, uniform(m, new Uint32Array([read, 0, 0, 0])), b.step] : [z, out, uniform(m, new Uint32Array([read, 0, 0, 0])), b.step]), wout = joins("wout", gatedOut);
         // its two matrices of the normed stream, its gates, the convolution and its rows moved on, the l2 norms of q and
         // k, the delta rule over its state, the norm of every value head, z's gate, its matrix out (the last layer's too:
         // its state is what the next token goes on from)
@@ -76,7 +78,7 @@ export const linear: GpuKind = {
           dispatch(pass, b.headNorm, kNorm, keyHeads, count);
           dispatch(pass, rule, ruled, valueHeads);
           dispatch(pass, b.headNorm, valueNorm, valueHeads, count);
-          dispatch(pass, swiglu, gate, Math.ceil(read / 64), count);
+          dispatch(pass, gatePipe, gate, Math.ceil(read / 64), count);
           if (last) return true;
           quantized(qz);
           multiplied(wout);
@@ -103,7 +105,7 @@ export const linear: GpuKind = {
             if (!g || !V || !V.wb || !V.wa || !V.dtBias || !V.decay || !V.conv || !V.deltaNorm || !wqkv || !wz || !wout) {
               throw new Error("missing linear token weights");
             }
-            const normed = plain(g.xb, g.u.quantizeNormed, plan.dim), gatedZ = plain(t.z, u.quantizeZ, read);
+            const normed = plain(g.xb, g.u.quantizeNormed, plan.dim), gatedZ = plain(isSigmoidGate ? t.out : t.z, u.quantizeZ, read);
             return [[b.norm, bind(m, b.norm, [g.h, V.attention, g.xb, g.u.norm[l], g.step]), 1, 1], ...normed.quantize,
               matrix("write", wqkv.pieces[0].layers[place], normed.input, u.wqkv, mixed, [[5, t.mixed]]),
               matrix("write", wz.pieces[0].layers[place], normed.input, u.wz, read, [[5, t.z]]),
@@ -114,7 +116,7 @@ export const linear: GpuKind = {
               [b.headNorm, bind(m, b.headNorm, [t.convolved, units, u.kNorm, g.step]), keyHeads, 1],
               [rule, bind(m, rule, [t.convolved, t.work, stateOf(place), t.out, u.rule[place], g.step]), valueHeads, 1],
               [b.headNorm, bind(m, b.headNorm, [t.out, V.deltaNorm, u.norm[place], g.step]), valueHeads, 1],
-              [swiglu, bind(m, swiglu, [t.z, t.out, u.read, g.step]), Math.ceil(read / 64), 1],
+              [gatePipe, bind(m, gatePipe, isSigmoidGate ? [t.out, t.z, u.read, g.step] : [t.z, t.out, u.read, g.step]), Math.ceil(read / 64), 1],
               ...gatedZ.quantize, ...joining(V.attentionPost, wout.pieces[0].layers[place], gatedZ.input, u.wout)] satisfies Pass[];
           },
         };
@@ -184,7 +186,7 @@ export const linear: GpuKind = {
               }
               readOut.set(rms(readOut.subarray(h * valueDim, (h + 1) * valueDim), norms), h * valueDim);
             }
-            const gated = readOut.map((value, i) => value * (z[i] / (1 + Math.exp(-z[i]))));
+            const gated = readOut.map((value, i) => value * (isSigmoidGate ? 1 / (1 + Math.exp(-z[i])) : z[i] / (1 + Math.exp(-z[i]))));
             const o = behind(matmul("wout", gated), "attentionPost");
             const moved = rowsAfter.subarray(0, (taps - 1) * mixed).every((value, i) => value === rows0[mixed + i]);
             const rowOff = off(rowsAfter.subarray((taps - 1) * mixed), mixedOut) / largest(mixedOut);

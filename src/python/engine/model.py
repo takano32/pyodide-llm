@@ -437,8 +437,13 @@ class Llama(_LlamaForwardMixin):
                 ple_layers = dims.layers(PLE_LAYERS)
                 self._ple_layer_map = {layer: idx for idx, layer in enumerate(ple_layers)}
                 conv_k = int(self.ngram_ple.get("conv_kernel", 4))
+                ple_dim = (
+                    int(self.gated_residual["streams"]) * self.dim
+                    if self.gated_residual and self.gated_residual.get("hyper_connections")
+                    else self.dim
+                )
                 self.ple_conv_state = np.zeros(
-                    (len(ple_layers), max(0, conv_k - 1), self.dim), dtype=np.float32
+                    (len(ple_layers), max(0, conv_k - 1), ple_dim), dtype=np.float32
                 )
         # the sampler: the kernels' where there are kernels, in the reference's place
         if kernels and "sampler" not in disable:

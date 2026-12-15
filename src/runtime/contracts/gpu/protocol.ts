@@ -117,7 +117,7 @@ export type Remembered = { key?: string; matrices?: string; attention?: string; 
 /** Stateful-layer sizing numbers (`convolution`, `linear`) carried on `Started`; `null` when absent from the model. */
 export type KindNumbers = {
   convolution: { taps: number } | null;
-  linear: { keyHeads: number; valueHeads: number; keyDim: number; valueDim: number; taps: number } | null;
+  linear: { keyHeads: number; valueHeads: number; keyDim: number; valueDim: number; taps: number; normGate?: "silu" | "sigmoid" } | null;
 };
 
 /** Complete GPU worker initialization plan sent with `{ type: "start" }`, holding geometry, shared-memory offsets, and control words. */

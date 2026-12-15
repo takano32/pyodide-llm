@@ -131,8 +131,8 @@ export const linear: Kind = {
       return keyDim > DELTA_MOST || valueDim > DELTA_MOST || valueHeads % keyHeads !== 0 ? REASONS.linear : null;
     },
     plan(sizes) {
-      const { key_heads: keyHeads, value_heads: valueHeads, key_dim: keyDim, value_dim: valueDim, conv: taps } = linearNumbers(sizes);
-      return { linear: { keyHeads, valueHeads, keyDim, valueDim, taps } };
+      const { key_heads: keyHeads, value_heads: valueHeads, key_dim: keyDim, value_dim: valueDim, conv: taps, norm_gate: normGate } = linearNumbers(sizes);
+      return { linear: { keyHeads, valueHeads, keyDim, valueDim, taps, ...(normGate === "sigmoid" ? { normGate } : {}) } };
     },
     // (T641.3: on the GPU alone, its three matrices a layer; what a layer keeps besides: its state, its convolution's
     // taps and (T567) the rows they read, the gates' small matrices of float32 and their vectors; its state, which the
@@ -228,7 +228,9 @@ export const linear: Kind = {
       conv: tapsCount,
       mixed: mixedWidth,
       read: readWidth,
+      norm_gate: normGate,
     } = linearNumbers(sizes);
+    const isSigmoidGate = normGate === "sigmoid";
     const dim = requirePositiveInt(plan.dim, "plan.dim");
     const sizesDim = requirePositiveInt(sizes.dim, "sizes.dim");
     if (dim !== sizesDim) {
@@ -421,7 +423,8 @@ export const linear: Kind = {
               for (let h = 0; h < valueHeads; h++) {
                 k.rms_norm(xt + h * VD, xt + h * VD, deltaNorm + layerIndex * VD, valueDim, normEps);
               }
-              k.swiglu(xt, z + stepOffset, xt, readWidth);
+              if (isSigmoidGate) k.gate(xt, xt, z + stepOffset, readWidth);
+              else k.swiglu(xt, z + stepOffset, xt, readWidth);
               if (tiled) {
                 for (let h = 0; h < valueHeads; h++) {
                   const from = (xt + ((h % keyHeads) * per + ((h / keyHeads) | 0)) * VD) / 4;

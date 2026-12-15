@@ -82,7 +82,7 @@ export async function runMore() {
         kinds: { ...Object.fromEntries(Object.entries({ wq: 2, wg: 2, wk: 2, wv: 2, wo: 2, wqkv: 6, wz: 6, wout: 6, w1: 8, w2: 8, w3: 8 })
           .map(([stack, layers], at) => [stack, Array.from({ length: layers }, (_, l) => BLOCKS[(at + 3 * l) % BLOCKS.length])])), token_embedding_table: "IQ1_M", wcls: "IQ3_S" } } },
     { name: "qwen35, sparse indexer + ngram ple", header: [256, 768, 8, 4, 2, -2048, 320], more: { rotary: 32 },
-      form: { arch: "qwen35", head_dim: 128, linear: LINEAR,
+      form: { arch: "qwen35", head_dim: 128, linear: { ...LINEAR, norm_gate: "sigmoid" },
         sparse_attn: { index_heads: 4, index_dim: 32, block_size: 4, top_blocks: 16, weights: true },
         ngram_ple: { n: 3, buckets: 32, dim: 256, embed_dim: 64, target_layer: 1, layers: [1], conv_kernel: 4, quant: "int8", weights: true } } },
   ];

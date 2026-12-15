@@ -277,21 +277,23 @@ def sparse_indexer_rows(d):
 
 
 def ngram_ple_rows(d):
-    """T3009.3: Optional Qwen4 N-gram PLE embedding table and per-target-layer conv/key/value/norm stacks."""
+    """T3009.3, T3009.4: Optional Qwen4 N-gram PLE embedding table and per-target-layer conv/key/value/norm stacks."""
     if not d.ngram_ple or not d.ngram_ple.get("weights"):
         return []
     ple = d.ngram_ple
     buckets = ple["buckets"]
     embed_dim = ple.get("embed_dim", ple["dim"])
+    proj_dim = ple.get("proj_dim", embed_dim)
+    ple_dim = d.gated_residual["streams"] * d.dim if _has_hyper_connections(d) else d.dim
     conv_k = ple.get("conv_kernel", 4)
     return [
         Row("ngram_ple_table", VECTOR, (buckets, embed_dim)),
-        d.stack("ple_conv1d", VECTOR, PLE_LAYERS, conv_k, d.dim),
-        d.stack("ple_key", VECTOR, PLE_LAYERS, d.dim, embed_dim),
-        d.stack("ple_value", VECTOR, PLE_LAYERS, d.dim, embed_dim),
-        d.stack("ple_norm_conv", VECTOR, PLE_LAYERS, d.dim),
-        d.stack("ple_norm_key", VECTOR, PLE_LAYERS, d.dim),
-        d.stack("ple_norm_query", VECTOR, PLE_LAYERS, d.dim),
+        d.stack("ple_conv1d", VECTOR, PLE_LAYERS, conv_k, ple_dim),
+        d.stack("ple_key", VECTOR, PLE_LAYERS, ple_dim, proj_dim),
+        d.stack("ple_value", VECTOR, PLE_LAYERS, d.dim, proj_dim),
+        d.stack("ple_norm_conv", VECTOR, PLE_LAYERS, ple_dim),
+        d.stack("ple_norm_key", VECTOR, PLE_LAYERS, ple_dim),
+        d.stack("ple_norm_query", VECTOR, PLE_LAYERS, ple_dim),
     ]
 
 

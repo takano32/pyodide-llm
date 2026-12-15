@@ -32,7 +32,7 @@
 # SOFTWARE.
 import math
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from engine.dtypes import BLOCKS, DTYPES
 from engine.proxy import plain
@@ -93,7 +93,14 @@ def linear_form(linear, n_layers=None):
         raise ValueError(f"These are not the numbers of linear-attention layers: {numbers}.")
     if n_layers is not None and n_layers < numbers["every"]:
         raise ValueError(f"A model of {n_layers} layers has no full-attention layer where every {numbers['every']}th is one.")
-    return numbers
+    out: dict[str, Any] = dict(numbers)
+    if linear.get("norm_gate") is not None:
+        norm_gate = str(linear["norm_gate"])
+        if norm_gate not in ("silu", "sigmoid"):
+            raise ValueError(f"Invalid linear norm_gate: {linear['norm_gate']!r}.")
+        if norm_gate != "silu":
+            out["norm_gate"] = norm_gate
+    return out
 
 
 def linear_widths(linear):
@@ -246,6 +253,11 @@ def ngram_ple_form(ngram_ple):
         if embed_dim < 1:
             raise ValueError(f"Invalid ngram_ple embed_dim: {embed_dim!r}.")
         out["embed_dim"] = embed_dim
+    if ngram_ple.get("proj_dim") is not None:
+        proj_dim = int(ngram_ple["proj_dim"])
+        if proj_dim < 1:
+            raise ValueError(f"Invalid ngram_ple proj_dim: {proj_dim!r}.")
+        out["proj_dim"] = proj_dim
     if ngram_ple.get("heads_per_ngram") is not None:
         heads_per_ngram = int(ngram_ple["heads_per_ngram"])
         if heads_per_ngram < 1:

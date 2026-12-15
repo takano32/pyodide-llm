@@ -320,6 +320,8 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True}}
     if model_type == "qwen4exp_text":
         form = {**form,
+                "moe": {**form["moe"], "shared_gate": True},
+                "gated_residual": {"streams": 4, "rank": 64, "hyper_connections": True},
                 "sparse_attn": {"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 4, "weights": True},
                 "ngram_ple": {"n": 3, "buckets": 64, "dim": 256, "embed_dim": 32, "target_layer": 1, "layers": [1], "conv_kernel": 3, "quant": "int8", "weights": True}}
     rows = tensor_rows(header, form)
@@ -429,7 +431,7 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     if model_type == "gpt_oss":
         expected_form = {*expected_form, "attn_sinks"}
     if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
-        expected_form = {*expected_form, "sparse_attn", "ngram_ple"}
+        expected_form = {*expected_form, "gated_residual", "sparse_attn", "ngram_ple"}
     assert set(family.form) == expected_form <= set(FORM)
     assert set(family.options(config)) == {"smollm3": {"unturned"}, "ergo": {"unturned", "local"}, "gpt_neox": {"parallel_residual"}, "stablelm": {"parallel_residual"},
                                            "gemma4_text": {"rotary"}, "gemma4": {"rotary"},

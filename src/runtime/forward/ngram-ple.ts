@@ -218,17 +218,31 @@ export function qwen4PleEmbedCpu(opts: {
   headVocabSizes?: readonly number[];
   headOffsets?: readonly number[];
   layerMultipliers?: readonly number[];
+  projDim?: number;
   prime?: number;
 }): Float32Array {
-  const { tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers, prime = DEFAULT_PLE_PRIME } = opts;
+  const { tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers, projDim, prime = DEFAULT_PLE_PRIME } = opts;
   requireSafeInt(buckets, "buckets", 1);
   requireSafeInt(embedDim, "embedDim", 1);
   if (table.length < buckets * embedDim) {
     throw new Error(`PLE table too small: got ${table.length}, need ${buckets * embedDim}`);
   }
-  const out = new Float32Array(embedDim);
   if (headVocabSizes && headVocabSizes.length > 0) {
     const numHeads = headVocabSizes.length;
+    if (projDim !== undefined && projDim === numHeads * embedDim) {
+      const out = new Float32Array(projDim);
+      for (let h = 0; h < numHeads; h++) {
+        const vs = headVocabSizes[h];
+        const off = headOffsets && h < headOffsets.length ? headOffsets[h] : 0;
+        const mult = layerMultipliers && h < layerMultipliers.length ? layerMultipliers[h] : prime;
+        const b = ngramBucket(tokens, n, vs, mult);
+        const rowIdx = (off + b) % buckets;
+        const rowOff = rowIdx * embedDim;
+        out.set(table.subarray(rowOff, rowOff + embedDim), h * embedDim);
+      }
+      return out;
+    }
+    const out = new Float32Array(embedDim);
     for (let h = 0; h < numHeads; h++) {
       const vs = headVocabSizes[h];
       const off = headOffsets && h < headOffsets.length ? headOffsets[h] : 0;
@@ -242,6 +256,7 @@ export function qwen4PleEmbedCpu(opts: {
     for (let d = 0; d < embedDim; d++) out[d] = Math.fround(out[d] * inv);
     return out;
   }
+  const out = new Float32Array(embedDim);
   const b = ngramBucket(tokens, n, buckets, prime);
   out.set(table.subarray(b * embedDim, (b + 1) * embedDim));
   return out;
@@ -261,39 +276,49 @@ export function qwen4PleStepCpu(opts: {
   dim: number;
   embedDim: number;
   convKernel: number;
+  vDim?: number;
   eps?: number;
 }): { out: Float32Array; nextState: Float32Array } {
   const {
     hidden, pleEmb, convState, pleKey, pleValue, pleConv1d,
-    pleNormConv, pleNormKey, pleNormQuery, dim, embedDim, convKernel, eps = 1e-6,
+    pleNormConv, pleNormKey, pleNormQuery, dim, embedDim, convKernel, vDim = dim, eps = 1e-6,
   } = opts;
   requireSafeInt(dim, "dim", 1);
+  requireSafeInt(vDim, "vDim", 1);
   requireSafeInt(embedDim, "embedDim", 1);
   requireSafeInt(convKernel, "convKernel", 1);
+  if (dim % vDim !== 0) {
+    throw new Error(`qwen4PleStepCpu: vDim (${vDim}) must divide dim (${dim})`);
+  }
+  const streams = dim / vDim;
 
-  const q = pleRmsNorm(hidden.subarray(0, dim), pleNormQuery.subarray(0, dim), eps);
   const kRaw = new Float32Array(dim);
-  const v = new Float32Array(dim);
   for (let r = 0; r < dim; r++) {
     const rowOff = r * embedDim;
     let accK = 0;
-    let accV = 0;
-    for (let d = 0; d < embedDim; d++) {
-      const e = pleEmb[d];
-      accK += pleKey[rowOff + d] * e;
-      accV += pleValue[rowOff + d] * e;
-    }
+    for (let d = 0; d < embedDim; d++) accK += pleKey[rowOff + d] * pleEmb[d];
     kRaw[r] = Math.fround(accK);
-    v[r] = Math.fround(accV);
   }
-  const k = pleRmsNorm(kRaw, pleNormKey.subarray(0, dim), eps);
+  const vBase = new Float32Array(vDim);
+  for (let r = 0; r < vDim; r++) {
+    const rowOff = r * embedDim;
+    let accV = 0;
+    for (let d = 0; d < embedDim; d++) accV += pleValue[rowOff + d] * pleEmb[d];
+    vBase[r] = Math.fround(accV);
+  }
 
-  let dot = 0;
-  for (let d = 0; d < dim; d++) dot += q[d] * k[d];
-  const score = Math.max(-60, Math.min(60, dot / Math.sqrt(dim)));
-  const gate = Math.fround(1 / (1 + Math.exp(-score)));
+  const invSqrtV = 1 / Math.sqrt(vDim);
   const gv = new Float32Array(dim);
-  for (let d = 0; d < dim; d++) gv[d] = Math.fround(gate * v[d]);
+  for (let s = 0; s < streams; s++) {
+    const sOff = s * vDim;
+    const qS = pleRmsNorm(hidden.subarray(sOff, sOff + vDim), pleNormQuery.subarray(sOff, sOff + vDim), eps);
+    const kS = pleRmsNorm(kRaw.subarray(sOff, sOff + vDim), pleNormKey.subarray(sOff, sOff + vDim), eps);
+    let dot = 0;
+    for (let d = 0; d < vDim; d++) dot += qS[d] * kS[d];
+    const score = Math.max(-60, Math.min(60, dot * invSqrtV));
+    const gate = Math.fround(1 / (1 + Math.exp(-score)));
+    for (let d = 0; d < vDim; d++) gv[sOff + d] = Math.fround(gate * vBase[d]);
+  }
 
   const convOut = new Float32Array(dim);
   const stateTaps = convKernel - 1;
@@ -311,13 +336,16 @@ export function qwen4PleStepCpu(opts: {
     nextState.set(gv, (stateTaps - 1) * dim);
   }
 
-  const convNormed = pleRmsNorm(convOut, pleNormConv.subarray(0, dim), eps);
   const out = new Float32Array(dim);
-  for (let d = 0; d < dim; d++) {
-    const c = convNormed[d];
-    const clipped = Math.max(-60, Math.min(60, c));
-    const act = Math.fround(c / (1 + Math.exp(-clipped)));
-    out[d] = Math.fround(hidden[d] + gv[d] + act);
+  for (let s = 0; s < streams; s++) {
+    const sOff = s * vDim;
+    const convNormed = pleRmsNorm(convOut.subarray(sOff, sOff + vDim), pleNormConv.subarray(sOff, sOff + vDim), eps);
+    for (let d = 0; d < vDim; d++) {
+      const c = convNormed[d];
+      const clipped = Math.max(-60, Math.min(60, c));
+      const act = Math.fround(c / (1 + Math.exp(-clipped)));
+      out[sOff + d] = Math.fround(hidden[sOff + d] + gv[sOff + d] + act);
+    }
   }
   return { out, nextState };
 }
@@ -341,7 +369,9 @@ export function createCheckpointNgramPle(opts: {
   n: number;
   buckets: number;
   dim: number;
+  pleDim?: number;
   embedDim: number;
+  projDim?: number;
   convKernel: number;
   layers: readonly number[];
   headVocabSizes?: readonly number[];
@@ -351,13 +381,15 @@ export function createCheckpointNgramPle(opts: {
 }): CheckpointNgramPle {
   const {
     getMemoryF32, tableOff, conv1dOff, keyOff, valueOff, normConvOff, normKeyOff, normQueryOff,
-    n, buckets, dim, embedDim, convKernel, layers, headVocabSizes, headOffsets, layerMultipliers, eps,
+    n, buckets, dim, pleDim = dim, embedDim, projDim = embedDim, convKernel, layers,
+    headVocabSizes, headOffsets, layerMultipliers, eps,
   } = opts;
   const layerMap = new Map<number, number>();
   layers.forEach((layer, idx) => layerMap.set(layer, idx));
-  const convStates = layers.map(() => new Float32Array(Math.max(0, convKernel - 1) * dim));
-  const convStride = convKernel * dim;
-  const projStride = dim * embedDim;
+  const convStates = layers.map(() => new Float32Array(Math.max(0, convKernel - 1) * pleDim));
+  const convStride = convKernel * pleDim;
+  const keyStride = pleDim * projDim;
+  const valStride = dim * projDim;
 
   return {
     hasLayer(layer: number) {
@@ -372,20 +404,21 @@ export function createCheckpointNgramPle(opts: {
       const F = getMemoryF32();
       const table = F.subarray(tableOff / 4, tableOff / 4 + buckets * embedDim);
       const pleEmb = qwen4PleEmbedCpu({
-        tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers,
+        tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers, projDim,
       });
       const { out, nextState } = qwen4PleStepCpu({
         hidden,
         pleEmb,
         convState: convStates[pIdx],
-        pleKey: F.subarray(keyOff / 4 + pIdx * projStride, keyOff / 4 + (pIdx + 1) * projStride),
-        pleValue: F.subarray(valueOff / 4 + pIdx * projStride, valueOff / 4 + (pIdx + 1) * projStride),
+        pleKey: F.subarray(keyOff / 4 + pIdx * keyStride, keyOff / 4 + (pIdx + 1) * keyStride),
+        pleValue: F.subarray(valueOff / 4 + pIdx * valStride, valueOff / 4 + (pIdx + 1) * valStride),
         pleConv1d: F.subarray(conv1dOff / 4 + pIdx * convStride, conv1dOff / 4 + (pIdx + 1) * convStride),
-        pleNormConv: F.subarray(normConvOff / 4 + pIdx * dim, normConvOff / 4 + (pIdx + 1) * dim),
-        pleNormKey: F.subarray(normKeyOff / 4 + pIdx * dim, normKeyOff / 4 + (pIdx + 1) * dim),
-        pleNormQuery: F.subarray(normQueryOff / 4 + pIdx * dim, normQueryOff / 4 + (pIdx + 1) * dim),
-        dim,
-        embedDim,
+        pleNormConv: F.subarray(normConvOff / 4 + pIdx * pleDim, normConvOff / 4 + (pIdx + 1) * pleDim),
+        pleNormKey: F.subarray(normKeyOff / 4 + pIdx * pleDim, normKeyOff / 4 + (pIdx + 1) * pleDim),
+        pleNormQuery: F.subarray(normQueryOff / 4 + pIdx * pleDim, normQueryOff / 4 + (pIdx + 1) * pleDim),
+        dim: pleDim,
+        vDim: dim,
+        embedDim: projDim,
         convKernel,
         eps,
       });

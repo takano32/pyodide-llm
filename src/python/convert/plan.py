@@ -224,6 +224,10 @@ def checkpoint_form(config, source):
     # what its tensors say (a Llama's biases and norms of its heads), and what its config.json says
     form.update(family.found(source))
     form.update({key: make(config) for key, make in family.form.items()})
+    if family.title == "Qwen4":
+        from convert.families.qwen4 import qwen4_enrich_form_from_source
+
+        qwen4_enrich_form_from_source(config, source, form)
     if form["rotated"] is not None:
         # T237: a rotated basis is no tensor and no number of config.json: the source says it (a GGUF's metadata).
         # Held to the model here: signs for every width its matrices read, in whole blocks, and no GPT-2's

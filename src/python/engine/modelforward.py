@@ -358,9 +358,11 @@ class _LlamaForwardMixin:
                     head_vocab_sizes=self.ngram_ple.get("head_vocab_sizes"),
                     head_offsets=self.ngram_ple.get("head_offsets"),
                     layer_multipliers=self.ngram_ple.get("layer_multipliers"),
+                    proj_dim=self.ngram_ple.get("proj_dim"),
                 )
-                x, next_ple_state = qwen4_ple_step(
-                    x,
+                ple_in = hc_streams.reshape(-1) if (use_hc and hc_streams is not None) else x
+                ple_out, next_ple_state = qwen4_ple_step(
+                    ple_in,
                     ple_emb,
                     self.ple_conv_state[p_idx],
                     ple_key=self.ple_key[p_idx],
@@ -371,6 +373,10 @@ class _LlamaForwardMixin:
                     ple_norm_query=self.ple_norm_query[p_idx],
                     eps=eps,
                 )
+                if use_hc and hc_streams is not None:
+                    hc_streams = ple_out.reshape(hc_streams.shape)
+                else:
+                    x = ple_out
                 self.ple_conv_state[p_idx] = next_ple_state
             if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
                 x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
@@ -449,7 +455,12 @@ class _LlamaForwardMixin:
         decay = np.exp(self.decay[a] * softplus(self.wa[a] @ xb + self.dt_bias[a]))
         read = delta_rule(self.delta_state[a], q, k, v, beta.astype(np.float32), decay.astype(np.float32))
         read = self.delta_norm[a] * read / np.sqrt((read * read).mean(axis=1, keepdims=True) + eps)
-        read = read * silu((self.wz[a] @ xr).reshape(value_heads, -1))
+        z = (self.wz[a] @ xr).reshape(value_heads, -1)
+        if linear.get("norm_gate") == "sigmoid":
+            z_gate = np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-z, np.float32(-80.0), np.float32(80.0))))
+            read = read * z_gate
+        else:
+            read = read * silu(z)
         if self.tiled:  # T363: the matrix's columns are every key head's first value head, then every second, ...
             read = read.reshape(key_heads, value_heads // key_heads, -1).swapaxes(0, 1)
         return self.wout[a] @ self.turned(read.reshape(-1))

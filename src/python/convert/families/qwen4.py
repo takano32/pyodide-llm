@@ -6,13 +6,22 @@ import operator
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from engine.layout import ngram_ple_form, sparse_attn_form
+from engine.layout import gated_residual_form, linear_form, moe_form, ngram_ple_form, sparse_attn_form
 
-from convert.families.family import Family, refuse, same
+from convert.families.family import Family, refuse, rotary_dim, same
 from convert.families.llama import GGUF_NAMES
-from convert.families.moe import GGUF_MOE_LAYER, QWEN35_MOE, moe_gguf_config, qwen35_moe_sources
+from convert.families.llama import check as llama_check
+from convert.families.moe import (
+    GGUF_MOE_LAYER,
+    QWEN35_MOE,
+    moe_from_config,
+    moe_gguf_config,
+    qwen35_moe_defaults,
+    qwen35_moe_sources,
+)
 from convert.families.qwen35 import QWEN35_GGUF_LAYER, qwen35_gguf_config, qwen35_gguf_marks
 from convert.families.qwen35 import language_model as qwen35_language_model
+from convert.families.qwen35 import linear as qwen35_linear
 
 VALID_NGRAM_PLE_QUANTS: frozenset[str] = frozenset({"int8", "int4"})
 MAX_SPARSE_HEADS: int = 4096
@@ -102,6 +111,8 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     if not callable(key):
         refuse("its GGUF metadata reader is not callable")
     cfg: dict[str, Any] = moe_gguf_config(key, tensors, base_fn=qwen35_gguf_config)
+    raw_gate_type = key("ssm.output_gate_type", None)
+    cfg["output_gate_type"] = str(raw_gate_type) if raw_gate_type is not None else "sigmoid"
 
     # T3009.1: Exclude MTP (nextn) layers from the main layer count (`block_count` includes `nextn_predict_layers`).
     raw_nextn = key("nextn_predict_layers", None)
@@ -270,9 +281,26 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
             ),
             "quant": raw_quant,
         }
-    # T3009.3: Enable checkpoint weight slots only when the GGUF actually carries indexer / N-gram PLE tensors.
+    # T3009.3, T3009.4: Enable checkpoint weight slots only when the GGUF carries HC / shared_gate / indexer / PLE tensors.
     if isinstance(tensors, Mapping):
         n_main = cfg.get("num_hidden_layers")
+        if "output_hc_norm.weight" in tensors or "blk.0.hc_attn_norm.weight" in tensors:
+            if "gated_residual" in cfg:
+                cfg["gated_residual"] = {**cfg["gated_residual"], "hyper_connections": True}
+            elif "output_hc_norm.weight" in tensors and cfg.get("hidden_size"):
+                hc_dim = int(tensors["output_hc_norm.weight"]["shape"][0])
+                dim = int(cfg["hidden_size"])
+                streams = hc_dim // dim if dim > 0 and hc_dim % dim == 0 else 4
+                rank = (
+                    int(tensors["output_hc_down.weight"]["shape"][0])
+                    if "output_hc_down.weight" in tensors
+                    else 256
+                )
+                cfg["gated_residual"] = {"streams": streams, "rank": rank, "hyper_connections": True}
+
+        if "blk.0.ffn_gate_inp_shexp.weight" in tensors:
+            cfg["moe_shared_gate"] = True
+
         has_indexer_weights = any(
             name.startswith("blk.")
             and name.endswith(".indexer.q_proj.weight")
@@ -314,6 +342,11 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
                     "quant": str((cfg.get("ngram_ple") or {}).get("quant", "int8")),
                     "weights": True,
                 }
+                key_entry = tensors.get(f"blk.{ple_conv_layers[0]}.ple_key.weight")
+                if key_entry is not None and len(key_entry["shape"]) >= 2:
+                    proj_dim = int(key_entry["shape"][1])
+                    if proj_dim != embed_dim:
+                        ngram_cfg["proj_dim"] = proj_dim
                 for opt_key in ("heads_per_ngram", "head_vocab_sizes", "head_offsets", "layer_multipliers"):
                     if opt_key in ple_meta:
                         ngram_cfg[opt_key] = ple_meta[opt_key]
@@ -322,15 +355,25 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     return cfg
 
 
-# T3009.3: Qwen4 GGUF tensor name mapping extending Qwen3.5 MoE with Sparse Attention Indexer & N-gram PLE tensors.
+# T3009.3, T3009.4: Qwen4 GGUF tensor name mapping extending Qwen3.5 MoE with HC, shared_gate, Indexer & N-gram PLE.
 QWEN4_GGUF_NAMES: dict[str, str] = {
     **GGUF_NAMES,
     "per_layer_token_embd.weight": "model.embed_tokens_per_layer.weight",
+    "output_hc_norm.weight": "model.output_hc.norm.weight",
+    "output_hc_down.weight": "model.output_hc.down.weight",
+    "output_hc_up.weight": "model.output_hc.up.weight",
 }
 
 QWEN4_GGUF_LAYER: dict[str, str] = {
     **{k: v for k, v in QWEN35_GGUF_LAYER.items() if k not in ("ffn_gate", "ffn_up", "ffn_down")},
     **GGUF_MOE_LAYER,
+    "ffn_gate_inp_shexp": "mlp.shared_expert_gate",
+    "hc_attn_norm": "hc_attn.norm",
+    "hc_attn_down_inject": "hc_attn.down_inject",
+    "hc_attn_up": "hc_attn.up",
+    "hc_ffn_norm": "hc_ffn.norm",
+    "hc_ffn_down_inject": "hc_ffn.down_inject",
+    "hc_ffn_up": "hc_ffn.up",
     "indexer.q_proj.weight": "self_attn.indexer.q_proj.weight",
     "indexer.k_proj.weight": "self_attn.indexer.k_proj.weight",
     "indexer.q_norm.weight": "self_attn.indexer.q_norm.weight",
@@ -344,11 +387,69 @@ QWEN4_GGUF_LAYER: dict[str, str] = {
 }
 
 
+def qwen4_defaults(config: Mapping[str, Any]) -> dict[str, Any]:
+    """T3009.4: Qwen4 config defaults (Qwen3.5 MoE defaults + sigmoid linear-attention norm gate + HF Qwen4 fields)."""
+    merged: dict[str, Any] = dict(qwen35_moe_defaults(config))
+    if merged.get("output_gate_type") is None:
+        merged["output_gate_type"] = "sigmoid"
+    if merged.get("gated_residual") is None and merged.get("hc_count") is not None:
+        merged["gated_residual"] = {
+            "streams": int(merged["hc_count"]),
+            "rank": int(merged.get("hc_lowrank", 256)),
+        }
+    if merged.get("sparse_attn") is None and merged.get("indexer_n_heads") is not None:
+        merged["sparse_attn"] = {
+            "index_heads": int(merged["indexer_n_heads"]),
+            "index_dim": int(merged.get("indexer_head_dim", 128)),
+            "block_size": int(merged.get("indexer_compress_ratio", 4)),
+            "top_blocks": int(merged.get("indexer_budget", 2048)),
+        }
+    return merged
+
+
+def qwen4_check(config: Mapping[str, Any]) -> None:
+    """T3009.4: Validate Qwen4 MoE config (allows sigmoid linear-attention norm gating alongside silu/swish)."""
+    if not isinstance(config, Mapping):
+        refuse(f"config must be a mapping, got {type(config).__name__}")
+    llama_check(config)
+    lin = linear_form(qwen35_linear(config))
+    layers = config.get("num_hidden_layers")
+    if not isinstance(layers, int) or isinstance(layers, bool) or layers <= 0:
+        refuse("it has no usable layers")
+    if lin is not None and layers < lin["every"]:
+        refuse("it has no full-attention layer")
+    if rotary_dim(config) < 2:
+        refuse("it rotates none of each head")
+    if config.get("mlp_only_layers") or config.get("attn_output_gate") is False:
+        refuse("its layers are not the ones of a Qwen4")
+    gate_type = config.get("output_gate_type")
+    effective_gate = "sigmoid" if gate_type is None else gate_type
+    if effective_gate not in ("silu", "swish", "sigmoid"):
+        refuse(f"its linear-attention layers gate their norm with {effective_gate}, not silu or sigmoid")
+    moe_from_config(config)
+
+
 def qwen4_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """T3009.3: Qwen3.5 GGUF marks plus depthwise axis insertion for `ple_conv1d.weight`."""
     marks = qwen35_gguf_marks(config)
     marks["ple_conv1d.weight"] = {"axis": 1}
     return marks
+
+
+def qwen4_moe_form(config: Mapping[str, Any]) -> dict[str, Any]:
+    """T3009.4: Qwen4 MoE form with optional shared_gate flag."""
+    m = moe_from_config(config)
+    assert m is not None
+    if config.get("moe_shared_gate") and m["shared"] > 0:
+        updated = moe_form({**m, "shared_gate": True})
+        assert updated is not None
+        return updated
+    return m
+
+
+def qwen4_gated_residual_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    raw = config.get("gated_residual")
+    return gated_residual_form(raw) if raw is not None else None
 
 
 def qwen4_sparse_attn_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -361,11 +462,126 @@ def qwen4_ngram_ple_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
     return ngram_ple_form(raw) if raw is not None else None
 
 
+def qwen4_enrich_form_from_source(config: Mapping[str, Any], source: Any, form: dict[str, Any]) -> None:
+    """T3009.4: Detect Qwen4 checkpoint weight slots (HC, shared_gate, sparse indexer, N-gram PLE) from source tensors."""
+    tensors = getattr(source, "tensors", source)
+    if not isinstance(tensors, Mapping):
+        return
+    source = tensors
+    base = "model.language_model." if "model.language_model.embed_tokens.weight" in source else "model."
+    n_layers = int(config["num_hidden_layers"])
+    dim = int(config["hidden_size"])
+
+    def _shape(name: str) -> tuple[int, ...] | None:
+        entry = source.get(name)
+        if isinstance(entry, Mapping) and "shape" in entry:
+            return tuple(int(v) for v in entry["shape"])
+        return None
+
+    # 1. Hyper-Connections
+    if (base + "output_hc.norm.weight") in source or (base + "layers.0.hc_attn.norm.weight") in source:
+        gr = dict(form.get("gated_residual") or {})
+        if "streams" not in gr:
+            norm_s = _shape(base + "output_hc.norm.weight") or _shape(base + "layers.0.hc_attn.norm.weight")
+            gr["streams"] = (norm_s[0] // dim) if (norm_s and norm_s[0] % dim == 0) else int(config.get("hc_count", 4))
+        if "rank" not in gr:
+            down_s = _shape(base + "output_hc.down.weight")
+            gr["rank"] = down_s[0] if down_s else int(config.get("hc_lowrank", 256))
+        gr["hyper_connections"] = True
+        form["gated_residual"] = gated_residual_form(gr)
+
+    # 2. Shared expert scalar sigmoid gate
+    if (base + "layers.0.mlp.shared_expert_gate.weight") in source and form.get("moe") and form["moe"]["shared"] > 0:
+        form["moe"] = moe_form({**form["moe"], "shared_gate": True})
+
+    # 3. Sparse Attention Indexer weights
+    prefix_layers = base + "layers."
+    idx_suffix = ".self_attn.indexer.q_proj.weight"
+    idx_layers = sorted(
+        int(name[len(prefix_layers) : -len(idx_suffix)])
+        for name in source
+        if name.startswith(prefix_layers)
+        and name.endswith(idx_suffix)
+        and name[len(prefix_layers) : -len(idx_suffix)].isdigit()
+        and int(name[len(prefix_layers) : -len(idx_suffix)]) < n_layers
+    )
+    if idx_layers:
+        sa = dict(form.get("sparse_attn") or {})
+        if not sa:
+            k_s = _shape(f"{prefix_layers}{idx_layers[0]}.self_attn.indexer.k_proj.weight")
+            q_s = _shape(f"{prefix_layers}{idx_layers[0]}.self_attn.indexer.q_proj.weight")
+            idx_dim = k_s[0] if k_s else int(config.get("indexer_head_dim", 128))
+            idx_heads = (q_s[0] // idx_dim) if (q_s and idx_dim > 0) else int(config.get("indexer_n_heads", 4))
+            sa = {
+                "index_heads": idx_heads,
+                "index_dim": idx_dim,
+                "block_size": int(config.get("indexer_compress_ratio", 4)),
+                "top_blocks": int(config.get("indexer_budget", 2048)),
+            }
+        sa["weights"] = True
+        form["sparse_attn"] = sparse_attn_form(sa)
+
+    # 4. N-gram PLE weights
+    emb_name = base + "embed_tokens_per_layer.weight"
+    if emb_name in source:
+        conv_suffix = ".ple.conv1d.weight"
+        ple_layers = sorted(
+            int(name[len(prefix_layers) : -len(conv_suffix)])
+            for name in source
+            if name.startswith(prefix_layers)
+            and name.endswith(conv_suffix)
+            and name[len(prefix_layers) : -len(conv_suffix)].isdigit()
+            and int(name[len(prefix_layers) : -len(conv_suffix)]) < n_layers
+        )
+        if ple_layers:
+            emb_s = _shape(emb_name)
+            conv_s = _shape(f"{prefix_layers}{ple_layers[0]}{conv_suffix}")
+            key_s = _shape(f"{prefix_layers}{ple_layers[0]}.ple.key.weight")
+            existing = dict(form.get("ngram_ple") or {})
+            raw_ple = config.get("ple")
+            ple_meta: Mapping[str, Any] = raw_ple if isinstance(raw_ple, Mapping) else {}
+            buckets = emb_s[0] if emb_s else int(existing.get("buckets", 1))
+            embed_dim = emb_s[1] if (emb_s and len(emb_s) >= 2) else int(existing.get("embed_dim", dim))
+            conv_k = conv_s[-1] if conv_s else int(existing.get("conv_kernel", config.get("ple_conv_kernel_size", 4)))
+            ngram_cfg: dict[str, Any] = {
+                **existing,
+                "n": int(existing.get("n", ple_meta.get("ngram_size", config.get("ngram_size", 3)))),
+                "buckets": buckets,
+                "dim": dim,
+                "embed_dim": embed_dim,
+                "target_layer": ple_layers[0],
+                "layers": ple_layers,
+                "conv_kernel": conv_k,
+                "quant": str(existing.get("quant", "int8")),
+                "weights": True,
+            }
+            if key_s and len(key_s) >= 2 and key_s[1] != embed_dim:
+                ngram_cfg["proj_dim"] = key_s[1]
+            for opt_key in ("heads_per_ngram", "head_vocab_sizes", "head_offsets", "layer_multipliers"):
+                if opt_key not in ngram_cfg and opt_key in ple_meta:
+                    ngram_cfg[opt_key] = ple_meta[opt_key]
+            form["ngram_ple"] = ngram_ple_form(ngram_cfg)
+
+
 def qwen4_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, Any]]:
-    """T3009.3: Qwen4 source mapping extending Qwen3.5 MoE with optional Sparse Indexer & N-gram PLE tensors."""
+    """T3009.3, T3009.4: Qwen4 source mapping extending Qwen3.5 MoE with HC, shared_gate, Indexer & N-gram PLE."""
     sources = dict(qwen35_moe_sources(d, prefix, rotary))
     base = prefix[len("split:"):] if prefix.startswith("split:") else prefix
     layer = base + "layers.{}."
+    if d.gated_residual and d.gated_residual.get("hyper_connections"):
+        sources.update({
+            "hc_attn_norm": (layer + "hc_attn.norm.weight", None),
+            "hc_attn_down_inject": (layer + "hc_attn.down_inject.weight", None),
+            "hc_attn_up": (layer + "hc_attn.up.weight", None),
+            "hc_ffn_norm": (layer + "hc_ffn.norm.weight", None),
+            "hc_ffn_down_inject": (layer + "hc_ffn.down_inject.weight", None),
+            "hc_ffn_up": (layer + "hc_ffn.up.weight", None),
+            "output_hc_norm": (base + "output_hc.norm.weight", None),
+            "output_hc_down": (base + "output_hc.down.weight", None),
+            "output_hc_up": (base + "output_hc.up.weight", None),
+        })
+    if d.moe and d.moe.get("shared_gate"):
+        sources["moe_shared_gate"] = (layer + "mlp.shared_expert_gate.weight", None)
     if d.sparse_attn and d.sparse_attn.get("weights"):
         sources.update({
             "indexer_q": (layer + "self_attn.indexer.q_proj.weight", None),
@@ -389,7 +605,15 @@ def qwen4_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, Any]
 QWEN4EXP: Family = QWEN35_MOE._replace(
     title="Qwen4",
     sources=qwen4_sources,
-    form={**QWEN35_MOE.form, "sparse_attn": qwen4_sparse_attn_form, "ngram_ple": qwen4_ngram_ple_form},
+    check=qwen4_check,
+    after=qwen4_defaults,
+    form={
+        **QWEN35_MOE.form,
+        "moe": qwen4_moe_form,
+        "gated_residual": qwen4_gated_residual_form,
+        "sparse_attn": qwen4_sparse_attn_form,
+        "ngram_ple": qwen4_ngram_ple_form,
+    },
     gguf="qwen4exp",
     gguf_config=qwen4_gguf_config,
     gguf_marks=qwen4_gguf_marks,

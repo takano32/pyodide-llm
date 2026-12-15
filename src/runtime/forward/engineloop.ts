@@ -283,6 +283,14 @@ export function createEngineLoop(p: EngineLoopInput) {
         for (let t = 0; t < count; t++) F.fill(0, (x + t * S) / 4, (x + t * S) / 4 + dim);
         ffn(l, count);
         runHcCombine(F, hc, count, x, ffnInject);
+        if (checkpointPle && checkpointPle.hasLayer(l)) {
+          const hcDim = hc.streams * dim;
+          for (let t = 0; t < count; t++) {
+            const end = pos0 + t + 1;
+            const sOff = (residualStreams + t * S) / 4;
+            checkpointPle.applyLayer(F.subarray(sOff, sOff + hcDim), tokenHistory.slice(0, end), l);
+          }
+        }
         if (extensions?.expertCache && l + 1 < stop) {
           const hot = extensions.expertCache.hotExperts(l + 1);
           if (hot.length > 0) extensions.expertCache.prefetchLayer(l + 1, hot);

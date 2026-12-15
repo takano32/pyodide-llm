@@ -12,7 +12,7 @@
 export type Dtype = "float32" | "float16" | "int8" | "int6" | "ternary" | "binary";
 
 /** Qwen3.5 linear-attention (Gated DeltaNet) layer parameters; every `every`-th layer uses full attention, all dims > 0. */
-export type Linear = { every: number; key_heads: number; value_heads: number; key_dim: number; value_dim: number; conv: number };
+export type Linear = { every: number; key_heads: number; value_heads: number; key_dim: number; value_dim: number; conv: number; norm_gate?: "silu" | "sigmoid" };
 
 /** LFM2 short-convolution layer specification: `layers` has one `"c"`/`"a"` char per layer and `taps >= 1`. */
 export type Convolution = { layers: string; taps: number };
@@ -36,7 +36,7 @@ export type GatedResidual = { streams: number; rank: number; hyper_connections?:
 /** On-demand OPFS N-gram per-layer embedding (PLE) table specification matching `layout.py`'s `NGRAM_PLE`. */
 export type NgramPle = {
   n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4";
-  weights?: boolean; layers?: number[]; conv_kernel?: number; embed_dim?: number;
+  weights?: boolean; layers?: number[]; conv_kernel?: number; embed_dim?: number; proj_dim?: number;
   heads_per_ngram?: number; head_vocab_sizes?: number[]; head_offsets?: number[]; layer_multipliers?: number[];
 };
 

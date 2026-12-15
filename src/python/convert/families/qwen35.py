@@ -28,7 +28,7 @@ def _is_non_negative_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
-def linear(config: Mapping[str, Any]) -> dict[str, int]:
+def linear(config: Mapping[str, Any]) -> dict[str, Any]:
     """FORM's "linear" from a Qwen3.5's (normalized) config.json: which layers attend over all positions, and the
     heads and the convolution of the others (T229). layer_types is every full_attention_interval-th layer a
     full-attention one in every published model; any other order is refused, for the file is laid out by that one
@@ -48,7 +48,7 @@ def linear(config: Mapping[str, Any]) -> dict[str, int]:
         expected = ["linear_attention" if (layer_idx + 1) % every else "full_attention" for layer_idx in range(layers)]
         if not isinstance(kinds, list) or kinds != expected:
             raise ValueError(f"This model cannot be converted: its layers are not every {every}th a full-attention one.")
-    return {
+    out: dict[str, Any] = {
         "every": every,
         "key_heads": int(numbers["linear_num_key_heads"]),
         "value_heads": int(numbers["linear_num_value_heads"]),
@@ -56,6 +56,9 @@ def linear(config: Mapping[str, Any]) -> dict[str, int]:
         "value_dim": int(numbers["linear_value_head_dim"]),
         "conv": int(numbers["linear_conv_kernel_dim"]),
     }
+    if config.get("output_gate_type") == "sigmoid":
+        out["norm_gate"] = "sigmoid"
+    return out
 
 
 def language_model(config: Mapping[str, Any]) -> dict[str, Any]:

@@ -229,27 +229,40 @@ def qwen4_ple_embed(
     head_vocab_sizes: Sequence[int] | None = None,
     head_offsets: Sequence[int] | None = None,
     layer_multipliers: Sequence[int] | None = None,
+    proj_dim: int | None = None,
     prime: int = DEFAULT_PRIME,
 ) -> npt.NDArray[np.float32]:
-    """T3009.3: Look up a Qwen4 N-gram PLE embedding vector `(embed_dim,)` from float32 `table` `(buckets, embed_dim)`.
+    """T3009.3, T3009.4: Look up a Qwen4 N-gram PLE embedding vector from float32 `table` `(buckets, embed_dim)`.
 
     When `head_vocab_sizes` is provided, computes one N-gram hash per head (using optional `head_offsets` and
-    `layer_multipliers`) and averages the looked-up rows; otherwise uses single-head `ngram_bucket`.
+    `layer_multipliers`). If `proj_dim == len(head_vocab_sizes) * embed_dim`, concatenates the per-head rows into
+    `(proj_dim,)`; otherwise averages them into `(embed_dim,)`. Without `head_vocab_sizes`, uses single-head
+    `ngram_bucket`.
     """
     tbl = _as_numeric_f32(table, "table")
     if tbl.ndim != 2 or tbl.shape[0] < 1 or tbl.shape[1] < 1:
         raise ValueError(f"table must be non-empty 2D (buckets, embed_dim), got shape {tbl.shape}.")
     buckets, embed_dim = tbl.shape
     if head_vocab_sizes:
-        acc = np.zeros(embed_dim, dtype=np.float32)
         num_heads = len(head_vocab_sizes)
-        for h, vs in enumerate(head_vocab_sizes):
-            off = int(head_offsets[h]) if head_offsets and h < len(head_offsets) else 0
-            mult = int(layer_multipliers[h]) if layer_multipliers and h < len(layer_multipliers) else prime
-            b = ngram_bucket(tokens, n=n, buckets=int(vs), prime=mult)
-            row_idx = (off + b) % buckets
-            acc += tbl[row_idx]
-        out = (acc * np.float32(1.0 / num_heads)).astype(np.float32, copy=False)
+        concat_heads = proj_dim is not None and proj_dim == num_heads * embed_dim
+        if concat_heads:
+            out = np.empty(num_heads * embed_dim, dtype=np.float32)
+            for h, vs in enumerate(head_vocab_sizes):
+                off = int(head_offsets[h]) if head_offsets and h < len(head_offsets) else 0
+                mult = int(layer_multipliers[h]) if layer_multipliers and h < len(layer_multipliers) else prime
+                b = ngram_bucket(tokens, n=n, buckets=int(vs), prime=mult)
+                row_idx = (off + b) % buckets
+                out[h * embed_dim : (h + 1) * embed_dim] = tbl[row_idx]
+        else:
+            acc = np.zeros(embed_dim, dtype=np.float32)
+            for h, vs in enumerate(head_vocab_sizes):
+                off = int(head_offsets[h]) if head_offsets and h < len(head_offsets) else 0
+                mult = int(layer_multipliers[h]) if layer_multipliers and h < len(layer_multipliers) else prime
+                b = ngram_bucket(tokens, n=n, buckets=int(vs), prime=mult)
+                row_idx = (off + b) % buckets
+                acc += tbl[row_idx]
+            out = (acc * np.float32(1.0 / num_heads)).astype(np.float32, copy=False)
     else:
         b = ngram_bucket(tokens, n=n, buckets=buckets, prime=prime)
         out = tbl[b].astype(np.float32, copy=True)
@@ -293,27 +306,37 @@ def qwen4_ple_step(
         raise ValueError(f"hidden must be non-empty 1D (dim,), got shape {x.shape}.")
     if emb.ndim != 1 or emb.size == 0:
         raise ValueError(f"ple_emb must be non-empty 1D (embed_dim,), got shape {emb.shape}.")
-    dim = x.shape[0]
-    embed_dim = emb.shape[0]
-    if w_k.shape != (dim, embed_dim) or w_v.shape != (dim, embed_dim):
-        raise ValueError(f"ple_key/ple_value must have shape ({dim}, {embed_dim}), got {w_k.shape} / {w_v.shape}.")
-    if w_conv.ndim != 2 or w_conv.shape[0] < 1 or w_conv.shape[1] != dim:
-        raise ValueError(f"ple_conv1d must have shape (conv_kernel, {dim}), got {w_conv.shape}.")
+    ple_dim = x.shape[0]
+    proj_dim = emb.shape[0]
+    if w_k.shape != (ple_dim, proj_dim):
+        raise ValueError(f"ple_key must have shape ({ple_dim}, {proj_dim}), got {w_k.shape}.")
+    if w_v.ndim != 2 or w_v.shape[1] != proj_dim or w_v.shape[0] < 1 or ple_dim % w_v.shape[0] != 0:
+        raise ValueError(
+            f"ple_value must have shape (v_dim, {proj_dim}) where v_dim divides {ple_dim}, got {w_v.shape}."
+        )
+    v_dim = w_v.shape[0]
+    streams = ple_dim // v_dim
+    if w_conv.ndim != 2 or w_conv.shape[0] < 1 or w_conv.shape[1] != ple_dim:
+        raise ValueError(f"ple_conv1d must have shape (conv_kernel, {ple_dim}), got {w_conv.shape}.")
     conv_k = w_conv.shape[0]
-    if state.shape != (conv_k - 1, dim):
-        raise ValueError(f"conv_state must have shape ({conv_k - 1}, {dim}), got {state.shape}.")
+    if state.shape != (conv_k - 1, ple_dim):
+        raise ValueError(f"conv_state must have shape ({conv_k - 1}, {ple_dim}), got {state.shape}.")
     for label, w in (("ple_norm_conv", n_conv), ("ple_norm_key", n_key), ("ple_norm_query", n_query)):
-        if w.shape != (dim,):
-            raise ValueError(f"{label} must have shape ({dim},), got {w.shape}.")
+        if w.shape != (ple_dim,):
+            raise ValueError(f"{label} must have shape ({ple_dim},), got {w.shape}.")
 
-    q = _ple_rmsnorm(x, n_query, float(eps))
-    k = _ple_rmsnorm((w_k @ emb).astype(np.float32, copy=False), n_key, float(eps))
-    v = (w_v @ emb).astype(np.float32, copy=False)
-
-    score = float(np.dot(q, k)) / math.sqrt(dim)
-    score_clamped = max(-60.0, min(60.0, score))
-    gate = np.float32(1.0 / (1.0 + math.exp(-score_clamped)))
-    gv = (gate * v).astype(np.float32, copy=False)
+    k_proj = (w_k @ emb).astype(np.float32, copy=False)
+    v_base = (w_v @ emb).astype(np.float32, copy=False)
+    inv_sqrt_v = 1.0 / math.sqrt(v_dim)
+    gv = np.empty(ple_dim, dtype=np.float32)
+    for s in range(streams):
+        sl = slice(s * v_dim, (s + 1) * v_dim)
+        q_s = _ple_rmsnorm(x[sl], n_query[sl], float(eps))
+        k_s = _ple_rmsnorm(k_proj[sl], n_key[sl], float(eps))
+        score = float(np.dot(q_s, k_s)) * inv_sqrt_v
+        score_clamped = max(-60.0, min(60.0, score))
+        gate = np.float32(1.0 / (1.0 + math.exp(-score_clamped)))
+        gv[sl] = (gate * v_base).astype(np.float32, copy=False)
 
     if conv_k > 1:
         window = np.vstack([state, gv[None, :]])
@@ -323,7 +346,10 @@ def qwen4_ple_step(
         next_state = state.copy()
 
     conv_out = np.sum(w_conv * window, axis=0, dtype=np.float32)
-    conv_normed = _ple_rmsnorm(conv_out, n_conv, float(eps))
+    conv_normed = np.empty(ple_dim, dtype=np.float32)
+    for s in range(streams):
+        sl = slice(s * v_dim, (s + 1) * v_dim)
+        conv_normed[sl] = _ple_rmsnorm(conv_out[sl], n_conv[sl], float(eps))
     clipped = np.clip(conv_normed, np.float32(-60.0), np.float32(60.0))
     conv_act = (conv_normed / (np.float32(1.0) + np.exp(-clipped))).astype(np.float32, copy=False)
 
