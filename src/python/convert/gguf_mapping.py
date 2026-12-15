@@ -1,4 +1,4 @@
-# convert/gguf_mapping.py (T1122, T1534): GGUF tensor name mapping and safetensors-like header construction.
+# convert/gguf_mapping.py (T1122, T1534, T3009.1): GGUF tensor name mapping and safetensors-like header construction.
 from __future__ import annotations
 
 import json
@@ -9,6 +9,7 @@ from typing import Any
 from convert.config import normalize
 from convert.families import GGUF, named, resolve_gguf_arch
 from convert.families.qwen4 import is_mtp_tensor
+from convert.families.qwen35 import linear
 from convert.gguf_header import BufferLike, gguf_read
 from convert.gguf_validate import NO_TABLE, attn_factor_taken, gguf_agrees, gguf_rotated, llama3_scaling
 from convert.readers import GGUF_TENSORS, SOURCES
@@ -30,6 +31,39 @@ def gguf_own(name: str, names: Mapping[str, str]) -> str:
     """A GGUF tensor's name as a family's gguf_marks() says it: the whole name outside the layers (in gguf_names), all of
     it after "blk.<layer>." in one."""
     return name if name in names else ".".join(name.split(".")[2:])
+
+
+def _fused_linear_attn_splits(
+    parts: list[str],
+    layers: Mapping[str, str],
+    layer: str,
+    config: Mapping[str, Any],
+) -> tuple[tuple[str, str, int], tuple[str, str, int]] | None:
+    """T3009.1: Split llama.cpp's fused linear-attention projections (`attn_qkv_gate` and `ssm_beta_alpha`).
+
+    In upstream llama.cpp (#32102 / #33843), linear-attention same-input matmuls are concatenated along row axis 0:
+    - `blk.N.attn_qkv_gate.weight` = `[attn_qkv ; attn_gate]` -> `linear_attn.in_proj_qkv.weight` + `in_proj_z.weight`
+    - `blk.N.ssm_beta_alpha.weight` = `[ssm_beta ; ssm_alpha]` -> `linear_attn.in_proj_b.weight` + `in_proj_a.weight`
+    """
+    if len(parts) != 4 or parts[0] != "blk" or parts[3] != "weight":
+        return None
+    base = layer.format(parts[1])
+    if parts[2] == "attn_qkv_gate" and "attn_qkv" in layers and "attn_gate" in layers:
+        heads = linear(config)
+        qkv_rows = 2 * heads["key_heads"] * heads["key_dim"] + heads["value_heads"] * heads["value_dim"]
+        z_rows = heads["value_heads"] * heads["value_dim"]
+        return (
+            (f"{base}{layers['attn_qkv']}.weight", "attn_qkv.weight", qkv_rows),
+            (f"{base}{layers['attn_gate']}.weight", "attn_gate.weight", z_rows),
+        )
+    if parts[2] == "ssm_beta_alpha" and "ssm_beta" in layers and "ssm_alpha" in layers:
+        heads = linear(config)
+        val_heads = heads["value_heads"]
+        return (
+            (f"{base}{layers['ssm_beta']}.weight", "ssm_beta.weight", val_heads),
+            (f"{base}{layers['ssm_alpha']}.weight", "ssm_alpha.weight", val_heads),
+        )
+    return None
 
 
 def gguf_model(
@@ -91,12 +125,48 @@ def gguf_model(
     marks = family.gguf_marks(config)
     if arch == "gptneox" and metadata.get("_gguf_version") == 2:
         marks = {}
+    raw_layers = config.get("num_hidden_layers")
+    mtp_cutoff = raw_layers if isinstance(raw_layers, int) and not isinstance(raw_layers, bool) and raw_layers > 0 else None
     for name, info in tensors.items():
-        if not include_mtp and is_mtp_tensor(name):
+        if not include_mtp and is_mtp_tensor(name, num_hidden_layers=mtp_cutoff):
             continue
         if info["type"] not in GGUF_TENSORS:
             raise ValueError(f"{name} is stored as ggml type {info['type']}, which is not read.")
         parts = name.split(".")
+        splits = _fused_linear_attn_splits(parts, layers, layer, config)
+        if splits is not None:
+            dtype = GGUF_TENSORS[info["type"]]
+            shape = info["shape"]
+            if len(shape) != 2:
+                raise ValueError(f"{name} has shape {shape}, expected a 2D matrix for fused linear-attention split.")
+            if shape[-1] % SOURCES[dtype].values:
+                raise ValueError(
+                    f"{name} is {dtype} with rows of {shape[-1]}, which is not a multiple of "
+                    f"{SOURCES[dtype].values}."
+                )
+            (target_a, mark_a, rows_a), (target_b, mark_b, rows_b) = splits
+            if shape[0] != rows_a + rows_b:
+                raise ValueError(
+                    f"{name} has {shape[0]} rows, expected {rows_a} + {rows_b} = {rows_a + rows_b}."
+                )
+            in_dim = shape[1]
+            size_a = SOURCES[dtype].bytes(rows_a * in_dim)
+            size_b = SOURCES[dtype].bytes(rows_b * in_dim)
+            for part_target, mark_key, part_rows, start_off, part_size in (
+                (target_a, mark_a, rows_a, info["offset"], size_a),
+                (target_b, mark_b, rows_b, info["offset"] + size_a, size_b),
+            ):
+                part_shape = [part_rows, in_dim]
+                part_info = {**info, "shape": part_shape, "offset": start_off}
+                entry: dict[str, Any] = {
+                    "dtype": dtype,
+                    "shape": part_shape,
+                    "data_offsets": [start_off, start_off + part_size],
+                }
+                for mark, value in marks.get(mark_key, {}).items():
+                    MARKS[mark](entry, part_info, value)
+                header[part_target] = entry
+            continue
         if name in names:
             target = names[name]
         elif len(parts) > 2 and parts[0] == "blk" and ".".join(parts[2:]) in layers:
@@ -112,7 +182,7 @@ def gguf_model(
                 f"{SOURCES[dtype].values}."
             )
         size = SOURCES[dtype].bytes(math.prod(info["shape"]))
-        entry: dict[str, Any] = {"dtype": dtype, "shape": info["shape"], "data_offsets": [info["offset"], info["offset"] + size]}
+        entry = {"dtype": dtype, "shape": info["shape"], "data_offsets": [info["offset"], info["offset"] + size]}
         for mark, value in marks.get(gguf_own(name, names), {}).items():
             MARKS[mark](entry, info, value)
         header[target] = entry

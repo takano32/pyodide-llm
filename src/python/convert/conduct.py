@@ -29,8 +29,17 @@ from convert.conduct_sources import (
     split_gguf_names,
     vocabulary_of,
 )
+from convert.config import normalize
 from convert.conversion import Conversion
-from convert.gguf import Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_weights, rope_freqs_values
+from convert.gguf import (
+    Incomplete,
+    attn_factor_taken,
+    gguf_agrees,
+    gguf_model,
+    gguf_read,
+    gguf_weights,
+    rope_freqs_values,
+)
 from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes, resolve_mlx_quant_params
 from convert.readers import MAX_SAFETENSORS_HEADER_BYTES, check_safetensors_header_size
 from convert.sources import joined_shards
@@ -330,7 +339,8 @@ def gguf_shards(names, config=None, make=None):
         conversion = Conversion.from_gguf_parts(metadata_0, merged_tensors, 0, **(make or {}), table=table)
         return Weights(None, 0, streams, len(ahead), total_bytes, conversion, ahead)
     header, own = gguf_model(metadata_0, merged_tensors, 0, rope_freqs=True)
-    gguf_agrees(own, json.loads(config))
+    original = json.loads(config)
+    gguf_agrees(normalize(attn_factor_taken(own, original)), normalize(original))
     return Weights(json.dumps(header), 0, streams, len(ahead), total_bytes, None, ahead)
 
 
