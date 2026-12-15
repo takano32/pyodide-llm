@@ -135,7 +135,7 @@ function makeMockModel(opts: {
             batch: 4,
             routerPipe: pRouter,
             ergoRouter: false,
-            emptyBias: null,
+            emptyBias: fakeBuf("empty_bias"),
             gateUpPipe: pGateUp,
             downAccumPipe: pDown,
             topkIdx: fakeBuf("topk_idx"),

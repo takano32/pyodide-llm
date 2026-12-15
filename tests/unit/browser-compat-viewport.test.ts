@@ -2,7 +2,6 @@
 // Cross-browser compatibility tests for CSS 100dvh and visualViewport synchronization.
 
 import { readCssBundle } from "../lib/read-css.ts";
-import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeViewportKeyboardState } from "../../src/page/mobile-ui.ts";

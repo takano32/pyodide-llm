@@ -172,9 +172,9 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
       handed(memory, plan);
       bytes = openedBytes + (await uploadRest(model));
     } else {
-      if (!(await openDevice(plan, unusable, now))) return;
       const planIssue = validateStartedPlan(plan);
       if (planIssue) return unusable(`the GPU plan is invalid (${planIssue})`);
+      if (!(await openDevice(plan, unusable, now))) return;
       handed(memory, plan);
       if (!model) return;
       bytes = await upload(model);

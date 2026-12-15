@@ -30,10 +30,10 @@ export function ngramBucket(tokens: readonly number[], n: number, buckets: numbe
   const start = Math.max(0, tokens.length - n);
   for (let i = start; i < tokens.length; i++) {
     const rawTok = tokens[i];
-    if (!Number.isFinite(rawTok)) {
+    if (!Number.isSafeInteger(rawTok) || rawTok < 0) {
       throw new Error(`Invalid token at index ${i}: ${rawTok}`);
     }
-    const tok = BigInt(rawTok >>> 0);
+    const tok = BigInt(rawTok);
     h = (h * pBig + tok + 1n) % bBig;
   }
   return Number(h);

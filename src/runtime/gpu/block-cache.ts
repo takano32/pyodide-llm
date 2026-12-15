@@ -140,7 +140,7 @@ function buildBlockCache(m: Model, needed: number): Kept {
     }
     // (T261.4: a uniform for each window the layers attend, 0 for every position: a Gemma 3's local layers and the others;
     // T334.1: and for each size of heads, a Gemma 4's two)
-    const attnSinks = m.weights.vectors?.attnSinks;
+    const attnSinks = m.weights?.vectors?.attnSinks;
     const windows = new Map<string, GPUBuffer>();
     const attentionParams = (window: number, head: number, kvHeads: number, sinkOffset = 0) => {
       const key = `${window} ${head} ${kvHeads} ${sinkOffset}`;

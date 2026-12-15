@@ -265,7 +265,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/forward/engine-descriptor.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | T1321 GPU モデル記述子（Shape/Placed）純粋構築 |
 | `src/runtime/forward/engine-facade.ts` | 155 | Layer 3: TS/AS/WGSL 残留 | T1321 Engine ライフサイクル・外部推論 API ファサード |
 | `src/runtime/forward/engine-types.ts` | 255 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
-| `src/runtime/forward/engine.ts` | 384 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
+| `src/runtime/forward/engine.ts` | 436 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/engineloop.ts` | 307 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/ergo.ts` | 284 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/expert-cache.ts` | 233 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
@@ -298,9 +298,9 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/gpu/block-cache.ts` | 324 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/block-layers.ts` | 156 | Layer 2: Worker Pyodide | T1056 ブロック層バインド・入力ステージング分離 |
 | `src/runtime/gpu/block-logits.ts` | 146 | Layer 2: Worker Pyodide | T1056 バッチ分類ロジット GPU/CPU 実行分離 |
-| `src/runtime/gpu/block.ts` | 465 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/block.ts` | 473 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/convolution.ts` | 160 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
-| `src/runtime/gpu/device.ts` | 451 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/device.ts` | 455 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/dispatcher.ts` | 246 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extensions-chunk.ts` | 191 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extensions.ts` | 351 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
