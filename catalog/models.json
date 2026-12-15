@@ -8981,7 +8981,7 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "template": "system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
       "family": "qwen4",

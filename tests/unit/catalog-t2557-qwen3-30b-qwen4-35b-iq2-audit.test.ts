@@ -268,7 +268,7 @@ describe("T2557: catalog audit for hf-qwen3-30b-a3b-q2 and hf-qwen4-35b-a3b-iq2"
     const EXPECTED_TABLE = 10_786_042_144;
     const EXPECTED_MMPROJ_BYTES = 899_283_168;
     const EXPECTED_TEMPLATE =
-      "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+      "system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>";
 
     const entry = loadModelEntry(MODEL_ID);
     const listedEntry = MODELS.find((m) => m.id === MODEL_ID);
@@ -459,7 +459,7 @@ describe("T2557: catalog audit for hf-qwen3-30b-a3b-q2 and hf-qwen4-35b-a3b-iq2"
 
       const rendered = filled(entry.template ?? "", `  ${entry.prompt}\n`);
       expect(rendered).toBe(
-        `user\n${entry.prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`,
+        `system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\n  ${entry.prompt}\n<|im_end|>\n<|im_start|>assistant\n<think></think>`,
       );
     });
 
