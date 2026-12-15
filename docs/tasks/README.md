@@ -24248,3 +24248,4 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3017](T3017.md) [高][性能][フロントエンド] `dist/index.html` 初期 JS ペイロード削減（`bench.ts` 定数分離）と `ModelPicker` バックドロップ a11y 改善 — 2026-12-15
 - [x] [T3018](T3018.md) [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 2026-12-15
 - [x] [T3019](T3019.md) [中][ドキュメント][衛生] `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 — 2026-12-15
+- [x] [T3020](T3020.md) [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 2026-12-15
