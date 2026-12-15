@@ -432,7 +432,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
       </button>
 
       {open && (
-        <div class="picker-backdrop" onClick={(event) => { if (event.target === event.currentTarget) closeModal(true); }}>
+        <div class="picker-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeModal(true); }}>
           <div ref={modalRef} id="picker-dialog" class="picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title" tabIndex={-1} onKeyDown={handleModalKeyDown}>
             <h2 id="picker-title" class="picker-sr-only">{t("picker.title", undefined, locale)}</h2>
             <div class="picker-header">

@@ -3,8 +3,8 @@
 import { number, tableCell } from "./cells.ts";
 import type { BenchRow, Round } from "../../runtime/contracts/messages.ts";
 
-// what environmentOf() makes: the navigator's words, and what the page adds (the model, Pyodide, the site's build and address)
-export type Environment = { userAgent: string; threads?: number; memory?: number } & Told;
+import type { Environment } from "./constants.ts";
+export type { Environment };
 type Told = { model?: string; pyodide?: string; build?: string; site?: string };
 
 /** One row per switch combination the benchmark ran. */

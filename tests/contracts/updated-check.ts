@@ -332,6 +332,8 @@ const LATER: Record<string, [string, string][]> = {
   ],
   "src/page/receiver.ts": [
     ['new Worker(new URL("../runtime/worker.ts", import.meta.url)', "said"],
+    ['import("../bench.ts")', "quiet: lazy benchmark helpers loaded only when ?bench= is used"],
+    ['import("../bench.ts")', "quiet: lazy benchmark helpers loaded only when ?bench= is used"],
   ],
   "src/benchmark/section.ts": [
     ['new Worker(new URL("../runtime/worker.ts", import.meta.url)', "said"],

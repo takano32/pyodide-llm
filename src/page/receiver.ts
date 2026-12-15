@@ -4,7 +4,6 @@ import { requestStoragePersistence } from "./persistence.ts";
 // of its reports. This module waits at its top level: whatever imports it runs after that wait, and the parts that
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
 import { memoryFailure } from "../models.ts";
-import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from "../bench.ts";
 import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { t } from "./i18n.ts";
 import { addressWith } from "./parameters.ts";
@@ -84,14 +83,16 @@ function heardProgress(data: Progress) {
 }
 function heardBench(data: Bench) {
   // T45 measured, T76 shows it: one bubble with the table, and under it the Markdown to copy or to report
-  const environment = environmentOf(navigator, { model: model.name, pyodide: data.pyodide, build: __BUILD__, site: location.origin + location.pathname });
-  const markdown = benchMarkdown(data.rows, environment);
-  window.__bench = { rows: data.rows, environment, markdown };
   benchEnded();
-  console.log(markdown);
-  showBench(data.rows, environment, markdown);
-  statusText.textContent = t("status.benchmarkDone", { model: model.name });
-  run.disabled = false;
+  void import("../bench.ts").then(({ benchMarkdown, environmentOf }) => {
+    const environment = environmentOf(navigator, { model: model.name, pyodide: data.pyodide, build: __BUILD__, site: location.origin + location.pathname });
+    const markdown = benchMarkdown(data.rows, environment);
+    window.__bench = { rows: data.rows, environment, markdown };
+    console.log(markdown);
+    showBench(data.rows, environment, markdown);
+    statusText.textContent = t("status.benchmarkDone", { model: model.name });
+    run.disabled = false;
+  });
 }
 export const loadingAwake = createChatWakeGuard({ document, navigator });
 let firstInferenceHintShown = false;
@@ -110,9 +111,11 @@ function heardReady(data: Ready) {
     statusText.textContent = t("status.benchmarking", { model: model.name });
     benchAsked = true;
     benchBegan();
-    worker.postMessage({ type: "bench", model: weighed(model), load: loads,
-      // T214: where the browser does not say its memory, the round without the kernels is a row that says why
-      rounds: roundsHere(benchmark === "full" ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory), prompt: model.prompt || "Once upon a time", steps: 64 });
+    void import("../bench.ts").then(({ FULL_ROUNDS, ROUNDS, roundsHere }) => {
+      worker.postMessage({ type: "bench", model: weighed(model), load: loads,
+        // T214: where the browser does not say its memory, the round without the kernels is a row that says why
+        rounds: roundsHere(benchmark === "full" ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory), prompt: model.prompt || "Once upon a time", steps: 64 });
+    });
   }
   showSettings();
   // T556: a model that answers in a format has its answers drawn as Markdown: its libraries are taken now (once a visit),

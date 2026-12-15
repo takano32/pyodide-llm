@@ -155,13 +155,8 @@ export function cpuResult(answer: Answer<CpuFound>): Result<"cpu"> {
 /** T156: where /benchmark/ keeps its CPU section's fastest reading of the weights (cpuBaseline().token: { GBps,
  * threads }) for the model page, which holds a model on the GPU alone against it (the same estimate as the GPU
  * section's GPU ÷ CPU, T157) */
-export const CPU_SPEED_KEY = "benchmark:cpu";
-/** T156: where the model page keeps how it is used (the tokens of prompts and written, each generation adding its own
- * to four fifths of what was there: the last few count most), which a model on the GPU alone is weighed by */
-export const USAGE_KEY = "gpu:usage";
-export const USAGE_DECAY = 0.8;
-/** T156: the use kept (USAGE_KEY's value, or nothing) after a generation of prompt tokens and written ones */
-export const usedAfter = (kept: { prompt?: number; written?: number } | null | undefined, prompt: number, written: number) => ({ prompt: (kept?.prompt ?? 0) * USAGE_DECAY + prompt, written: (kept?.written ?? 0) * USAGE_DECAY + written });
+import { CPU_SPEED_KEY, USAGE_KEY, USAGE_DECAY, usedAfter } from "./constants.ts";
+export { CPU_SPEED_KEY, USAGE_KEY, USAGE_DECAY, usedAfter };
 /**
  * The CPU the GPU is held against: of the CPU section's rows, the fastest count of software threads for a token and,
  * each on its own, for a prompt's tokens 16 at once. section: the page's result of the CPU section ({status, data}),

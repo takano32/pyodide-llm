@@ -6,7 +6,7 @@
 // under the try of the Service Worker's registration, whose catch stands for both: the page goes on unisolated.)
 import { asksBefore, entryOf } from "../models.ts";
 import type { MODELS } from "../models.ts";
-import { CPU_SPEED_KEY, USAGE_KEY, threadsKey as sharedThreadsKey, usedAfter } from "../bench.ts";
+import { CPU_SPEED_KEY, USAGE_KEY, threadsKey as sharedThreadsKey, usedAfter } from "../benchmark/tables/constants.ts";
 import { fromUrl, parameters, requested } from "./address.ts";
 import { SAFETENSORS } from "./repository.ts";
 import type { Model } from "./model.ts";

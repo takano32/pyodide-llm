@@ -1,7 +1,7 @@
 // src/page/draw.ts (T355): what the page draws: the bubbles, the lines under an answer, the benchmark's table, the
 // status line, the round button.
-import { reportUrl } from "../bench.ts";
-import type { environmentOf } from "../bench.ts";
+import { reportUrl } from "../benchmark/tables/constants.ts";
+import type { Environment } from "../benchmark/tables/constants.ts";
 import { chat, run, status, statusText } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { benchmarking, gpuNote, gpuSaid, model, outdated, readyLine } from "./model.ts";
@@ -230,7 +230,7 @@ export function rows(element: Element, lines: string[]) {
   }
 }
 // T76: the benchmark's bubble. The table is the Markdown's; the buttons under it are the way to send it on.
-export function showBench(benchRows: BenchRow[], environment: ReturnType<typeof environmentOf>, markdown: string) {
+export function showBench(benchRows: BenchRow[], environment: Environment, markdown: string) {
   const element = message("model bench");
   const bubble = element.firstElementChild;
   if (!bubble) return;

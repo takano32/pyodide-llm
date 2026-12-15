@@ -7,9 +7,8 @@ import type { PathCell, PathThreads, Paths } from "../../runtime/contracts/messa
 // what the worker answered of the page path (worker/timing.ts's timedPaths()), without the message's own keys
 export type PathsFound = Omit<Paths, "type" | "load">;
 
-/** T93: where the model page remembers the number of threads it found for a model on this device (localStorage).
- * T190: /benchmark/ reads the same, so that the page path is timed on the model page's count. nav: the navigator */
-export const threadsKey = (id: string, nav: Pick<Navigator, "hardwareConcurrency" | "userAgent"> & { deviceMemory?: number }) => `threads:${id}:${nav.hardwareConcurrency}:${nav.deviceMemory ?? ""}:${nav.userAgent}`;
+import { threadsKey } from "./constants.ts";
+export { threadsKey };
 
 // the words of the page path's first line for what stopped, which pathTable() writes and pathWarnings() lists (T227's
 // review): software threads that stopped after the count was found, a search that did not end, the GPU stopped while the

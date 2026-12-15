@@ -2,52 +2,11 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, cellsOf } from "./cells.ts";
 import { warningsBlock } from "./warnings.ts";
-import type { Environment } from "./rounds.ts";
-
-// T91: where a visitor sends the result, and the one table the results make.
-export const REPOSITORY = "takano32/pyodide-llm";
-/** The questions of .github/ISSUE_TEMPLATE/benchmark.md that the page cannot answer. The answer goes after the colon;
- * what is in parentheses is an example, and is not an answer when it is left there. */
-export const QUESTIONS: [name: string, example: string][] = [
-  ["Device", "e.g. Pixel 8, MacBook Air M2, a desktop with a Ryzen 7 7700"],
-  ["OS", "e.g. Android 16, macOS 26, Windows 11"],
-  ["Browser", "e.g. Chrome 148, Safari 26, Firefox 150"],
-];
-
-/** The body of a benchmark issue: the three questions, then the page's Markdown as it is. */
-export function reportBody(markdown: string): string {
-  return [...QUESTIONS.map(([name, example]) => `**${name}**: (${example})`), "",
-          "<!-- the page's Markdown, as the page wrote it: please leave it as it is -->", markdown].join("\n");
-}
-
-/** The longest address of GitHub's login a new issue may be sent through. A visitor who is not signed in is sent to
- * https://github.com/login?return_to=<the new issue's address, encoded once more: every % becomes %25>, and from
- * about 7,700 characters of that GitHub drops return_to without a word: the visitor signs in, lands on the dashboard,
- * and the report is gone (the second review of T134, 2026-09-26, by curl: an address of 4,485 characters of a
- * report's table was kept, one of 4,935 dropped; the 302 that "6,799 went through" once read was that drop). GitHub
- * also answers 500 from about 7,000 characters of the address itself, and 414 to anyone from about 8,100. A report
- * whose login address would pass this goes to the clipboard, and the issue asks for it to be pasted. */
-export const REPORT_LIMIT = 7000;
-export const TOO_LONG = "The results were too long for the link and are on your clipboard: please paste them here.";
+import { QUESTIONS, REPORT_LIMIT, REPOSITORY, TOO_LONG, reportBody, reportTooLong, reportUrl, throughLogin } from "./constants.ts";
+import type { Environment } from "./constants.ts";
+export { REPOSITORY, QUESTIONS, reportBody, REPORT_LIMIT, TOO_LONG, reportTooLong, reportUrl };
 /** T185: the last line of a summary (shortReport()), which the link holds where the whole report is too long */
 export const PASTE = "The whole report is on your clipboard: please paste it below.";
-
-const issueUrl = (body: string, environment: Environment) => `https://github.com/${REPOSITORY}/issues/new?${new URLSearchParams(
-  { template: "benchmark.md", title: `Benchmark: ${environment.model ?? "this device"}`, body: reportBody(body) })}`;
-
-const throughLogin = (url: string) => `https://github.com/login?return_to=${encodeURIComponent(url)}`;
-
-/** Whether the results are too long for the address of a new issue (reportUrl() then leaves them out). */
-export const reportTooLong = (markdown: string, environment: Environment): boolean => throughLogin(issueUrl(markdown, environment)).length > REPORT_LIMIT;
-
-/** The address of a new issue with the template, the title and the body filled in: the page's Markdown; where it is
- * too long, the summary (shortReport(): T185, a GPU's report is about four times the limit), which asks for the whole
- * from the clipboard; where that is too long as well, or there is none (the model page's), that request alone. */
-export function reportUrl(markdown: string, environment: Environment, summary?: string): string {
-  const body = !reportTooLong(markdown, environment) ? markdown
-    : summary && !reportTooLong(summary, environment) ? summary : TOO_LONG;
-  return issueUrl(body, environment);
-}
 /** reportUrl() as GitHub's login gets it (tests/bench/bench.ts) */
 export const loginUrl = (markdown: string, environment: Environment, summary?: string): string => throughLogin(reportUrl(markdown, environment, summary));
 
