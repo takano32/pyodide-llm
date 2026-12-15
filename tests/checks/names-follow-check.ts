@@ -38,6 +38,7 @@ async function built(folder: string, touched: string | null): Promise<Map<string
     if (fid.includes("@shikijs/themes/")) return `shiki-theme-${chunk.name}`;
     if (fid.includes("@shikijs/core") || fid.includes("/shiki/dist/core")) return "shiki-core";
     if (fid.includes("@shikijs/engine-javascript") || fid.includes("/shiki/dist/engine-javascript")) return "shiki-engine-js";
+    if (fid.endsWith("/src/bench.ts")) return "bench-entry";
     return chunk.name;
   };
   const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (target && nameOf(chunk) === target

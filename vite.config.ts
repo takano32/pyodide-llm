@@ -143,6 +143,7 @@ export default defineConfig({
           if (fid.includes("@shikijs/themes/")) return "_astro/shiki-theme-[name].[hash].js";
           if (fid.includes("@shikijs/core") || fid.includes("/shiki/dist/core")) return "_astro/shiki-core.[hash].js";
           if (fid.includes("@shikijs/engine-javascript") || fid.includes("/shiki/dist/engine-javascript")) return "_astro/shiki-engine-js.[hash].js";
+          if (fid.endsWith("/src/bench.ts")) return "_astro/bench-entry.[hash].js";
           return "_astro/[name].[hash].js";
         },
         assetFileNames: "_astro/[name].[hash][extname]",

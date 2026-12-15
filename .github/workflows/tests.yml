@@ -415,7 +415,7 @@ jobs:
 
       - name: Prep reference tools and facts
         run: |
-          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools tiktoken
           pip install --quiet transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
           pip install --quiet --target .tmp/numba-site --no-deps numba llvmlite
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
