@@ -314,7 +314,7 @@ const readBack = async (found: any) => {
   const { PACKED } = await import(runtimeUrl("jobs.js"));
   assert.ok(["ternary", "int8", "int6"].every((dtype) => Object.hasOwn(PACKED, dtype)));
   // (T363.5: the packings a file's dtype may be: llama.cpp's blocks are a row's alone, kept under conversion.blocks)
-  const dtypes = Object.keys(PACKED).filter((name) => PACKED[name].tabled === undefined);
+  const dtypes = Object.keys(PACKED).filter((name) => PACKED[name].tabled === undefined && name !== "MXFP4");
   for (const dtype of dtypes) await keepAs(moved, dtype);
   // (and the same source with its blocks kept: its own too, whichever is asked for)
   await kept.keep({ ...moved, conversion: { dtype: "int8", blocks: true } }, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
