@@ -92,10 +92,15 @@ class Dtype(NamedTuple):
         return not self.group or length % self.group(length) == 0
 
     def ends_aligned(self, count, length):
-        """T542: whether a tensor of count values in rows of this length ends on 4 bytes, where the next one begins (a
-        float32 vector's, read as float32s): its values do (whole groups of whole words), and its scales where they are
-        float32s or an even number of float16s (ternary's 34 bytes a group: an odd number of groups leaves 2 bytes)"""
-        return not self.group or self.block or self.scale % 4 == 0 or (count // self.group(length) * self.scale) % 4 == 0
+        """T542 / T3013: whether a tensor of count values in rows of this length ends on 4 bytes, where the next one
+        begins (a float32 vector's, read as float32s): kept-block tensors (MXFP4 17-byte blocks, 2-mod-4 K/I-quant
+        blocks) need total block bytes divisible by 4; grouped non-block tensors have word-aligned values and need
+        float32 scales or an even number of float16 scales (ternary's 34 bytes a group: an odd number leaves 2 bytes)."""
+        if not self.group:
+            return True
+        if self.block:
+            return (count // self.group(length) * self.block) % 4 == 0
+        return self.scale % 4 == 0 or (count // self.group(length) * self.scale) % 4 == 0
 
     def floats(self, raw, scales, group):
         """The float32 values of a tensor in groups, from the bytes of its values and its scales."""
