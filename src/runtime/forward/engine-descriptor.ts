@@ -107,6 +107,7 @@ export function buildGpuModelDescriptor(input: DescriptorInput): { shape: Shape;
     moe: plan.moe ?? null,
     sparseAttn: plan.sparse_attn ?? null,
     gatedResidual: plan.gated_residual ?? null,
+    ngramPle: plan.ngram_ple ?? null,
     layerShapes: facts.map(({ head, kv_heads, wide, stack, kept, reads, double, rope, rotary }) => ({
       head, kvHeads: kv_heads ?? kvHeads, wide, stack, kept, reads, double,
       turned: !rope ? 0 : rotary > 0 && rotary < head ? rotary : head,

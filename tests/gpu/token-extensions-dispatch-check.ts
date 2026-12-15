@@ -107,6 +107,7 @@ function makeMockModel(opts: {
         w3: { pieces: [{ layers: [[fakeBuf("w3_0"), null], [fakeBuf("w3_1"), null]] }] },
         ...(opts.withMoe
           ? {
+              moe_router: { pieces: [{ layers: [[fakeBuf("moe_router"), null]] }] },
               moe_w1: { pieces: [{ layers: [[fakeBuf("moe_w1"), null]] }] },
               moe_w2: { pieces: [{ layers: [[fakeBuf("moe_w2"), null]] }] },
               moe_w3: { pieces: [{ layers: [[fakeBuf("moe_w3"), null]] }] },

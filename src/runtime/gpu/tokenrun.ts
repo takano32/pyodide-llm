@@ -136,9 +136,13 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         thresholds: extBind.sparseAttn.thresholds,
       }));
     }
-    // T884.1.1: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)
+    // T884.1.1, T3012: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)
     const isDenseLayer = Boolean(b.moe?.moe.dense_layers?.includes(l));
-    if (b.moe && !isDenseLayer && W.matrices.moe_w1 && W.matrices.moe_w2 && W.matrices.moe_w3) {
+    const mRouter = W.matrices.moe_router?.pieces[0]?.layers[0]?.[0];
+    const mw1 = W.matrices.moe_w1?.pieces[0]?.layers[0]?.[0];
+    const mw2 = W.matrices.moe_w2?.pieces[0]?.layers[0]?.[0];
+    const mw3 = W.matrices.moe_w3?.pieces[0]?.layers[0]?.[0];
+    if (b.moe && !isDenseLayer && mRouter && mw1 && mw2 && mw3) {
       if (!plan.parallel) {
         list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
       }
@@ -146,11 +150,11 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         layer: l,
         tokens: 1,
         xBuf: g.xb,
-        routerBuf: V.ffn,
+        routerBuf: mRouter,
         ...(V.moeRouterBias ? { biasBuf: V.moeRouterBias } : {}),
-        w1Buf: W.matrices.moe_w1.pieces[0].layers[0][0],
-        w2Buf: W.matrices.moe_w2.pieces[0].layers[0][0],
-        w3Buf: W.matrices.moe_w3.pieces[0].layers[0][0],
+        w1Buf: mw1,
+        w2Buf: mw2,
+        w3Buf: mw3,
         ...(V.moeB1 ? { b1Buf: V.moeB1 } : {}),
         ...(V.moeB2 ? { b2Buf: V.moeB2 } : {}),
         ...(V.moeB3 ? { b3Buf: V.moeB3 } : {}),

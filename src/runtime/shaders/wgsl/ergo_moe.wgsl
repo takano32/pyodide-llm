@@ -36,6 +36,7 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
   if (token >= em_p.tokens || n_exp == 0u) { return; }
   let x_base = token * em_p.x_stride;
   let r_base = em_p.layer_offset;
+  let bias_base = r_base / em_p.dim;
 
   for (var e = tid; e < n_exp; e += 64u) {
     var acc = 0.0;
@@ -46,7 +47,10 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
     let clamped = clamp(acc, -60.0, 60.0);
     let prob = 1.0 / (1.0 + exp(-clamped));
     em_probs_smem[e] = prob;
-    let b = select(0.0, em_bias[e], em_p.has_bias != 0u);
+    var b = 0.0;
+    if (em_p.has_bias != 0u) {
+      b = em_bias[bias_base + e];
+    }
     em_sel_smem[e] = prob + b;
     em_used_smem[e] = 0u;
   }

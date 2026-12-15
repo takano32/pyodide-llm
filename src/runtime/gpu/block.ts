@@ -380,32 +380,33 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
       if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
       if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
       const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
-      if (moe && !isDenseLayer && m.weights.matrices.moe_w1 && m.weights.matrices.moe_w2 && m.weights.matrices.moe_w3 && m.weights.vectors?.ffn) {
-        const mw1 = m.weights.matrices.moe_w1.pieces[0].layers[0][0];
-        const mw2 = m.weights.matrices.moe_w2.pieces[0].layers[0][0];
-        const mw3 = m.weights.matrices.moe_w3.pieces[0].layers[0][0];
+      const mRouter = m.weights.matrices.moe_router?.pieces[0]?.layers[0]?.[0];
+      const mw1 = m.weights.matrices.moe_w1?.pieces[0]?.layers[0]?.[0];
+      const mw2 = m.weights.matrices.moe_w2?.pieces[0]?.layers[0]?.[0];
+      const mw3 = m.weights.matrices.moe_w3?.pieces[0]?.layers[0]?.[0];
+      if (moe && !isDenseLayer && mRouter && mw1 && mw2 && mw3) {
         const vecs = m.weights.vectors;
         for (const [pipe, group, dx, dy] of moePasses(m, moe, {
-          layer: l, tokens: count, xBuf: m.block.xb, routerBuf: vecs.ffn,
-          ...(vecs.moeRouterBias ? { biasBuf: vecs.moeRouterBias } : {}),
+          layer: l, tokens: count, xBuf: m.block.xb, routerBuf: mRouter,
+          ...(vecs?.moeRouterBias ? { biasBuf: vecs.moeRouterBias } : {}),
           w1Buf: mw1, w2Buf: mw2, w3Buf: mw3,
-          ...(vecs.moeB1 ? { b1Buf: vecs.moeB1 } : {}),
-          ...(vecs.moeB2 ? { b2Buf: vecs.moeB2 } : {}),
-          ...(vecs.moeB3 ? { b3Buf: vecs.moeB3 } : {}),
+          ...(vecs?.moeB1 ? { b1Buf: vecs.moeB1 } : {}),
+          ...(vecs?.moeB2 ? { b2Buf: vecs.moeB2 } : {}),
+          ...(vecs?.moeB3 ? { b3Buf: vecs.moeB3 } : {}),
           outBuf: x, addResidual: true,
         })) {
           dispatch(pass, pipe, group, dx, dy);
         }
-        continue;
+      } else {
+        quantized(quantizeFfn);
+        multiplied(layer.gate);
+        if (layer.up) multiplied(layer.up);
+        biased(layer.gateBias);
+        dispatch(pass, activation, activationGroup, Math.ceil(plan.hidden / 64), count);
+        quantized(quantizeGate);
+        multiplied(layer.down);
+        biased(layer.downBias);
       }
-      quantized(quantizeFfn);
-      multiplied(layer.gate);
-      if (layer.up) multiplied(layer.up);
-      biased(layer.gateBias);
-      dispatch(pass, activation, activationGroup, Math.ceil(plan.hidden / 64), count);
-      quantized(quantizeGate);
-      multiplied(layer.down);
-      biased(layer.downBias);
       if (layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
       // T334.1: a Gemma 4's input of the layer (after the FFN, as the CPU's perLayer.ts), then its number
       if (layer.perLayer && perLayer && perLayerPlan && normAdd) {

@@ -217,7 +217,7 @@ export function moePasses(
     layer: number;
     tokens: number;
     xBuf: GPUBuffer;
-    routerBuf: GPUBuffer;
+    routerBuf: Bound;
     biasBuf?: GPUBuffer;
     w1Buf: Bound;
     w2Buf: Bound;

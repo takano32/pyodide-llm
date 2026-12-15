@@ -135,9 +135,10 @@ describe("ergo_moe.wgsl naga/Dawn uniformity, bounds guards, and numerical stabi
     // Clamps expert count to shared memory capacity and top_k to n_exp
     expect(SOURCE).toContain("let n_exp = min(em_p.experts, 256u);");
     expect(SOURCE).toContain("let safe_topk = min(em_p.top_k, n_exp);");
-    // Selection-only bias: em_probs_smem stores raw sigmoid prob; em_sel_smem adds optional bias
+    // Selection-only bias with layer offset: em_probs_smem stores raw sigmoid prob; em_sel_smem adds optional bias
+    expect(SOURCE).toContain("let bias_base = r_base / em_p.dim;");
     expect(SOURCE).toContain("em_probs_smem[e] = prob;");
-    expect(SOURCE).toContain("let b = select(0.0, em_bias[e], em_p.has_bias != 0u);");
+    expect(SOURCE).toContain("b = em_bias[bias_base + e];");
     expect(SOURCE).toContain("em_sel_smem[e] = prob + b;");
     // Deterministic lowest-index tie-breaking via strict '>' and em_used_smem tracking
     expect(SOURCE).toContain("if (em_used_smem[e] != 0u) { continue; }");

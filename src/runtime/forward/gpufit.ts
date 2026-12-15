@@ -1,4 +1,4 @@
-import type { GatedResidual, Moe, SparseAttn } from "../contracts/form.ts";
+import type { GatedResidual, Moe, NgramPle, SparseAttn } from "../contracts/form.ts";
 // forward/gpufit.ts (T457.1, from forward/gpuside.ts): what the GPU would hold of one engine's model and why it would not
 // take it (T349), and the types of what createForward() (engine.ts) hands it and gpuside.ts.
 // A module of src/runtime/forward.ts; it reads jobs.ts and its neighbours by static imports.
@@ -64,6 +64,7 @@ export type Shape = {
   moe?: Moe | null;
   sparseAttn?: SparseAttn | null;
   gatedResidual?: GatedResidual | null;
+  ngramPle?: NgramPle | null;
 };
 // T375.4, T375.5: whether the GPU takes a matrix as it is packed: its packing's line of jobs.ts's PACKED says how the GPU
 // holds it (gpu.ts widens int6 to int8, T155, and takes ternary as it is, T232), in the groups that line says. A
@@ -189,9 +190,18 @@ export function gpuFit({ shape, weights, device, direct }:
     // BitNet's squared ReLU), nor norms behind LayerNorms, nor what a Gemma 4 has besides (T261: until T261.4 a Gemma 3
     // was kept off by this line too). An FFN without a gate is GELU's on the GPU, as it was (T154)
     if ((gatedFfn && !isGated(activation)) || extras) return REASONS.pair;
-    // T884.2.1: routed Sparse MoE (including Ergo sigmoid & dense_layers), Sparse Attention, and Gated Residuals fit on GPU;
+    // T884.2.1, T3012: routed Sparse MoE (<= 256 experts, matching router WGSL workgroup array cap) fits on GPU
+    // only when its MoE matrices (moe_router, moe_w1, moe_w2, moe_w3) are present in gpuMatrices();
     // shared-expert MoE stays on CPU until shared-expert GPU pass is added.
-    if (shape.moe && (shape.moe.shared > 0 || shape.moe.experts < 2 || shape.moe.top_k < 1)) return REASONS.pair;
+    if (shape.moe) {
+      if (shape.moe.shared > 0 || shape.moe.experts < 2 || shape.moe.experts > 256 || shape.moe.top_k < 1) return REASONS.pair;
+      const mats = gpuMatrices();
+      if (!mats.moe_router || !mats.moe_w1 || !mats.moe_w2 || !mats.moe_w3) return REASONS.pair;
+    }
+    // T3012: N-gram PLE runs on CPU until WebGPU PLE lookup/projection pass is added.
+    if (shape.ngramPle) return REASONS.pair;
+    // T3012: Learned Sparse Attention (checkpoint indexer weights) runs on CPU until GPU indexer upload is added.
+    if (shape.sparseAttn?.weights) return REASONS.pair;
     // T3009.2: Qwen4 4-stream Hyper-Connections replace RMSNorm/output_norm and run on CPU until WebGPU HC pass is added.
     if (shape.gatedResidual?.hyper_connections) return REASONS.pair;
     if ((attPost || ffnPost) && layerNorm) return REASONS.pair;
