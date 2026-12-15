@@ -28,13 +28,17 @@ export type Moe = {
 };
 
 /** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */
-export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number };
+export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number; weights?: boolean };
 
 /** Multi-stream Gated Residual configuration (`streams` and low-rank `rank`) matching `layout.py`'s `GATED_RESIDUAL`. */
 export type GatedResidual = { streams: number; rank: number; hyper_connections?: boolean };
 
 /** On-demand OPFS N-gram per-layer embedding (PLE) table specification matching `layout.py`'s `NGRAM_PLE`. */
-export type NgramPle = { n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4" };
+export type NgramPle = {
+  n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4";
+  weights?: boolean; layers?: number[]; conv_kernel?: number; embed_dim?: number;
+  heads_per_ngram?: number; head_vocab_sizes?: number[]; head_offsets?: number[]; layer_multipliers?: number[];
+};
 
 /** Supported model architecture identifier matching keys of `layout.py`'s `LAYOUTS`. */
 export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";

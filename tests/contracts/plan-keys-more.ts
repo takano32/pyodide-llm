@@ -80,12 +80,16 @@ export async function runMore() {
       form: { arch: "qwen35", head_dim: 128, linear: LINEAR, tiled: true,
         kinds: { ...Object.fromEntries(Object.entries({ wq: 2, wg: 2, wk: 2, wv: 2, wo: 2, wqkv: 6, wz: 6, wout: 6, w1: 8, w2: 8, w3: 8 })
           .map(([stack, layers], at) => [stack, Array.from({ length: layers }, (_, l) => BLOCKS[(at + 3 * l) % BLOCKS.length])])), token_embedding_table: "IQ1_M", wcls: "IQ3_S" } } },
+    { name: "qwen35, sparse indexer + ngram ple", header: [256, 768, 8, 4, 2, -2048, 320], more: { rotary: 32 },
+      form: { arch: "qwen35", head_dim: 128, linear: LINEAR,
+        sparse_attn: { index_heads: 4, index_dim: 32, block_size: 4, top_blocks: 16, weights: true },
+        ngram_ple: { n: 3, buckets: 32, dim: 256, embed_dim: 64, target_layer: 1, layers: [1], conv_kernel: 4, quant: "int8", weights: true } } },
   ];
   // (the facts of these families a second time, below: [RoPE turns its layers, LayerNorms, a gated FFN]; a family that
   // is added without a line here is held to Python's plan alone)
   const SECOND: Record<string, boolean[]> = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], "llama, moe": [true, false, true], "llama, attn_sinks": [true, false, true], "qwen4, hyper-connections": [true, false, true], gpt2: [false, true, false],
     neox: [true, true, false], qwen35: [true, false, true], lfm2: [true, false, true], gemma3: [true, false, true], gemma4: [true, false, true],
-    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true] };
+    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true], "qwen35, sparse indexer + ngram ple": [true, false, true] };
   const cases: any[] = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));
   const plans: any[] = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/lib/engine_plans.py"), root],
     { input: JSON.stringify(cases), maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());

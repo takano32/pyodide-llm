@@ -23,7 +23,7 @@
 // output value by value then gates every value of a head by the same one.
 // T283: what wo reads may be normalized first (a BitNet b1.58's rms_att_sub_weight, of the attention's width).
 import { BATCH, KIND } from "../jobs.ts";
-import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu } from "./sparse-attn.ts";
+import { aggregateKeyBlocksCpu, createCheckpointSparseIndexer, selectSparseBlocksCpu, sparseAttentionCpu } from "./sparse-attn.ts";
 import type { Core, Kind, Layers, Product } from "./kinds.ts";
 import type { Footprint } from "./memory.ts";
 import type { Sizes } from "./sizes.ts";
@@ -92,6 +92,24 @@ export const attention: Kind = {
     if (sub && wider) throw new Error("This engine has no norm in front of wo of layers whose heads are wide.");
     // T261: the tables of the local layers (0: the model has none, and no layer of its plan says it is one)
     const localCos = floats("local_cis_real"), localSin = floats("local_cis_imag");
+    // T3009.3: Optional Qwen4 Sparse Attention Indexer checkpoint weight stacks (0: absent)
+    const indexerQ = floats("indexer_q"), indexerK = floats("indexer_k");
+    const indexerQNorm = floats("indexer_q_norm"), indexerKNorm = floats("indexer_k_norm");
+    const checkpointIndexer = plan.sparse_attn && indexerQ && indexerK
+      ? createCheckpointSparseIndexer({
+          getMemoryF32: () => room.F,
+          qProjOff: indexerQ,
+          kProjOff: indexerK,
+          qNormOff: indexerQNorm,
+          kNormOff: indexerKNorm,
+          attendingLayers: count,
+          seqLen,
+          dim: plan.dim,
+          indexHeads: plan.sparse_attn.index_heads,
+          indexDim: plan.sparse_attn.index_dim,
+          eps,
+        })
+      : null;
     // where these layers' keys and values are in the cache: the place-th layer's are the (first + place)-th (T510.1:
     // with each one's window, which a ring may hold)
     // (T331: and with each one's width of keys and values)
@@ -188,7 +206,7 @@ export const attention: Kind = {
           // phase (T109).
           const sa = plan.sparse_attn;
           const saHook = extensions?.sparseAttn ?? null;
-          if (sa && saHook && !cache.half && !ring) {
+          if (sa && (saHook || checkpointIndexer) && !cache.half && !ring) {
             const F = room.F;
             const totalLen = pos0 + count;
             const kHeadMajor = new Float32Array(kvHeads * totalLen * headSize);
@@ -207,9 +225,19 @@ export const attention: Kind = {
             }
             for (let t = 0; t < count; t++) {
               const pos = pos0 + t;
-              const qIdx = saHook.qIndex(a, F.subarray((xb + t * S) / 4, (xb + t * S) / 4 + plan.dim));
+              const xbSlice = F.subarray((xb + t * S) / 4, (xb + t * S) / 4 + plan.dim);
+              let qIdx: Float32Array;
+              let kIdx: Float32Array;
+              if (saHook) {
+                qIdx = saHook.qIndex(a, xbSlice);
+                kIdx = saHook.kIndex(a, pos);
+              } else {
+                if (!checkpointIndexer) throw new Error("missing checkpoint sparse indexer");
+                const projected = checkpointIndexer.projectAndCache(a, pos, xbSlice);
+                qIdx = projected.qIndex;
+                kIdx = projected.kCache;
+              }
               if (sparseQIndex) F.set(qIdx, (sparseQIndex + t * S) / 4);
-              const kIdx = saHook.kIndex(a, pos);
               const kBlocks = aggregateKeyBlocksCpu(kIdx, pos, sa.index_dim, sa.block_size);
               const numBlocks = Math.ceil((pos + 1) / sa.block_size);
               const selected = selectSparseBlocksCpu(qIdx, kBlocks, numBlocks, sa.index_heads, sa.index_dim, sa.top_blocks);

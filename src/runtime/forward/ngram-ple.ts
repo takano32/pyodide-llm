@@ -196,3 +196,202 @@ export class NgramPleReader {
     return true;
   }
 }
+
+
+function pleRmsNorm(vec: Float32Array, weight: Float32Array, eps: number): Float32Array {
+  const len = vec.length;
+  let sumSq = 0;
+  for (let i = 0; i < len; i++) sumSq += vec[i] * vec[i];
+  const inv = Math.fround(1 / Math.sqrt(sumSq / len + eps));
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) out[i] = Math.fround(Math.fround(vec[i] * inv) * weight[i]);
+  return out;
+}
+
+/** T3009.3: Look up a Qwen4 N-gram PLE embedding vector from a flat float32 table `(buckets * embedDim)`. */
+export function qwen4PleEmbedCpu(opts: {
+  tokens: readonly number[];
+  table: Float32Array;
+  buckets: number;
+  embedDim: number;
+  n: number;
+  headVocabSizes?: readonly number[];
+  headOffsets?: readonly number[];
+  layerMultipliers?: readonly number[];
+  prime?: number;
+}): Float32Array {
+  const { tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers, prime = DEFAULT_PLE_PRIME } = opts;
+  requireSafeInt(buckets, "buckets", 1);
+  requireSafeInt(embedDim, "embedDim", 1);
+  if (table.length < buckets * embedDim) {
+    throw new Error(`PLE table too small: got ${table.length}, need ${buckets * embedDim}`);
+  }
+  const out = new Float32Array(embedDim);
+  if (headVocabSizes && headVocabSizes.length > 0) {
+    const numHeads = headVocabSizes.length;
+    for (let h = 0; h < numHeads; h++) {
+      const vs = headVocabSizes[h];
+      const off = headOffsets && h < headOffsets.length ? headOffsets[h] : 0;
+      const mult = layerMultipliers && h < layerMultipliers.length ? layerMultipliers[h] : prime;
+      const b = ngramBucket(tokens, n, vs, mult);
+      const rowIdx = (off + b) % buckets;
+      const rowOff = rowIdx * embedDim;
+      for (let d = 0; d < embedDim; d++) out[d] += table[rowOff + d];
+    }
+    const inv = Math.fround(1 / numHeads);
+    for (let d = 0; d < embedDim; d++) out[d] = Math.fround(out[d] * inv);
+    return out;
+  }
+  const b = ngramBucket(tokens, n, buckets, prime);
+  out.set(table.subarray(b * embedDim, (b + 1) * embedDim));
+  return out;
+}
+
+/** T3009.3: Qwen4 N-gram PLE conditional memory forward step matching Python `qwen4_ple_step`. */
+export function qwen4PleStepCpu(opts: {
+  hidden: Float32Array;
+  pleEmb: Float32Array;
+  convState: Float32Array;
+  pleKey: Float32Array;
+  pleValue: Float32Array;
+  pleConv1d: Float32Array;
+  pleNormConv: Float32Array;
+  pleNormKey: Float32Array;
+  pleNormQuery: Float32Array;
+  dim: number;
+  embedDim: number;
+  convKernel: number;
+  eps?: number;
+}): { out: Float32Array; nextState: Float32Array } {
+  const {
+    hidden, pleEmb, convState, pleKey, pleValue, pleConv1d,
+    pleNormConv, pleNormKey, pleNormQuery, dim, embedDim, convKernel, eps = 1e-6,
+  } = opts;
+  requireSafeInt(dim, "dim", 1);
+  requireSafeInt(embedDim, "embedDim", 1);
+  requireSafeInt(convKernel, "convKernel", 1);
+
+  const q = pleRmsNorm(hidden.subarray(0, dim), pleNormQuery.subarray(0, dim), eps);
+  const kRaw = new Float32Array(dim);
+  const v = new Float32Array(dim);
+  for (let r = 0; r < dim; r++) {
+    const rowOff = r * embedDim;
+    let accK = 0;
+    let accV = 0;
+    for (let d = 0; d < embedDim; d++) {
+      const e = pleEmb[d];
+      accK += pleKey[rowOff + d] * e;
+      accV += pleValue[rowOff + d] * e;
+    }
+    kRaw[r] = Math.fround(accK);
+    v[r] = Math.fround(accV);
+  }
+  const k = pleRmsNorm(kRaw, pleNormKey.subarray(0, dim), eps);
+
+  let dot = 0;
+  for (let d = 0; d < dim; d++) dot += q[d] * k[d];
+  const score = Math.max(-60, Math.min(60, dot / Math.sqrt(dim)));
+  const gate = Math.fround(1 / (1 + Math.exp(-score)));
+  const gv = new Float32Array(dim);
+  for (let d = 0; d < dim; d++) gv[d] = Math.fround(gate * v[d]);
+
+  const convOut = new Float32Array(dim);
+  const stateTaps = convKernel - 1;
+  for (let tap = 0; tap < stateTaps; tap++) {
+    const wOff = tap * dim;
+    const sOff = tap * dim;
+    for (let d = 0; d < dim; d++) convOut[d] += pleConv1d[wOff + d] * convState[sOff + d];
+  }
+  const lastWOff = stateTaps * dim;
+  for (let d = 0; d < dim; d++) convOut[d] = Math.fround(convOut[d] + pleConv1d[lastWOff + d] * gv[d]);
+
+  const nextState = new Float32Array(stateTaps * dim);
+  if (stateTaps > 0) {
+    if (stateTaps > 1) nextState.set(convState.subarray(dim, stateTaps * dim), 0);
+    nextState.set(gv, (stateTaps - 1) * dim);
+  }
+
+  const convNormed = pleRmsNorm(convOut, pleNormConv.subarray(0, dim), eps);
+  const out = new Float32Array(dim);
+  for (let d = 0; d < dim; d++) {
+    const c = convNormed[d];
+    const clipped = Math.max(-60, Math.min(60, c));
+    const act = Math.fround(c / (1 + Math.exp(-clipped)));
+    out[d] = Math.fround(hidden[d] + gv[d] + act);
+  }
+  return { out, nextState };
+}
+
+export type CheckpointNgramPle = {
+  hasLayer: (layer: number) => boolean;
+  reset: () => void;
+  applyLayer: (hidden: Float32Array, tokens: readonly number[], layer: number) => boolean;
+};
+
+/** T3009.3: Stateful checkpoint-backed Qwen4 N-gram PLE runtime reading float32 tensors from WASM memory. */
+export function createCheckpointNgramPle(opts: {
+  getMemoryF32: () => Float32Array;
+  tableOff: number;
+  conv1dOff: number;
+  keyOff: number;
+  valueOff: number;
+  normConvOff: number;
+  normKeyOff: number;
+  normQueryOff: number;
+  n: number;
+  buckets: number;
+  dim: number;
+  embedDim: number;
+  convKernel: number;
+  layers: readonly number[];
+  headVocabSizes?: readonly number[];
+  headOffsets?: readonly number[];
+  layerMultipliers?: readonly number[];
+  eps: number;
+}): CheckpointNgramPle {
+  const {
+    getMemoryF32, tableOff, conv1dOff, keyOff, valueOff, normConvOff, normKeyOff, normQueryOff,
+    n, buckets, dim, embedDim, convKernel, layers, headVocabSizes, headOffsets, layerMultipliers, eps,
+  } = opts;
+  const layerMap = new Map<number, number>();
+  layers.forEach((layer, idx) => layerMap.set(layer, idx));
+  const convStates = layers.map(() => new Float32Array(Math.max(0, convKernel - 1) * dim));
+  const convStride = convKernel * dim;
+  const projStride = dim * embedDim;
+
+  return {
+    hasLayer(layer: number) {
+      return layerMap.has(layer);
+    },
+    reset() {
+      for (const s of convStates) s.fill(0);
+    },
+    applyLayer(hidden: Float32Array, tokens: readonly number[], layer: number) {
+      const pIdx = layerMap.get(layer);
+      if (pIdx === undefined) return false;
+      const F = getMemoryF32();
+      const table = F.subarray(tableOff / 4, tableOff / 4 + buckets * embedDim);
+      const pleEmb = qwen4PleEmbedCpu({
+        tokens, table, buckets, embedDim, n, headVocabSizes, headOffsets, layerMultipliers,
+      });
+      const { out, nextState } = qwen4PleStepCpu({
+        hidden,
+        pleEmb,
+        convState: convStates[pIdx],
+        pleKey: F.subarray(keyOff / 4 + pIdx * projStride, keyOff / 4 + (pIdx + 1) * projStride),
+        pleValue: F.subarray(valueOff / 4 + pIdx * projStride, valueOff / 4 + (pIdx + 1) * projStride),
+        pleConv1d: F.subarray(conv1dOff / 4 + pIdx * convStride, conv1dOff / 4 + (pIdx + 1) * convStride),
+        pleNormConv: F.subarray(normConvOff / 4 + pIdx * dim, normConvOff / 4 + (pIdx + 1) * dim),
+        pleNormKey: F.subarray(normKeyOff / 4 + pIdx * dim, normKeyOff / 4 + (pIdx + 1) * dim),
+        pleNormQuery: F.subarray(normQueryOff / 4 + pIdx * dim, normQueryOff / 4 + (pIdx + 1) * dim),
+        dim,
+        embedDim,
+        convKernel,
+        eps,
+      });
+      convStates[pIdx].set(nextState);
+      hidden.set(out);
+      return true;
+    },
+  };
+}

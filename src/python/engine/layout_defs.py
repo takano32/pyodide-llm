@@ -13,6 +13,7 @@ from engine.layout_core import (
     MATRIX,
     NARROW,
     NARROW_KEPT,
+    PLE_LAYERS,
     POSITIONS,
     ROWS,
     SINGLE,
@@ -85,6 +86,11 @@ class Dims:
         self.sparse_attn = sparse_attn_form(form["sparse_attn"])
         self.gated_residual = gated_residual_form(form["gated_residual"])
         self.ngram_ple = ngram_ple_form(form["ngram_ple"])
+        if self.ngram_ple and self.ngram_ple.get("weights"):
+            ple_layers = self.ngram_ple.get("layers", [self.ngram_ple["target_layer"]])
+            for layer in ple_layers:
+                if layer < 0 or layer >= self.n_layers:
+                    raise ValueError(f"A model of {self.n_layers} layers has no PLE layer {layer}.")
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
             raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")
@@ -131,6 +137,11 @@ class Dims:
             return [layer for layer in self.layers(NARROW if per == NARROW_KEPT else WIDE) if layer not in shared]
         if per in (SINGLE, DOUBLE):
             return [layer for layer in range(self.n_layers) if (layer in (self.double or ())) == (per == DOUBLE)]
+        if per == PLE_LAYERS:
+            if not self.ngram_ple or not self.ngram_ple.get("weights"):
+                return []
+            layers = self.ngram_ple.get("layers")
+            return [int(layer) for layer in layers] if layers is not None else [int(self.ngram_ple["target_layer"])]
         return [layer for layer, (stateful, _) in enumerate(self.slots)
                 if per == EVERY or stateful == (per == STATEFUL)]
 
@@ -251,6 +262,39 @@ def classifier(d):
     return [] if d.shared else [Row("wcls", CLASSIFIER, (d.vocab_size, d.dim))]
 
 
+def sparse_indexer_rows(d):
+    """T3009.3: Optional Qwen4 Sparse Attention Indexer weight stacks for attending layers."""
+    if not d.sparse_attn or not d.sparse_attn.get("weights"):
+        return []
+    sa = d.sparse_attn
+    idx_heads, idx_dim = sa["index_heads"], sa["index_dim"]
+    return [
+        d.stack("indexer_q", VECTOR, ATTENDING, idx_heads * idx_dim, d.dim),
+        d.stack("indexer_k", VECTOR, ATTENDING, idx_dim, d.dim),
+        d.stack("indexer_q_norm", VECTOR, ATTENDING, idx_dim),
+        d.stack("indexer_k_norm", VECTOR, ATTENDING, idx_dim),
+    ]
+
+
+def ngram_ple_rows(d):
+    """T3009.3: Optional Qwen4 N-gram PLE embedding table and per-target-layer conv/key/value/norm stacks."""
+    if not d.ngram_ple or not d.ngram_ple.get("weights"):
+        return []
+    ple = d.ngram_ple
+    buckets = ple["buckets"]
+    embed_dim = ple.get("embed_dim", ple["dim"])
+    conv_k = ple.get("conv_kernel", 4)
+    return [
+        Row("ngram_ple_table", VECTOR, (buckets, embed_dim)),
+        d.stack("ple_conv1d", VECTOR, PLE_LAYERS, conv_k, d.dim),
+        d.stack("ple_key", VECTOR, PLE_LAYERS, d.dim, embed_dim),
+        d.stack("ple_value", VECTOR, PLE_LAYERS, d.dim, embed_dim),
+        d.stack("ple_norm_conv", VECTOR, PLE_LAYERS, d.dim),
+        d.stack("ple_norm_key", VECTOR, PLE_LAYERS, d.dim),
+        d.stack("ple_norm_query", VECTOR, PLE_LAYERS, d.dim),
+    ]
+
+
 def after(rows, name, *more):
     """rows with more put behind the row called name."""
     at = [row.name for row in rows].index(name) + 1
@@ -265,7 +309,9 @@ def llama(d):
     if d.form["bias"]:
         rows += [d.stack("bq", VECTOR, ATTENDING, d.q_dim), d.stack("bk", VECTOR, ATTENDING, d.kv_dim),
                  d.stack("bv", VECTOR, ATTENDING, d.kv_dim)]
-    return rows + head_norms(d) if d.form["qk_norm"] else rows
+    if d.form["qk_norm"]:
+        rows = rows + head_norms(d)
+    return [*rows, *sparse_indexer_rows(d), *ngram_ple_rows(d)]
 
 
 def qwen35(d):
@@ -282,7 +328,8 @@ def qwen35(d):
             d.stack("conv", VECTOR, STATEFUL, d.linear["conv"], mixed),
             d.stack("dt_bias", VECTOR, STATEFUL, values), d.stack("decay", VECTOR, STATEFUL, values),
             d.stack("delta_norm", VECTOR, STATEFUL, d.linear["value_dim"]), d.stack("wout", MATRIX, STATEFUL, d.dim, read),
-            *gated_ffn(d), *final_norm_rows(d), *rope_tables(d), *classifier(d)]
+            *gated_ffn(d), *final_norm_rows(d), *rope_tables(d), *classifier(d),
+            *sparse_indexer_rows(d), *ngram_ple_rows(d)]
 
 
 def lfm2(d):

@@ -172,7 +172,7 @@ SPARSE_ATTN = ("index_heads", "index_dim", "block_size", "top_blocks")
 
 
 def sparse_attn_form(sparse_attn):
-    """T837.1.1: Qwen Sparse Attention Indexer parameters as a validated dict, or None for dense attention."""
+    """T837.1.1, T3009.3: Qwen Sparse Attention Indexer parameters as a validated dict, or None for dense attention."""
     if sparse_attn is None:
         return None
     sparse_attn = plain(sparse_attn)
@@ -182,8 +182,11 @@ def sparse_attn_form(sparse_attn):
     top_blocks = int(sparse_attn.get("top_blocks", 512))
     if index_heads < 1 or index_dim < 1 or block_size < 1 or top_blocks < 1:
         raise ValueError(f"Invalid sparse_attn form parameters: {sparse_attn!r}.")
-    return {"index_heads": index_heads, "index_dim": index_dim,
-            "block_size": block_size, "top_blocks": top_blocks}
+    out: dict = {"index_heads": index_heads, "index_dim": index_dim,
+                 "block_size": block_size, "top_blocks": top_blocks}
+    if sparse_attn.get("weights"):
+        out["weights"] = True
+    return out
 
 
 # T838.1: Gated Residuals multi-stream parameters
@@ -214,7 +217,7 @@ NGRAM_PLE = ("n", "buckets", "dim", "target_layer", "quant")
 
 
 def ngram_ple_form(ngram_ple):
-    """T839.1: N-gram PLE parameters as a validated dict, or None where absent."""
+    """T839.1, T3009.3: N-gram PLE parameters as a validated dict, or None where absent."""
     if ngram_ple is None:
         return None
     ngram_ple = plain(ngram_ple)
@@ -225,7 +228,45 @@ def ngram_ple_form(ngram_ple):
     quant = str(ngram_ple.get("quant", "int8"))
     if n < 1 or buckets < 1 or dim < 1 or target_layer < 0 or quant not in ("int8", "int4"):
         raise ValueError(f"Invalid ngram_ple form parameters: {ngram_ple!r}.")
-    return {"n": n, "buckets": buckets, "dim": dim, "target_layer": target_layer, "quant": quant}
+    out: dict = {"n": n, "buckets": buckets, "dim": dim, "target_layer": target_layer, "quant": quant}
+    if ngram_ple.get("weights"):
+        out["weights"] = True
+    if ngram_ple.get("layers") is not None:
+        layers = sorted({int(layer) for layer in plain(ngram_ple["layers"])})
+        if not layers or layers[0] < 0:
+            raise ValueError(f"Invalid ngram_ple layers: {ngram_ple['layers']!r}.")
+        out["layers"] = layers
+    if ngram_ple.get("conv_kernel") is not None:
+        conv_kernel = int(ngram_ple["conv_kernel"])
+        if conv_kernel < 1:
+            raise ValueError(f"Invalid ngram_ple conv_kernel: {conv_kernel!r}.")
+        out["conv_kernel"] = conv_kernel
+    if ngram_ple.get("embed_dim") is not None:
+        embed_dim = int(ngram_ple["embed_dim"])
+        if embed_dim < 1:
+            raise ValueError(f"Invalid ngram_ple embed_dim: {embed_dim!r}.")
+        out["embed_dim"] = embed_dim
+    if ngram_ple.get("heads_per_ngram") is not None:
+        heads_per_ngram = int(ngram_ple["heads_per_ngram"])
+        if heads_per_ngram < 1:
+            raise ValueError(f"Invalid ngram_ple heads_per_ngram: {heads_per_ngram!r}.")
+        out["heads_per_ngram"] = heads_per_ngram
+    if ngram_ple.get("head_vocab_sizes") is not None:
+        sizes = [int(v) for v in plain(ngram_ple["head_vocab_sizes"])]
+        if not sizes or any(v < 1 for v in sizes):
+            raise ValueError(f"Invalid ngram_ple head_vocab_sizes: {ngram_ple['head_vocab_sizes']!r}.")
+        out["head_vocab_sizes"] = sizes
+    if ngram_ple.get("head_offsets") is not None:
+        offsets = [int(v) for v in plain(ngram_ple["head_offsets"])]
+        if any(v < 0 for v in offsets):
+            raise ValueError(f"Invalid ngram_ple head_offsets: {ngram_ple['head_offsets']!r}.")
+        out["head_offsets"] = offsets
+    if ngram_ple.get("layer_multipliers") is not None:
+        mults = [int(v) for v in plain(ngram_ple["layer_multipliers"])]
+        if any(v < 1 for v in mults):
+            raise ValueError(f"Invalid ngram_ple layer_multipliers: {ngram_ple['layer_multipliers']!r}.")
+        out["layer_multipliers"] = mults
+    return out
 
 
 # (what a convolution layer computes: the comment on LFM2 in engine/layers.py)
@@ -387,6 +428,8 @@ NARROW, WIDE, SINGLE, DOUBLE = "narrow", "wide", "single", "double"
 # T330: of NARROW and WIDE, the layers that compute their own keys and values (every one where the form's "kv_shared"
 # says none): the stacks of k, v and the norm of k's heads
 NARROW_KEPT, WIDE_KEPT = "narrow kept", "wide kept"
+# T3009.3: the target layers that carry Qwen4 N-gram PLE projections/conv/norms
+PLE_LAYERS = "ple_layers"
 
 
 

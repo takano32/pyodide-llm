@@ -22,6 +22,7 @@ from engine.layout_core import MOE as MOE
 from engine.layout_core import NARROW as NARROW
 from engine.layout_core import NARROW_KEPT as NARROW_KEPT
 from engine.layout_core import NGRAM_PLE as NGRAM_PLE
+from engine.layout_core import PLE_LAYERS as PLE_LAYERS
 from engine.layout_core import POSITIONS as POSITIONS
 from engine.layout_core import ROWS as ROWS
 from engine.layout_core import SHORT_CONVOLUTION as SHORT_CONVOLUTION

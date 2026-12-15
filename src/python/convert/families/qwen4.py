@@ -6,10 +6,13 @@ import operator
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from engine.layout import ngram_ple_form, sparse_attn_form
+
 from convert.families.family import Family, refuse, same
-from convert.families.moe import QWEN35_MOE, moe_gguf_config
+from convert.families.llama import GGUF_NAMES
+from convert.families.moe import GGUF_MOE_LAYER, QWEN35_MOE, moe_gguf_config, qwen35_moe_sources
+from convert.families.qwen35 import QWEN35_GGUF_LAYER, qwen35_gguf_config, qwen35_gguf_marks
 from convert.families.qwen35 import language_model as qwen35_language_model
-from convert.families.qwen35 import qwen35_gguf_config
 
 VALID_NGRAM_PLE_QUANTS: frozenset[str] = frozenset({"int8", "int4"})
 MAX_SPARSE_HEADS: int = 4096
@@ -267,13 +270,130 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
             ),
             "quant": raw_quant,
         }
+    # T3009.3: Enable checkpoint weight slots only when the GGUF actually carries indexer / N-gram PLE tensors.
+    if isinstance(tensors, Mapping):
+        n_main = cfg.get("num_hidden_layers")
+        has_indexer_weights = any(
+            name.startswith("blk.")
+            and name.endswith(".indexer.q_proj.weight")
+            and len(name.split(".")) == 5
+            and name.split(".")[1].isdigit()
+            and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
+            for name in tensors
+        )
+        if has_indexer_weights and "sparse_attn" in cfg:
+            cfg["sparse_attn"] = {**cfg["sparse_attn"], "weights": True}
+
+        if "per_layer_token_embd.weight" in tensors:
+            ple_conv_layers = sorted(
+                int(name.split(".")[1])
+                for name in tensors
+                if name.startswith("blk.")
+                and name.endswith(".ple_conv1d.weight")
+                and len(name.split(".")) == 4
+                and name.split(".")[1].isdigit()
+                and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
+            )
+            if ple_conv_layers:
+                emb_shape = tensors["per_layer_token_embd.weight"]["shape"]
+                buckets = int(emb_shape[0])
+                embed_dim = int(emb_shape[1]) if len(emb_shape) >= 2 else int(cfg["hidden_size"])
+                conv_shape = tensors[f"blk.{ple_conv_layers[0]}.ple_conv1d.weight"]["shape"]
+                inferred_conv_k = int(conv_shape[-1])
+                ple_meta = cfg.get("ple", {})
+                target_layers = list(ple_meta.get("layers") or ple_conv_layers)
+                ngram_cfg: dict[str, Any] = {
+                    **(cfg.get("ngram_ple") or {}),
+                    "n": int(ple_meta.get("ngram_size", (cfg.get("ngram_ple") or {}).get("n", 3))),
+                    "buckets": buckets,
+                    "dim": int(cfg["hidden_size"]),
+                    "embed_dim": embed_dim,
+                    "target_layer": int(target_layers[0]),
+                    "layers": target_layers,
+                    "conv_kernel": int(ple_meta.get("conv_kernel", inferred_conv_k)),
+                    "quant": str((cfg.get("ngram_ple") or {}).get("quant", "int8")),
+                    "weights": True,
+                }
+                for opt_key in ("heads_per_ngram", "head_vocab_sizes", "head_offsets", "layer_multipliers"):
+                    if opt_key in ple_meta:
+                        ngram_cfg[opt_key] = ple_meta[opt_key]
+                cfg["ngram_ple"] = ngram_cfg
+
     return cfg
+
+
+# T3009.3: Qwen4 GGUF tensor name mapping extending Qwen3.5 MoE with Sparse Attention Indexer & N-gram PLE tensors.
+QWEN4_GGUF_NAMES: dict[str, str] = {
+    **GGUF_NAMES,
+    "per_layer_token_embd.weight": "model.embed_tokens_per_layer.weight",
+}
+
+QWEN4_GGUF_LAYER: dict[str, str] = {
+    **{k: v for k, v in QWEN35_GGUF_LAYER.items() if k not in ("ffn_gate", "ffn_up", "ffn_down")},
+    **GGUF_MOE_LAYER,
+    "indexer.q_proj.weight": "self_attn.indexer.q_proj.weight",
+    "indexer.k_proj.weight": "self_attn.indexer.k_proj.weight",
+    "indexer.q_norm.weight": "self_attn.indexer.q_norm.weight",
+    "indexer.k_norm.weight": "self_attn.indexer.k_norm.weight",
+    "ple_conv1d": "ple.conv1d",
+    "ple_key": "ple.key",
+    "ple_value": "ple.value",
+    "ple_norm_conv": "ple.norm_conv",
+    "ple_norm_key": "ple.norm_key",
+    "ple_norm_query": "ple.norm_query",
+}
+
+
+def qwen4_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """T3009.3: Qwen3.5 GGUF marks plus depthwise axis insertion for `ple_conv1d.weight`."""
+    marks = qwen35_gguf_marks(config)
+    marks["ple_conv1d.weight"] = {"axis": 1}
+    return marks
+
+
+def qwen4_sparse_attn_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    raw = config.get("sparse_attn")
+    return sparse_attn_form(raw) if raw is not None else None
+
+
+def qwen4_ngram_ple_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    raw = config.get("ngram_ple")
+    return ngram_ple_form(raw) if raw is not None else None
+
+
+def qwen4_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, Any]]:
+    """T3009.3: Qwen4 source mapping extending Qwen3.5 MoE with optional Sparse Indexer & N-gram PLE tensors."""
+    sources = dict(qwen35_moe_sources(d, prefix, rotary))
+    base = prefix[len("split:"):] if prefix.startswith("split:") else prefix
+    layer = base + "layers.{}."
+    if d.sparse_attn and d.sparse_attn.get("weights"):
+        sources.update({
+            "indexer_q": (layer + "self_attn.indexer.q_proj.weight", None),
+            "indexer_k": (layer + "self_attn.indexer.k_proj.weight", None),
+            "indexer_q_norm": (layer + "self_attn.indexer.q_norm.weight", None),
+            "indexer_k_norm": (layer + "self_attn.indexer.k_norm.weight", None),
+        })
+    if d.ngram_ple and d.ngram_ple.get("weights"):
+        sources.update({
+            "ngram_ple_table": (base + "embed_tokens_per_layer.weight", None),
+            "ple_conv1d": (layer + "ple.conv1d.weight", ("taps",)),
+            "ple_key": (layer + "ple.key.weight", None),
+            "ple_value": (layer + "ple.value.weight", None),
+            "ple_norm_conv": (layer + "ple.norm_conv.weight", None),
+            "ple_norm_key": (layer + "ple.norm_key.weight", None),
+            "ple_norm_query": (layer + "ple.norm_query.weight", None),
+        })
+    return sources
 
 
 QWEN4EXP: Family = QWEN35_MOE._replace(
     title="Qwen4",
+    sources=qwen4_sources,
+    form={**QWEN35_MOE.form, "sparse_attn": qwen4_sparse_attn_form, "ngram_ple": qwen4_ngram_ple_form},
     gguf="qwen4exp",
     gguf_config=qwen4_gguf_config,
+    gguf_marks=qwen4_gguf_marks,
+    gguf_names=(QWEN4_GGUF_NAMES, "model.layers.{}.", QWEN4_GGUF_LAYER),
 )
 
 QWEN4EXP_WHOLE: Family = QWEN4EXP._replace(

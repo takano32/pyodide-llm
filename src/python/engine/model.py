@@ -50,9 +50,11 @@ from engine.layers import (
     silu,
 )
 from engine.layout import (
+    ATTENDING,
     GELU,
     GELU_ERF,
     PARTLY,
+    PLE_LAYERS,
     PROPORTIONAL,
     RELU2,
     Dims,
@@ -156,6 +158,23 @@ class Llama(_LlamaForwardMixin):
     ple_proj: Any
     ple_gate: Any
     ple_post: Any
+    sparse_attn: Any
+    indexer_q: Any
+    indexer_k: Any
+    indexer_q_norm: Any
+    indexer_k_norm: Any
+    indexer_k_cache: Any
+    ngram_ple: Any
+    ngram_ple_table: Any
+    ple_conv1d: Any
+    ple_key: Any
+    ple_value: Any
+    ple_norm_conv: Any
+    ple_norm_key: Any
+    ple_norm_query: Any
+    ple_conv_state: Any
+    _ple_layer_map: dict[int, int]
+    _forward_tokens: list[int]
     linear: Any
     wqkv: Any
     wb: Any
@@ -355,6 +374,16 @@ class Llama(_LlamaForwardMixin):
         self.hc_attn_norm = self.hc_attn_down_inject = self.hc_attn_up = None
         self.hc_ffn_norm = self.hc_ffn_down_inject = self.hc_ffn_up = None
         self.output_hc_norm = self.output_hc_down = self.output_hc_up = None
+        self.sparse_attn = dims.sparse_attn
+        self.indexer_q = self.indexer_k = self.indexer_q_norm = self.indexer_k_norm = None
+        self.indexer_k_cache = None
+        self.ngram_ple = dims.ngram_ple
+        self.ngram_ple_table = None
+        self.ple_conv1d = self.ple_key = self.ple_value = None
+        self.ple_norm_conv = self.ple_norm_key = self.ple_norm_query = None
+        self.ple_conv_state = None
+        self._ple_layer_map = {}
+        self._forward_tokens = []
         # what the file holds: its rows
         self.rows = dims.rows()
         self.ln_att_bias = self.ln_ffn_bias = self.ln_final_bias = None
@@ -399,6 +428,18 @@ class Llama(_LlamaForwardMixin):
                 for name, state in states.items():
                     setattr(self, name, state)
                 self.state_at = 0
+            if self.sparse_attn is not None and self.indexer_q is not None:
+                n_att = len(dims.layers(ATTENDING))
+                self.indexer_k_cache = np.zeros(
+                    (n_att, self.seq_len, int(self.sparse_attn["index_dim"])), dtype=np.float32
+                )
+            if self.ngram_ple is not None and self.ngram_ple_table is not None:
+                ple_layers = dims.layers(PLE_LAYERS)
+                self._ple_layer_map = {layer: idx for idx, layer in enumerate(ple_layers)}
+                conv_k = int(self.ngram_ple.get("conv_kernel", 4))
+                self.ple_conv_state = np.zeros(
+                    (len(ple_layers), max(0, conv_k - 1), self.dim), dtype=np.float32
+                )
         # the sampler: the kernels' where there are kernels, in the reference's place
         if kernels and "sampler" not in disable:
             self.sampler = KernelSampler(kernels, self.vocab_size)

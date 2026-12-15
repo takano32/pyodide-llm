@@ -93,7 +93,7 @@ FACTS = {
                               "model.", set(), QWEN35_MARKS),
     "qwen3_5_moe": Facts("Qwen3.5 MoE", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "qwen4exp_text": Facts("Qwen4", "qwen35", "qwen4exp", "lm_head.weight", {"free_heads", "rotatable", "rms_norm", "partly"},
-                           "model.", set(), QWEN35_MARKS),
+                           "model.", set(), {**QWEN35_MARKS, "ple_conv1d.weight": {"shape": [64, 1, 8]}}),
     "qwen4exp": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "qwen4_moe_text": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "qwen4_moe": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
@@ -240,6 +240,10 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text"):
         shared = 0 if model_type == "mixtral" else 1
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": shared, "expert_dim": 64, "shared_dim": 64 if shared else 0, "norm_topk": True}}
+    if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
+        form = {**form,
+                "sparse_attn": {"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 4, "weights": True},
+                "ngram_ple": {"n": 3, "buckets": 64, "dim": 256, "embed_dim": 32, "target_layer": 1, "layers": [1], "conv_kernel": 3, "quant": "int8", "weights": True}}
     rows = tensor_rows(header, form)
     sources = family.sources(Dims(header, form), "", rotary)
     wanted = {row.name for row in rows if row.role != TABLE}
@@ -308,6 +312,10 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
     form = {**form, **dict.fromkeys(unnamed, False)}
     if model_type in ("qwen3_moe", "ergo", "qwen3_5_moe_text", "qwen4exp_text", "llama4_text"):
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True}}
+    if model_type == "qwen4exp_text":
+        form = {**form,
+                "sparse_attn": {"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 4, "weights": True},
+                "ngram_ple": {"n": 3, "buckets": 64, "dim": 256, "embed_dim": 32, "target_layer": 1, "layers": [1], "conv_kernel": 3, "quant": "int8", "weights": True}}
     rows = tensor_rows(header, form)
     sources = family.sources(Dims(header, form), prefix, rotary)
     used = {sources[row.name][0] for row in rows if row.role != TABLE}
@@ -412,6 +420,8 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
                                 "bitnet": {"kinds"}}.get(family.arch, set())
     if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text"):
         expected_form = {*expected_form, "moe"}
+    if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
+        expected_form = {*expected_form, "sparse_attn", "ngram_ple"}
     assert set(family.form) == expected_form <= set(FORM)
     assert set(family.options(config)) == {"smollm3": {"unturned"}, "ergo": {"unturned", "local"}, "gpt_neox": {"parallel_residual"}, "stablelm": {"parallel_residual"},
                                            "gemma4_text": {"rotary"}, "gemma4": {"rotary"},

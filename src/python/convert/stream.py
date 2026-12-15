@@ -42,10 +42,10 @@ def convert_weights(source, config, dtype, max_seq_len, out, progress=None, quan
     return checkpoint_header(config, source, max_seq_len)
 
 
-def _part_shape(shape, count):
+def _part_shape(shape, count, per=None):
     """Shape of one source tensor feeding a row of shape `shape` split into `count` parts."""
     if count <= 1:
-        return shape
+        return shape[1:] if per is not None and len(shape) > 1 and shape[0] == 1 else shape
     if len(shape) > 2 and count == shape[0] * shape[1]:
         return shape[2:]
     return shape[1:]
@@ -71,6 +71,7 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
     writer = Writer(out, header, dtype, form, quantize_rows=quantize_rows)
 
     plan, shapes = model_plan(config, source, header, form)
+    layout_rows = tensor_rows(header, form)
     total, done = sum(math.prod(shape) for shape in shapes), 0
     # (T283: the number of a tensor a transform multiplies by, a tensor of one value)
     factor = lambda name: number_of(name, source.shape(name) if name in source else None, lambda: source.rows(name, 0, 1))
@@ -84,9 +85,10 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
             continue
         first = 0
         name = ''
+        part_shape = _part_shape(shape, len(parts), layout_rows[index].per)
         for name, transform in parts:
             found = source.shape(name) if name in source else None
-            expected = source_shape(_part_shape(shape, len(parts)), transform)
+            expected = source_shape(part_shape, transform)
             if found is None or found != expected:
                 raise ValueError(f"This model cannot be converted: {name} is {found or 'missing'}, not {expected}.")
             rows = found[0] if len(found) > 1 else 1
@@ -158,6 +160,7 @@ class Stream:
         said = {**family_of(config).options(config), **({"stop_tokens": list(stops)} if stops is not None else {})}
         self.writer = Writer(self.out, self.header, dtype, self.form, sink=sink, quantize_rows=quantize_rows, said=said)
         plan, shapes = model_plan(config, self, self.header, self.form)
+        layout_rows = tensor_rows(self.header, self.form)
         self.total, self.done = sum(math.prod(shape) for shape in shapes), 0
         wanted, self.factors = {}, {}
         for index, (parts, shape) in enumerate(zip(plan, shapes, strict=False)):
@@ -166,9 +169,10 @@ class Stream:
                 self.done += math.prod(shape)
                 continue
             first = 0
+            part_shape = _part_shape(shape, len(parts), layout_rows[index].per)
             for name, transform in parts:
                 found = tuple(self.tensors[name]["shape"]) if name in self.tensors else None
-                expected = source_shape(_part_shape(shape, len(parts)), transform)
+                expected = source_shape(part_shape, transform)
                 if found != expected:
                     raise ValueError(f"This model cannot be converted: {name} is {found or 'missing'}, not {expected}.")
                 source_of(name, self.tensors[name]["dtype"])
@@ -181,7 +185,7 @@ class Stream:
                     self.factors.setdefault(by, None)
                 # GPT-2's c_attn holds q, k and v in one matrix, so one tensor of the file can feed several
                 wanted.setdefault(name, []).append((index, first, transform))
-                first += math.prod(_part_shape(shape, len(parts)))
+                first += math.prod(part_shape)
         # what to do with each stretch of the file, in the order of the file
         self.steps = []
         for name, info in sorted(self.tensors.items(), key=lambda item: item[1]["data_offsets"][0]):

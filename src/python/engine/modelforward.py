@@ -63,7 +63,9 @@ from engine.modelsetup import (  # noqa: F401
     turned_by,
     turned_heads,
 )
+from engine.ngram_ple import qwen4_ple_embed, qwen4_ple_step
 from engine.plan import ATTENTION
+from engine.sparse_attn import aggregate_key_blocks, project_indexer_qk, select_sparse_blocks, sparse_attention
 
 
 class _LlamaForwardMixin:
@@ -96,6 +98,15 @@ class _LlamaForwardMixin:
         eps = self.rms_norm_eps
         norm = (lambda v, w, b: layernorm(v, w, b)) if layer_norm else (lambda v, w, b: rmsnorm(v, w, eps))
         partly = self.partly
+
+        # T3009.3: Track token history for N-gram PLE and reset PLE conv state at pos == 0.
+        if pos == 0:
+            self._forward_tokens = []
+            if self.ple_conv_state is not None:
+                self.ple_conv_state.fill(0.0)
+        elif len(self._forward_tokens) > pos:
+            self._forward_tokens = self._forward_tokens[:pos]
+        self._forward_tokens.append(0 if embedding is not None else int(token))
 
         # Copy the token embedding into x (or use a precomputed multimodal embedding: T284), and (GPT-2) the row of this position
         x = np.asarray(embedding, dtype=np.float32).reshape(-1) if embedding is not None else self.embedding(token)
@@ -177,22 +188,57 @@ class _LlamaForwardMixin:
                     self.key_cache[held][:, pos] = turned_heads(kv, cos, sin, facts, partly)
                     self.value_cache[held][:, pos] = vv.reshape(l_kv_heads, size)
 
-                # Multihead attention over all timesteps so far (or the last of them), all heads at once
-                keys = self.key_cache[held][:, first:pos + 1]      # (n_kv_heads, pos + 1 - first, size)
-                values = self.value_cache[held][:, first:pos + 1]
-                att = (q @ keys.transpose(0, 2, 1)) * np.float32(1.0 / math.sqrt(size))  # (n_kv_heads, kv_mul, pos + 1)
-                if self.score_softcap:  # T612: a Gemma 2 caps its scores
-                    cap = np.float32(self.score_softcap)
-                    att = (cap * np.tanh(att / cap)).astype(np.float32)
-                if self.attn_sinks is not None:
-                    sinks = self.attn_sinks[a].reshape(l_kv_heads, l_kv_mul, 1)
-                    max_score = np.maximum(att.max(axis=-1, keepdims=True), sinks)
-                    att = np.exp(att - max_score)
-                    att /= att.sum(axis=-1, keepdims=True) + np.exp(sinks - max_score)
+                if (
+                    self.sparse_attn is not None
+                    and self.indexer_q is not None
+                    and self.indexer_k is not None
+                    and self.indexer_k_cache is not None
+                    and first == 0
+                ):
+                    # T3009.3: Qwen4 Sparse Attention Indexer scoring + Top-K block selection.
+                    sa = self.sparse_attn
+                    q_idx, k_idx = project_indexer_qk(
+                        xb,
+                        self.indexer_q[a],
+                        self.indexer_k[a],
+                        self.indexer_q_norm[a] if self.indexer_q_norm is not None else None,
+                        self.indexer_k_norm[a] if self.indexer_k_norm is not None else None,
+                        index_heads=int(sa["index_heads"]),
+                        index_dim=int(sa["index_dim"]),
+                        eps=eps,
+                    )
+                    self.indexer_k_cache[a, pos] = k_idx
+                    k_blocks = aggregate_key_blocks(
+                        self.indexer_k_cache[a], pos, block_size=int(sa["block_size"])
+                    )
+                    selected = select_sparse_blocks(
+                        q_idx, k_blocks, top_blocks=int(sa["top_blocks"])
+                    )
+                    attended = sparse_attention(
+                        q.reshape(self.n_heads, size),
+                        self.key_cache[held],
+                        self.value_cache[held],
+                        selected,
+                        pos,
+                        block_size=int(sa["block_size"]),
+                    )
                 else:
-                    att = np.exp(att - att.max(axis=-1, keepdims=True))
-                    att /= att.sum(axis=-1, keepdims=True)
-                attended = (att @ values).reshape(-1)
+                    # Multihead attention over all timesteps so far (or the last of them), all heads at once
+                    keys = self.key_cache[held][:, first:pos + 1]      # (n_kv_heads, pos + 1 - first, size)
+                    values = self.value_cache[held][:, first:pos + 1]
+                    att = (q @ keys.transpose(0, 2, 1)) * np.float32(1.0 / math.sqrt(size))  # (n_kv_heads, kv_mul, pos + 1)
+                    if self.score_softcap:  # T612: a Gemma 2 caps its scores
+                        cap = np.float32(self.score_softcap)
+                        att = (cap * np.tanh(att / cap)).astype(np.float32)
+                    if self.attn_sinks is not None:
+                        sinks = self.attn_sinks[a].reshape(l_kv_heads, l_kv_mul, 1)
+                        max_score = np.maximum(att.max(axis=-1, keepdims=True), sinks)
+                        att = np.exp(att - max_score)
+                        att /= att.sum(axis=-1, keepdims=True) + np.exp(sinks - max_score)
+                    else:
+                        att = np.exp(att - att.max(axis=-1, keepdims=True))
+                        att /= att.sum(axis=-1, keepdims=True)
+                    attended = (att @ values).reshape(-1)
                 if self.wg is not None:  # Qwen3.5 gates what the attention read
                     attended = attended / (1.0 + np.exp(-(self.wg[a] @ xr)))
                 if self.head_gate is not None:  # T342: a Spark-X2.5 gates each head of it by a value of its own
@@ -297,6 +343,35 @@ class _LlamaForwardMixin:
                         hc_streams = hyper_connection_combine(hc_streams, ffn_plain_out, ffn_inject)
                     else:
                         x = x + ffn_plain_out
+            if (
+                self.ngram_ple is not None
+                and self.ngram_ple_table is not None
+                and self.ple_conv_state is not None
+                and l in self._ple_layer_map
+            ):
+                # T3009.3: Qwen4 N-gram PLE conditional memory step at target layer `l`.
+                p_idx = self._ple_layer_map[l]
+                ple_emb = qwen4_ple_embed(
+                    self._forward_tokens,
+                    self.ngram_ple_table,
+                    n=int(self.ngram_ple["n"]),
+                    head_vocab_sizes=self.ngram_ple.get("head_vocab_sizes"),
+                    head_offsets=self.ngram_ple.get("head_offsets"),
+                    layer_multipliers=self.ngram_ple.get("layer_multipliers"),
+                )
+                x, next_ple_state = qwen4_ple_step(
+                    x,
+                    ple_emb,
+                    self.ple_conv_state[p_idx],
+                    ple_key=self.ple_key[p_idx],
+                    ple_value=self.ple_value[p_idx],
+                    ple_conv1d=self.ple_conv1d[p_idx],
+                    ple_norm_conv=self.ple_norm_conv[p_idx],
+                    ple_norm_key=self.ple_norm_key[p_idx],
+                    ple_norm_query=self.ple_norm_query[p_idx],
+                    eps=eps,
+                )
+                self.ple_conv_state[p_idx] = next_ple_state
             if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
                 x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
             if self.layer_scale is not None:  # T331: a Gemma 4's layer ends by scaling the stream

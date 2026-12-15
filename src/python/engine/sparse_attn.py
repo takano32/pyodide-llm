@@ -26,6 +26,7 @@ __all__ = [
     "MAX_BLOCK_SIZE",
     "MAX_ELEMENTS",
     "aggregate_key_blocks",
+    "project_indexer_qk",
     "select_sparse_blocks",
     "sparse_attention",
 ]
@@ -203,3 +204,63 @@ def sparse_attention(
     if not np.all(np.isfinite(out)):
         raise ValueError("sparse_attention output overflowed to non-finite values")
     return out
+
+
+def _rmsnorm_1d(vec: Float32Array, weight: Float32Array, eps: float) -> Float32Array:
+    inv = np.float32(1.0 / math.sqrt(float(np.dot(vec, vec)) / vec.size + eps))
+    return (vec * inv * weight).astype(np.float32, copy=False)
+
+
+def project_indexer_qk(
+    xb: ArrayLike,
+    q_proj: ArrayLike,
+    k_proj: ArrayLike,
+    q_norm: ArrayLike | None = None,
+    k_norm: ArrayLike | None = None,
+    *,
+    index_heads: int,
+    index_dim: int,
+    eps: float = 1e-6,
+) -> tuple[Float32Array, Float32Array]:
+    """T3009.3: Project normalized hidden state `xb` (dim,) into MQA indexer queries `(index_heads, index_dim)`
+    and shared indexer key `(index_dim,)`, applying optional per-head RMSNorm weights."""
+    heads = _strict_int(index_heads, "index_heads", min_value=1)
+    idim = _strict_int(index_dim, "index_dim", min_value=1)
+    if not isinstance(eps, (int, float)) or isinstance(eps, bool) or not math.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"eps must be finite positive float, got {eps!r}")
+
+    x_f = _as_numeric_f32(xb, "xb", ndim=1, check_finite=True)
+    qp_f = _as_numeric_f32(q_proj, "q_proj", ndim=2, check_finite=True)
+    kp_f = _as_numeric_f32(k_proj, "k_proj", ndim=2, check_finite=True)
+    dim = x_f.shape[0]
+    if qp_f.shape != (heads * idim, dim):
+        raise ValueError(f"q_proj shape {qp_f.shape} != expected ({heads * idim}, {dim})")
+    if kp_f.shape != (idim, dim):
+        raise ValueError(f"k_proj shape {kp_f.shape} != expected ({idim}, {dim})")
+
+    q_raw = (qp_f @ x_f).reshape(heads, idim).astype(np.float32, copy=False)
+    k_raw = (kp_f @ x_f).astype(np.float32, copy=False)
+    if not np.all(np.isfinite(q_raw)) or not np.all(np.isfinite(k_raw)):
+        raise ValueError("indexer projection overflowed to non-finite values")
+
+    if q_norm is not None:
+        qn_f = _as_numeric_f32(q_norm, "q_norm", ndim=1, check_finite=True)
+        if qn_f.shape != (idim,):
+            raise ValueError(f"q_norm shape {qn_f.shape} != expected ({idim},)")
+        q_out = np.empty_like(q_raw)
+        for h in range(heads):
+            q_out[h] = _rmsnorm_1d(q_raw[h], qn_f, float(eps))
+    else:
+        q_out = q_raw
+
+    if k_norm is not None:
+        kn_f = _as_numeric_f32(k_norm, "k_norm", ndim=1, check_finite=True)
+        if kn_f.shape != (idim,):
+            raise ValueError(f"k_norm shape {kn_f.shape} != expected ({idim},)")
+        k_out = _rmsnorm_1d(k_raw, kn_f, float(eps))
+    else:
+        k_out = k_raw
+
+    if not np.all(np.isfinite(q_out)) or not np.all(np.isfinite(k_out)):
+        raise ValueError("indexer normalized output overflowed to non-finite values")
+    return q_out, k_out

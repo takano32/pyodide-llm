@@ -51,7 +51,10 @@ export type TensorName =
   // T3007.1: learned per-head attention sinks (f32 [n_heads] per attending layer)
   | "attn_sinks"
   // T3009.2: Qwen4 4-stream Hyper-Connections replacing RMSNorm / output_norm
-  | "hc_attn_norm" | "hc_attn_down_inject" | "hc_attn_up" | "hc_ffn_norm" | "hc_ffn_down_inject" | "hc_ffn_up" | "output_hc_norm" | "output_hc_down" | "output_hc_up";
+  | "hc_attn_norm" | "hc_attn_down_inject" | "hc_attn_up" | "hc_ffn_norm" | "hc_ffn_down_inject" | "hc_ffn_up" | "output_hc_norm" | "output_hc_down" | "output_hc_up"
+  // T3009.3: Qwen4 Sparse Attention Indexer & N-gram PLE checkpoint weight stacks
+  | "indexer_q" | "indexer_k" | "indexer_q_norm" | "indexer_k_norm"
+  | "ngram_ple_table" | "ple_conv1d" | "ple_key" | "ple_value" | "ple_norm_conv" | "ple_norm_key" | "ple_norm_query";
 
 /** Feed-forward activation function identifier matching `engine/layout.py`. */
 export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2";

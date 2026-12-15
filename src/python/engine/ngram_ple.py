@@ -30,6 +30,8 @@ __all__ = [
     "ngram_bucket",
     "ple_row_stride",
     "quantize_ple_table",
+    "qwen4_ple_embed",
+    "qwen4_ple_step",
 ]
 
 
@@ -212,3 +214,120 @@ def apply_ngram_ple(
     if out.size > 0 and not np.all(np.isfinite(out)):
         raise ValueError("apply_ngram_ple addition overflowed to non-finite values.")
     return out
+
+
+def _ple_rmsnorm(vec: npt.NDArray[np.float32], weight: npt.NDArray[np.float32], eps: float) -> npt.NDArray[np.float32]:
+    inv = np.float32(1.0 / math.sqrt(float(np.dot(vec, vec)) / vec.size + eps))
+    return (vec * inv * weight).astype(np.float32, copy=False)
+
+
+def qwen4_ple_embed(
+    tokens: Sequence[int],
+    table: npt.ArrayLike,
+    *,
+    n: int = 3,
+    head_vocab_sizes: Sequence[int] | None = None,
+    head_offsets: Sequence[int] | None = None,
+    layer_multipliers: Sequence[int] | None = None,
+    prime: int = DEFAULT_PRIME,
+) -> npt.NDArray[np.float32]:
+    """T3009.3: Look up a Qwen4 N-gram PLE embedding vector `(embed_dim,)` from float32 `table` `(buckets, embed_dim)`.
+
+    When `head_vocab_sizes` is provided, computes one N-gram hash per head (using optional `head_offsets` and
+    `layer_multipliers`) and averages the looked-up rows; otherwise uses single-head `ngram_bucket`.
+    """
+    tbl = _as_numeric_f32(table, "table")
+    if tbl.ndim != 2 or tbl.shape[0] < 1 or tbl.shape[1] < 1:
+        raise ValueError(f"table must be non-empty 2D (buckets, embed_dim), got shape {tbl.shape}.")
+    buckets, embed_dim = tbl.shape
+    if head_vocab_sizes:
+        acc = np.zeros(embed_dim, dtype=np.float32)
+        num_heads = len(head_vocab_sizes)
+        for h, vs in enumerate(head_vocab_sizes):
+            off = int(head_offsets[h]) if head_offsets and h < len(head_offsets) else 0
+            mult = int(layer_multipliers[h]) if layer_multipliers and h < len(layer_multipliers) else prime
+            b = ngram_bucket(tokens, n=n, buckets=int(vs), prime=mult)
+            row_idx = (off + b) % buckets
+            acc += tbl[row_idx]
+        out = (acc * np.float32(1.0 / num_heads)).astype(np.float32, copy=False)
+    else:
+        b = ngram_bucket(tokens, n=n, buckets=buckets, prime=prime)
+        out = tbl[b].astype(np.float32, copy=True)
+    if not np.all(np.isfinite(out)):
+        raise ValueError("qwen4_ple_embed looked up non-finite values.")
+    return out
+
+
+def qwen4_ple_step(
+    hidden: npt.ArrayLike,
+    ple_emb: npt.ArrayLike,
+    conv_state: npt.ArrayLike,
+    *,
+    ple_key: npt.ArrayLike,
+    ple_value: npt.ArrayLike,
+    ple_conv1d: npt.ArrayLike,
+    ple_norm_conv: npt.ArrayLike,
+    ple_norm_key: npt.ArrayLike,
+    ple_norm_query: npt.ArrayLike,
+    eps: float = 1e-6,
+) -> tuple[npt.NDArray[np.float32], npt.NDArray[np.float32]]:
+    """T3009.3: Qwen4 N-gram PLE conditional memory forward step at a target layer.
+
+    Computes context-aware query/key sigmoid gating on the projected N-gram embedding value, applies causal
+    depthwise Conv1D + RMSNorm + SiLU over the gated value stream, and adds the residual to `hidden`.
+    Returns `(updated_hidden, next_conv_state)`.
+    """
+    if not isinstance(eps, (int, float)) or isinstance(eps, bool) or not math.isfinite(eps) or eps <= 0.0:
+        raise ValueError(f"eps must be finite positive float, got {eps!r}.")
+    x = _as_numeric_f32(hidden, "hidden")
+    emb = _as_numeric_f32(ple_emb, "ple_emb")
+    state = _as_numeric_f32(conv_state, "conv_state")
+    w_k = _as_numeric_f32(ple_key, "ple_key")
+    w_v = _as_numeric_f32(ple_value, "ple_value")
+    w_conv = _as_numeric_f32(ple_conv1d, "ple_conv1d")
+    n_conv = _as_numeric_f32(ple_norm_conv, "ple_norm_conv")
+    n_key = _as_numeric_f32(ple_norm_key, "ple_norm_key")
+    n_query = _as_numeric_f32(ple_norm_query, "ple_norm_query")
+
+    if x.ndim != 1 or x.size == 0:
+        raise ValueError(f"hidden must be non-empty 1D (dim,), got shape {x.shape}.")
+    if emb.ndim != 1 or emb.size == 0:
+        raise ValueError(f"ple_emb must be non-empty 1D (embed_dim,), got shape {emb.shape}.")
+    dim = x.shape[0]
+    embed_dim = emb.shape[0]
+    if w_k.shape != (dim, embed_dim) or w_v.shape != (dim, embed_dim):
+        raise ValueError(f"ple_key/ple_value must have shape ({dim}, {embed_dim}), got {w_k.shape} / {w_v.shape}.")
+    if w_conv.ndim != 2 or w_conv.shape[0] < 1 or w_conv.shape[1] != dim:
+        raise ValueError(f"ple_conv1d must have shape (conv_kernel, {dim}), got {w_conv.shape}.")
+    conv_k = w_conv.shape[0]
+    if state.shape != (conv_k - 1, dim):
+        raise ValueError(f"conv_state must have shape ({conv_k - 1}, {dim}), got {state.shape}.")
+    for label, w in (("ple_norm_conv", n_conv), ("ple_norm_key", n_key), ("ple_norm_query", n_query)):
+        if w.shape != (dim,):
+            raise ValueError(f"{label} must have shape ({dim},), got {w.shape}.")
+
+    q = _ple_rmsnorm(x, n_query, float(eps))
+    k = _ple_rmsnorm((w_k @ emb).astype(np.float32, copy=False), n_key, float(eps))
+    v = (w_v @ emb).astype(np.float32, copy=False)
+
+    score = float(np.dot(q, k)) / math.sqrt(dim)
+    score_clamped = max(-60.0, min(60.0, score))
+    gate = np.float32(1.0 / (1.0 + math.exp(-score_clamped)))
+    gv = (gate * v).astype(np.float32, copy=False)
+
+    if conv_k > 1:
+        window = np.vstack([state, gv[None, :]])
+        next_state = window[1:].astype(np.float32, copy=True)
+    else:
+        window = gv[None, :]
+        next_state = state.copy()
+
+    conv_out = np.sum(w_conv * window, axis=0, dtype=np.float32)
+    conv_normed = _ple_rmsnorm(conv_out, n_conv, float(eps))
+    clipped = np.clip(conv_normed, np.float32(-60.0), np.float32(60.0))
+    conv_act = (conv_normed / (np.float32(1.0) + np.exp(-clipped))).astype(np.float32, copy=False)
+
+    out = (x + gv + conv_act).astype(np.float32, copy=False)
+    if not np.all(np.isfinite(out)):
+        raise ValueError("qwen4_ple_step output overflowed to non-finite values.")
+    return out, next_state

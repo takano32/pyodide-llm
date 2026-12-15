@@ -214,3 +214,114 @@ export function shouldUseSparseAttnGpu(opts: SparseAttnRouteOptions): SparseAttn
 
   return { useGpu: true, reason: "above-gpu-threshold" };
 }
+
+
+function rmsNorm1dInto(vec: Float32Array, offset: number, weight: Float32Array, len: number, eps: number): void {
+  let sumSq = 0;
+  for (let i = 0; i < len; i++) {
+    const v = vec[offset + i];
+    sumSq += v * v;
+  }
+  const inv = Math.fround(1 / Math.sqrt(sumSq / len + eps));
+  for (let i = 0; i < len; i++) {
+    vec[offset + i] = Math.fround(Math.fround(vec[offset + i] * inv) * weight[i]);
+  }
+}
+
+/** T3009.3: Project normalized hidden state `xb` into MQA indexer queries `(indexHeads * indexDim)` and shared key `(indexDim)`. */
+export function projectIndexerQkCpu(opts: {
+  xb: Float32Array;
+  qProj: Float32Array;
+  kProj: Float32Array;
+  qNorm?: Float32Array | null;
+  kNorm?: Float32Array | null;
+  dim: number;
+  indexHeads: number;
+  indexDim: number;
+  eps?: number;
+}): { qIndex: Float32Array; kIndex: Float32Array } {
+  const { xb, qProj, kProj, qNorm = null, kNorm = null, dim, indexHeads, indexDim, eps = 1e-6 } = opts;
+  const qRows = indexHeads * indexDim;
+  if (xb.length < dim) throw new Error(`xb length (${xb.length}) < dim (${dim})`);
+  if (qProj.length < qRows * dim) throw new Error(`qProj length (${qProj.length}) < ${qRows * dim}`);
+  if (kProj.length < indexDim * dim) throw new Error(`kProj length (${kProj.length}) < ${indexDim * dim}`);
+
+  const qIndex = new Float32Array(qRows);
+  for (let r = 0; r < qRows; r++) {
+    const rowOff = r * dim;
+    let acc = 0;
+    for (let d = 0; d < dim; d++) acc += qProj[rowOff + d] * xb[d];
+    qIndex[r] = Math.fround(acc);
+  }
+  if (qNorm) {
+    if (qNorm.length < indexDim) throw new Error(`qNorm length (${qNorm.length}) < indexDim (${indexDim})`);
+    for (let h = 0; h < indexHeads; h++) {
+      rmsNorm1dInto(qIndex, h * indexDim, qNorm, indexDim, eps);
+    }
+  }
+
+  const kIndex = new Float32Array(indexDim);
+  for (let r = 0; r < indexDim; r++) {
+    const rowOff = r * dim;
+    let acc = 0;
+    for (let d = 0; d < dim; d++) acc += kProj[rowOff + d] * xb[d];
+    kIndex[r] = Math.fround(acc);
+  }
+  if (kNorm) {
+    if (kNorm.length < indexDim) throw new Error(`kNorm length (${kNorm.length}) < indexDim (${indexDim})`);
+    rmsNorm1dInto(kIndex, 0, kNorm, indexDim, eps);
+  }
+  return { qIndex, kIndex };
+}
+
+export type CheckpointSparseIndexer = {
+  projectAndCache: (layer: number, pos: number, xb: Float32Array) => { qIndex: Float32Array; kCache: Float32Array };
+  clear: () => void;
+};
+
+/** T3009.3: Stateful per-attending-layer Qwen4 sparse indexer backed by checkpoint float32 tensors in WASM memory. */
+export function createCheckpointSparseIndexer(opts: {
+  getMemoryF32: () => Float32Array;
+  qProjOff: number;
+  kProjOff: number;
+  qNormOff: number;
+  kNormOff: number;
+  attendingLayers: number;
+  seqLen: number;
+  dim: number;
+  indexHeads: number;
+  indexDim: number;
+  eps: number;
+}): CheckpointSparseIndexer {
+  const { getMemoryF32, qProjOff, kProjOff, qNormOff, kNormOff, attendingLayers, seqLen, dim, indexHeads, indexDim, eps } = opts;
+  const qStride = indexHeads * indexDim * dim;
+  const kStride = indexDim * dim;
+  const kCaches: Float32Array[] = Array.from({ length: attendingLayers }, () => new Float32Array(seqLen * indexDim));
+
+  return {
+    projectAndCache(layer: number, pos: number, xb: Float32Array) {
+      const F = getMemoryF32();
+      const qBase = qProjOff / 4 + layer * qStride;
+      const kBase = kProjOff / 4 + layer * kStride;
+      const qNorm = qNormOff ? F.subarray(qNormOff / 4 + layer * indexDim, qNormOff / 4 + (layer + 1) * indexDim) : null;
+      const kNorm = kNormOff ? F.subarray(kNormOff / 4 + layer * indexDim, kNormOff / 4 + (layer + 1) * indexDim) : null;
+      const { qIndex, kIndex } = projectIndexerQkCpu({
+        xb,
+        qProj: F.subarray(qBase, qBase + qStride),
+        kProj: F.subarray(kBase, kBase + kStride),
+        qNorm,
+        kNorm,
+        dim,
+        indexHeads,
+        indexDim,
+        eps,
+      });
+      const kCache = kCaches[layer];
+      kCache.set(kIndex, pos * indexDim);
+      return { qIndex, kCache };
+    },
+    clear() {
+      for (const cache of kCaches) cache.fill(0);
+    },
+  };
+}

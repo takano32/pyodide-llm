@@ -12,6 +12,7 @@ import { LAYER_KINDS } from "./kinds.ts";
 import { kindsHad, sizesOfPlan } from "./sizes.ts";
 import { keyValueCache } from "./cache.ts";
 import { gatedFfn, moeFfn, plainFfn } from "./ffn.ts";
+import { createCheckpointNgramPle } from "./ngram-ple.ts";
 import { perLayer } from "./perlayer.ts";
 import { controlArea } from "./control.ts";
 import { softwareThreads } from "./threads.ts";
@@ -235,6 +236,32 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // T329.2: every layer's input of a table of its own (null: the model has none), its rows read by rows, or copied from
   // the checkpoint here
   const perLayered = perLayer(core, rows ?? ((offset, bytes, to) => { U.copyWithin(to, base + offset, base + offset + bytes); }));
+  // T3009.3: Optional checkpoint-backed Qwen4 N-gram PLE runtime (null when tensors are absent)
+  const ngramPleTable = floats("ngram_ple_table");
+  const pleConv1d = floats("ple_conv1d"), pleKey = floats("ple_key"), pleValue = floats("ple_value");
+  const pleNormConv = floats("ple_norm_conv"), pleNormKey = floats("ple_norm_key"), pleNormQuery = floats("ple_norm_query");
+  const checkpointPle = plan.ngram_ple && ngramPleTable && pleConv1d && pleKey && pleValue && pleNormConv && pleNormKey && pleNormQuery
+    ? createCheckpointNgramPle({
+        getMemoryF32: () => room.F,
+        tableOff: ngramPleTable,
+        conv1dOff: pleConv1d,
+        keyOff: pleKey,
+        valueOff: pleValue,
+        normConvOff: pleNormConv,
+        normKeyOff: pleNormKey,
+        normQueryOff: pleNormQuery,
+        n: plan.ngram_ple.n,
+        buckets: plan.ngram_ple.buckets,
+        dim,
+        embedDim: plan.ngram_ple.embed_dim ?? plan.ngram_ple.dim,
+        convKernel: plan.ngram_ple.conv_kernel ?? 4,
+        layers: plan.ngram_ple.layers ?? [plan.ngram_ple.target_layer],
+        headVocabSizes: plan.ngram_ple.head_vocab_sizes,
+        headOffsets: plan.ngram_ple.head_offsets,
+        layerMultipliers: plan.ngram_ple.layer_multipliers,
+        eps,
+      })
+    : null;
   // T314: the first position's run multiplies the layers' matrices by the input as it is (float32) where they have a
   // job for that (int8's): unroundedFirst, one has (asked once they are made); unrounding, the run is so
   const unroundedFirst = unrounds();
@@ -314,6 +341,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
           outputUp: outputHcUp,
         }
       : null,
+    checkpointPle,
     extensions: resolvedExtensions,
   });
   loop = createdLoop;

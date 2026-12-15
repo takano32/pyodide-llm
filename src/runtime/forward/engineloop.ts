@@ -7,6 +7,7 @@ import { ergoPerDimResidualAddCpu } from "./ergo.ts";
 import type { keyValueCache } from "./cache.ts";
 import type { GatedResidual } from "../contracts/form.ts";
 import type { ForwardExtensions } from "./engine-types.ts";
+import type { CheckpointNgramPle } from "./ngram-ple.ts";
 
 type Held = NonNullable<Product[0]>;
 type KeyValueCache = ReturnType<typeof keyValueCache>;
@@ -80,6 +81,7 @@ export type EngineLoopInput = {
   gatedResidual?: GatedResidual | null;
   residualStreams?: number;
   hyperConnections?: HyperConnectionsInput | null;
+  checkpointPle?: CheckpointNgramPle | null;
   extensions?: ForwardExtensions;
 };
 
@@ -88,7 +90,7 @@ export function createEngineLoop(p: EngineLoopInput) {
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct,
     x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
-    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, hyperConnections = null, extensions,
+    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, hyperConnections = null, checkpointPle = null, extensions,
   } = p;
 
   let unrounding = false;
@@ -243,7 +245,10 @@ export function createEngineLoop(p: EngineLoopInput) {
     } else {
       embed(tokens, pos0);
     }
-    if (pos0 === 0) tokenHistory.length = 0;
+    if (pos0 === 0) {
+      tokenHistory.length = 0;
+      checkpointPle?.reset();
+    }
     else if (tokenHistory.length > pos0) tokenHistory.length = pos0;
     for (let t = 0; t < count; t++) tokenHistory.push(embeds ? 0 : tokens[t]);
     const ple = extensions?.ngramPle ?? null;
@@ -363,6 +368,13 @@ export function createEngineLoop(p: EngineLoopInput) {
             for (let s = 0; s < grSpec.streams; s++) acc += nextStreams[s * dim + d];
             F[xOff + d] = acc * invS;
           }
+        }
+      }
+      if (checkpointPle && checkpointPle.hasLayer(l)) {
+        for (let t = 0; t < count; t++) {
+          const end = pos0 + t + 1;
+          const xOff = (x + t * S) / 4;
+          checkpointPle.applyLayer(F.subarray(xOff, xOff + dim), tokenHistory.slice(0, end), l);
         }
       }
       if (ple && l === ple.targetLayer) {
