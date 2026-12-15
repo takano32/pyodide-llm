@@ -24239,3 +24239,4 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T3009.4](T3009.md) [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 2026-12-15
 - [x] [T3010](T3010.md) [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 2026-12-14
   - [x] [T3010.1](T3010.md) [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 2026-12-14
+- [x] [T3013](T3013.md) [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 2026-12-15

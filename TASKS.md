@@ -71,7 +71,6 @@
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
 - [ ] T3011 [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 進行中
 - [ ] T3012 [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 進行中
-- [ ] T3013 [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 進行中
 - [ ] T3014 [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 進行中
 - [ ] T3015 [高][型][負債] 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 — 進行中
 - [ ] T3016 [高][CI][性能] GitHub Actions（`deploy.yml`・`browsers.yml`・`tests.yml`）のキャッシュ最適化と並列化による所要時間短縮 — 未着手
@@ -190,9 +189,6 @@
   - `src/runtime/gpu/block.ts:383-400`・`src/runtime/gpu/tokenrun.ts:141-160`: `routerBuf` に誤って `vecs.ffn` を渡していた結線を修正し `block.ts:399` の `continue;` による post-FFN スキップを `else` 分岐へ修正
   - `src/runtime/shaders/wgsl/ergo_moe.wgsl:49`: `em_bias` に層オフセットを加算（`build_wgsl.py` 再生成・WGSL 検証含む）
   - `src/runtime/forward/gpufit.ts`: `ngram_ple`・学習済み `sparse_attn`・`moe.experts > 256`（および未アップロード MoE 行列）の安全な CPU フォールバックガードを追加
-
-### T3013 [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 状態: **進行中**
-- 内容: `src/python/engine/dtypes.py:98` で `self.block` が truthy なだけで無条件に True 扱いとなっていたバグを `(count // self.group(length) * self.block) % 4 == 0` 検証へ修正し、`MXFP4`・`Q3_K`・`Q6_K` 等の境界アラインメント単体テストを追加。
 
 ### T3014 [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 状態: **進行中**
 - 内容:
