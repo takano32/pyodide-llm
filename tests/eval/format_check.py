@@ -318,9 +318,11 @@ def converted(entry, directory, dtype="int8"):
                 continue
             seen.add(cur)
             py_file = reference.path("weights", f"{cur}.py")
-            for node in ast.walk(ast.parse(py_file.read_text())):
-                if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module:
-                    pending.append(node.module.split(".")[0])
+            pending.extend(
+                node.module.split(".")[0]
+                for node in ast.walk(ast.parse(py_file.read_text()))
+                if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module
+            )
     return reference.folder("weights"), made
 
 
