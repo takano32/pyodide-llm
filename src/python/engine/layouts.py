@@ -27,6 +27,7 @@ from engine.layout_defs import (
     gemma3,
     gemma4,
     gpt2,
+    gpt_oss,
     head_norms,
     lfm2,
     lfm3,
@@ -66,6 +67,7 @@ __all__ = [
     "gemma3",
     "gemma4",
     "gpt2",
+    "gpt_oss",
     "head_norms",
     "lfm2",
     "lfm3",
@@ -151,6 +153,9 @@ LAYOUTS["phi3"] = LAYOUTS["llama"]._replace(rope=PARTLY)
 LAYOUTS["stablelm"] = Layout(stablelm, rope=PARTLY, layer_norm=True, gated_ffn=True, activation=SILU)
 # T619: LFM3 (short convolutions + sliding/full attention + per-head sigmoid output gate + sandwich norms + proportional RoPE)
 LAYOUTS["lfm3"] = Layout(lfm3, stateful=SHORT_CONVOLUTION, rope=PROPORTIONAL, local=True)
+# T3007.4: OpenAI gpt-oss (Llama + output projection bias bo, alternating sliding-window local layers, YaRN RoPE,
+# learned per-head attn_sinks, and Sparse MoE with router/expert biases + clipped SwiGLU).
+LAYOUTS["gpt_oss"] = LAYOUTS["llama"]._replace(rows=gpt_oss, local=True)
 
 
 def layout_of(arch):

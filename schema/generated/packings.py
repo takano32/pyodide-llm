@@ -314,6 +314,7 @@ FAMILY_TITLES: Final[tuple[str, ...]] = (
     "DeepSeek MLA",
     "Llama 4",
     "RWKV-7",
+    "gpt-oss",
 )
 
 MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
@@ -333,6 +334,8 @@ MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
     "qwen3_5_moe": "qwen35",
     "qwen4exp_text": "qwen35",
     "qwen4exp": "qwen35",
+    "qwen4_moe_text": "qwen35",
+    "qwen4_moe": "qwen35",
     "lfm2": "lfm2",
     "lfm3": "lfm3",
     "gemma2": "gemma2",
@@ -352,6 +355,7 @@ MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
     "deepseek_v2": "llama",
     "llama4_text": "llama",
     "rwkv7": "llama",
+    "gpt_oss": "gpt_oss",
 }
 
 FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
@@ -378,4 +382,5 @@ FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
     "deepseek2": "deepseek_v2",
     "llama4": "llama4_text",
     "rwkv7": "rwkv7",
+    "gpt-oss": "gpt_oss",
 }

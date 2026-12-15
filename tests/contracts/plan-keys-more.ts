@@ -74,6 +74,7 @@ export async function runMore() {
     { name: "phi3", header: [256, 768, 4, 4, 2, 2048, 320], form: { arch: "phi3" }, more: { rotary: 48 } },
     { name: "stablelm", header: [256, 768, 4, 4, 4, 2048, 320], form: { arch: "stablelm", bias: true }, more: { rotary: 16 } },
     { name: "lfm3", header: [256, 768, 8, 8, 4, -2048, 320], form: { arch: "lfm3", convolution: { layers: "ccaccaca", taps: 3 } }, more: { local: { layers: [2, 5], window: 96, rope_theta: 10000 }, rotary: 16 } },
+    { name: "gpt_oss", header: [256, 256, 4, 4, 2, -2048, 320], form: { arch: "gpt_oss", bias: true, head_dim: 64, attn_sinks: true, moe: { experts: 4, top_k: 2, shared: 0, expert_dim: 256, shared_dim: 0, norm_topk: true, router_bias: true, expert_bias: true, swiglu_limit: 7.0 } }, more: { local: { layers: [0, 2], window: 128, rope_theta: 150000 } } },
     // T363.5: a Qwen3.5 whose matrices are llama.cpp's blocks, a type for each layer of a stack (every type some
     // layer's), the embedding and the classifier each of one, and its output matrix in llama.cpp's order
     { name: "qwen35, of llama.cpp's blocks", header: [256, 768, 8, 4, 2, -2048, 320], more: { rotary: 32 },
@@ -89,7 +90,7 @@ export async function runMore() {
   // is added without a line here is held to Python's plan alone)
   const SECOND: Record<string, boolean[]> = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], "llama, moe": [true, false, true], "llama, attn_sinks": [true, false, true], "qwen4, hyper-connections": [true, false, true], gpt2: [false, true, false],
     neox: [true, true, false], qwen35: [true, false, true], lfm2: [true, false, true], gemma3: [true, false, true], gemma4: [true, false, true],
-    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true], "qwen35, sparse indexer + ngram ple": [true, false, true] };
+    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], gpt_oss: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true], "qwen35, sparse indexer + ngram ple": [true, false, true] };
   const cases: any[] = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));
   const plans: any[] = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/lib/engine_plans.py"), root],
     { input: JSON.stringify(cases), maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());

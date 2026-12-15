@@ -247,7 +247,6 @@ BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftex
               "hf-plamo-3-nict-2b-base": "<|plamo:bos|>", "hf-plamo-3-nict-8b-base": "<|plamo:bos|>"}
 # T3000: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
 UNCONVERTIBLE = {
-    "hf-gpt-oss-20b-q4": "This GGUF holds a gpt-oss",
     "hf-qwen4-35b-a3b-iq2": "its linear-attention layers gate their norm with sigmoid, not silu",
 }
 # The reference of a GGUF that has its own vocabulary: the original at the revision the list had before the GGUF

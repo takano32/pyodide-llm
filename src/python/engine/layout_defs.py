@@ -314,6 +314,16 @@ def llama(d):
     return [*rows, *sparse_indexer_rows(d), *ngram_ple_rows(d)]
 
 
+def gpt_oss(d):
+    """An OpenAI gpt-oss (T3007.4): a Llama's tensors with an output-projection bias (bo) alongside q/k/v biases
+    when bias is enabled, MoE router/expert biases + clipped SwiGLU, learned per-head attn_sinks, and alternating
+    sliding-window local layers."""
+    rows = llama(d)
+    if d.form["bias"]:
+        rows = after(rows, "bv", d.stack("bo", VECTOR, ATTENDING, d.dim))
+    return rows
+
+
 def qwen35(d):
     """A Qwen3.5 (T229), its tensors stacked by the kind of the layer: those of the full-attention layers (q, its gate,
     k, v, o, the norms of the heads of q and k), those of the linear-attention layers (q, k and v in one matrix, z, the

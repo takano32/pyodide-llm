@@ -41,7 +41,7 @@ export type NgramPle = {
 };
 
 /** Supported model architecture identifier matching keys of `layout.py`'s `LAYOUTS`. */
-export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";
+export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm" | "gpt_oss";
 
 /** Subset of `Form` carrying stateful-layer parameters (`linear`, `convolution`, and GGUF `tiled` head ordering). */
 export type Stateful = Partial<Pick<Form, "linear" | "convolution" | "tiled">>;

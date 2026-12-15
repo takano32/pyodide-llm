@@ -19,6 +19,7 @@ from convert.families.gemma2 import GEMMA2
 from convert.families.gemma3 import GEMMA3, GEMMA3_WHOLE
 from convert.families.gemma4 import GEMMA4, GEMMA4_WHOLE
 from convert.families.gpt2 import GPT2, NEOX
+from convert.families.gpt_oss import GPT_OSS
 from convert.families.lfm2 import LFM2
 from convert.families.lfm3 import LFM3
 from convert.families.llama import GRANITE, LLAMA, MISTRAL, QWEN2, QWEN3, SMOLLM3
@@ -72,6 +73,7 @@ FAMILIES: dict[str, Family] = {
     "deepseek_v2": DEEPSEEK_MLA,
     "llama4_text": LLAMA4,
     "rwkv7": RWKV7,
+    "gpt_oss": GPT_OSS,
 }
 
 # T1586: Canonical Hugging Face `config.json` `architectures` class names -> `FAMILIES` model_type key.
@@ -112,6 +114,7 @@ KNOWN_ARCHITECTURES: dict[str, str] = {
     "Llama4ForCausalLM": "llama4_text",
     "Llama4ForConditionalGeneration": "llama4_text",
     "Rwkv7ForCausalLM": "rwkv7",
+    "GptOssForCausalLM": "gpt_oss",
 }
 
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
@@ -194,6 +197,8 @@ GGUF_ARCH_ALIASES: dict[str, str] = {
     "stable-lm": "stablelm",
     "stablelm2": "stablelm",
     "plamo-3": "plamo3",
+    "gpt_oss": "gpt-oss",
+    "gptoss": "gpt-oss",
 }
 
 

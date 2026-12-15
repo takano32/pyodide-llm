@@ -166,6 +166,7 @@ export const ArchSchema = picklist([
   "bitnet",
   "phi3",
   "stablelm",
+  "gpt_oss",
 ] as const);
 
 const LinearSchema = strictObj({

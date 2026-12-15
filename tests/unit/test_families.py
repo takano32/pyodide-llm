@@ -118,6 +118,7 @@ FACTS = {
     "deepseek_v2": Facts("DeepSeek MLA", "llama", "deepseek2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "llama4_text": Facts("Llama 4", "llama", "llama4", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "rwkv7": Facts("RWKV-7", "llama", "rwkv7", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "gpt_oss": Facts("gpt-oss", "gpt_oss", "gpt-oss", "lm_head.weight", LLAMAS, "", set(), {}),
 }
 
 
@@ -156,6 +157,11 @@ LAYOUTS = {
     "phi3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "phi3"}, 48),
     "stablelm": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "stablelm", "bias": True}, 16),
     "lfm3": ([256, 768, 8, 8, 4, -2048, 320], {"arch": "lfm3", "qk_norm": True, "convolution": {"layers": "ccaccaca", "taps": 3}}, 16),
+    "gpt_oss": ([256, 256, 4, 4, 2, -2048, 320], {
+        "arch": "gpt_oss", "bias": True, "head_dim": 64, "attn_sinks": True,
+        "moe": {"experts": 4, "top_k": 2, "shared": 0, "expert_dim": 256, "shared_dim": 0,
+                "norm_topk": True, "router_bias": True, "expert_bias": True, "swiglu_limit": 7.0},
+    }, 0),
 }
 BASE = {"hidden_size": 256, "intermediate_size": 768, "num_hidden_layers": 4, "num_attention_heads": 8, "vocab_size": 2048,
         "max_position_embeddings": 4096}
@@ -418,8 +424,10 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
                                 "gemma4": {"wide", "double", "kv_shared", "per_layer"},
                                 "bitnet": {"kinds"}}.get(family.arch, set())
-    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text"):
+    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "gpt_oss"):
         expected_form = {*expected_form, "moe"}
+    if model_type == "gpt_oss":
+        expected_form = {*expected_form, "attn_sinks"}
     if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
         expected_form = {*expected_form, "sparse_attn", "ngram_ple"}
     assert set(family.form) == expected_form <= set(FORM)
@@ -510,7 +518,7 @@ def test_the_biases_and_the_norms_of_the_heads_are_said_by_the_llamas_alone(mode
         found = family.found(source)
         if family.arch == "llama" and model_type != "qwen":
             assert found == {"bias": BIASES in source, "qk_norm": NORMS in source}
-        elif model_type == "stablelm":
+        elif model_type in ("stablelm", "gpt_oss"):
             assert found == {"bias": BIASES in source}
         else:
             assert found == {}
