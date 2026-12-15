@@ -9,7 +9,8 @@
 }
 #storage-banner[hidden] { display: none; }
 #storage-banner-text { flex: 1 1 auto; }
-.error-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+.error .error-actions { color: #dc2626; }
 .recovery-btn {
   padding: 0.25rem 0.65rem; border-radius: 0.4rem;
   border: 1px solid currentColor; background: transparent;

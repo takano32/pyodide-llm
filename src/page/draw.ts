@@ -72,7 +72,7 @@ export function messageWithActions(
       btn.onclick = () => onAction(action.kind);
       bar.append(btn);
     }
-    element.querySelector(".bubble")?.append(bar);
+    element.append(bar);
   }
   chat.scrollTop = chat.scrollHeight;
   return element;

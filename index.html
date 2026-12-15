@@ -287,14 +287,14 @@
         <button id="opfs-refetch-btn" type="button" hidden>再取得</button>
         <button id="storage-banner-retry" type="button">再試行</button>
       </div>
-      <div id="branch-bar" class="branch-bar" aria-label="Message branch controls">
+      <div id="branch-bar" class="branch-bar" data-has-response="false" data-multi-branch="false" aria-label="Message branch controls">
         <button id="branch-edit-btn" type="button">Edit &amp; branch</button>
         <button id="branch-regen-btn" type="button">Regenerate</button>
         <button id="branch-prev-btn" type="button" disabled aria-label="Previous branch">&lt;</button>
         <span id="branch-counter" aria-live="polite">1 / 1</span>
         <button id="branch-next-btn" type="button" disabled aria-label="Next branch">&gt;</button>
       </div>
-      <div id="vision" hidden>
+      <div id="vision" data-has-items="false" hidden>
         <label id="image-attach" class="image-btn" for="image-file"><span data-i18n="chat.attachMedia">Attach image / video (paste or drop supported)</span><input id="image-file" class="transfer-file-input" type="file" accept="image/*,video/mp4,video/webm" multiple /></label>
         <input id="image-camera-file" class="transfer-file-input" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
         <span id="image-name" aria-live="polite"></span>
@@ -319,7 +319,7 @@
         <div id="diagnostics-layers" class="diag-layers"></div>
       </section>
       <!-- T928.2: local document RAG attachment bar, indexing progress, document chips, and citation card -->
-      <div id="rag-bar">
+      <div id="rag-bar" data-has-items="false">
         <label id="rag-attach" class="rag-attach-btn">Attach docs (.md / .txt / code)<input id="rag-file" type="file" multiple accept=".md,.markdown,.txt,.py,.ts,.tsx,.js,.jsx,.json,.rs,.go,.c,.h,.cpp,.wgsl,.css,.html,.sh,.yaml,.yml" hidden /></label>
         <span id="rag-progress" class="hint" hidden aria-live="polite"></span>
         <div id="rag-doc-list" class="rag-doc-list" hidden></div>
