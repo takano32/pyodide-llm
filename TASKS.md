@@ -69,8 +69,6 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3017 [高][性能][フロントエンド] `dist/index.html` 初期 JS ペイロード削減（`bench.ts` 定数分離）と `ModelPicker` バックドロップ a11y 改善 — 未着手
-- [ ] T3018 [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 未着手
 - [ ] T3020 [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 未着手
 <!-- 目次ここまで -->
 
@@ -167,12 +165,6 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
-
-### T3017 [高][性能][フロントエンド] `dist/index.html` 初期 JS ペイロード削減（`bench.ts` 定数分離）と `ModelPicker` バックドロップ a11y 改善 — 状態: **未着手**
-- 内容: `src/bench.ts` から `reportUrl`/`CPU_SPEED_KEY`/`USAGE_KEY` 等の軽量定数を分離してチャット画面初期ロードから `bench.*.js`（70.6 KB）を除去し、`ModelPicker.tsx:435` のバックドロップへ `role="presentation"` を付与。
-
-### T3018 [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 状態: **未着手**
-- 内容: `deepseek_mla.py`・`layers.py`・`gated_residual.py`・`sparse_attn.py` の意図的オーバーフロー検証箇所へ `np.errstate` を適用、`src/python/convert/lora.py` の `# type: ignore` 5 件を `Protocol` 化、`_rmsnorm_1d`/`_ple_rmsnorm` を `engine.layers.rmsnorm` へ統合。
 
 ### T3020 [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 状態: **未着手**
 - 内容: コア UI フローの状態遷移・フィルタリング・停止/エラー復帰を検証する軽量 Vitest テストを追加。
