@@ -78,8 +78,6 @@
 - [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）アーキテクチャ名整合と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 未着手
   - [ ] T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 未着手
   - [ ] T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 未着手
-- [ ] T3010 [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 未着手
-  - [ ] T3010.1 [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -193,11 +191,6 @@
 
 #### T3009.1 [中][変換] `gguf_agrees` および `src/python/convert/families/` で `qwen4exp_text` と `qwen4_moe` の互換判定を整理 — 状態: **未着手**
 #### T3009.2 [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-qwen4-35b-a3b-iq2` を解除し変換・検証を通過 — 状態: **未着手**
-
-### T3010 [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 状態: **未着手**
-- 背景: `npm run types` の実行時に非 null 表明（`!`）実績が 7 件まで減少しており `SURE_MOST`（現在 8）の引き締めヒントが出ている。
-
-#### T3010.1 [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 状態: **未着手**
 
 ## やらないと決めたこと
 
