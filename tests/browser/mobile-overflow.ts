@@ -239,10 +239,10 @@ try {
 
       // Open ModelPicker and verify no horizontal overflow and dialog fits viewport
       await page.click("#model-picker-trigger");
-      await page.waitForSelector(".picker-dialog", { state: "visible", timeout: 10000 });
+      await page.waitForSelector("#picker-dialog", { state: "visible", timeout: 10000 });
       const pickerMetrics = await page.evaluate(() => {
         const doc = document.documentElement;
-        const dialog = document.querySelector(".picker-dialog");
+        const dialog = document.querySelector("#picker-dialog");
         const rect = dialog ? dialog.getBoundingClientRect() : null;
         return {
           scrollWidth: doc.scrollWidth,
@@ -257,7 +257,7 @@ try {
       );
       assert.ok(
         pickerMetrics.dialogLeft >= -1 && pickerMetrics.dialogRight <= vp.width + 1,
-        `[${colorScheme} ${vp.width}px] .picker-dialog out of bounds: left=${pickerMetrics.dialogLeft}, right=${pickerMetrics.dialogRight}`,
+        `[${colorScheme} ${vp.width}px] #picker-dialog out of bounds: left=${pickerMetrics.dialogLeft}, right=${pickerMetrics.dialogRight}`,
       );
       await page.keyboard.press("Escape");
 

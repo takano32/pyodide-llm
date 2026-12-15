@@ -65,7 +65,7 @@ try {
 
   // 1. Open ModelPicker via button, verify filters are always visible, search & maker filter work
   await page.click("#model-picker-trigger");
-  await page.waitForSelector(".picker-dialog", { state: "visible", timeout: 10000 });
+  await page.waitForSelector("#picker-dialog", { state: "visible", timeout: 10000 });
   assert.ok(await page.isVisible("#picker-filter-panel"), "filter panel should be visible by default");
   assert.ok(await page.isVisible(".picker-maker"), "maker dropdown should be visible");
 
@@ -89,9 +89,9 @@ try {
 
   // Close with Escape and re-open with Ctrl+K
   await page.keyboard.press("Escape");
-  await page.waitForSelector(".picker-dialog", { state: "hidden", timeout: 5000 });
+  await page.waitForSelector("#picker-dialog", { state: "hidden", timeout: 5000 });
   await page.keyboard.press("Control+k");
-  await page.waitForSelector(".picker-dialog", { state: "visible", timeout: 5000 });
+  await page.waitForSelector("#picker-dialog", { state: "visible", timeout: 5000 });
   await page.keyboard.press("Escape");
 
   // 2. Verify #settings drawer opens cleanly
