@@ -44,6 +44,10 @@ function warmUp(python: Answering, prompt: string) {
 // forward.ts's timePrompts(). The writing: sampled tokens after the prompt at the tok/s the page's status line says
 // (the engine's stats); T152: where the GPU takes a generation's steps, as the page chooses, on the CPU only and on the
 // GPU only (engine.gpuSide), the sides in turn, a run each after the warm-up.
+function isLlama(answering: Answering): answering is Llama {
+  return "tokenizer" in answering && "bos" in answering;
+}
+
 const GPU_WAIT_S = 240, WRITING_RUNS = 3;
 export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, { type: "paths" }>): Promise<Omit<Paths, "type" | "load">> {
   // (T476: the model loaded now and the forward module, which a load that made an engine has: taken once here)
@@ -52,7 +56,8 @@ export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, 
   const engine = engineNow();
   if (!engine) return { error: `${answering.backend} runs this model here: the page's path is the NumPy engine's` };
   // (T648.4: forward.ts's engine is a Llama's: a translator has none)
-  const python = answering as Llama;
+  if (!isLlama(answering)) return { error: `${answering.backend} runs this model here: the page's path is the NumPy engine's` };
+  const python = answering;
   if (engine.gpu && !engine.gpuReady) {
     postMessage({ type: "status", text: "the GPU gets ready" } satisfies Status);
     let timer: ReturnType<typeof setTimeout> | undefined;

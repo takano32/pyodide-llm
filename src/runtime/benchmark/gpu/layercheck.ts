@@ -199,27 +199,33 @@ function judgeLayer(shape: LayerShape, pos: number, data: CheckData, form: Pick<
   // reference's values where it was made (quantizedOff)
   // T225: and the GPU's own keys and values of the position, where each is a float16 next to the reference's
   // (heldHalves: which of the two is the device's choice); the cache's line stays against the reference's nearest
-  const made: Float64Array[] = [], rounded = {} as Record<"keys" | "values", ReturnType<typeof heldHalves>>;
+  const made: Float64Array[] = [], rounded: Partial<Record<"keys" | "values", ReturnType<typeof heldHalves>>> = {};
   const row = (cache: Uint16Array) => cache.subarray(pos * shape.kvDim, (pos + 1) * shape.kvDim);
   const want = layerReference(shape, pos, data, form.dp4a ? (point, x) => {
     const i = INPUTS.indexOf(point);
     made[i] = x;
     return dequantized(got.quantized[i].xq, got.quantized[i].xs);
-  } : undefined, (which, x) => (rounded[which] = heldHalves(x, row(got[which]))).bits);
+  } : undefined, (which, x) => {
+    const held = heldHalves(x, row(got[which]));
+    rounded[which] = held;
+    return held.bits;
+  });
+  const roundedKeys = rounded.keys, roundedValues = rounded.values;
+  if (!roundedKeys || !roundedValues) throw new Error("layerReference did not round keys and values");
   const quantizing: [Point, ReturnType<typeof quantizedOff>][] = form.dp4a ? INPUTS.map((point, i) => [point, quantizedOff(made[i], got.quantized[i].xq, got.quantized[i].xs, scaleLine(point))]) : [];
   const wrongly = quantizing.filter(([, q]) => q.wrong);
   let added = 0, largestKey = 0, largestValue = 0;
   want.h.forEach((value, i) => (added = Math.max(added, Math.abs(value - data.h[i]))));
-  rounded.keys.nearest.forEach((bits) => (largestKey = Math.max(largestKey, Math.abs(fromHalf(bits)))));
-  rounded.values.nearest.forEach((bits) => (largestValue = Math.max(largestValue, Math.abs(fromHalf(bits)))));
+  roundedKeys.nearest.forEach((bits) => (largestKey = Math.max(largestKey, Math.abs(fromHalf(bits)))));
+  roundedValues.nearest.forEach((bits) => (largestValue = Math.max(largestValue, Math.abs(fromHalf(bits)))));
   let off = 0, keyOff = 0, valueOff = 0, touched = false;
   got.h.forEach((value, i) => (off = Math.max(off, Math.abs(value - want.h[i]) / added)));
   for (let p = 0; p <= pos; p++) {
     for (let i = 0; i < shape.kvDim; i++) {
       const at = p * shape.kvDim + i;
       if (p === pos) {
-        keyOff = Math.max(keyOff, Math.abs(fromHalf(got.keys[at]) - fromHalf(rounded.keys.nearest[i])) / largestKey);
-        valueOff = Math.max(valueOff, Math.abs(fromHalf(got.values[at]) - fromHalf(rounded.values.nearest[i])) / largestValue);
+        keyOff = Math.max(keyOff, Math.abs(fromHalf(got.keys[at]) - fromHalf(roundedKeys.nearest[i])) / largestKey);
+        valueOff = Math.max(valueOff, Math.abs(fromHalf(got.values[at]) - fromHalf(roundedValues.nearest[i])) / largestValue);
       } else touched ||= got.keys[at] !== data.keys[at] || got.values[at] !== data.values[at];
     }
   }
@@ -231,7 +237,7 @@ function judgeLayer(shape: LayerShape, pos: number, data: CheckData, form: Pick<
     if (form.normApart) normsApart[key] = got;
     else if (normsApart[key]) agreed = sameAs(got, normsApart[key], added);
   }
-  const halves = [rounded.keys, rounded.values];
+  const halves = [roundedKeys, roundedValues];
   // T297: any key or value farther than a float16 neighbour is WRONG
   const farHalves = halves.some((h) => h.far > 0);
   const ok = off < LAYER_LINE && cache < CACHE_LINE && !farHalves && !touched && !wrongly.length && agreed?.ok !== false;

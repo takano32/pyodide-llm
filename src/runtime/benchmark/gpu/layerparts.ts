@@ -10,7 +10,7 @@ import type { FlashShape } from "../../shaders/attention.ts";
 // T368.7: the types of a layer's things, for the steps that build on them.
 // a layer's four matrices by their keys, and its shape
 import { MATRIX_KEYS, MATRIX_NAMES, layerAngles, ropeTable, layerState } from "./layerparts-types.ts";
-import { mapMatrices, matrixEntries } from "./layerparts-types.ts";
+import { mapMatrices, matrixEntries, needPipe } from "./layerparts-types.ts";
 import type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Held, Range } from "./layerparts-types.ts";
 export type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Range };
 // steps a range of rows of them each. Timed as the matrix × vector is (T149), n layers a submission, each on the next
@@ -96,7 +96,10 @@ const layerCodes = ({ dp4a, fused, normApart, subgroups }: Form): [PipeKey, stri
     ["qkv", shared.WGSL.fusedDp4aMatVec({ output: "rope", weights: "int8" })], ["add", shared.WGSL.fusedDp4aMatVec({ output: "add", weights: "int8" })], ["glu", shared.WGSL.fusedDp4aMatVec({ output: "swiglu", weights: "int8" })]];
 };
 // T175: a vector of n values quantized (QUANTIZE) into { xq, xs }: a thread a group of 32
-const quantizing = (pipes: Pick<Pipes, "quantize">, group: Grouping, x: GPUBuffer, into: Quantized, uniform: GPUBuffer, n: number, step: GPUBuffer): Dispatch => [pipes.quantize, group(pipes.quantize, [[0, x], [1, into.xq], [2, into.xs], [3, uniform], [4, step]]), Math.ceil(n / shared.GROUP / 64), 1];
+const quantizing = (pipes: Pick<Pipes, "quantize">, group: Grouping, x: GPUBuffer, into: Quantized, uniform: GPUBuffer, n: number, step: GPUBuffer): Dispatch => {
+  const pipe = needPipe(pipes, "quantize");
+  return [pipe, group(pipe, [[0, x], [1, into.xq], [2, into.xs], [3, uniform], [4, step]]), Math.ceil(n / shared.GROUP / 64), 1];
+};
 // The dispatches of one layer of a token in a fused form (layer() and generate()): T150's five (fusedMatVec), or on
 // DP4A (T175) the norm and its quantizing (NORM_QUANTIZE, or with the norms apart RMSNORM and QUANTIZE), q, k and v
 // with RoPE and the cache, the attention, its output quantized, o with the add, the norm and its quantizing, gate and up
@@ -109,32 +112,39 @@ function fusedLayer(form: Form, pipes: Pipes, { dim, hidden, heads }: Pick<Layer
   const rope: Entry[] = [[5, v.q], [6, cache.keys], [7, cache.values], [8, v.angles], [9, u.step]];
   // RMSNORM of the stream into xb (the forms with the norms apart)
   const xb = (): GPUBuffer => { if (!v.xb) throw new Error("missing xb buffer"); return v.xb; };
-  const norm = (params: GPUBuffer) => named("the norm (RMSNORM)", "small", [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, xb()], [3, params], [4, u.step]]), 1, 1]);
+  const norm = (params: GPUBuffer) => {
+    const p = needPipe(pipes, "norm");
+    return named("the norm (RMSNORM)", "small", [p, group(p, [[0, v.h], [1, v.norms], [2, xb()], [3, params], [4, u.step]]), 1, 1]);
+  };
+  const qkvPipe = needPipe(pipes, "qkv"), addPipe = needPipe(pipes, "add"), gluPipe = needPipe(pipes, "glu");
   if (!form.dp4a) {
     const groups = (rows: number) => Math.ceil(rows / shared.WGSL.MUL_MAT_VEC_ROWS);
     // the matrices read the stream and norm it, or (the norms apart) read xb
     const input: Entry[] = form.normApart ? [[2, xb()]] : [[2, v.h], [4, v.norms]];
     const withNorm = form.normApart ? "" : " the norm,";
     return [...(form.normApart ? [norm(u.attentionNorm)] : []),
-      named(`q, k and v with${withNorm} RoPE and the cache`, "matrix", [pipes.qkv, group(pipes.qkv, [[0, m.qkv.w], [1, m.qkv.s], ...input, [3, u.qkv], ...rope]), groups(m.qkv.rows), 1], "qkv"),
+      named(`q, k and v with${withNorm} RoPE and the cache`, "matrix", [qkvPipe, group(qkvPipe, [[0, m.qkv.w], [1, m.qkv.s], ...input, [3, u.qkv], ...rope]), groups(m.qkv.rows), 1], "qkv"),
       ...attention,
-      named("o with the residual's add", "matrix", [pipes.add, group(pipes.add, [[0, m.o.w], [1, m.o.s], [2, v.att], [3, u.o], [5, v.h]]), groups(dim), 1], "o"),
+      named("o with the residual's add", "matrix", [addPipe, group(addPipe, [[0, m.o.w], [1, m.o.s], [2, v.att], [3, u.o], [5, v.h]]), groups(dim), 1], "o"),
       ...(form.normApart ? [norm(u.ffnNorm)] : []),
-      named(`gate and up with${withNorm} SwiGLU`, "matrix", [pipes.glu, group(pipes.glu, [[0, m.gateUp.w], [1, m.gateUp.s], ...input, [3, u.gateUp], [5, v.g]]), groups(hidden), 1], "gateUp"),
-      named("down with the residual's add", "matrix", [pipes.add, group(pipes.add, [[0, m.down.w], [1, m.down.s], [2, v.g], [3, u.down], [5, v.h]]), groups(dim), 1], "down")];
+      named(`gate and up with${withNorm} SwiGLU`, "matrix", [gluPipe, group(gluPipe, [[0, m.gateUp.w], [1, m.gateUp.s], ...input, [3, u.gateUp], [5, v.g]]), groups(hidden), 1], "gateUp"),
+      named("down with the residual's add", "matrix", [addPipe, group(addPipe, [[0, m.down.w], [1, m.down.s], [2, v.g], [3, u.down], [5, v.h]]), groups(dim), 1], "down")];
   }
   const [qkvIn, oIn, gluIn, downIn] = v.quantized;
   const quantized = (x: GPUBuffer, into: Quantized, params: GPUBuffer, n: number) => named(`a vector of ${n} quantized (QUANTIZE)`, "small", quantizing(pipes, group, x, into, params, n, u.step));
   const normed = (params: GPUBuffer, into: Quantized) => (form.normApart
     ? [norm(params), quantized(xb(), into, u.quantize[0], dim)]
-    : [named("the norm with its quantizing (NORM_QUANTIZE)", "small", [pipes.normQuantize, group(pipes.normQuantize, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1])]);
+    : (() => {
+        const p = needPipe(pipes, "normQuantize");
+        return [named("the norm with its quantizing (NORM_QUANTIZE)", "small", [p, group(p, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1])];
+      })());
   // a matrix by its quantized input: rows its workgroups take (gate's, where up's go beside them)
   const product = (step: string, matrix: MatrixKey, pipeline: GPUComputePipeline, { w, s }: Matrices[MatrixKey], into: Quantized, params: GPUBuffer, rows: number, output: Entry[]) => named(step, "matrix", [pipeline, group(pipeline, [[0, w], [1, s], [2, into.xq], [3, params], [4, into.xs], ...output]),
     Math.ceil(rows / shared.WGSL.ORT_DP4A_MATVEC_ROWS), 1], matrix);
-  return [...normed(u.attentionNorm, qkvIn), product("q, k and v with RoPE and the cache", "qkv", pipes.qkv, m.qkv, qkvIn, u.qkv, m.qkv.rows, rope),
-    ...attention, quantized(v.att, oIn, u.quantize[0], dim), product("o with the residual's add", "o", pipes.add, m.o, oIn, u.o, dim, [[5, v.h]]),
-    ...normed(u.ffnNorm, gluIn), product("gate and up with SwiGLU", "gateUp", pipes.glu, m.gateUp, gluIn, u.gateUp, hidden, [[5, v.g]]),
-    quantized(v.g, downIn, u.quantize[1], hidden), product("down with the residual's add", "down", pipes.add, m.down, downIn, u.down, dim, [[5, v.h]])];
+  return [...normed(u.attentionNorm, qkvIn), product("q, k and v with RoPE and the cache", "qkv", qkvPipe, m.qkv, qkvIn, u.qkv, m.qkv.rows, rope),
+    ...attention, quantized(v.att, oIn, u.quantize[0], dim), product("o with the residual's add", "o", addPipe, m.o, oIn, u.o, dim, [[5, v.h]]),
+    ...normed(u.ffnNorm, gluIn), product("gate and up with SwiGLU", "gateUp", gluPipe, m.gateUp, gluIn, u.gateUp, hidden, [[5, v.g]]),
+    quantized(v.g, downIn, u.quantize[1], hidden), product("down with the residual's add", "down", addPipe, m.down, downIn, u.down, dim, [[5, v.h]])];
 }
 // the attention of a fused layer on cache ({ keys, values }: buffers, or T208's ranges of one) for a token that reads
 // u.positions: flash attention's tile, or (T224, form.attention "vec") flash_attn_vec's parts of the positions, nwg a
@@ -193,14 +203,15 @@ async function layerPipes(shape: Pick<LayerShape, "headSize">, form: Form): Prom
     threads: Math.min(maxComputeInvocationsPerWorkgroup, maxComputeWorkgroupSizeX) });
   if (flash.none) throw new Error(flash.none);
   // one at a time: each in an error scope of its own
-  const pipes = { small: pipelinesFor().small } as Pipes;
+  const pipes: Pipes = { small: pipelinesFor().small };
   for (const [key, code] of [["flash", shared.WGSL.flashTile(flash)], ...layerCodes(form)] satisfies [PipeKey, string][]) pipes[key] = await compiled(code);
   // T224: flash_attn_vec and its reduce, where the form's attention is it
   if (form.attention === "vec") {
-    pipes.vecShape = vecAttention(form.vecSubgroups).shape(shape.headSize);
-    if (pipes.vecShape.none) throw new Error(pipes.vecShape.none);
-    pipes.vec = await compiled(shared.WGSL.flashVec(pipes.vecShape));
-    pipes.vecReduce = await compiled(shared.WGSL.flashVecReduce(pipes.vecShape));
+    const vecShape = vecAttention(form.vecSubgroups).shape(shape.headSize);
+    if (vecShape.none) throw new Error(vecShape.none);
+    pipes.vecShape = vecShape;
+    pipes.vec = await compiled(shared.WGSL.flashVec(vecShape));
+    pipes.vecReduce = await compiled(shared.WGSL.flashVecReduce(vecShape));
   }
   return pipes;
 }
@@ -299,26 +310,29 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
     entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
   // over (T202's review): a fused form's matrices bound elsewhere, { key: a range of ranges(key) }
-  const dispatches = (form: Form, pipes: Pipes, copy: number, over: Partial<Matrices> = {}): (Dispatch | Step)[] => {
+  const dispatches = (form: Form, pipes: Pipes, copy: number, over: Partial<Matrices> = {}): Step[] => {
     const m = copiesOf[copy];
     if (form.fused) return fusedLayer(form, pipes, shape, { ...m, ...over }, v, v, u, group);
-    const attention: Dispatch = [pipes.flash, group(pipes.flash, [[0, v.q], [1, v.keys], [2, v.values], [3, v.att], [4, u.flash], [5, u.step]]), heads, 1];
-    const norm = (params: GPUBuffer): Dispatch => [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+    const flashPipe = needPipe(pipes, "flash"), normPipe = needPipe(pipes, "norm"), productPipe = needPipe(pipes, "product");
+    const smallPipe = needPipe(pipes, "small"), ropePipe = needPipe(pipes, "rope"), swigluPipe = needPipe(pipes, "swiglu");
+    const attention: Dispatch = [flashPipe, group(flashPipe, [[0, v.q], [1, v.keys], [2, v.values], [3, v.att], [4, u.flash], [5, u.step]]), heads, 1];
+    const norm = (params: GPUBuffer): Dispatch => [normPipe, group(normPipe, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
     // the separate steps: rows first to first + rows of a matrix, x into y (on DP4A, x's quantizing into)
     const [qkvIn, oIn, gluIn, downIn] = v.quantized;
-    const product = ({ w, s, n }: Held, first: number, rows: number, x: GPUBuffer, y: GPUBuffer, into: Quantized): Dispatch => [pipes.product, group(pipes.product, [
+    const product = ({ w, s, n }: Held, first: number, rows: number, x: GPUBuffer, y: GPUBuffer, into: Quantized): Dispatch => [productPipe, group(productPipe, [
       [0, { buffer: w, offset: first * n, size: rows * n }], [1, { buffer: s, offset: first * n / 8, size: rows * n / 8 }],
       [2, form.dp4a ? into.xq : x], [3, shapeOf(rows, n)], ...(form.dp4a ? [[4, into.xs]] satisfies Entry[] : []), [5, y]]),
       Math.ceil(rows / (form.dp4a ? shared.WGSL.ORT_DP4A_MATVEC_ROWS : shared.WGSL.MUL_MAT_VEC_ROWS)), 1];
     const quantize = (x: GPUBuffer, into: Quantized, n: number) => (form.dp4a ? [quantizing(pipes, group, x, into, u.quantize[n === dim ? 0 : 1], n, u.step)] : []);
-    const add: Dispatch = [pipes.small, group(pipes.small, [[0, v.t], [1, v.h]]), 1, 1];
-    return [norm(u.attentionNorm), ...quantize(v.xb, qkvIn, dim), product(m.qkv, 0, dim, v.xb, v.q, qkvIn),
+    const add: Dispatch = [smallPipe, group(smallPipe, [[0, v.t], [1, v.h]]), 1, 1];
+    const separate: Dispatch[] = [norm(u.attentionNorm), ...quantize(v.xb, qkvIn, dim), product(m.qkv, 0, dim, v.xb, v.q, qkvIn),
       product(m.qkv, dim, kvDim, v.xb, v.k, qkvIn), product(m.qkv, dim + kvDim, kvDim, v.xb, v.v, qkvIn),
-      [pipes.rope, group(pipes.rope, [[0, v.q], [1, v.k], [2, v.v], [3, v.keys], [4, v.values], [5, angleRow], [6, u.rope], [7, u.step]]), 1, 1],
+      [ropePipe, group(ropePipe, [[0, v.q], [1, v.k], [2, v.v], [3, v.keys], [4, v.values], [5, angleRow], [6, u.rope], [7, u.step]]), 1, 1],
       attention, ...quantize(v.att, oIn, dim), product(m.o, 0, dim, v.att, v.t, oIn), add, norm(u.ffnNorm), ...quantize(v.xb, gluIn, dim),
       product(m.gateUp, 0, hidden, v.xb, v.g, gluIn), product(m.gateUp, hidden, hidden, v.xb, v.u, gluIn),
-      [pipes.swiglu, group(pipes.swiglu, [[0, v.g], [1, v.u], [2, u.swiglu], [3, u.step]]), Math.ceil(hidden / 64), 1],
+      [swigluPipe, group(swigluPipe, [[0, v.g], [1, v.u], [2, u.swiglu], [3, u.step]]), Math.ceil(hidden / 64), 1],
       ...quantize(v.g, downIn, hidden), product(m.down, 0, dim, v.g, v.t, downIn), add];
+    return separate.map((d) => named("separate", "separate", d));
   };
   // T202's review: every range of the copies' matrix buffers that the layer's matrix key can be bound to, the copies
   // one after another. The weights are random bytes, so a matrix read from any range of its size costs the same; a
@@ -407,42 +421,52 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
       : [addVec(qkvBuf, qkvBiasU, qkvRows), tokenRope];
     const layerNorm = (params: GPUBuffer): Dispatch => [layerNormPipe, group(layerNormPipe, [[0, v.h], [1, v.norms], [2, biasBuf], [3, v.xb], [4, params], [5, u.step]]), 1, 1];
     const w1Matrix = { w: { buffer: m.gateUp.w, offset: 0, size: hidden * dim }, s: { buffer: m.gateUp.s, offset: 0, size: (hidden * dim) / 8 } };
+    const pipesAdd = needPipe(pipes, "add"), pipesGlu = needPipe(pipes, "glu");
     if (!form.dp4a) {
       const groups = (rows: number) => Math.ceil(rows / shared.WGSL.MUL_MAT_VEC_ROWS);
-      const norm = (params: GPUBuffer): Dispatch => [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+      const norm = (params: GPUBuffer): Dispatch => {
+        const p = needPipe(pipes, "norm");
+        return [p, group(p, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+      };
       const input: Entry[] = variant === "GPT-2 / NeoX" || form.normApart ? [[2, v.xb]] : [[2, v.h], [4, v.norms]];
       const qkv: Dispatch = [qkvPlainPipe, group(qkvPlainPipe, [[0, m.qkv.w], [1, m.qkv.s], ...input, [3, u.qkv], [5, qkvBuf]]), groups(qkvRows), 1];
-      const o: Dispatch = [pipes.add, group(pipes.add, [[0, m.o.w], [1, m.o.s], [2, v.att], [3, u.o], [5, v.h]]), groups(dim), 1];
-      const down: Dispatch = [pipes.add, group(pipes.add, [[0, m.down.w], [1, m.down.s], [2, v.g], [3, u.down], [5, v.h]]), groups(dim), 1];
+      const o: Dispatch = [pipesAdd, group(pipesAdd, [[0, m.o.w], [1, m.o.s], [2, v.att], [3, u.o], [5, v.h]]), groups(dim), 1];
+      const down: Dispatch = [pipesAdd, group(pipesAdd, [[0, m.down.w], [1, m.down.s], [2, v.g], [3, u.down], [5, v.h]]), groups(dim), 1];
       if (variant === "GPT-2 / NeoX") {
         const w1: Dispatch = [w1PlainPipe, group(w1PlainPipe, [[0, w1Matrix.w], [1, w1Matrix.s], [2, v.xb], [3, w1FusedParams], [5, v.g]]), groups(hidden), 1];
         const gelu: Dispatch = [geluPipe, group(geluPipe, [[0, v.g], [1, geluSize], [2, u.step]]), Math.ceil(hidden / 64), 1];
         return [layerNorm(u.attentionNorm), qkv, ...qkvPost, ...attention, o, addVec(v.h, dimBiasU, dim),
           layerNorm(u.ffnNorm), w1, addVec(v.g, hiddenBiasU, hidden), gelu, down, addVec(v.h, dimBiasU, dim)];
       }
-      const glu: Dispatch = [pipes.glu, group(pipes.glu, [[0, m.gateUp.w], [1, m.gateUp.s], ...input, [3, u.gateUp], [5, v.g]]), groups(hidden), 1];
+      const glu: Dispatch = [pipesGlu, group(pipesGlu, [[0, m.gateUp.w], [1, m.gateUp.s], ...input, [3, u.gateUp], [5, v.g]]), groups(hidden), 1];
       return [...(form.normApart ? [norm(u.attentionNorm)] : []), qkv, ...qkvPost, ...attention, o,
         ...(form.normApart ? [norm(u.ffnNorm)] : []), glu, down];
     }
     const [qkvIn, oIn, gluIn, downIn] = v.quantized;
     const quantize = (x: GPUBuffer, into: Quantized, params: GPUBuffer, n: number): Dispatch => quantizing(pipes, group, x, into, params, n, u.step);
-    const norm = (params: GPUBuffer): Dispatch => [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+    const norm = (params: GPUBuffer): Dispatch => {
+      const p = needPipe(pipes, "norm");
+      return [p, group(p, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+    };
     const normed = (params: GPUBuffer, into: Quantized): Dispatch[] => (variant === "GPT-2 / NeoX"
       ? [layerNorm(params), quantize(v.xb, into, u.quantize[0], dim)]
       : form.normApart ? [norm(params), quantize(v.xb, into, u.quantize[0], dim)]
-        : [[pipes.normQuantize, group(pipes.normQuantize, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1]]);
+        : (() => {
+            const p = needPipe(pipes, "normQuantize");
+            return [[p, group(p, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1]];
+          })());
     const prod = (pipeline: GPUComputePipeline, w: Bindable, s: Bindable, into: Quantized, params: GPUBuffer, rows: number, output: Entry[]): Dispatch =>
       [pipeline, group(pipeline, [[0, w], [1, s], [2, into.xq], [3, params], [4, into.xs], ...output]), Math.ceil(rows / shared.WGSL.ORT_DP4A_MATVEC_ROWS), 1];
     const qkv = prod(qkvPlainPipe, m.qkv.w, m.qkv.s, qkvIn, u.qkv, qkvRows, [[5, qkvBuf]]);
-    const o = prod(pipes.add, m.o.w, m.o.s, oIn, u.o, dim, [[5, v.h]]);
-    const down = prod(pipes.add, m.down.w, m.down.s, downIn, u.down, dim, [[5, v.h]]);
+    const o = prod(pipesAdd, m.o.w, m.o.s, oIn, u.o, dim, [[5, v.h]]);
+    const down = prod(pipesAdd, m.down.w, m.down.s, downIn, u.down, dim, [[5, v.h]]);
     if (variant === "GPT-2 / NeoX") {
       const w1 = prod(w1PlainPipe, w1Matrix.w, w1Matrix.s, gluIn, w1FusedParams, hidden, [[5, v.g]]);
       const gelu: Dispatch = [geluPipe, group(geluPipe, [[0, v.g], [1, geluSize], [2, u.step]]), Math.ceil(hidden / 64), 1];
       return [...normed(u.attentionNorm, qkvIn), qkv, ...qkvPost, ...attention, quantize(v.att, oIn, u.quantize[0], dim), o, addVec(v.h, dimBiasU, dim),
         ...normed(u.ffnNorm, gluIn), w1, addVec(v.g, hiddenBiasU, hidden), gelu, quantize(v.g, downIn, u.quantize[1], hidden), down, addVec(v.h, dimBiasU, dim)];
     }
-    const glu = prod(pipes.glu, m.gateUp.w, m.gateUp.s, gluIn, u.gateUp, hidden, [[5, v.g]]);
+    const glu = prod(pipesGlu, m.gateUp.w, m.gateUp.s, gluIn, u.gateUp, hidden, [[5, v.g]]);
     return [...normed(u.attentionNorm, qkvIn), qkv, ...qkvPost, ...attention, quantize(v.att, oIn, u.quantize[0], dim), o,
       ...normed(u.ffnNorm, gluIn), glu, quantize(v.g, downIn, u.quantize[1], hidden), down];
   };

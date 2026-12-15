@@ -25,11 +25,30 @@ export type Model = ReturnType<typeof madeUpModel>;
 const bytesOf = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export function madeUpModel() {
-  const { derived, ...plain } = PYTHON_MADEUP.plan;
-  const plan: MadeUp = Object.assign({} as MadeUp, plain, {
+  const { derived, tensors, widths, outliers, unturned, layers: planLayers, ...plain } = PYTHON_MADEUP.plan;
+  const mutableTensors: Record<MadeName, Tensor> = {
+    token_embedding_table: { ...tensors.token_embedding_table, shape: [...tensors.token_embedding_table.shape] },
+    rms_att_weight: { ...tensors.rms_att_weight, shape: [...tensors.rms_att_weight.shape] },
+    wq: { ...tensors.wq, shape: [...tensors.wq.shape] },
+    wk: { ...tensors.wk, shape: [...tensors.wk.shape] },
+    wv: { ...tensors.wv, shape: [...tensors.wv.shape] },
+    wo: { ...tensors.wo, shape: [...tensors.wo.shape] },
+    rms_ffn_weight: { ...tensors.rms_ffn_weight, shape: [...tensors.rms_ffn_weight.shape] },
+    w1: { ...tensors.w1, shape: [...tensors.w1.shape] },
+    w2: { ...tensors.w2, shape: [...tensors.w2.shape] },
+    w3: { ...tensors.w3, shape: [...tensors.w3.shape] },
+    rms_final_weight: { ...tensors.rms_final_weight, shape: [...tensors.rms_final_weight.shape] },
+  };
+  const plan = {
+    ...plain,
     kv_start: seqLen,
+    tensors: mutableTensors,
+    widths: { ...widths, rotated: [...widths.rotated] },
+    outliers: [...outliers],
+    unturned: [...unturned],
+    layers: planLayers.map((layer) => ({ ...layer })),
     derived: { freq_cis_real: bytesOf(derived.freq_cis_real), freq_cis_imag: bytesOf(derived.freq_cis_imag) },
-  });
+  } satisfies MadeUp;
   return { plan, size: PYTHON_MADEUP.size, header: [...PYTHON_MADEUP.header] };
 }
 

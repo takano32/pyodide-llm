@@ -141,12 +141,13 @@ export function nanTable(s: Step<NanFound> | undefined): string[] {
  * the whole report says so: T263's review, the line took the room of the WRONG warnings of a short report with many of
  * them, tests/bench/warnings.ts) and where the step did not run. */
 export function nanSummary(s: Step<NanFound> | undefined): string | undefined {
-  const reads = (s?.result?.cases ?? []).map(readOf).filter((read) => read.made !== undefined);
-  if (!reads.length) {
-    const error = s?.error ?? s?.result?.cases.find((one) => one.error)?.error;
+  const res = s?.result;
+  const reads = (res?.cases ?? []).map(readOf).filter((read) => read.made !== undefined);
+  if (!res || !reads.length) {
+    const error = s?.error ?? res?.cases.find((one) => one.error)?.error;
     return error === undefined ? undefined : `GPU, NaN and infinities: not run (${tableCell(error)})`;
   }
-  const relied = reads.filter((read) => read.relied), broken = nanBroken(s!.result);
+  const relied = reads.filter((read) => read.relied), broken = nanBroken(res);
   if (!broken.length) return undefined;
   const others = reads.filter((read) => !read.relied);
   return `GPU, NaN and infinities: ${relied.length - broken.length} of the ${relied.length} cases the engine stands on carried, failed: ${broken.join(", ")}; ` +

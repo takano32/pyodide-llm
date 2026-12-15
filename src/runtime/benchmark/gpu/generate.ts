@@ -5,9 +5,9 @@ import { shared, MODELS, PROMPT_MODEL, matrixBytes, gpu, STORAGE, COPY_DST, COPY
   floats, run, middle, interleaved, scoped } from "./device.ts";
 import { EPS, layerShape, tokenForm, layerCodes, fusedLayer, compiled, ropeTable } from "./layerparts.ts";
 import type * as Shaders from "../../shaders.ts";
-import { mapMatrices } from "./layerparts-types.ts";
+import { mapMatrices, needPipe } from "./layerparts-types.ts";
 import type { Dispatch, ModelShape, Owned, Shape, Weights } from "./device.ts";
-import type { Form, Grouping, MatrixKey, PipeKey, Pipes } from "./layerparts.ts";
+import type { Form, Grouping, MatrixKey, Pipes } from "./layerparts.ts";
 import type { Alive, GenerateFound, SamplingAlone, SamplingTimed, TokenWork } from "../../contracts/benchmark.ts";
 // T368.7: the types of a run of tokens.
 // the model a run is of: a shape and a vocabulary
@@ -43,14 +43,20 @@ async function generationPipes(headSize: number, form: Form): Promise<Generation
   const { maxComputeWorkgroupStorageSize: memory, maxComputeInvocationsPerWorkgroup, maxComputeWorkgroupSizeX } = shared.device.limits;
   const flash = shared.WGSL.flashShape({ headSize, half: false, subgroups: false, memory, threads: Math.min(maxComputeInvocationsPerWorkgroup, maxComputeWorkgroupSizeX) });
   if (flash.none) throw new Error(flash.none);
-  const pipes = {} as GenerationPipes;
-  const classifier = form.dp4a ? shared.WGSL.fusedDp4aMatVec({ output: "write", weights: "int8" }) : shared.WGSL.fusedMatVec({ input: "norm", output: "write", subgroups: false });
-  for (const [key, code] of [["embed", shared.WGSL.EMBED], ["flash", shared.WGSL.flashTile(flash)], ...layerCodes(form), ["classifier", classifier]] satisfies [PipeKey | "embed" | "classifier", string][]) {
-    pipes[key] = await compiled(code);
+  const layer: Pipes = {};
+  const embed = await compiled(shared.WGSL.EMBED);
+  postMessage({ alive: true } satisfies Alive);
+  layer.flash = await compiled(shared.WGSL.flashTile(flash));
+  postMessage({ alive: true } satisfies Alive);
+  for (const [key, code] of layerCodes(form)) {
+    layer[key] = await compiled(code);
     postMessage({ alive: true } satisfies Alive);
   }
-  pipes.sampler = await samplerPipes();
-  return pipes;
+  const classifierCode = form.dp4a ? shared.WGSL.fusedDp4aMatVec({ output: "write", weights: "int8" }) : shared.WGSL.fusedMatVec({ input: "norm", output: "write", subgroups: false });
+  const classifier = await compiled(classifierCode);
+  postMessage({ alive: true } satisfies Alive);
+  const sampler = await samplerPipes();
+  return { ...layer, embed, classifier, sampler };
 }
 // T191: the two ways of sampling a token on the GPU, measured side by side: SAMPLE's one workgroup (T151) and the
 // sampling in chunks of the vocabulary (shaders/stages.ts's SAMPLER_STAGES, a workgroup a chunk)
@@ -150,7 +156,8 @@ function generationParts(model: GenerateModel, form: Form, pipes: GenerationPipe
   const rows = Math.ceil(vocab / (form.dp4a ? shared.WGSL.ORT_DP4A_MATVEC_ROWS : shared.WGSL.MUL_MAT_VEC_ROWS));
   const across = Math.min(rows, shared.device.limits.maxComputeWorkgroupsPerDimension);
   if (form.dp4a) {
-    dispatches.push([pipes.normQuantize, group(pipes.normQuantize, [[0, v.h], [1, v.norms], [2, quantized.xq], [3, quantized.xs], [4, u.final], [5, step]]), 1, 1],
+    const normQuantize = needPipe(pipes, "normQuantize");
+    dispatches.push([normQuantize, group(normQuantize, [[0, v.h], [1, v.norms], [2, quantized.xq], [3, quantized.xs], [4, u.final], [5, step]]), 1, 1],
       [pipes.classifier, group(pipes.classifier, [[0, classifier.w], [1, classifier.s], [2, quantized.xq], [3, u.classifier], [4, quantized.xs], [5, v.logits]]), across, Math.ceil(rows / across)]);
   } else {
     dispatches.push([pipes.classifier, group(pipes.classifier, [[0, classifier.w], [1, classifier.s], [2, v.h], [3, u.classifier], [4, v.norms], [5, v.logits]]), across, Math.ceil(rows / across)]);
@@ -212,7 +219,7 @@ async function generationRun(parts: Pick<GenerationParts, "vectors" | "encode">,
   const v = parts.vectors, bytes = per * 4 + shared.WGSL.STATE_BYTES;
   const into = target ?? buffer(bytes, MAP_READ | COPY_DST);
   const ids = new Uint32Array(count);
-  let state!: Uint32Array<ArrayBuffer>;
+  let state: Uint32Array<ArrayBuffer> = new Uint32Array(0);
   const began = performance.now();
   for (let done = 0; done < count; done += per) {
     const encoder = shared.device.createCommandEncoder();

@@ -49,7 +49,10 @@ export function gatedFfn({ plan, eps, k, floats, matrix, at, S, matmuls }: Core)
   const single = [matrix("w1"), matrix("w2"), matrix("w3")] as const;
   const double = plan.layers.some(({ double }) => double) ? [matrix("w1_double"), matrix("w2_double"), matrix("w3_double")] as const : null;
   if (sub && double) throw new Error("This engine has no norm in front of w2 of an FFN twice as wide.");
-  const layers = plan.layers.map(({ double: twice, ffn }) => ({ m: twice ? double! : single, at: ffn, hidden: twice ? 2 * inside : inside }));
+  const layers = plan.layers.map(({ double: twice, ffn }) => {
+    if (twice && !double) throw new Error("The plan has a double-width FFN layer and no double FFN tensors.");
+    return { m: twice && double ? double : single, at: ffn, hidden: twice ? 2 * inside : inside };
+  });
   return (l, count) => {
     const { m: [w1, w2, w3], at: a, hidden } = layers[l];
     matmuls(xb, count, [[w1, hb, S, a], [w3, hb2, S, a]]);

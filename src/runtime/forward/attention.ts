@@ -131,7 +131,8 @@ export const attention: Kind = {
         if (local && !localCos) throw new Error("The plan has a local layer and no RoPE tables of the local layers.");
         const cosOf = local ? localCos : cosTable, sinOf = local ? localSin : sinTable;
         // (T331: this layer's tensors, its place in their stacks, and its widths)
-        const { wq, wk, wv, wo, qNorm, kNorm } = wide ? wider! : narrow;
+        if (wide && !wider) throw new Error("The plan has a wide layer and no wide attention tensors.");
+        const { wq, wk, wv, wo, qNorm, kNorm } = wide && wider ? wider : narrow;
         const HS = headSize * 4, kvWidth = kvHeads * headSize;
         // (a Qwen3.5's gate of the attention's output is one more matrix of the same input)
         // (T330: a layer that reads another's keys and values multiplies by wq alone)

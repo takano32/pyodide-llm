@@ -25,8 +25,13 @@ export type Tried = Attending & { name: string; tiles?: boolean; engine?: boolea
 // read and no others (the DP4A forms' quantize, a vec attention's vec, vecReduce and vecShape): read as there, by the
 // form that put them
 export type PipeKey = "small" | "flash" | "norm" | "rope" | "swiglu" | "product" | "qkv" | "add" | "glu" | "quantize" | "normQuantize" | "vec" | "vecReduce";
-export type Pipes = Record<PipeKey, GPUComputePipeline> & { vecShape: FlashVecShape };
-export type AttentionPipes = Partial<Pick<Pipes, "flash" | "vec" | "vecReduce" | "vecShape">>;
+export type Pipes = Partial<Record<PipeKey, GPUComputePipeline>> & { vecShape?: FlashVecShape };
+export type AttentionPipes = Pick<Pipes, "flash" | "vec" | "vecReduce" | "vecShape">;
+export function needPipe(pipes: Pipes, key: PipeKey): GPUComputePipeline {
+  const pipe = pipes[key];
+  if (!pipe) throw new Error(`missing ${key} pipeline`);
+  return pipe;
+}
 // what a binding takes: a buffer, or a range of one
 export type Bindable = GPUBuffer | GPUBufferBinding;
 export type Entry = [binding: number, resource: Bindable];

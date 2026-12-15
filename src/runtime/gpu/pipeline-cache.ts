@@ -213,27 +213,24 @@ export async function withGpuErrorScope<T>(
   if (!hasScopes) return await fn();
   device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
-  let result!: Awaited<T>;
-  let failure: unknown;
-  let failed = false;
+  let outcome: { ok: true; value: Awaited<T> } | { ok: false; error: unknown };
   try {
-    result = await fn();
+    outcome = { ok: true, value: await fn() };
   } catch (error) {
-    failure = error;
-    failed = true;
+    outcome = { ok: false, error };
   }
   const validation = await device.popErrorScope();
   const outOfMemory = await device.popErrorScope();
   const diagnostic = formatGpuScopeError(operation, validation, outOfMemory);
-  if (failed) {
+  if (!outcome.ok) {
     if (diagnostic) {
-      const base = failure instanceof Error ? failure.message : String(failure);
-      throw new Error(`${base} (${diagnostic})`, { cause: failure });
+      const base = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+      throw new Error(`${base} (${diagnostic})`, { cause: outcome.error });
     }
-    throw failure;
+    throw outcome.error;
   }
   if (diagnostic) throw new Error(diagnostic);
-  return result;
+  return outcome.value;
 }
 
 /**

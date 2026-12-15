@@ -39,7 +39,7 @@ assert.equal(gpuPlan({ packed: false, fallback: false }, [...MODELS2, "Llama 3.2
 const onceKeys = planned.map(({ message }) => message.step).filter((key) => key !== "bandwidth" && key !== "token");
 assert.equal(new Set(onceKeys).size, onceKeys.length, `a step asked twice is kept once: ${onceKeys}`);
 const keptFound: { bandwidth: any[]; token: any[]; [key: string]: any } = { bandwidth: [], token: [] };
-for (const [i, { name, message }] of planned.entries()) gpuKept(keptFound, message.step, { name, result: i });
+for (const [i, { name, message }] of planned.entries()) gpuKept(keptFound, message.step, { name, result: i as never });
 assert.deepEqual(keptFound.bandwidth.map(({ result }) => result), [2, 3, 4]);
 assert.deepEqual(keptFound.token.map(({ name }) => name), planned.slice(5, 10).map(({ name }) => name));
 assert.deepEqual(Object.keys(keptFound), ["bandwidth", "token", "check", "nan", "layer", "layer steps", "generate", "overhead", "ceilings", "prompt", "ternary"]);

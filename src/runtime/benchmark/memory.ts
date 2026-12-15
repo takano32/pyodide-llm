@@ -19,7 +19,7 @@
 import type { Answer, MemoryGrown, ToMemory } from "../contracts/benchmark.ts";
 import { errorMessage, errorName } from "../failure.ts";
 const PAGE = 65536;
-let memory: WebAssembly.Memory | undefined, maximum!: number | null, filled = 0, seed = 0x9e3779b9 | 0;
+let memory: WebAssembly.Memory | undefined, maximum: number | null = null, filled = 0, seed = 0x9e3779b9 | 0;
 
 onmessage = ({ data }: MessageEvent<ToMemory>) => {
   try {

@@ -61,26 +61,31 @@ async function run(mib: number): Promise<StorageRun> {
   const dir = await root.getDirectoryHandle(FOLDER, { create: true });
   doing = "making the file (getFileHandle)";
   const file = await dir.getFileHandle(FILE, { create: true });
-  const out = { mib: size / (1 << 20), pieces: count } as StorageRun;
   let began = performance.now();
   doing = "opening the file (createSyncAccessHandle)";
   const handle = await file.createSyncAccessHandle();
-  out.openSeconds = seconds(began);
+  const openSeconds = seconds(began);
+  let secondHandle: string;
+  let truncateSeconds: number;
+  let sequential: StorageRun["sequential"];
+  let scatteredResult: StorageRun["scattered"];
+  let scatteredFlushEach: StorageRun["scatteredFlushEach"];
+  let readResult: StorageRun["read"];
   try {
     // T137 (7): a second tab opening the same model.bin must be refused, not share the file
     try {
       const second = await file.createSyncAccessHandle();
       second.close();
-      out.secondHandle = "opened (NOT refused)";
+      secondHandle = "opened (NOT refused)";
     } catch (error) {
-      out.secondHandle = `refused (${errorName(error)})`;
+      secondHandle = `refused (${errorName(error)})`;
     }
     doing = "sizing the file (truncate)";
     began = performance.now();
     handle.truncate(size);
     doing = "sizing the file (flush)";
     handle.flush();
-    out.truncateSeconds = seconds(began);
+    truncateSeconds = seconds(began);
     const bytes = new Uint8Array(PIECE);
     const put = (i: number) => {
       fill(bytes, i);
@@ -103,10 +108,10 @@ async function run(mib: number): Promise<StorageRun> {
     const apart = scattered(count);
     stage("writing in order", 1);
     doing = "writing in order (write, flush)";
-    out.sequential = once(Array.from({ length: count }, (_, i) => i));
+    sequential = once(Array.from({ length: count }, (_, i) => i));
     stage("writing far apart", 2);
     doing = "writing far apart (write, flush)";
-    out.scattered = once(apart);
+    scatteredResult = once(apart);
     // (c) far apart with a flush after every piece and the small record rewritten, as a resumable conversion would
     // at every boundary of a tensor (T137, 2: the record comes after the flush of the output)
     doing = "opening the record of progress (getFileHandle, createSyncAccessHandle)";
@@ -131,7 +136,7 @@ async function run(mib: number): Promise<StorageRun> {
         doing = "writing far apart, a flush after each piece and the record rewritten";
         flushing += performance.now() - f;
       }
-      out.scatteredFlushEach = { seconds: seconds(start), flushSeconds: flushing / 1000 };
+      scatteredFlushEach = { seconds: seconds(start), flushSeconds: flushing / 1000 };
     } finally {
       doing = "closing the record of progress (close)";
       progress.close();
@@ -145,22 +150,34 @@ async function run(mib: number): Promise<StorageRun> {
       const read = handle.read(bytes, { at: i * PIECE });
       if (read !== PIECE || new Uint32Array(bytes.buffer, 0, 1)[0] !== i) wrong++;
     }
-    out.read = { seconds: seconds(began), wrong };
+    readResult = { seconds: seconds(began), wrong };
   } finally {
     doing = "closing the file (close)";
     handle.close();
   }
   // the review of T137 (5): once closed, the file opens again (a handle left open would look like another tab)
+  let reopen: string;
   try {
     const again = await file.createSyncAccessHandle();
     again.close();
-    out.reopen = "opened";
+    reopen = "opened";
   } catch (error) {
-    out.reopen = `refused (${errorName(error)})`;
+    reopen = `refused (${errorName(error)})`;
   }
   doing = "removing the folder (removeEntry)";
   await root.removeEntry(FOLDER, { recursive: true });
-  return out;
+  return {
+    mib: size / (1 << 20),
+    pieces: count,
+    openSeconds,
+    secondHandle,
+    truncateSeconds,
+    sequential,
+    scattered: scatteredResult,
+    scatteredFlushEach,
+    read: readResult,
+    reopen,
+  };
 }
 
 onmessage = async ({ data }: MessageEvent<ToStorage>) => {

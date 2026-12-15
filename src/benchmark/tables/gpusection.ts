@@ -136,10 +136,24 @@ export function gpuSkippedSteps({ packed, fallback, maxBufferSize }: Pick<GpuInf
   return steps.length ? { reason, steps } : undefined;
 }
 
+const KEEP_STEP: { [K in GpuStepKey]: (found: GpuFound, step: Step<BenchGpuResults[K]>) => void } = {
+  info: (found, step) => { found.info = step; },
+  check: (found, step) => { found.check = step; },
+  nan: (found, step) => { found.nan = step; },
+  bandwidth: (found, step) => { found.bandwidth.push(step); },
+  token: (found, step) => { found.token.push(step); },
+  layer: (found, step) => { found.layer = step; },
+  "layer steps": (found, step) => { found["layer steps"] = step; },
+  generate: (found, step) => { found.generate = step; },
+  overhead: (found, step) => { found.overhead = step; },
+  ceilings: (found, step) => { found.ceilings = step; },
+  prompt: (found, step) => { found.prompt = step; },
+  ternary: (found, step) => { found.ternary = step; },
+};
+
 /** found with a step kept under its key: bandwidth and token at the end of their lists, the others in their place */
-export function gpuKept(found: GpuFound, key: GpuStepKey, step: Step<unknown>): void {
-  if (key === "bandwidth" || key === "token") found[key].push(step as Step<never>);
-  else found[key] = step as Step<never>;
+export function gpuKept<K extends GpuStepKey>(found: GpuFound, key: K, step: Step<BenchGpuResults[K]>): void {
+  KEEP_STEP[key](found, step);
 }
 
 /** Why the GPU section does not run here, from the adapter's step: no WebGPU or no adapter is "none" (not in this

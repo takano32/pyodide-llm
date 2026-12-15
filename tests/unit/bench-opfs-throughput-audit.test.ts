@@ -82,10 +82,10 @@ describe("OPFS benchmark & storage module source contracts (T2398)", () => {
   it("measures 8 MiB sequential, scattered, flush-each, and verified read-back with strict handle cleanup", () => {
     expect(STORAGE_BENCH_SRC).toContain("const PIECE = 8 << 20;");
     expect(STORAGE_BENCH_SRC).toContain("const STAGES = 4;");
-    expect(STORAGE_BENCH_SRC).toContain("out.sequential = once(");
-    expect(STORAGE_BENCH_SRC).toContain("out.scattered = once(apart);");
-    expect(STORAGE_BENCH_SRC).toContain("out.scatteredFlushEach = { seconds: seconds(start), flushSeconds: flushing / 1000 };");
-    expect(STORAGE_BENCH_SRC).toContain("out.read = { seconds: seconds(began), wrong };");
+    expect(STORAGE_BENCH_SRC).toContain("sequential = once(");
+    expect(STORAGE_BENCH_SRC).toContain("scatteredResult = once(apart);");
+    expect(STORAGE_BENCH_SRC).toContain("scatteredFlushEach = { seconds: seconds(start), flushSeconds: flushing / 1000 };");
+    expect(STORAGE_BENCH_SRC).toContain("readResult = { seconds: seconds(began), wrong };");
     expect(STORAGE_BENCH_SRC).toContain("progress.close();");
     expect(STORAGE_BENCH_SRC).toContain("handle.close();");
     expect(STORAGE_BENCH_SRC).toContain("await root.removeEntry(FOLDER, { recursive: true });");

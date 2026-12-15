@@ -5,7 +5,7 @@ import "./isolation.ts";
 import { MODELS } from "../models.ts";
 import type { Site } from "../models.ts";
 import { $ } from "./dom.ts";
-import { cellsOf } from "../bench.ts";
+import { cellsOf, SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
 import { current, runAt, runNames, sectionAt } from "./running.ts";
 import { unstarted } from "../runtime/updated.ts";
@@ -50,8 +50,33 @@ function partOf(section: HTMLElement): Part {
   return { section, run, state, progress, out };
 }
 // (every name of SECTIONS has its section: tests/bench/bench.ts holds benchmark.astro's sections to SECTIONS, T643.16)
-export const parts: Readonly<Record<Name, Part>> = Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[data-section]")]
-  .map((section) => [section.dataset.section as Name, partOf(section)])) as Record<Name, Part>;
+const SECTION_SET: ReadonlySet<string> = new Set(SECTIONS);
+function isSectionName(name: string | undefined): name is Name {
+  return name !== undefined && SECTION_SET.has(name);
+}
+function buildParts(): Readonly<Record<Name, Part>> {
+  const found: Partial<Record<Name, Part>> = {};
+  for (const section of document.querySelectorAll<HTMLElement>("section[data-section]")) {
+    const name = section.dataset.section;
+    if (isSectionName(name)) found[name] = partOf(section);
+  }
+  const need = (name: Name): Part => {
+    const part = found[name];
+    if (!part) throw new Error(`missing section[data-section="${name}"]`);
+    return part;
+  };
+  return {
+    device: need("device"),
+    cpu: need("cpu"),
+    model: need("model"),
+    gpu: need("gpu"),
+    nextgen: need("nextgen"),
+    storage: need("storage"),
+    line: need("line"),
+    memory: need("memory"),
+  };
+}
+export const parts: Readonly<Record<Name, Part>> = buildParts();
 
 // Markdown as the page shows it: tables and paragraphs, which is all the sections write
 const escape = (text: string) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] ?? c));

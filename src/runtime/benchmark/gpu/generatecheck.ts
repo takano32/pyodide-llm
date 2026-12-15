@@ -388,14 +388,16 @@ async function checkGeneration(): Promise<Verdicts> {
       const p = pos + k;
       let h = embedded(tokens[k]);
       // the GPU's quantized vector in place of x (T175), held to quantize_x of x
-      const taken = (at: number, x: Float64Array, what: string) => {
-        const { xq, xs } = vectors![k][at], { wrong } = quantizedOff(x, xq, xs, at === 4 * model.layers ? NORMED_SCALE_LINE : scaleLine(INPUTS[at % 4]));
-        if (wrong) quantizing.push(`token ${k}, ${what}: ${wrong}`);
-        return dequantized(xq, xs);
-      };
+      const taken = vectors
+        ? (at: number, x: Float64Array, what: string) => {
+            const { xq, xs } = vectors[k][at], { wrong } = quantizedOff(x, xq, xs, at === 4 * model.layers ? NORMED_SCALE_LINE : scaleLine(INPUTS[at % 4]));
+            if (wrong) quantizing.push(`token ${k}, ${what}: ${wrong}`);
+            return dequantized(xq, xs);
+          }
+        : undefined;
       data.layers.forEach((m, l) => {
         const r = layerReference(shape, p, { ...m, h, norms: data.norms.subarray(2 * l * dim, (2 * l + 2) * dim), keys: keys[l], values: values[l],
-          angles: layerAngles(headSize, p), eps: data.eps }, vectors ? (point, x) => taken(4 * l + INPUTS.indexOf(point), x, `layer ${l} ${point}`) : undefined,
+          angles: layerAngles(headSize, p), eps: data.eps }, taken ? (point, x) => taken(4 * l + INPUTS.indexOf(point), x, `layer ${l} ${point}`) : undefined,
         (which, x) => {
           const held = heldHalves(x, caches[l][which].subarray(p * kvDim, (p + 1) * kvDim));
           rounded.push(held);
@@ -408,7 +410,7 @@ async function checkGeneration(): Promise<Verdicts> {
       let squares = 0;
       for (const value of h) squares += value * value;
       const scale = 1 / Math.sqrt(squares / dim + data.eps), final = 2 * model.layers * dim;
-      const normed = h.map((value, i) => data.norms[final + i] * (scale * value)), x = vectors ? taken(4 * model.layers, normed, "the classifier") : normed;
+      const normed = h.map((value, i) => data.norms[final + i] * (scale * value)), x = taken ? taken(4 * model.layers, normed, "the classifier") : normed;
       const signed = new Int8Array(data.classifier.w.buffer), logits = new Float32Array(model.vocab);
       for (let r = 0; r < model.vocab; r++) {
         let sum = 0;

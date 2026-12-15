@@ -186,7 +186,7 @@ async function layerSteps(): Promise<LayerStepsFound> {
       rows.push(row);
       try {
         const pipes = await layerPipes(shape, form);
-        const each = await validated(async () => [...Array(copies)].map((_, copy) => parts.dispatches(form, pipes, copy) as Step[]));
+        const each = await validated(async () => [...Array(copies)].map((_, copy) => parts.dispatches(form, pipes, copy)));
         row.dispatches = each[0].length;
         // how many of each step a layer dispatches, in the layer's order
         const rowSteps: { step: string; count: number }[] = [];
