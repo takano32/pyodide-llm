@@ -104,6 +104,8 @@ KNOWN = {
     # sentencepiece model's, the one its authors trained
     "hf-eurollm-1.7b-instruct": {"why": "NFKC of tokenizer.model (T249)",
                                  "text": lambda text, prompt: unicodedata.normalize("NFKC", text)},
+    "hf-qwen4-35b-a3b-iq2": {"why": "Qwen4Tokenizer.apply_chat_template keeps special-looking text in user content literal",
+                             "text": lambda text, prompt: text},
 }
 # T312: the page's IDs must be the real ones exactly. One more BOS in front of the real IDs (the page always starts
 # with a token, T131) passes only for the entries below, each where what that BOS does was measured and found small

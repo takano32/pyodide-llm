@@ -826,6 +826,7 @@ export function mountAudioInputUI(): void {
   const bar = document.createElement("div");
   bar.id = "audio-attach-bar";
   bar.className = "audio-attach-bar";
+  bar.dataset.hasItems = "false";
 
   const fileInput = document.createElement("input");
   fileInput.id = "audio-file-input";

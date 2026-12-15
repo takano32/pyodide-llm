@@ -214,7 +214,7 @@ const CASES: Record<string, ((context: any, name: string) => Promise<void>) & { 
   "model page, a conversion offline": converting(() => undefined, (name: string, said: any) => isNot(name, said.error), { offline: true }),
   // ---- the worker itself (a page that came from a cache, after the deployment: its script is held, the worker is not)
   "model page, the worker gone and the page's script with it": async (context, name) => {
-    rule = (file: string, method: string) => (family("worker")(file) || (family("index.astro_astro_type_script_index_0_lang")(file) && method === "HEAD") ? 404 : undefined);
+    rule = (file: string, method: string) => (family("worker")(file) || (family("main", "index.astro_astro_type_script_index_0_lang")(file) && method === "HEAD") ? 404 : undefined);
     const page = await modelPage(context);
     await acrossReload(() => page.waitForFunction(() => document.querySelector(".error .bubble"), null, { timeout: 60000 }));
     const said = await page.evaluate(lastError);
