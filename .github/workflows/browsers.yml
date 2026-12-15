@@ -59,6 +59,21 @@ jobs:
       - name: Install the test tools
         run: npm ci
 
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-${{ matrix.browsers }}
+
       # chrome and msedge are what the runner has installed; when it has not, Playwright installs them
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the browsers
@@ -69,7 +84,15 @@ jobs:
           for browser in ${{ matrix.browsers }}; do
             case "$browser" in
               chrome|msedge) node -e 'require("playwright-core").chromium.launch({ channel: process.argv[1] }).then((b) => b.close())' "$browser" || npx playwright-core install "$browser" ;;
-              *) npx playwright-core install --with-deps "$browser" ;;
+              *)
+                if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+                  if [ "${{ runner.os }}" = "Linux" ]; then
+                    npx playwright-core install-deps "$browser"
+                  fi
+                else
+                  npx playwright-core install --with-deps "$browser"
+                fi
+                ;;
             esac
           done
 
@@ -300,13 +323,29 @@ jobs:
           python -m pip install --quiet numpy
           python scripts/python_facts.py
 
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-${{ matrix.size == 'small' && 'chromium-webkit' || 'chromium' }}
+
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and Chromium
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
           npm ci
-          npx playwright-core install --with-deps chromium ${{ matrix.size == 'small' && 'webkit' || '' }}
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium ${{ matrix.size == 'small' && 'webkit' || '' }}
+          else
+            npx playwright-core install --with-deps chromium ${{ matrix.size == 'small' && 'webkit' || '' }}
+          fi
 
       - name: Fetch, convert and run
         shell: bash

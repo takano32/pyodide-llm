@@ -1,6 +1,14 @@
 # tests/suite/light.sh (T746): light test suite profile.
 run_light_suite() {
-part "unit tests of the engine" python -m pytest tests -q
+pytest_args=(tests -q)
+if python -c "import xdist" >/dev/null 2>&1; then
+  pytest_args+=(-n auto)
+fi
+if [ -n "${PYTEST_EXTRA_ARGS:-}" ]; then
+  # shellcheck disable=SC2206
+  pytest_args+=(${PYTEST_EXTRA_ARGS})
+fi
+part "unit tests of the engine" python -m pytest "${pytest_args[@]}"
 # the ledger: TASKS.md keeps the tasks still moving and a table of contents made from their headings, docs/tasks/ the done ones
 part "the ledger's tables of contents" python tests/ledger.py --check
 part "the task ledger and commit prefix contract (T1382)" node tests/contracts/task-ledger-check.ts

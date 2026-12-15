@@ -111,7 +111,7 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest pytest-cov tokenizers regex sentencepiece jinja2 setuptools ruff pyright
+          pip install --quiet numpy pytest pytest-xdist pytest-cov tokenizers regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
@@ -164,8 +164,11 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         env:
           WHY: ${{ github.event_name }}
+          PYTHONPATH: src:src/python
+          PYTEST_EXTRA_ARGS: --cov=src/python --cov-branch --cov-report=json:.tmp/coverage.json
         run: |
           t0=$(date +%s)
+          mkdir -p .tmp
           echo "suite: light, by $WHY, $(node -p 'require("os").cpus()[0].model')"
           bash tests/suite.sh light
           echo "STEP_TESTS_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
@@ -173,10 +176,7 @@ jobs:
 
       - name: Python coverage ratchet & summary (T946)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
-        run: |
-          mkdir -p .tmp
-          PYTHONPATH=src:src/python pytest -q tests/unit --cov=src/python --cov-branch --cov-report=json:.tmp/coverage.json
-          python3 scripts/coverage_report.py .tmp/coverage.json --min-total 75.0 --summary-out "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/coverage_report.py .tmp/coverage.json --min-total 75.0 --summary-out "$GITHUB_STEP_SUMMARY"
 
       - name: Benchmark archive & performance.md sync check (T926)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -488,11 +488,26 @@ jobs:
           fi
           npm run build
 
+      - name: Get Playwright version (nightly)
+        id: pw-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers (nightly)
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium-firefox-webkit
+
       - name: Install the browsers (nightly)
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npx playwright-core install --with-deps chromium firefox webkit
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium firefox webkit
+          else
+            npx playwright-core install --with-deps chromium firefox webkit
+          fi
 
       - name: A page left open across a deployment (nightly)
         timeout-minutes: 45

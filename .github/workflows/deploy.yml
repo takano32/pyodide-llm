@@ -79,7 +79,7 @@ jobs:
       - name: Download and convert the models, compile the kernels
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools ruff pyright
+          pip install --quiet numpy pytest pytest-xdist tokenizers regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
