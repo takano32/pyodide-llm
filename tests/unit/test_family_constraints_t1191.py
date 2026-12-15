@@ -22,7 +22,7 @@ def test_family_constraints_doc_is_up_to_date() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr or proc.stdout
-    assert "28 families" in proc.stdout
+    assert "29 families" in proc.stdout
 
 
 def test_family_constraints_contains_all_schema_families_and_columns() -> None:
