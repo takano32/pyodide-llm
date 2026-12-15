@@ -6,8 +6,29 @@
     "built": "simdkernel.so",
     "served": "coi.js"
   },
-  "either": { "runtime": [".js", ".ts"] },
-  "skip": ["node_modules", "dist", ".tmp", ".git", ".claude", ".venv", ".astro", "tests", "docs"],
-  "anywhere": ["__pycache__"],
-  "packages": { "llm": "engine", "llama2_convert": "convert" }
+  "either": {
+    "runtime": [
+      ".js",
+      ".ts"
+    ]
+  },
+  "skip": [
+    "node_modules",
+    "dist",
+    ".tmp",
+    ".git",
+    ".claude",
+    ".venv",
+    ".astro",
+    "tests",
+    "docs",
+    "build"
+  ],
+  "anywhere": [
+    "__pycache__"
+  ],
+  "packages": {
+    "llm": "engine",
+    "llama2_convert": "convert"
+  }
 }
