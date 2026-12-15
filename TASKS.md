@@ -72,7 +72,7 @@
 - [ ] T3007 [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換・推論対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 進行中
   - [ ] T3007.1 [中][推論] 学習済み per-head `attn_sinks`（`[n_heads]`）を `layout_defs.py`・Python CPU・WASM/JS・WebGPU Attention へ追加 — 完了
   - [ ] T3007.2 [中][推論] `gpt-oss` 用 MoE 拡張（`moe_router_bias`・`moe_b1/b2/b3`・clipped SwiGLU `swiglu_limit=7.0, alpha=1.702`）を全バックエンドへ実装 — 完了
-  - [ ] T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 未着手
+  - [ ] T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 完了
   - [ ] T3007.4 [中][変換][評価] `src/python/convert/families/` に `gpt-oss` ファミリーを追加し `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除・検証を完了 — 未着手
 - [ ] T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 進行中
   - [ ] T3009.1 [中][変換] `qwen4exp.*` メタデータ抽出・`qwen4_moe` 登録・`blk.40`（`nextn.*`）MTP 層除外および fused `attn_qkv_gate`/`ssm_beta_alpha` 分割マッピングを実装 — 完了
@@ -180,7 +180,7 @@
 
 #### T3007.1 [中][推論] 学習済み per-head `attn_sinks`（`[n_heads]`）を `layout_defs.py`・Python CPU・WASM/JS・WebGPU Attention へ追加 — 状態: **完了（2026-12-15）**
 #### T3007.2 [中][推論] `gpt-oss` 用 MoE 拡張（`moe_router_bias`・`moe_b1/b2/b3`・clipped SwiGLU `swiglu_limit=7.0, alpha=1.702`）を全バックエンドへ実装 — 状態: **完了（2026-12-15）**
-#### T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 状態: **未着手**
+#### T3007.3 [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 状態: **完了（2026-12-15）**
 #### T3007.4 [中][変換][評価] `src/python/convert/families/` に `gpt-oss` ファミリーを追加し `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除・検証を完了 — 状態: **未着手**
 
 ### T3009 [中][変換][モデル] Qwen4 MoE（`qwen4exp_text` / `qwen4_moe`）変換・推論対応と `hf-qwen4-35b-a3b-iq2` の `UNCONVERTIBLE` 解除 — 状態: **進行中**
