@@ -55,9 +55,9 @@ export const ENGINE_SHADERS = [
     DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP,
     // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head of the attention's output)
     GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, MXFP4_MATVEC, MXFP4_MATMUL, KV_Q8_0_ATTN, BATCH_CLASSIFIER_WGSL }),
-  ...EITHER.flatMap((subgroups) => EITHER.map((half) => made({ flashTile }, { headSize: 64, half, subgroups, wgSize: 32, kvTile: 8, minSubgroup: 4 }))),
-  ...EITHER.map((subgroups) => made({ flashVec }, { headSize: 64, subgroups, wgSize: 32, kvTile: 32, dSplit: 16 })),
-  ...EITHER.map((subgroups) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32 })),
+  ...EITHER.flatMap((subgroups) => EITHER.flatMap((half) => EITHER.map((sinks) => made({ flashTile }, { headSize: 64, half, subgroups, wgSize: 32, kvTile: 8, minSubgroup: 4, sinks })))),
+  ...EITHER.flatMap((subgroups) => EITHER.map((sinks) => made({ flashVec }, { headSize: 64, subgroups, wgSize: 32, kvTile: 32, dSplit: 16, sinks }))),
+  ...EITHER.flatMap((subgroups) => EITHER.map((sinks) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32, sinks }))),
   ...EITHER.flatMap((subgroups) => FUSED_INPUTS.flatMap((input) => FUSED_OUTPUTS.map((output) => made({ fusedMatVec }, { input, output, subgroups })))),
   ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "int8" })),
   ...(["silu", "gelu", "relu2", "gpt_oss_swiglu"] as const).map((activation) => made({ moeExpertGateUpShader }, { activation }))];

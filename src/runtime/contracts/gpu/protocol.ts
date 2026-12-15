@@ -67,6 +67,8 @@ export type Vectors = {
   moeB1?: Vector;
   moeB2?: Vector;
   moeB3?: Vector;
+  // T3007.1: learned per-head attention sinks ([n_heads] f32 per attending layer)
+  attnSinks?: Vector;
 };
 
 /** Partial map of GPU-resident `Matrix` descriptors keyed by canonical `TensorName`. */

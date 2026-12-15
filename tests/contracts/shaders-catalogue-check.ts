@@ -45,9 +45,9 @@ const ORDER = {
     "SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
     "GEGLU_ERF", "HEAD_GATE", "MOE_ROUTER_TOPK", "ERGO_MOE_ROUTER_TOPK", "MOE_EXPERT_DOWN_ACCUM", "SPARSE_BLOCK_INDEXER", "SPARSE_FLASH_ATTN", "GATED_RESIDUAL_MIX", "ERGO_PER_DIM_RESIDUAL", "MXFP4_MATVEC", "MXFP4_MATMUL", "KV_Q8_0_ATTN", "BATCH_CLASSIFIER_WGSL",  // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head)
     // (T379.2: each maker's rows together; within a maker subgroups is the outer choice)
-    ...EITHER.flatMap((subgroups) => EITHER.map((half) => `flashTile(half=${half}, subgroups=${subgroups})`)),
-    ...EITHER.map((subgroups) => `flashVec(subgroups=${subgroups})`),
-    ...EITHER.map((subgroups) => `flashVecReduce(subgroups=${subgroups})`),
+    ...EITHER.flatMap((subgroups) => EITHER.flatMap((half) => EITHER.map((sinks) => `flashTile(half=${half}, subgroups=${subgroups}, sinks=${sinks})`))),
+    ...EITHER.flatMap((subgroups) => EITHER.map((sinks) => `flashVec(subgroups=${subgroups}, sinks=${sinks})`)),
+    ...EITHER.flatMap((subgroups) => EITHER.map((sinks) => `flashVecReduce(subgroups=${subgroups}, sinks=${sinks})`)),
     ...EITHER.flatMap((subgroups) => ["norm", "plain"].flatMap((input) => ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"].map((output) => `fusedMatVec(input=${input}, output=${output}, subgroups=${subgroups})`))),
     "fusedDp4aMatVec(output=rope, weights=int8)", "fusedDp4aMatVec(output=add, weights=int8)", "fusedDp4aMatVec(output=swiglu, weights=int8)", "fusedDp4aMatVec(output=write, weights=int8)",
     "fusedDp4aMatVec(output=geglu, weights=int8)", "fusedDp4aMatVec(output=geglu_erf, weights=int8)",
@@ -127,8 +127,13 @@ console.log(`shaders-catalogue-check: ${makersOfWgsl(shadersModule).length} make
 // declaration that comes back unused, or a struct dropped where it is bound, is said here. Names a piece of text
 // shared by two shaders gives both, of which one uses fewer, are listed (LEFT): taking them out is another text, and
 // every device's key.
-const LEFT: Record<string, string[]> = { "flashVec(subgroups=true)": ["lanes_add4"],
-  "flashVecReduce(subgroups=false)": ["shuffle_down", "shuffle_down4", "shuffle"], "flashVecReduce(subgroups=true)": ["shuffle_down", "shuffle_down4", "shuffle"] };
+const LEFT: Record<string, string[]> = {
+  "flashVec(subgroups=true, sinks=false)": ["lanes_add4"], "flashVec(subgroups=true, sinks=true)": ["lanes_add4"],
+  "flashVecReduce(subgroups=false, sinks=false)": ["shuffle_down", "shuffle_down4", "shuffle"],
+  "flashVecReduce(subgroups=false, sinks=true)": ["shuffle_down", "shuffle_down4", "shuffle"],
+  "flashVecReduce(subgroups=true, sinks=false)": ["shuffle_down", "shuffle_down4", "shuffle"],
+  "flashVecReduce(subgroups=true, sinks=true)": ["shuffle_down", "shuffle_down4", "shuffle"],
+};
 const given = [...rows.map((row) => [said(row), row.text()]),
   // (T547.2.3: and a Q4_K model's, each with its Q4_K text)
   ...[null, "ternary", "blocks"].flatMap((own) => formsOf({ features: new Set(["shader-f16", "subgroups"]), limits: { maxComputeWorkgroupStorageSize: 1e9, maxComputeInvocationsPerWorkgroup: 1e9, maxComputeWorkgroupSizeX: 1e9 } }, own)

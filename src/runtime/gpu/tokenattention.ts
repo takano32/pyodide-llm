@@ -22,12 +22,12 @@ type Tiles = { name: string; tiles: true; shape?: undefined; pipeline: GPUComput
 type TokenAttention = Vec | Tiles;
 // the model's record of a token's attention, m.tokenAttention, which chooseTokenAttention() sets (T466): the
 // attention taken, what each came to, and the vec form's parts and Params (undefined with the tiles)
-type Chosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number, kvHeads?: number) => GPUBuffer) | undefined };
+type Chosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number, kvHeads?: number, sinkOffset?: number) => GPUBuffer) | undefined };
 // the buffers an attention's dispatches bind (parts and params: the vec form's; T261.4.2: window, the layer's, which the
 // tiles' flash has in it and the vec form's params are made for; T334.2: head, the size of the layer's heads, whose
 // pipelines it takes, the tiles' and the vec form's)
-type Io = { q: GPUBuffer; keys: GPUBuffer; values: GPUBuffer; out: GPUBuffer; flash: GPUBuffer; step: GPUBuffer; parts?: GPUBuffer; params?: (nwg: number, window: number, head: number, kvHeads?: number) => GPUBuffer;
-  window?: number; head: number; kvHeads?: number };
+type Io = { q: GPUBuffer; keys: GPUBuffer; values: GPUBuffer; out: GPUBuffer; flash: GPUBuffer; step: GPUBuffer; parts?: GPUBuffer; params?: (nwg: number, window: number, head: number, kvHeads?: number, sinkOffset?: number) => GPUBuffer;
+  window?: number; head: number; kvHeads?: number; sinks?: GPUBuffer; sinkOffset?: number };
 
 // ---- T224: the attention of a generated token. The candidates: llama.cpp's decode form (shaders/attention.ts's flashVec and
 // flashVecReduce: the positions split over nwg workgroups a head, then reduced), with subgroups where there are (and
@@ -43,8 +43,9 @@ async function chooseTokenAttention(m: Model): Promise<void> {
   const { device, plan } = m;
   const { subgroups } = m.features;
   // (T334.2: of each size of heads the layers have, a shape and its pipelines: one form, which none of them may refuse)
+  const hasSinks = Boolean(plan.vectors.attnSinks);
   const vec = (withSubgroups: boolean): Vec => {
-    const shapeOf = (headSize: number) => flashVecShape({ headSize, subgroups: withSubgroups, threads: threadsOf(device), subgroupMin: m.info.subgroupMinSize, subgroupMax: m.info.subgroupMaxSize });
+    const shapeOf = (headSize: number) => flashVecShape({ headSize, subgroups: withSubgroups, sinks: hasSinks, threads: threadsOf(device), subgroupMin: m.info.subgroupMinSize, subgroupMax: m.info.subgroupMaxSize });
     const sizes = Object.fromEntries(headsOf(m).map((head) => [head, { shape: shapeOf(head) }] as const));
     const shape = shapeOf(plan.headSize), none = Object.values(sizes).find((each) => each.shape.none)?.shape.none;
     return { name: `${TOKEN_ATTENTION_VEC}${withSubgroups ? ", subgroups" : ""}`, shape: none ? { ...shape, none } : shape, sizes };
@@ -121,11 +122,11 @@ function taken(m: Model, attention: TokenAttention, attentions: Tried[]) {
 // (owned: where they go)
 function paramsOf(m: Model, a: Vec, heads: number, kvHeads: number, owned: GPUBuffer[]) {
   const made = new Map<string, GPUBuffer>();
-  return (nwg: number, window: number, head: number, layerKvHeads = kvHeads) => {
-    const key = `${nwg} ${window} ${head} ${layerKvHeads}`;
+  return (nwg: number, window: number, head: number, layerKvHeads = kvHeads, sinkOffset = 0) => {
+    const key = `${nwg} ${window} ${head} ${layerKvHeads} ${sinkOffset}`;
     let buf = made.get(key);
     if (!buf) {
-      buf = uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window, m.plan.scoreSoftcap ?? 0), owned);
+      buf = uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window, m.plan.scoreSoftcap ?? 0, sinkOffset), owned);
       made.set(key, buf);
     }
     return buf;
@@ -139,15 +140,16 @@ const headsOf = (m: Model) => [...new Set([m.plan.headSize, ...m.plan.shapes.map
 // group, x, y] each: the tiles a workgroup a head; the vec form nwg a head, then (nwg more than 1) the reduce
 // (T334.2: by the pipelines of the layer's size of heads, the prompt's tiles of it or the vec form's)
 function attentionPasses(m: Model, a: TokenAttention, io: Io, heads: number, positions: number): Pass[] {
+  const sinkBuf = io.sinks ? [io.sinks] : [];
   if (a.tiles) {
     const pipeline = m.forms.attention.pipelines[io.head] ?? a.pipeline;
-    return [[pipeline, bind(m, pipeline, [io.q, io.keys, io.values, io.out, io.flash, io.step]), heads, 1]];
+    return [[pipeline, bind(m, pipeline, [io.q, io.keys, io.values, io.out, io.flash, io.step, ...sinkBuf]), heads, 1]];
   }
   const sized = a.sizes[io.head];
   if (!sized.pipeline || !sized.reduce || !io.parts || !io.params) throw new Error("missing vec attention pipeline or io buffers");
-  const nwg = flashVecSplits(sized.shape, positions), params = io.params(nwg, io.window ?? 0, io.head, io.kvHeads);
-  return [[sized.pipeline, bind(m, sized.pipeline, [io.q, io.keys, io.values, io.parts, io.out, params, io.step]), heads * nwg, 1],
-    ...(nwg > 1 ? [[sized.reduce, bind(m, sized.reduce, [io.parts, io.out, params]), heads, 1]] satisfies Pass[] : [])];
+  const nwg = flashVecSplits(sized.shape, positions), params = io.params(nwg, io.window ?? 0, io.head, io.kvHeads, io.sinkOffset ?? 0);
+  return [[sized.pipeline, bind(m, sized.pipeline, [io.q, io.keys, io.values, io.parts, io.out, params, io.step, ...sinkBuf]), heads * nwg, 1],
+    ...(nwg > 1 ? [[sized.reduce, bind(m, sized.reduce, [io.parts, io.out, params, ...sinkBuf]), heads, 1]] satisfies Pass[] : [])];
 }
 // Made-up buffers of an attention of a token over positions (heads of q on kvHeads of keys and values, the model's
 // headSize; shaders/attention.ts's tokenAttentionData: steep, the heads whose q is steep), the output, the Step of the token at
@@ -161,8 +163,10 @@ function attentionIo(m: Model, a: TokenAttention, { heads, kvHeads, positions, s
     m.device.queue.writeBuffer(made, 0, data);
     return made;
   };
-  return { data: { q, keys, values }, window, head: size, q: make(q), keys: make(keys), values: make(values), out: buffer(m, heads * size * 4, STORAGE | COPY_SRC, owned),
+  const sinks = m.plan.vectors.attnSinks ? new Float32Array(heads).map(() => (Math.random() - 0.5) * 4) : undefined;
+  return { data: { q, keys, values, ...(sinks ? { sinks } : {}) }, window, head: size, q: make(q), keys: make(keys), values: make(values), out: buffer(m, heads * size * 4, STORAGE | COPY_SRC, owned),
     step: uniform(m, new Uint32Array([1, positions - 1, 0, 0]), owned), flash: uniform(m, flashParams(heads, kvHeads, size, window, m.plan.scoreSoftcap ?? 0), owned),
+    ...(sinks ? { sinks: make(sinks) } : {}),
     ...(a.tiles ? {} : { parts: buffer(m, flashVecPartsBytes(a.sizes[size].shape, heads), STORAGE, owned), params: paramsOf(m, a, heads, kvHeads, owned) }) };
 }
 // The check of an attention of a token, on made-up numbers against JavaScript's (shaders/attention.ts's tokenAttentionData and

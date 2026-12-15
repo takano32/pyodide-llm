@@ -26,26 +26,35 @@ export function rope(v: usize, fcr: usize, fci: usize, nh: i32, hs: i32, rot: i3
 // heads h0..h1 of nh (T109: the software threads take heads as they take rows of a matmul). Every head is computed
 // alone, the same whatever the range, so the numbers do not depend on how the heads are shared out.
 export function flash_attn(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
-  attentionOf<f32, Plain>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0);
+  attentionOf<f32, Plain, NoSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0, 0);
 }
 // T110: the same over a cache of float16 keys and values (half the bytes to read, the longer the context the more
 // that is). Each is widened to the float32 it stands for, exactly, and then everything is as above: the numbers are
 // those of flash_attn() on the widened cache.
 export function flash_attn_f16(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
-  attentionOf<u16, Plain>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0);
+  attentionOf<u16, Plain, NoSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0, 0);
 }
 // T612: the two of them with the scores capped before the softmax, cap * tanh(score / cap) (a Gemma 2's
 // attn_logit_softcapping), cap > 0. Kernels of their own, so that the two above are the same instructions as before
 // (the cap is a type here: AssemblyScript folds no branch of an argument, AGENTS.md)
 export function flash_attn_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
-  attentionOf<f32, Capped>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap);
+  attentionOf<f32, Capped, NoSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap, 0);
 }
 export function flash_attn_f16_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
-  attentionOf<u16, Capped>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap);
+  attentionOf<u16, Capped, NoSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap, 0);
 }
-// (whether the scores are capped, as attentionOf's second type)
+// T3007.1: learned per-head attention sinks (virtual key with logit sinks[h] and zero value vector; optional cap > 0)
+export function flash_attn_sinks(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32, sinks: usize): void {
+  attentionOf<f32, Plain, WithSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap, sinks);
+}
+export function flash_attn_f16_sinks(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32, sinks: usize): void {
+  attentionOf<u16, Plain, WithSink>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap, sinks);
+}
+// (whether the scores are capped / whether per-head sinks are added, as attentionOf's type parameters)
 type Plain = i32;
 type Capped = f32;
+type NoSink = i32;
+type WithSink = f32;
 
 // T612: cap * tanh(s / cap) on four scores, as cap * (1 - 2 / (exp(2 s / cap) + 1)) (vexp clamps its argument: a
 // score far past the cap is the cap, of its sign); and on one, by fexp, the same numbers to the bit (where vexp gives
@@ -83,21 +92,14 @@ type Capped = f32;
   return (f32x4.extract_lane(a, 0) + f32x4.extract_lane(a, 2)) + (f32x4.extract_lane(a, 1) + f32x4.extract_lane(a, 3));
 }
 
-// @ts-ignore: decorator
-@inline function attentionOf<T, C>(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
-  const E: usize = sizeof<T>();  // bytes per key or value
+function attnScores<T>(q: usize, kc: usize, att: usize, count: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
+  const E: usize = sizeof<T>();
   const kvDim = nkv * hs;
   const kvMul = nh / nkv;
   const hs4 = hs & ~3;
-  const count = pos + 1, count4 = count & ~3;
+  const count4 = count & ~3;
   const isq: f32 = <f32>1.0 / sqrt<f32>(<f32>hs);
   const stride = <usize>kvDim * E;
-  // 1. the scores of every head against every position. T161: four positions of a head at a time, each with its own
-  // accumulator, so that the query's four floats are loaded once for four keys and one transposing reduction turns
-  // the four accumulators into the four scores, stored at once (the scores of a head are side by side in att). The
-  // form of several rows against one shared vector is llama.cpp's ggml_vec_dot_f16_unroll (ggml/src/ggml-cpu/vec.h,
-  // MIT; no line of it is copied). A last position left over takes the same sums in the same order, one accumulator,
-  // so a score does not depend on where its position falls.
   let t = 0;
   for (; t < count4; t += 4) {
     const row = kc + <usize>(t * kvDim) * E;
@@ -135,16 +137,21 @@ type Capped = f32;
       store<f32>(att + (<usize>(h * count + t) << 2), sc * isq);
     }
   }
-  // 2. softmax, head by head, four exponentials at a time (T612: the scores capped first, where they are)
+}
+
+function attnSoftmax<C, S>(att: usize, count: i32, h0: i32, h1: i32, cap: f32, sinks: usize): void {
+  const count4 = count & ~3;
   for (let h = h0; h < h1; h++) {
     const scores = att + (<usize>(h * count) << 2);
-    if (isFloat<C>()) {
+    if (isFloat<C>() || (isFloat<S>() && cap > <f32>0.0)) {
       const caps = f32x4.splat(cap), twice: f32 = <f32>2 / cap, twices = f32x4.splat(twice);
       let c = 0;
       for (; c < count4; c += 4) v128.store(scores + (<usize>c << 2), capped4(v128.load(scores + (<usize>c << 2)), caps, twices));
       for (; c < count; c++) store<f32>(scores + (<usize>c << 2), capped1(load<f32>(scores + (<usize>c << 2)), cap, twice));
     }
-    const mx = largest(scores, count, -f32.MAX_VALUE);
+    const sink: f32 = isFloat<S>() ? load<f32>(sinks + (<usize>h << 2)) : <f32>0.0;
+    const mxRaw = largest(scores, count, -f32.MAX_VALUE);
+    const mx: f32 = isFloat<S>() && sink > mxRaw ? sink : mxRaw;
     const mxs = f32x4.splat(mx);
     let sums = f32x4.splat(0);
     let t = 0;
@@ -159,15 +166,24 @@ type Capped = f32;
       store<f32>(scores + (<usize>t << 2), e);
       sum += e;
     }
+    if (isFloat<S>()) sum += fexp(sink - mx);
     const inv: f32 = sum > <f32>0.0 ? <f32>1.0 / sum : <f32>0.0;
     const invs = f32x4.splat(inv);
     for (t = 0; t < count4; t += 4) v128.store(scores + (<usize>t << 2), f32x4.mul(v128.load(scores + (<usize>t << 2)), invs));
     for (; t < count; t++) store<f32>(scores + (<usize>t << 2), load<f32>(scores + (<usize>t << 2)) * inv);
   }
-  // 3. the weighted sum of the values, again row by row, four positions at a time: out is loaded and stored once
-  // for the four of them
+}
+
+function attnValues<T>(out: usize, vc: usize, att: usize, count: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
+  const E: usize = sizeof<T>();
+  const kvDim = nkv * hs;
+  const kvMul = nh / nkv;
+  const hs4 = hs & ~3;
+  const count4 = count & ~3;
+  const stride = <usize>kvDim * E;
   for (let j = h0 * hs; j < h1 * hs; j++) store<f32>(out + (<usize>j << 2), 0);
-  for (t = 0; t < count4; t += 4) {
+  let t = 0;
+  for (; t < count4; t += 4) {
     const row = vc + <usize>(t * kvDim) * E;
     for (let h = h0; h < h1; h++) {
       const weights = att + (<usize>(h * count + t) << 2);
@@ -208,6 +224,14 @@ type Capped = f32;
       }
     }
   }
+}
+
+// @ts-ignore: decorator
+@inline function attentionOf<T, C, S>(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32, sinks: usize): void {
+  const count = pos + 1;
+  attnScores<T>(q, kc, att, count, nh, nkv, hs, h0, h1);
+  attnSoftmax<C, S>(att, count, h0, h1, cap, sinks);
+  attnValues<T>(out, vc, att, count, nh, nkv, hs, h0, h1);
 }
 
 // T909.2.1: Block-32 Q8_0 KV cache quantization, dequantization, and Flash Attention (WASM SIMD128).

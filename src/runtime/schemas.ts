@@ -215,6 +215,7 @@ export const OptionsSchema = looseObj({
   double: opt(nullable(arrayOf(num()))),
   kv_shared: opt(nullable(KvSharedSchema)),
   per_layer: opt(num()),
+  attn_sinks: opt(bool()),
 });
 
 export const KeptHeadSchema = strictObj({

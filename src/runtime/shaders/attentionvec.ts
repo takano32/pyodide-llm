@@ -1,8 +1,8 @@
 // shaders/attentionvec.ts (T706): decode token flash_attn_vec shaders split from shaders/attention.ts.
 import { STEP } from "./common.ts";
 
-export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; none?: string };
-export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; none?: string };
+export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; sinks?: boolean; none?: string };
+export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; sinks?: boolean; none?: string };
 type Subgroups = { subgroupMin?: number; subgroupMax?: number };
 
 import { HALVES } from "./attention.ts";
@@ -39,11 +39,11 @@ import { HALVES } from "./attention.ts";
 // the same sum), and nwg goes up to FLASH_VEC_LANES (this project's, as flashTile's LANES: llama.cpp's vec path needs
 // subgroups).
 export const FLASH_VEC_KV_TILE = 32, FLASH_VEC_LANES = 32;
-export const flashVecShape = ({ headSize, subgroups, threads, subgroupMin = 4, subgroupMax = 128 }: Pick<FlashVecShape, "headSize" | "subgroups"> & { threads: number } & Subgroups): FlashVecShape => {
+export const flashVecShape = ({ headSize, subgroups, sinks, threads, subgroupMin = 4, subgroupMax = 128 }: Pick<FlashVecShape, "headSize" | "subgroups" | "sinks"> & { threads: number } & Subgroups): FlashVecShape => {
   const least = subgroups ? subgroupMin : FLASH_VEC_LANES, wgSize = subgroups ? subgroupMax : FLASH_VEC_LANES;
   const lowest = headSize & -headSize, dSplit = Math.min(least, 4, Math.max(lowest / 4, 1));
   return { headSize, subgroups, wgSize, kvTile: FLASH_VEC_KV_TILE, dSplit, splits: least,
-    reduceSize: subgroups ? Math.max(subgroupMax, Math.min(least * subgroupMax, threads)) : FLASH_VEC_LANES,
+    reduceSize: subgroups ? Math.max(subgroupMax, Math.min(least * subgroupMax, threads)) : FLASH_VEC_LANES, ...(sinks ? { sinks: true } : {}),
     none: headSize % 4 ? `a head of ${headSize} is not of four values` : wgSize > threads ? `subgroups of ${wgSize} are more than ${threads} threads` : undefined };
 };
 // Adapted from llama.cpp, ggml/src/ggml-webgpu/ggml-webgpu.cpp (ggml_webgpu_flash_attn_vec_nwg), commit 95887577, under
@@ -57,9 +57,9 @@ export function flashVecSplits({ splits, kvTile }: Pick<FlashVecShape, "splits" 
 export const flashVecPartsBytes = ({ splits, headSize }: Pick<FlashVecShape, "splits" | "headSize">, heads: number) => heads * splits * (headSize + 2) * 4;
 // the Params both dispatches read: heads, kvHeads, the scale of a score, nwg, where the sums and largests start; T261.4.2:
 // the window the layer attends (0: every position)
-export function flashVecParams({ headSize }: Pick<FlashVecShape, "headSize">, heads: number, kvHeads: number, nwg: number, window = 0, softcap = 0) {
+export function flashVecParams({ headSize }: Pick<FlashVecShape, "headSize">, heads: number, kvHeads: number, nwg: number, window = 0, softcap = 0, sinkOffset = 0) {
   const bytes = new ArrayBuffer(32);
-  new Uint32Array(bytes).set([heads, kvHeads, 0, nwg, heads * nwg * headSize, window, 0, 0]);
+  new Uint32Array(bytes).set([heads, kvHeads, 0, nwg, heads * nwg * headSize, window, 0, sinkOffset]);
   new Float32Array(bytes, 8, 1)[0] = 1 / Math.sqrt(headSize);
   new Float32Array(bytes, 24, 1)[0] = softcap;
   return new Uint8Array(bytes);
@@ -97,7 +97,7 @@ fn lanes_add4(value: vec4<f32>) -> vec4<f32> {
   return v;
 }
 fn lanes_add(value: f32) -> f32 { return lanes_add4(vec4<f32>(value)).x; }`);
-const FLASH_VEC_PARAMS = /* wgsl */ `struct Params { heads: u32, kvHeads: u32, scale: f32, nwg: u32, stats: u32, window: u32, softcap: f32, unused2: u32 }`;
+const FLASH_VEC_PARAMS = /* wgsl */ `struct Params { heads: u32, kvHeads: u32, scale: f32, nwg: u32, stats: u32, window: u32, softcap: f32, sinkOffset: u32 }`;
 const flashVecHead = (subgroups: boolean) => (subgroups ? "diagnostic(off, subgroup_uniformity);\nenable subgroups;\nrequires subgroup_id;\n" : "");
 
 // Adapted from llama.cpp, ggml/src/ggml-webgpu/wgsl-shaders/flash_attn_vec_split.wgsl and flash_attn_vec_reduce.wgsl
@@ -124,7 +124,7 @@ const flashVecHead = (subgroups: boolean) => (subgroups ? "diagnostic(off, subgr
 // attends a window (Params.window, a Gemma 3's local layers; 0: every position) reads its last window positions: the
 // parts' tiles begin at the first of them (kv_first), as flashTile's begin at its workgroup's (llama.cpp gives such a
 // layer the sliding window's mask of -inf and reads every tile)
-export const flashVec = ({ headSize, subgroups, wgSize, kvTile, dSplit }: Pick<FlashVecShape, "headSize" | "subgroups" | "wgSize" | "kvTile" | "dSplit">): string => {
+export const flashVec = ({ headSize, subgroups, wgSize, kvTile, dSplit, sinks }: Pick<FlashVecShape, "headSize" | "subgroups" | "wgSize" | "kvTile" | "dSplit" | "sinks">): string => {
   // only the first subgroup works where the workgroup holds more than one (llama.cpp's); the lanes are one subgroup
   const first = subgroups ? "if (subgroup_id == 0u) {" : "{";
   return /* wgsl */ `${flashVecHead(subgroups)}
@@ -137,7 +137,7 @@ ${STEP}
                                                                     // params.stats [heads][nwg][the sum, the largest]
 @group(0) @binding(4) var<storage, read_write> dst: array<vec4<f32>>;  // nwg 1: the output, [heads × HEAD_DIM]
 @group(0) @binding(5) var<uniform> params: Params;
-@group(0) @binding(6) var<uniform> step: Step;
+@group(0) @binding(6) var<uniform> step: Step;${sinks ? "\n@group(0) @binding(7) var<storage, read> sinks: array<f32>;" : ""}
 
 const HEAD_DIM_QK: u32 = ${headSize}u;
 const HEAD_DIM_V: u32 = ${headSize}u;
@@ -338,8 +338,13 @@ fn main(@builtin(workgroup_id) wg_id: vec3<u32>,
     }
 
     ${first}
-        if (params.nwg == 1u) {
-            let scale = select(0.0, 1.0 / exp_sum, exp_sum != 0.0);
+        if (params.nwg == 1u) {${sinks ? `
+            let sink = sinks[params.sinkOffset + head_idx];
+            let final_max = max(row_max, sink);
+            let sink_scale = exp(row_max - final_max);
+            let total_exp_sum = exp_sum * sink_scale + exp(sink - final_max);
+            let scale = select(0.0, sink_scale / total_exp_sum, total_exp_sum != 0.0);` : `
+            let scale = select(0.0, 1.0 / exp_sum, exp_sum != 0.0);`}
             let row_base: u32 = head_idx * HEAD_DIM_V;
             for (var elem_base = sg_inv_id * 4u; elem_base < HEAD_DIM_V; elem_base += subgroup_size * 4u) {
                 let v = vec4<f32>(
@@ -371,11 +376,11 @@ fn main(@builtin(workgroup_id) wg_id: vec3<u32>,
 };
 // The second dispatch (where nwg is more than 1): a workgroup a head, a lane a part (the reduce's subgroup, or the
 // lanes)
-export const flashVecReduce = ({ headSize, subgroups, reduceSize }: Pick<FlashVecShape, "headSize" | "subgroups" | "reduceSize">): string => /* wgsl */ `${flashVecHead(subgroups)}
+export const flashVecReduce = ({ headSize, subgroups, reduceSize, sinks }: Pick<FlashVecShape, "headSize" | "subgroups" | "reduceSize" | "sinks">): string => /* wgsl */ `${flashVecHead(subgroups)}
 ${FLASH_VEC_PARAMS}
 @group(0) @binding(0) var<storage, read> tmp: array<f32>;
 @group(0) @binding(1) var<storage, read_write> dst: array<vec4<f32>>;
-@group(0) @binding(2) var<uniform> params: Params;
+@group(0) @binding(2) var<uniform> params: Params;${sinks ? "\n@group(0) @binding(3) var<storage, read> sinks: array<f32>;" : ""}
 
 const HEAD_DIM_V: u32 = ${headSize}u;
 const WG_SIZE: u32 = ${reduceSize}u;
@@ -409,8 +414,13 @@ fn main(@builtin(workgroup_id) wg_id: vec3<u32>,
     let mi = select(FLOAT_MIN, tmp[stats_base + 2u * part + 1u], active_thread);
     let m = lanes_max(mi);
     let ms = select(0.0, exp(mi - m), active_thread);
-    let s = lanes_add(si * ms);
-    let inv_s = select(0.0, 1.0 / s, s != 0.0);
+    let s = lanes_add(si * ms);${sinks ? `
+    let sink = sinks[params.sinkOffset + rid];
+    let m_all = max(m, sink);
+    let part_scale = exp(m - m_all);
+    let s_all = s * part_scale + exp(sink - m_all);
+    let inv_s = select(0.0, part_scale / s_all, s_all != 0.0);` : `
+    let inv_s = select(0.0, 1.0 / s, s != 0.0);`}
 
     let row_tmp_base = rid * (HEAD_DIM_V * params.nwg);
     for (var elem_base = subgroup_id * 4u; elem_base < HEAD_DIM_V; elem_base += num_subgroups * 4u) {

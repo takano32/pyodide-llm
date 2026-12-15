@@ -63,7 +63,8 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None}
+        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None,
+        "attn_sinks": False}
 
 
 def form_of(options=None):

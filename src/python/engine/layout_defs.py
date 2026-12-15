@@ -104,7 +104,9 @@ class Dims:
     def rows(self):
         """The tensors of the checkpoint, as rows in file order: its architecture's layout, each with the kind the
         form gives it where it gives one."""
-        rows = self.layout.rows(self)
+        rows = list(self.layout.rows(self))
+        if self.form["attn_sinks"]:
+            rows.append(self.stack("attn_sinks", VECTOR, ATTENDING, self.n_heads))
         if self.kinds is None:
             return rows
         unknown = sorted(set(self.kinds) - {row.name for row in rows})

@@ -9,14 +9,14 @@ import { floatOfHalf } from "./halves.ts";
 
 // (T368.5) the shapes the makers below are given, each what its shape function returns: a number is written into the
 // text, half and subgroups choose its lines. none: why a device cannot run it (and then nothing is made of it)
-export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; none?: string };
-export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; none?: string };
+export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; sinks?: boolean; none?: string };
+export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; sinks?: boolean; none?: string };
 // the sizes of a subgroup a device says (the adapter's info), where it has subgroups
 type Subgroups = { subgroupMin?: number; subgroupMax?: number };
 // the made-up numbers of a token's attention (tokenAttentionData's) and the sizes they are of
 // (T261.4.2: window, the last positions a layer attends: 0 or none, every one)
 type AttentionSizes = { heads: number; kvHeads: number; size: number; positions: number; window?: number; softcap?: number };
-type AttentionData = { q: ArrayLike<number>; keys: ArrayLike<number>; values: ArrayLike<number> };
+type AttentionData = { q: ArrayLike<number>; keys: ArrayLike<number>; values: ArrayLike<number>; sinks?: ArrayLike<number> };
 // (T642.12) a prompt's: tokens at pos to pos + tokens - 1, each attending the positions up to its own
 type PromptAttentionSizes = { heads: number; kvHeads: number; size: number; tokens: number; pos: number; window?: number; softcap?: number };
 
@@ -41,14 +41,14 @@ type PromptAttentionSizes = { heads: number; kvHeads: number; size: number; toke
 // sliding window's KQ mask, and runs every tile: here the tiles before a window are not read). The GPU's own keys and
 // values keep every position, so a window is a range of them (the CPU's ring, T510.1, is the CPU's).
 export const FLASH_Q_TILE = 4;
-export const flashShape = ({ headSize, half, subgroups, memory, threads, subgroupMin = 4, subgroupMax = 128 }: Pick<FlashShape, "headSize" | "half" | "subgroups"> & { memory: number; threads: number } & Subgroups): FlashShape => {
+export const flashShape = ({ headSize, half, subgroups, sinks, memory, threads, subgroupMin = 4, subgroupMax = 128 }: Pick<FlashShape, "headSize" | "half" | "subgroups" | "sinks"> & { memory: number; threads: number } & Subgroups): FlashShape => {
   const bytes = half ? 2 : 4;
   const wgSize = subgroups ? Math.min(threads, Math.max(128, FLASH_Q_TILE * subgroupMax)) : 128;
   // llama.cpp's ggml_webgpu_flash_attn_wg_mem_bytes, for this shader's arrays: q, then per position its keys or values
   // and a weight of each row
   const base = FLASH_Q_TILE * headSize * 4 + (subgroups ? 0 : wgSize * 4), perPosition = headSize * bytes + FLASH_Q_TILE * bytes;
   const kvTile = Math.min(64, Math.floor((memory - base) / perPosition));
-  return { headSize, half, subgroups, wgSize, kvTile, minSubgroup: subgroups ? subgroupMin : wgSize / FLASH_Q_TILE,
+  return { headSize, half, subgroups, wgSize, kvTile, minSubgroup: subgroups ? subgroupMin : wgSize / FLASH_Q_TILE, ...(sinks ? { sinks: true } : {}),
     none: subgroups && wgSize < FLASH_Q_TILE * subgroupMax ? `subgroups of ${subgroupMax} are more than ${threads} threads / 4`
       : kvTile < 1 ? `a head of ${headSize} is more than the workgroup's memory (${memory} bytes)` : undefined };
 };
@@ -78,22 +78,22 @@ const HALVES = /* wgsl */ `fn halves(pair: vec2<u32>) -> vec4<f32> {
 }`;
 // T642.6: the tiles' Params (the struct below: heads, kvHeads, the scale of a score, the window the layer attends, 0:
 // every position), made here beside the struct and nowhere else
-export function flashParams(heads: number, kvHeads: number, headSize: number, window = 0, softcap = 0) {
+export function flashParams(heads: number, kvHeads: number, headSize: number, window = 0, softcap = 0, sinkOffset = 0) {
   const bytes = new ArrayBuffer(32);
-  new Uint32Array(bytes).set([heads, kvHeads, 0, window, 0, 0, 0, 0]);
+  new Uint32Array(bytes).set([heads, kvHeads, 0, window, 0, sinkOffset, 0, 0]);
   new Float32Array(bytes, 8, 1)[0] = 1 / Math.sqrt(headSize);
   new Float32Array(bytes, 16, 1)[0] = softcap;
   return new Uint8Array(bytes);
 }
-export const flashTile = ({ headSize, half, subgroups, wgSize, kvTile, minSubgroup }: Omit<FlashShape, "none">): string => /* wgsl */ `${half ? "enable f16;\n" : ""}${subgroups ? "enable subgroups;\n" : ""}
-struct Params { heads: u32, kvHeads: u32, scale: f32, window: u32, softcap: f32, unused1: u32, unused2: u32, unused3: u32 }
+export const flashTile = ({ headSize, half, subgroups, wgSize, kvTile, minSubgroup, sinks }: Omit<FlashShape, "none">): string => /* wgsl */ `${half ? "enable f16;\n" : ""}${subgroups ? "enable subgroups;\n" : ""}
+struct Params { heads: u32, kvHeads: u32, scale: f32, window: u32, softcap: f32, sinkOffset: u32, unused2: u32, unused3: u32 }
 ${STEP}
 @group(0) @binding(0) var<storage, read> Q: array<f32>;             // [tokens][heads × HEAD_DIM]
 @group(0) @binding(1) var<storage, read> K: array<vec2<u32>>;       // [positions][kvHeads × HEAD_DIM]: 4 f16 a vec2<u32>
 @group(0) @binding(2) var<storage, read> V: array<vec2<u32>>;
 @group(0) @binding(3) var<storage, read_write> dst: array<vec4<f32>>;  // [tokens][heads × HEAD_DIM]
 @group(0) @binding(4) var<uniform> params: Params;
-@group(0) @binding(5) var<uniform> step: Step;
+@group(0) @binding(5) var<uniform> step: Step;${sinks ? "\n@group(0) @binding(6) var<storage, read> sinks: array<f32>;" : ""}
 
 alias shmem_t = ${half ? "f16" : "f32"};
 const HEAD_DIM_QK: u32 = ${headSize}u;
@@ -331,8 +331,13 @@ fn main(@builtin(workgroup_id) wg_id: vec3<u32>,
         workgroupBarrier();
     }
 
-    if (row_active) {
-        let inv_exp_sum = select(0.0, 1.0 / exp_sum, exp_sum != 0.0);
+    if (row_active) {${sinks ? `
+        let sink = sinks[params.sinkOffset + head_idx];
+        let final_max = max(row_max_now, sink);
+        let sink_scale = exp(row_max_now - final_max);
+        let total_exp_sum = exp_sum * sink_scale + exp(sink - final_max);
+        let inv_exp_sum = select(0.0, sink_scale / total_exp_sum, total_exp_sum != 0.0);` : `
+        let inv_exp_sum = select(0.0, 1.0 / exp_sum, exp_sum != 0.0);`}
         let row_base = global_q_row * stride_q1 + head_idx * HEAD_DIM_V;
         let out_slots = min(OUT_REGS_PER_LANE, (V_CHUNKS + subgroup_size - 1u) / subgroup_size);
         for (var reg_idx = 0u; reg_idx < out_slots; reg_idx += 1u) {
@@ -366,7 +371,7 @@ function randomHalfBits() {
  * (tokenAttentionData's, heads of q on kvHeads, each head of q to kvHeads' own, the token reading positions) in float64:
  * the largest difference of a head's output over the largest |value| of its head. NaN where got holds one. T261.4.2: of
  * a layer that attends a window, of the last window positions alone. */
-export function tokenAttentionOff(got: ArrayLike<number>, { q, keys, values }: AttentionData, { heads, kvHeads, size, positions, window = 0, softcap = 0 }: AttentionSizes) {
+export function tokenAttentionOff(got: ArrayLike<number>, { q, keys, values, sinks }: AttentionData, { heads, kvHeads, size, positions, window = 0, softcap = 0 }: AttentionSizes) {
   const kvDim = kvHeads * size, scale = 1 / Math.sqrt(size), first = window ? Math.max(0, positions - window) : 0;
   let worst = 0;
   for (let h = 0; h < heads; h++) {
@@ -376,8 +381,9 @@ export function tokenAttentionOff(got: ArrayLike<number>, { q, keys, values }: A
       for (let d = 0; d < size; d++) score += q[row + d] * floatOfHalf(keys[p * kvDim + kv + d]) * scale;
       weights[p] = softcap > 0 ? Math.tanh(score / softcap) * softcap : score;
     }
-    const most = weights.reduce((a, b) => Math.max(a, b), -Infinity);
-    let sum = 0, largest = 0;
+    const sink = sinks ? sinks[h] : -Infinity;
+    const most = Math.max(weights.reduce((a, b) => Math.max(a, b), -Infinity), sink);
+    let sum = sinks ? Math.exp(sink - most) : 0, largest = 0;
     for (let p = first; p < positions; p++) sum += (weights[p] = Math.exp(weights[p] - most));
     for (let p = first; p < positions; p++) for (let d = 0; d < size; d++) largest = Math.max(largest, Math.abs(floatOfHalf(values[p * kvDim + kv + d])));
     for (let d = 0; d < size; d++) {
@@ -403,7 +409,7 @@ export function promptAttentionData({ heads, kvHeads, size, tokens, pos }: Promp
  * data (promptAttentionData's, heads of q on kvHeads, token t at pos + t reading the positions up to its own: the last
  * window of them where window is not 0) in float64: the largest difference of a head's output over the largest |value|
  * of its head over all the positions (those of the last token). NaN where got holds one (Math.max keeps it). */
-export function promptAttentionOff(got: ArrayLike<number>, { q, keys, values }: AttentionData, { heads, kvHeads, size, tokens, pos, window = 0, softcap = 0 }: PromptAttentionSizes) {
+export function promptAttentionOff(got: ArrayLike<number>, { q, keys, values, sinks }: AttentionData, { heads, kvHeads, size, tokens, pos, window = 0, softcap = 0 }: PromptAttentionSizes) {
   const kvDim = kvHeads * size, qDim = heads * size, scale = 1 / Math.sqrt(size), positions = pos + tokens;
   const k = Float32Array.from(keys, floatOfHalf), v = Float32Array.from(values, floatOfHalf);
   let worst = 0;
@@ -416,8 +422,9 @@ export function promptAttentionOff(got: ArrayLike<number>, { q, keys, values }: 
         for (let d = 0; d < size; d++) score += q[row + d] * scale * k[p * kvDim + kv + d];
         scores[p] = softcap > 0 ? Math.tanh(score / softcap) * softcap : score;
       }
-      const most = Math.max(...scores);
-      let sum = 0, largest = 0;
+      const sink = sinks ? sinks[h] : -Infinity;
+      const most = Math.max(...scores, sink);
+      let sum = sinks ? Math.exp(sink - most) : 0, largest = 0;
       for (let p = 0; p < seen; p++) sum += (scores[p] = Math.exp(scores[p] - most));  // (exp(-Infinity): 0, outside a window)
       for (let p = 0; p < positions; p++) for (let d = 0; d < size; d++) largest = Math.max(largest, Math.abs(v[p * kvDim + kv + d]));
       for (let d = 0; d < size; d++) {

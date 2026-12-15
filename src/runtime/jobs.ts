@@ -58,6 +58,7 @@ export const ADDRESSES = {
   mul_mat_vec_t2: [0, 1, 2, 3, 4], six_sums: [0, 1], int8_sums: [0, 1], widen_bf16: [0, 1], widen_q8_0: [0, 1], widen_pq2_0: [0, 1], widen_ptq1_0: [0, 1], mul_mat_vec_q8: [0, 1, 2, 3, 4],
   mul_mat_vec_q6: [0, 1, 2, 3, 4], rms_norm: [0, 1, 2], rope: [0, 1, 2], flash_attn: [0, 1, 2, 3, 4], flash_attn_f16: [0, 1, 2, 3, 4],
   flash_attn_capped: [0, 1, 2, 3, 4], flash_attn_f16_capped: [0, 1, 2, 3, 4],
+  flash_attn_sinks: [0, 1, 2, 3, 4, 12], flash_attn_f16_sinks: [0, 1, 2, 3, 4, 12],
   to_f16: [0, 1], from_f16: [0, 1], finite_f16: [0], norm: [0, 1, 2, 3], gelu: [0, 1, 2], swiglu: [0, 1, 2], geglu: [0, 1, 2], geglu_erf: [0, 1, 2], reglu2: [0, 1, 2], add_columns: [0, 1, 2], add: [0, 1],
   gate: [0, 1, 2], convolve: [0, 1, 2], short_conv: [0, 1, 2, 3], delta_rule: [0, 1, 2, 3, 4], rotate: [0, 1, 2], unrotate: [0, 1, 2],
   argmax: [0], penalize: [0, 1], dry: [0, 1, 3, 8, 9], sample: [0, 5, 6],
@@ -101,6 +102,8 @@ type Arguments = {
   flash_attn_f16: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
   flash_attn_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
   flash_attn_f16_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
+  flash_attn_sinks: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number, sinks: number];
+  flash_attn_f16_sinks: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number, sinks: number];
   to_f16: [out: number, x: number, n: number];
   from_f16: [out: number, x: number, n: number];
   finite_f16: [x: number, n: number];
@@ -204,7 +207,7 @@ export function addressed(exports: WebAssembly.Exports, wide: boolean, relaxed =
 // runner() and warmUp() read every line once as a thread is made; a job then costs a look into an array by its
 // number. A new kind is a line here, at the end (the numbers before it stay), its kernels' names in ADDRESSES, and
 // whoever builds its jobs writing KIND.<its name> (AGENTS.md, 物を足す手順, "カーネル・仕事の種類を足す").
-type Call = (out: number, a: number, b: number, a4: number, a5: number, a6: number, a7: number, a8: number, rows: number, r0: number, r1: number, a9: number) => unknown;
+type Call = (out: number, a: number, b: number, a4: number, a5: number, a6: number, a7: number, a8: number, rows: number, r0: number, r1: number, a9: number, a10?: number) => unknown;
 type Tile = (out: number, a: number, b: number, a4: number, a5: number, a6: number, a7: number, r0: number, r1: number, count: number, os: number, as: number, a8: number) => unknown;
 type Scratch = { xq: number; xs: number; w: number; s: number; c: number; out: number };
 export type Work = {
@@ -384,6 +387,17 @@ export const WORK = kinds({
     from: "plain", rowBytes: (n) => n / 2,
     one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_mxfp4(out, a, a4, a5, a7, r0, r1),
     warm: unwarmed,
+  },
+  // T3007.1: attention with learned per-head sinks (a9 = softcap, a10 = sinks byte offset)
+  attention_sinks: {
+    from: "plain",
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9, a10) => k.flash_attn_sinks(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9, a10 ?? 0),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn_sinks(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 0, w); },
+  },
+  attention_f16_sinks: {
+    from: "plain",
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9, a10) => k.flash_attn_f16_sinks(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9, a10 ?? 0),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn_f16_sinks(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 0, w); },
   },
 });
 export type Kind = keyof typeof WORK;
@@ -575,7 +589,7 @@ export function runner(k: Kernels, r: Kernels | null, thread = 0) {
   return (job: Job, r0: number, r1: number) => {
     const [kind, out, a, b, a4, a5, a6, a7, a8, rows, count, os, as, bs] = job;
     const one = ones[kind];
-    if (count === 1) return one(out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, os);
+    if (count === 1) return one(out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, os, as);
     const tile = tiles[kind];
     if (tile) return tile(out, a, b, a4, a5, a6, a7, r0, r1, count, os, as, a8);
     const byteFn = bytes[kind];

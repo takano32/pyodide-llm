@@ -161,8 +161,14 @@ class _LlamaForwardMixin:
                 if self.score_softcap:  # T612: a Gemma 2 caps its scores
                     cap = np.float32(self.score_softcap)
                     att = (cap * np.tanh(att / cap)).astype(np.float32)
-                att = np.exp(att - att.max(axis=-1, keepdims=True))
-                att /= att.sum(axis=-1, keepdims=True)
+                if self.attn_sinks is not None:
+                    sinks = self.attn_sinks[a].reshape(l_kv_heads, l_kv_mul, 1)
+                    max_score = np.maximum(att.max(axis=-1, keepdims=True), sinks)
+                    att = np.exp(att - max_score)
+                    att /= att.sum(axis=-1, keepdims=True) + np.exp(sinks - max_score)
+                else:
+                    att = np.exp(att - att.max(axis=-1, keepdims=True))
+                    att /= att.sum(axis=-1, keepdims=True)
                 attended = (att @ values).reshape(-1)
                 if self.wg is not None:  # Qwen3.5 gates what the attention read
                     attended = attended / (1.0 + np.exp(-(self.wg[a] @ xr)))

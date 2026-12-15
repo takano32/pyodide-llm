@@ -76,6 +76,8 @@ const KINDS: Array<[string, string, number[], KindMeta]> = [
   // T686: the ternary products with the sums in int16, as matmul_t2r's
   ["matmul_t2x", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2_i16", tile: ["mul_mat_t2_i16", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n: number) => n / 4 }],
   ["matmul_mxfp4", "plain", [1, 2, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_mxfp4", rowBytes: (n: number) => n / 2, cold: true }],
+  ["attention_sinks", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100, 200], { kernel: "flash_attn_sinks" }],
+  ["attention_f16_sinks", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100, 200], { kernel: "flash_attn_f16_sinks" }],
 ];
 const more = (name: string): KindMeta => KINDS.find(([kind]) => kind === name)![3];
 

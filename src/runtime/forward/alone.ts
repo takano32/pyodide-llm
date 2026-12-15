@@ -25,7 +25,7 @@ import type { Activation, LayerKind, TensorName, Tensors } from "../contracts/pl
 type LayersForm = Formed & CacheForm & { per_layer?: number };
 // (T334.3's review: and the cap of the attention's scores, a Gemma 2's, which the converter writes into the options:
 // no FORM key, gemma2.py's gemma2_options())
-export type GpuForm = LayersForm & { bias?: boolean; qk_norm?: boolean; score_softcap?: number };
+export type GpuForm = LayersForm & { bias?: boolean; qk_norm?: boolean; score_softcap?: number; attn_sinks?: boolean };
 // the adapter as the worker keeps it (worker/runtime.ts). keys: the device's key of a model by the shaders of its own
 // (shaders/key.ts's deviceKey(): plain, T232 ternary weights', T547.3.7 llama.cpp's blocks'), none where it was not made
 export type Adapter = { fallback: boolean; limits: { maxStorageBufferBindingSize: number; maxBufferSize: number }; packed: boolean;

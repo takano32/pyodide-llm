@@ -75,4 +75,6 @@ export type Form = {
   gated_residual: GatedResidual | null;
   // T839.1: N-gram Embedding (PLE) parameters; null where none
   ngram_ple: NgramPle | null;
+  // T3007.1: learned per-head attention sinks (f32 [n_heads] per attending layer)
+  attn_sinks: boolean;
 };

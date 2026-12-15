@@ -99,12 +99,13 @@ export const attention: GpuKind = {
         const byHead = (make: (head: number) => GPUBuffer) => Object.fromEntries([...new Set(sizes.map(({ head }) => head))].map((head) => [head, make(head)] as const));
         // (T261.4.2: the tiles' Params of each window the layers attend: 0 for every position, a Gemma 3's local layers'; T334.2:
         // and of each size of heads)
+        const hasSinks = Boolean(plan.vectors.attnSinks);
         const flashes = new Map<string, GPUBuffer>();
-        const flashOf = (window: number, head: number, kvHeads: number) => {
-          const key = `${window} ${head} ${kvHeads}`;
+        const flashOf = (window: number, head: number, kvHeads: number, sinkOffset = 0) => {
+          const key = `${window} ${head} ${kvHeads} ${sinkOffset}`;
           let got = flashes.get(key);
           if (!got) {
-            got = uniform(m, flashParams(plan.heads, kvHeads, head, window, plan.scoreSoftcap ?? 0));
+            got = uniform(m, flashParams(plan.heads, kvHeads, head, window, plan.scoreSoftcap ?? 0, sinkOffset));
             flashes.set(key, got);
           }
           return got;
@@ -112,7 +113,7 @@ export const attention: GpuKind = {
         // (T547.2.4: split, v apart from q and k, of two packings: written after them into qkv, weights.ts's tokensLayout;
         // T547.3.2: and k apart from q, written after it, where the two are of two packings too)
         const vAt = m.weights.together?.vAt ?? 0, kAt = m.weights.together?.kAt ?? 0, split = vAt > 0;
-        const u = { flash: layers.map((_, l) => flashOf(plan.windows[l] ?? 0, sizes[l].head, sizes[l].kvHeads)), o: byHead((head) => params(plan.dim, plan.heads * head)),
+        const u = { flash: layers.map((_, l) => flashOf(plan.windows[l] ?? 0, sizes[l].head, sizes[l].kvHeads, hasSinks ? plan.places[l] * plan.heads : 0)), o: byHead((head) => params(plan.dim, plan.heads * head)),
           qkv: layers.map((at, l) => params(sizes[l].rows, plan.dim, 0, at, plan.shapes[l].turned, sizes[l].head, sizes[l].kvHeads)),
           qk: split && !kAt ? layers.map((at) => params(qDim + kvDim, plan.dim, 0, at)) : [], kv: split ? layers.map((at) => params(kvDim, plan.dim, 0, at)) : [],
           q: kAt ? layers.map((at) => params(qDim, plan.dim, 0, at)) : [],
@@ -190,7 +191,7 @@ export const attention: GpuKind = {
               // q, k and v have read by now; a norm on the matrix's read would come too late: chooseTokens refuses the pair)
               ...(plan.parallel ? ffnNorm : []),
               ...attentionPasses(m, t.attention, { q: g.q, keys: cache.keys[place], values: cache.values[place], out: g.att, parts: t.parts, params: t.params,
-                flash: u.flash[l], window: plan.windows[l] ?? 0, step: g.step, head, kvHeads }, plan.heads, positions),
+                flash: u.flash[l], window: plan.windows[l] ?? 0, step: g.step, head, kvHeads, ...(V.attnSinks ? { sinks: V.attnSinks, sinkOffset: place * plan.heads } : {}) }, plan.heads, positions),
               ...(gated && outputGate ? [[outputGate.pipeline, bind(m, outputGate.pipeline, [g.att, gated.buffer, gated.size, g.step]), Math.ceil(qDim / 64), 1]] satisfies Pass[] : []),
               ...attended.quantize, ...joining(V.attentionPost, o, attended.input, u.o[head]), ...biased(g.h, "bo", l)];
           },
@@ -229,6 +230,7 @@ export const attention: GpuKind = {
             turn(q);
             turn(k);
             const keys = [row0[0], held(k, got[0])], values = [row0[1], held(v, got[1])];
+            const sinks = vectorOf("attnSinks");
             const att = new Float64Array(qDim), group = plan.heads / plan.kvHeads;
             for (let head = 0; head < plan.heads; head++) {
               const kvAt = Math.floor(head / group) * headSize, at = head * headSize;
@@ -237,7 +239,9 @@ export const attention: GpuKind = {
                 for (let d = 0; d < headSize; d++) sum += q[at + d] * key[kvAt + d];
                 return sum / Math.sqrt(headSize);
               });
-              const top = Math.max(...scores), weights = scores.map((score) => Math.exp(score - top)), total = weights[0] + weights[1];
+              const sink = sinks ? sinks[head] : -Infinity;
+              const top = Math.max(...scores, sink), weights = scores.map((score) => Math.exp(score - top));
+              const total = weights[0] + weights[1] + (sinks ? Math.exp(sink - top) : 0);
               for (let d = 0; d < headSize; d++) att[at + d] = (weights[0] * values[0][kvAt + d] + weights[1] * values[1][kvAt + d]) / total;
             }
             // (T271.3: a Qwen3.5's gate of the output, of the normed stream; T344: a Spark-X2.5's of its heads, a value

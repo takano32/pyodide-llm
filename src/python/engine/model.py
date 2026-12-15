@@ -326,6 +326,7 @@ class Llama(_LlamaForwardMixin):
         self.positions = None
         self.q_norm = self.k_norm = self.wg = None
         self.head_gate = None  # T342
+        self.attn_sinks = None  # T3007.1
         self.q_norm_wide = self.k_norm_wide = None  # (T331: of the wide layers)
         self.rms_att_post_weight = self.rms_ffn_post_weight = None
         self.rms_att_sub_weight = self.rms_ffn_sub_weight = None  # T283

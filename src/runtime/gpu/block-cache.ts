@@ -140,12 +140,13 @@ function buildBlockCache(m: Model, needed: number): Kept {
     }
     // (T261.4: a uniform for each window the layers attend, 0 for every position: a Gemma 3's local layers and the others;
     // T334.1: and for each size of heads, a Gemma 4's two)
+    const attnSinks = m.weights.vectors?.attnSinks;
     const windows = new Map<string, GPUBuffer>();
-    const attentionParams = (window: number, head: number, kvHeads: number) => {
-      const key = `${window} ${head} ${kvHeads}`;
+    const attentionParams = (window: number, head: number, kvHeads: number, sinkOffset = 0) => {
+      const key = `${window} ${head} ${kvHeads} ${sinkOffset}`;
       let got = windows.get(key);
       if (!got) {
-        got = uniform(m, flashParams(plan.heads, kvHeads, head, window, scoreSoftcap), cache.owned);
+        got = uniform(m, flashParams(plan.heads, kvHeads, head, window, scoreSoftcap, sinkOffset), cache.owned);
         windows.set(key, got);
       }
       return got;
@@ -167,8 +168,9 @@ function buildBlockCache(m: Model, needed: number): Kept {
           cache.keys[p],
           cache.values[p],
           b.xb,
-          attentionParams(plan.windows[l] ?? 0, head, kvHeads),
+          attentionParams(plan.windows[l] ?? 0, head, kvHeads, attnSinks ? p * plan.heads : 0),
           b.step,
+          ...(attnSinks ? [attnSinks] : []),
         ]),
       );
     }

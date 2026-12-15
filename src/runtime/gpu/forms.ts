@@ -53,13 +53,14 @@ async function chooseAttention(m: Model) {
   const options = [{ half, subgroups }, { half: false, subgroups: false }].filter((o, i) => i === 0 || o.half !== half || o.subgroups !== subgroups)
     .sort((a, b) => Number(nameOf(b) === m.remembered?.attention) - Number(nameOf(a) === m.remembered?.attention));
   // (T334.1: an option is right where it is right for every size of heads the layers have, the model's first)
+  const hasSinks = Boolean(plan.vectors.attnSinks);
   const sizes = [...new Set([plan.headSize, ...plan.shapes.map(({ head }) => head)])];
   options: for (const option of options) {
     const name = nameOf(option);
     if (plan.force.attention && plan.force.attention !== name) continue;
     const pipelines: Record<number, GPUComputePipeline> = {};
     for (const size of sizes) {
-      const shape = flashShape({ headSize: size, ...option, ...limits });
+      const shape = flashShape({ headSize: size, ...option, sinks: hasSinks, ...limits });
       const said = sizes.length > 1 ? `${name} (heads of ${size})` : name;
       if (shape.none) {
         tried.push(`${said}: ${shape.none}`);
@@ -81,7 +82,7 @@ async function chooseAttention(m: Model) {
     }
     // (T378.4: this module's record, which it alone sets: the attention, then chooseMatrices()'s form and what each
     // one tried came to)
-    m.forms = { attention: { name, pipeline: pipelines[plan.headSize], shape: flashShape({ headSize: plan.headSize, ...option, ...limits }), pipelines }, form: null, tried: [] };
+    m.forms = { attention: { name, pipeline: pipelines[plan.headSize], shape: flashShape({ headSize: plan.headSize, ...option, sinks: hasSinks, ...limits }), pipelines }, form: null, tried: [] };
     return;
   }
   throw new Error(`no attention is right on this GPU (${tried.join("; ") || `none named ${plan.force.attention}`})`);
@@ -105,7 +106,8 @@ async function checkAttention(m: Model, pipeline: GPUComputePipeline, size: numb
   const window = plan.windows?.some((w) => w > 0) ? WINDOW : 0;
   const softcap = plan.scoreSoftcap ?? 0;
   const sizes = { heads, kvHeads, size, tokens, pos, window, softcap }, qDim = heads * size;
-  const data = promptAttentionData(sizes);
+  const sinks = plan.vectors.attnSinks ? new Float32Array(heads).map(() => (Math.random() - 0.5) * 4) : undefined;
+  const data = { ...promptAttentionData(sizes), ...(sinks ? { sinks } : {}) };
   const owned: GPUBuffer[] = [];
   const make = (bytes: GPUAllowSharedBufferSource, usage = STORAGE | COPY_DST) => {
     const made = buffer(m, bytes.byteLength, usage, owned);
@@ -115,7 +117,7 @@ async function checkAttention(m: Model, pipeline: GPUComputePipeline, size: numb
   try {
     const out = buffer(m, tokens * qDim * 4, STORAGE | COPY_SRC, owned);
     const group = bind(m, pipeline, [make(data.q), make(data.keys), make(data.values), out, uniform(m, flashParams(heads, kvHeads, size, window, softcap), owned),
-      uniform(m, new Uint32Array([tokens, pos, 0, 0]), owned)]);
+      uniform(m, new Uint32Array([tokens, pos, 0, 0]), owned), ...(sinks ? [make(sinks)] : [])]);
     const encoder = m.device.createCommandEncoder(), pass = encoder.beginComputePass();
     dispatch(pass, pipeline, group, heads * Math.ceil(tokens / FLASH_Q_TILE));
     pass.end();
