@@ -262,7 +262,7 @@ try {
       await page.keyboard.press("Escape");
 
       // 2. /benchmark/
-      await page.goto(`${site.url}benchmark/`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${site.url}benchmark/?coi=off`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("main", { timeout: 15000 });
       const benchMetrics = await page.evaluate(() => {
         const doc = document.documentElement;
@@ -286,7 +286,7 @@ try {
       }
 
       // 3. /decide/
-      await page.goto(`${site.url}decide/`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${site.url}decide/?coi=off`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("main", { timeout: 15000 });
       const decideMetrics = await page.evaluate(() => {
         const doc = document.documentElement;
