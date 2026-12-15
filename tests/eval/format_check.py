@@ -323,6 +323,10 @@ def converted(entry, directory, dtype="int8"):
                 for node in ast.walk(ast.parse(py_file.read_text()))
                 if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module
             )
+        code, cls_name = _load_own_code(reference.folder("weights"), module)
+        for fname in getattr(getattr(code, cls_name), "vocab_files_names", {}).values():
+            if isinstance(fname, str):
+                reference.path("weights", fname)
     return reference.folder("weights"), made
 
 
@@ -334,6 +338,29 @@ def own_code(folder):
         return None
     named = (json.loads(config.read_text()).get("auto_map") or {}).get("AutoTokenizer")
     return named[0].split(".")[0] if named and named[0] else None
+
+
+def _load_own_code(folder, module):
+    import importlib.machinery
+    import importlib.util
+    import types
+    named = json.loads((folder / "tokenizer_config.json").read_text())["auto_map"]["AutoTokenizer"][0]
+    pkg_name = f"_hf_tok_{abs(hash(str(folder)))}"
+    if pkg_name not in sys.modules:
+        pkg = types.ModuleType(pkg_name)
+        pkg.__path__ = [str(folder)]
+        pkg.__spec__ = importlib.machinery.ModuleSpec(pkg_name, None, is_package=True)
+        pkg.__spec__.submodule_search_locations = [str(folder)]
+        sys.modules[pkg_name] = pkg
+    mod_name = f"{pkg_name}.{module}"
+    if mod_name in sys.modules:
+        return sys.modules[mod_name], named.split(".")[1]
+    spec = importlib.util.spec_from_file_location(mod_name, folder / f"{module}.py")
+    assert spec is not None and spec.loader is not None
+    code = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = code
+    spec.loader.exec_module(code)
+    return code, named.split(".")[1]
 
 
 def reference_of(folder):
@@ -348,23 +375,8 @@ def reference_of(folder):
         # own (auto_map), which a tokenizer needs not, and the question "[y/N]" waited 15 s for each Spark entry, and
         # would be a refusal where the stdin is closed)
         return AutoTokenizer.from_pretrained(folder, trust_remote_code=False)
-    import importlib.machinery
-    import importlib.util
-    import types
-    named = json.loads((folder / "tokenizer_config.json").read_text())["auto_map"]["AutoTokenizer"][0]
-    pkg_name = f"_hf_tok_{abs(hash(str(folder)))}"
-    if pkg_name not in sys.modules:
-        pkg = types.ModuleType(pkg_name)
-        pkg.__path__ = [str(folder)]
-        pkg.__spec__ = importlib.machinery.ModuleSpec(pkg_name, None, is_package=True)
-        pkg.__spec__.submodule_search_locations = [str(folder)]
-        sys.modules[pkg_name] = pkg
-    spec = importlib.util.spec_from_file_location(f"{pkg_name}.{module}", folder / f"{module}.py")
-    assert spec is not None and spec.loader is not None
-    code = importlib.util.module_from_spec(spec)
-    sys.modules[f"{pkg_name}.{module}"] = code
-    spec.loader.exec_module(code)
-    return getattr(code, named.split(".")[1]).from_pretrained(folder)
+    code, cls_name = _load_own_code(folder, module)
+    return getattr(code, cls_name).from_pretrained(folder)
 
 
 def sentencepiece_ids(model_file, text):
