@@ -310,7 +310,17 @@ def converted(entry, directory, dtype="int8"):
     # T649.3: a tokenizer of the repository's own code (auto_map: PLaMo's tokenization_plamo.py) and its file
     module = own_code(reference.folder("weights"))
     if module:
-        reference.path("weights", f"{module}.py")
+        import ast
+        pending, seen = [module], set()
+        while pending:
+            cur = pending.pop(0)
+            if cur in seen:
+                continue
+            seen.add(cur)
+            py_file = reference.path("weights", f"{cur}.py")
+            for node in ast.walk(ast.parse(py_file.read_text())):
+                if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module:
+                    pending.append(node.module.split(".")[0])
     return reference.folder("weights"), made
 
 
