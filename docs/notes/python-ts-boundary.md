@@ -298,7 +298,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/gpu/block-cache.ts` | 324 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/block-layers.ts` | 156 | Layer 2: Worker Pyodide | T1056 ブロック層バインド・入力ステージング分離 |
 | `src/runtime/gpu/block-logits.ts` | 146 | Layer 2: Worker Pyodide | T1056 バッチ分類ロジット GPU/CPU 実行分離 |
-| `src/runtime/gpu/block.ts` | 473 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/block.ts` | 474 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/convolution.ts` | 160 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/device.ts` | 455 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/dispatcher.ts` | 246 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |

@@ -24240,4 +24240,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3010](T3010.md) [低][型安全][品質] `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 — 2026-12-14
   - [x] [T3010.1](T3010.md) [低][型安全] `tests/types.ts` の `SURE_MOST` を 7 へ更新し `npm run types` 全通過を確認 — 2026-12-14
 - [x] [T3011](T3011.md) [最優先][バグ][ランタイム] Vitest・wasm64-lint・Biome で検出された実ランタイムバグおよびテスト回帰 6 件の修正 — 2026-12-15
+- [x] [T3012](T3012.md) [最優先][バグ][WebGPU] WebGPU MoE 結線バグ修正および Qwen4 `ngram_ple` / `sparse_attn` / `experts > 256` の `gpufit.ts` ガード追加 — 2026-12-15
 - [x] [T3013](T3013.md) [最優先][バグ][Python] `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 — 2026-12-15
+- [x] [T3014](T3014.md) [高][バグ][Qwen4] Qwen4 状態管理（`ple_conv_state`/`indexer_k_cache`/`_forward_tokens`）の snapshot/restore・reset 対応および `qwen4_gguf_config` 補完 — 2026-12-15
+- [x] [T3015](T3015.md) [高][型][負債] 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 — 2026-12-15
+- [x] [T3016](T3016.md) [高][CI][性能] GitHub Actions（`deploy.yml`・`browsers.yml`・`tests.yml`）のキャッシュ最適化と並列化による所要時間短縮 — 2026-12-15
+- [x] [T3019](T3019.md) [中][ドキュメント][衛生] `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 — 2026-12-15
