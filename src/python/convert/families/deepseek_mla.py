@@ -156,7 +156,8 @@ def _pick_tensor(tensors: Mapping[str, ArrayLike], candidates: tuple[str, ...]) 
                 np.issubdtype(arr.dtype, np.integer) or np.issubdtype(arr.dtype, np.floating)
             ):
                 raise ValueError(f"Tensor {name!r} has non-numeric dtype {arr.dtype}")
-            f32: NDArray[np.float32] = np.asarray(arr, dtype=np.float32)
+            with np.errstate(over="ignore", invalid="ignore"):
+                f32: NDArray[np.float32] = np.asarray(arr, dtype=np.float32)
             if not np.all(np.isfinite(f32)):
                 raise ValueError(f"Tensor {name!r} contains non-finite values (NaN or Inf)")
             return f32

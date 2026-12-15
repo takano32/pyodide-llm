@@ -6,11 +6,11 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Protocol, cast
 
+import engine.packing as _packing
 import numpy as np
-from engine.packing import quantize, quantize6, ternary  # type: ignore[reportUnknownVariableType]
-from numpy.typing import NDArray
+from numpy.typing import ArrayLike, NDArray
 
 from convert.gguf_header import Incomplete, gguf_read
 from convert.sources import Safetensors
@@ -18,6 +18,22 @@ from convert.sources import Safetensors
 
 class LoraError(ValueError):
     """Raised when LoRA adapter config, tensors, or dimensions are invalid."""
+
+
+class _PackingModule(Protocol):
+    def quantize(self, values: NDArray[np.float32]) -> tuple[NDArray[Any], NDArray[Any]]: ...
+    def quantize6(self, values: NDArray[np.float32]) -> tuple[NDArray[Any], NDArray[Any]]: ...
+    def ternary(self, values: NDArray[np.float32]) -> tuple[NDArray[Any], NDArray[Any]]: ...
+
+
+class _SafetensorsReader(Protocol):
+    tensors: Mapping[str, Any]
+
+    def shape(self, name: str) -> tuple[int, ...]: ...
+    def rows(self, name: str, start: int, stop: int) -> ArrayLike: ...
+
+
+_typed_packing = cast(_PackingModule, _packing)
 
 
 @dataclass(frozen=True)
@@ -104,21 +120,20 @@ def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict
     def _read(offset: int, length: int) -> bytes:
         return bytes(buf[offset : offset + length])
 
-    st = Safetensors(_read)
+    st = cast(_SafetensorsReader, Safetensors(_read))
     a_map: dict[str, NDArray[Any]] = {}
     b_map: dict[str, NDArray[Any]] = {}
 
-    tensors = cast(Mapping[str, Any], st.tensors)  # type: ignore[reportUnknownMemberType]
-    for name in sorted(tensors.keys()):
-        shape: tuple[int, ...] = st.shape(name)  # type: ignore[reportUnknownMemberType]
+    for name in sorted(st.tensors.keys()):
+        shape = st.shape(name)
         if len(shape) != 2:
             continue
         if name.endswith(".lora_A.weight"):
             mod = _normalize_module_prefix(name, ".lora_A.weight")
-            a_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)  # type: ignore[reportUnknownMemberType]
+            a_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)
         elif name.endswith(".lora_B.weight"):
             mod = _normalize_module_prefix(name, ".lora_B.weight")
-            b_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)  # type: ignore[reportUnknownMemberType]
+            b_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)
 
     if not a_map and not b_map:
         raise LoraError("No lora_A.weight / lora_B.weight tensors found in safetensors")
@@ -214,15 +229,15 @@ def quantize_merged_weight(weight: NDArray[Any], dtype: str = "int8") -> tuple[N
     """Re-quantize a merged 2D FP32 weight matrix via engine.packing (int8/int6/ternary)."""
     w = np.asarray(weight, dtype=np.float32)
     if dtype in ("int8", "q8_0"):
-        return cast(tuple[NDArray[Any], NDArray[Any]], quantize(w))
+        return _typed_packing.quantize(w)
     if dtype in ("int6", "q6"):
-        return cast(tuple[NDArray[Any], NDArray[Any]], quantize6(w))
+        return _typed_packing.quantize6(w)
     if dtype in ("ternary", "t2"):
         groups = w.reshape(-1, 128)
         abs_mean = np.abs(groups).mean(axis=1, keepdims=True)
         scales = np.where(abs_mean > 0.0, abs_mean, np.float32(1.0)).astype(np.float16).astype(np.float32)
         signs = np.where(groups >= 0.5 * scales, np.float32(1.0), np.where(groups <= -0.5 * scales, np.float32(-1.0), np.float32(0.0)))
-        return cast(tuple[NDArray[Any], NDArray[Any]], ternary((signs * scales).reshape(w.shape)))
+        return _typed_packing.ternary((signs * scales).reshape(w.shape))
     raise LoraError(f"Unsupported re-quantization dtype: {dtype!r}")
 
 

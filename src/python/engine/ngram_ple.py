@@ -10,6 +10,8 @@ from typing import Final, Literal
 import numpy as np
 import numpy.typing as npt
 
+from engine.layers import rmsnorm
+
 DEFAULT_PRIME: Final[int] = 1_000_003
 VALID_PLE_QUANTS: Final[frozenset[str]] = frozenset({"int8", "int4"})
 MAX_PLE_DIM: Final[int] = 65_536
@@ -216,11 +218,6 @@ def apply_ngram_ple(
     return out
 
 
-def _ple_rmsnorm(vec: npt.NDArray[np.float32], weight: npt.NDArray[np.float32], eps: float) -> npt.NDArray[np.float32]:
-    inv = np.float32(1.0 / math.sqrt(float(np.dot(vec, vec)) / vec.size + eps))
-    return (vec * inv * weight).astype(np.float32, copy=False)
-
-
 def qwen4_ple_embed(
     tokens: Sequence[int],
     table: npt.ArrayLike,
@@ -331,8 +328,8 @@ def qwen4_ple_step(
     gv = np.empty(ple_dim, dtype=np.float32)
     for s in range(streams):
         sl = slice(s * v_dim, (s + 1) * v_dim)
-        q_s = _ple_rmsnorm(x[sl], n_query[sl], float(eps))
-        k_s = _ple_rmsnorm(k_proj[sl], n_key[sl], float(eps))
+        q_s = rmsnorm(x[sl], n_query[sl], eps=float(eps)).astype(np.float32, copy=False)
+        k_s = rmsnorm(k_proj[sl], n_key[sl], eps=float(eps)).astype(np.float32, copy=False)
         score = float(np.dot(q_s, k_s)) * inv_sqrt_v
         score_clamped = max(-60.0, min(60.0, score))
         gate = np.float32(1.0 / (1.0 + math.exp(-score_clamped)))
@@ -349,7 +346,7 @@ def qwen4_ple_step(
     conv_normed = np.empty(ple_dim, dtype=np.float32)
     for s in range(streams):
         sl = slice(s * v_dim, (s + 1) * v_dim)
-        conv_normed[sl] = _ple_rmsnorm(conv_out[sl], n_conv[sl], float(eps))
+        conv_normed[sl] = rmsnorm(conv_out[sl], n_conv[sl], eps=float(eps)).astype(np.float32, copy=False)
     clipped = np.clip(conv_normed, np.float32(-60.0), np.float32(60.0))
     conv_act = (conv_normed / (np.float32(1.0) + np.exp(-clipped))).astype(np.float32, copy=False)
 

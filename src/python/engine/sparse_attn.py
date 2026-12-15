@@ -16,6 +16,8 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from engine.layers import rmsnorm
+
 Float32Array = NDArray[np.float32]
 Int64Array = NDArray[np.int64]
 
@@ -123,7 +125,8 @@ def select_sparse_blocks(
 
     scale = np.float32(1.0 / math.sqrt(q_f.shape[-1]))
     # MQA score: mean dot product across index_heads for stability
-    head_scores = (q_f @ k_f.T) * scale  # (index_heads, num_blocks)
+    with np.errstate(over="ignore", invalid="ignore"):
+        head_scores = (q_f @ k_f.T) * scale  # (index_heads, num_blocks)
     scores = np.mean(head_scores, axis=0, dtype=np.float32)
     if not np.all(np.isfinite(scores)):
         raise ValueError("block indexer scores overflowed to non-finite values")
@@ -233,11 +236,6 @@ def sparse_attention(
     return out
 
 
-def _rmsnorm_1d(vec: Float32Array, weight: Float32Array, eps: float) -> Float32Array:
-    inv = np.float32(1.0 / math.sqrt(float(np.dot(vec, vec)) / vec.size + eps))
-    return (vec * inv * weight).astype(np.float32, copy=False)
-
-
 def project_indexer_qk(
     xb: ArrayLike,
     q_proj: ArrayLike,
@@ -276,7 +274,7 @@ def project_indexer_qk(
             raise ValueError(f"q_norm shape {qn_f.shape} != expected ({idim},)")
         q_out = np.empty_like(q_raw)
         for h in range(heads):
-            q_out[h] = _rmsnorm_1d(q_raw[h], qn_f, float(eps))
+            q_out[h] = rmsnorm(q_raw[h], qn_f, eps=float(eps)).astype(np.float32, copy=False)
     else:
         q_out = q_raw
 
@@ -284,7 +282,7 @@ def project_indexer_qk(
         kn_f = _as_numeric_f32(k_norm, "k_norm", ndim=1, check_finite=True)
         if kn_f.shape != (idim,):
             raise ValueError(f"k_norm shape {kn_f.shape} != expected ({idim},)")
-        k_out = _rmsnorm_1d(k_raw, kn_f, float(eps))
+        k_out = rmsnorm(k_raw, kn_f, eps=float(eps)).astype(np.float32, copy=False)
     else:
         k_out = k_raw
 

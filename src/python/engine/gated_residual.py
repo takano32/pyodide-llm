@@ -93,7 +93,8 @@ def compute_residual_gates(
         raise ValueError(f"w_mix shape {w_mix_f32.shape} != expected {(s_cnt * s_cnt, rank)}")
 
     mean_stream = streams_f32.mean(axis=0, dtype=np.float32)
-    h = (w_down_f32 @ mean_stream).astype(np.float32)
+    with np.errstate(over="ignore", invalid="ignore"):
+        h = (w_down_f32 @ mean_stream).astype(np.float32)
     if not np.all(np.isfinite(h)):
         raise ValueError("down-projection overflowed to non-finite values")
     alpha = _sigmoid((w_read_f32 @ h).astype(np.float32))

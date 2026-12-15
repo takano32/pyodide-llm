@@ -41,8 +41,10 @@ def partial_rope(heads, cos, sin, rotary):
 RMS_EPS = 1e-5
 
 
-def rmsnorm(x, weight, eps=RMS_EPS):
-    return weight * (x / np.sqrt(x.dot(x) / x.size + np.float32(eps)))
+def rmsnorm(x, weight=None, eps=RMS_EPS):
+    with np.errstate(over="ignore", invalid="ignore"):
+        normed = x / np.sqrt(x.dot(x) / x.size + np.float32(eps))
+        return normed if weight is None else weight * normed
 
 
 def head_norm(x, weight, eps=RMS_EPS):
