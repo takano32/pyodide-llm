@@ -24224,6 +24224,11 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3006](T3006.md) [高][UI][モバイル] チャット最下部スクロールボタンの最下部到達時トップジャンプ（`↑`）切替 — 2026-12-14
   - [x] [T3006.1](T3006.md) [高][UI] `src/page/mobile-ui.ts`・`src/page/draw.ts` に `chatScrollJumpMode()` と最下部時 `↑` トップジャンプ切替を実装 — 2026-12-14
   - [x] [T3006.2](T3006.md) [高][i18n][テスト] 日英ロケールへ `chat.scrollToTop` を追加し `tests/unit/mobile-auto-scroll-t993.test.ts` で単体検証 — 2026-12-14
+- [x] [T3007](T3007.md) [中][変換][モデル] GGUF `gpt-oss` アーキテクチャ変換・推論対応と `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除 — 2026-12-15
+  - [x] [T3007.1](T3007.md) [中][推論] 学習済み per-head `attn_sinks`（`[n_heads]`）を `layout_defs.py`・Python CPU・WASM/JS・WebGPU Attention へ追加 — 2026-12-15
+  - [x] [T3007.2](T3007.md) [中][推論] `gpt-oss` 用 MoE 拡張（`moe_router_bias`・`moe_b1/b2/b3`・clipped SwiGLU `swiglu_limit=7.0, alpha=1.702`）を全バックエンドへ実装 — 2026-12-15
+  - [x] [T3007.3](T3007.md) [中][推論] MoE エキスパート向け kept `MXFP4`（32-elem / 17-byte ブロック）格納と推論カーネルを `engine/dtypes.py`・CPU/WASM/WebGPU へ追加 — 2026-12-15
+  - [x] [T3007.4](T3007.md) [中][変換][評価] `src/python/convert/families/` に `gpt-oss` ファミリーを追加し `hf-gpt-oss-20b-q4` の `UNCONVERTIBLE` 解除・検証を完了 — 2026-12-15
 - [x] [T3008](T3008.md) [中][変換][モデル] Gemma 3 27B の `query_pre_attn_scalar != head_dim`（168 vs 128）対応と `hf-gemma-3-27b-q2` の `UNCONVERTIBLE` 解除 — 2026-12-14
   - [x] [T3008.1](T3008.md) [中][変換][推論] `gemma3_check` と推論ランタイムで `query_pre_attn_scalar` 独立スケールを保持・適用 — 2026-12-14
   - [x] [T3008.2](T3008.md) [中][評価] `tests/eval/format_check.py` の `UNCONVERTIBLE` から `hf-gemma-3-27b-q2` を解除し変換・数値整合を検証 — 2026-12-14
