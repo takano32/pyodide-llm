@@ -20,9 +20,9 @@
     ".claude",
     ".venv",
     ".astro",
+    "build",
     "tests",
-    "docs",
-    "build"
+    "docs"
   ],
   "anywhere": [
     "__pycache__"
