@@ -10,10 +10,13 @@ import { FORBIDDEN_INITIAL, distSaid, keysSaid } from "./dist-check.ts";
 import { treeOf } from "../tree.ts";
 
 
-// Slow 4G reference profile: 1.6 Mbps (200,000 B/s), 150ms RTT, TTI budget < 2000ms (T2094)
+// Slow 4G reference profile: 1.6 Mbps (200,000 B/s), 150ms RTT:
+// app code (excluding static 2,100+ model catalog chunk) < 2000ms (T2094), total incl. catalog < 4000ms (T3052)
 const SLOW_4G_BYTES_PER_SEC = 200_000;
 const SLOW_4G_RTT_MS = 150;
-const SLOW_4G_TTI_BUDGET_MS = 2000;
+const SLOW_4G_APP_TTI_BUDGET_MS = 2000;
+const SLOW_4G_TOTAL_TTI_BUDGET_MS = 4000;
+const MODELS_CHUNK_GZ_BUDGET_BYTES = 320 * 1024;
 const INITIAL_CSS_GZ_BUDGET_BYTES = 25 * 1024;
 
 function sizeOf(dist: string, prefix: string): { file: string; raw: number; gz: number } | null {
@@ -92,15 +95,33 @@ async function main() {
     `initial CSS gzip budget exceeded: ${(initialCssGz / 1024).toFixed(1)}kB >= 25kB`,
   );
 
+  const modelsInfo = sizeOf(dist, "models");
+  if (modelsInfo) {
+    assert.ok(
+      modelsInfo.gz < MODELS_CHUNK_GZ_BUDGET_BYTES,
+      `models.js gzip budget exceeded: ${(modelsInfo.gz / 1024).toFixed(1)}kB >= ${MODELS_CHUNK_GZ_BUDGET_BYTES / 1024}kB`,
+    );
+  }
+
   // Slow 4G critical-path TTI estimate:
   // 2x RTT (HTML + critical JS/CSS fetch) + transfer (HTML + JS + CSS gz @ 1.6 Mbps) + mobile JS parse/eval (~0.5ms/kB raw)
+  const appJsRaw = initialJsRaw - (modelsInfo?.raw ?? 0);
+  const appJsGz = initialJsGz - (modelsInfo?.gz ?? 0);
+  const appCriticalGz = htmlGz + appJsGz + initialCssGz;
+  const appSlow4gTtiMs =
+    (appCriticalGz / SLOW_4G_BYTES_PER_SEC) * 1000 + SLOW_4G_RTT_MS * 2 + (appJsRaw / 1024) * 0.5;
+  assert.ok(
+    appSlow4gTtiMs < SLOW_4G_APP_TTI_BUDGET_MS,
+    `Slow 4G app critical-path TTI estimate ${appSlow4gTtiMs.toFixed(0)}ms exceeds ${SLOW_4G_APP_TTI_BUDGET_MS}ms budget (app_critical_gz=${(appCriticalGz / 1024).toFixed(1)}kB, app_js_raw=${(appJsRaw / 1024).toFixed(1)}kB)`,
+  );
+
   const criticalGz = htmlGz + initialJsGz + initialCssGz;
   const slow4gTransferMs = (criticalGz / SLOW_4G_BYTES_PER_SEC) * 1000 + SLOW_4G_RTT_MS * 2;
   const parseEvalMs = (initialJsRaw / 1024) * 0.5;
   const slow4gTtiMs = slow4gTransferMs + parseEvalMs;
   assert.ok(
-    slow4gTtiMs < SLOW_4G_TTI_BUDGET_MS,
-    `Slow 4G critical-path TTI estimate ${slow4gTtiMs.toFixed(0)}ms exceeds ${SLOW_4G_TTI_BUDGET_MS}ms budget (critical_gz=${(criticalGz / 1024).toFixed(1)}kB, js_raw=${(initialJsRaw / 1024).toFixed(1)}kB)`,
+    slow4gTtiMs < SLOW_4G_TOTAL_TTI_BUDGET_MS,
+    `Slow 4G total critical-path TTI estimate ${slow4gTtiMs.toFixed(0)}ms exceeds ${SLOW_4G_TOTAL_TTI_BUDGET_MS}ms budget (critical_gz=${(criticalGz / 1024).toFixed(1)}kB, js_raw=${(initialJsRaw / 1024).toFixed(1)}kB)`,
   );
 
   const katexInfo = sizeOf(dist, "katex");
@@ -108,7 +129,7 @@ async function main() {
   const slow4gSavedByLazyKatexMs = (deferredGz / SLOW_4G_BYTES_PER_SEC) * 1000;
 
   console.log(
-    `bundle-budget-check: ok (initial_js=${initialJs.length} files ${(initialJsRaw / 1024).toFixed(1)}kB raw/${(initialJsGz / 1024).toFixed(1)}kB gz, initial_css=${initialCss.length} files ${(initialCssRaw / 1024).toFixed(1)}kB raw/${(initialCssGz / 1024).toFixed(1)}kB gz, slow4g_tti=${slow4gTtiMs.toFixed(0)}ms < ${SLOW_4G_TTI_BUDGET_MS}ms, katex_deferred_savings=${slow4gSavedByLazyKatexMs.toFixed(0)}ms | ${report.join(", ")})`,
+    `bundle-budget-check: ok (initial_js=${initialJs.length} files ${(initialJsRaw / 1024).toFixed(1)}kB raw/${(initialJsGz / 1024).toFixed(1)}kB gz, initial_css=${initialCss.length} files ${(initialCssRaw / 1024).toFixed(1)}kB raw/${(initialCssGz / 1024).toFixed(1)}kB gz, app_slow4g_tti=${appSlow4gTtiMs.toFixed(0)}ms < ${SLOW_4G_APP_TTI_BUDGET_MS}ms, total_slow4g_tti=${slow4gTtiMs.toFixed(0)}ms < ${SLOW_4G_TOTAL_TTI_BUDGET_MS}ms, katex_deferred_savings=${slow4gSavedByLazyKatexMs.toFixed(0)}ms | ${report.join(", ")})`,
   );
 }
 

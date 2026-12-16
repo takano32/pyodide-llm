@@ -475,7 +475,7 @@ const ok = (line: string) => {
     const failed = await failure(context.resolvePyodideVersion(""));
     if (!failed) throw new Error("expected failure");
     assert.equal(failed.error.message, "Failed to fetch");
-    assert.ok(failed.error.kind !== "runtime" && failed.at - began < 1000);
+    assert.ok(failed.error.kind !== "runtime" && failed.at - began < quiet * 500);
   }
   fresh(() => new Response(JSON.stringify({ version: "314.0.7" }), { status: 200 }));
   assert.equal(await context.resolvePyodideVersion(""), "314.0.7");
