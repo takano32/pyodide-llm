@@ -394,7 +394,16 @@
     "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF": "Apache License 2.0",
     "Qwen/Qwen3-Coder-30B-A3B-Instruct": "Apache License 2.0",
     "ibm-granite/granite-4.2-30b-GGUF": "Apache License 2.0",
-    "ibm-granite/granite-4.2-30b": "Apache License 2.0"
+    "ibm-granite/granite-4.2-30b": "Apache License 2.0",
+    "unsloth/gemma-4-31B-it-GGUF": "Apache License 2.0",
+    "google/gemma-4-31B-it": "Apache License 2.0",
+    "bartowski/gemma-2-9b-it-GGUF": "Gemma Terms of Use",
+    "unsloth/gemma-2-9b-it": "Gemma Terms of Use",
+    "google/gemma-2-9b-it": "Gemma Terms of Use",
+    "mmnga-o/Qwen3-Swallow-30B-A3B-RL-v0.2-gguf": "Apache License 2.0",
+    "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2": "Apache License 2.0",
+    "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF": "Apache License 2.0",
+    "Qwen/Qwen2.5-Coder-14B-Instruct": "Apache License 2.0"
   },
   "notices": {
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -411,7 +420,8 @@
     "mmnga-o/plamo-3-nict-2b-base-gguf": "Built with PLaMo",
     "mmnga-o/plamo-3-nict-8b-base-gguf": "Built with PLaMo",
     "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo",
-    "google/gemma-3-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
+    "google/gemma-3-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
   },
   "licenseTexts": {
     "pfnet/plamo-3-translate-0.8b": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/cc8e88169807d5a272e8ff06db12eb0129b67f81/LICENSE/en",
@@ -7284,6 +7294,52 @@
     },
     {
       "group": "hf",
+      "id": "hf-gemma-4-31b-iq2",
+      "name": "Google Gemma 4 31B (IQ2_XXS)",
+      "note": "answers instructions · 日本語 / English · 2-bit weights · fetches 8.5 GB (GGUF), kept as it is: 9.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "google/gemma-4-31B-it",
+      "hf": {
+        "repo": "unsloth/gemma-4-31B-it-GGUF",
+        "revision": "c1ac76e99d5513b141e8adde7288b85c3f9c32ec",
+        "weights": "gemma-4-31B-it-UD-IQ2_XXS.gguf",
+        "vocabulary": {
+          "repo": "google/gemma-4-31B-it",
+          "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 8534295488,
+      "loaded": 9100000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "stop_tokens": [
+          1,
+          106,
+          50
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "top_k": 64,
+        "repetition_penalty": 1
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-4",
+      "architecture": "gemma4",
+      "params_b": 31.0,
+      "context_length": 262144
+    },
+    {
+      "group": "hf",
       "id": "hf-shisa-v2.1-qwen3-8b",
       "name": "Shisa V2.1 Qwen3 8B",
       "note": "answers at once · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
@@ -9561,6 +9617,110 @@
     },
     {
       "group": "hf",
+      "original": "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2",
+      "hf": {
+        "repo": "mmnga-o/Qwen3-Swallow-30B-A3B-RL-v0.2-gguf",
+        "revision": "8cd332ea7f5ebe41dc0557a28ef307096db3dd22",
+        "weights": "Qwen3-Swallow-30B-A3B-RL-v0.2-IQ3_M.gguf",
+        "vocabulary": {
+          "repo": "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2",
+          "revision": "138e4c42d01239db7533cd3823bcbf4368b4b8db",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 13513064032,
+      "loaded": 14500000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151643,
+        "stop_tokens": [
+          151643,
+          151645
+        ]
+      },
+      "shares": [
+        "hf-qwen3-swallow-30b-a3b-iq3-thinking",
+        "hf-qwen3-swallow-30b-a3b-iq3"
+      ],
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "japanese": true,
+      "generation": {
+        "steps": 0,
+        "temperature": 0.6,
+        "topp": 0.95,
+        "top_k": 20,
+        "repetition_penalty": 1,
+        "thinking": 3584
+      },
+      "id": "hf-qwen3-swallow-30b-a3b-iq3-thinking",
+      "name": "Science Tokyo Qwen3 Swallow 30B-A3B RL IQ3_M (thinking)",
+      "note": "thinks before it answers · 日本語 / English · MoE 3-bit weights · fetches 13.5 GB (GGUF), kept as it is: 14.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "thinks": true,
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 40960
+    },
+    {
+      "group": "hf",
+      "original": "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2",
+      "hf": {
+        "repo": "mmnga-o/Qwen3-Swallow-30B-A3B-RL-v0.2-gguf",
+        "revision": "8cd332ea7f5ebe41dc0557a28ef307096db3dd22",
+        "weights": "Qwen3-Swallow-30B-A3B-RL-v0.2-IQ3_M.gguf",
+        "vocabulary": {
+          "repo": "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2",
+          "revision": "138e4c42d01239db7533cd3823bcbf4368b4b8db",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 13513064032,
+      "loaded": 14500000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151643,
+        "stop_tokens": [
+          151643,
+          151645
+        ]
+      },
+      "shares": [
+        "hf-qwen3-swallow-30b-a3b-iq3-thinking",
+        "hf-qwen3-swallow-30b-a3b-iq3"
+      ],
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "japanese": true,
+      "generation": {
+        "steps": 0,
+        "temperature": 0.6,
+        "topp": 0.95,
+        "top_k": 20,
+        "repetition_penalty": 1
+      },
+      "id": "hf-qwen3-swallow-30b-a3b-iq3",
+      "name": "Science Tokyo Qwen3 Swallow 30B-A3B RL IQ3_M (no thinking)",
+      "note": "answers at once · 日本語 / English · MoE 3-bit weights · fetches 13.5 GB (GGUF), kept as it is: 14.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 40960
+    },
+    {
+      "group": "hf",
       "id": "hf-pythia-14m",
       "name": "EleutherAI Pythia 14M",
       "note": "English · fetches 17 MB (GGUF) → int8 16 MB",
@@ -11021,6 +11181,87 @@
       "architecture": "deepseek_v2",
       "params_b": 8.0,
       "context_length": 32768
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen2.5-coder-14b-instruct-q4",
+      "name": "Alibaba Qwen2.5 Coder 14B Instruct (Q4_K_M)",
+      "note": "writes code · English · 4-bit weights · fetches 9.0 GB (GGUF), kept as it is: 9.6 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": false,
+      "original": "Qwen/Qwen2.5-Coder-14B-Instruct",
+      "hf": {
+        "repo": "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF",
+        "revision": "5b379ec4bf71bafecb5f9081ad28b19939128988",
+        "weights": "Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen2.5-Coder-14B-Instruct",
+          "revision": "aedcc2d42b622764e023cf882b6652e646b95671",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 8988111072,
+      "loaded": 9600000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151643,
+        "stop_tokens": [
+          151643,
+          151645
+        ]
+      },
+      "template": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.1
+      },
+      "prompt": "Write a Python function that reverses a string.",
+      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 14.0,
+      "context_length": 32768
+    },
+    {
+      "group": "hf",
+      "id": "hf-gemma-2-9b",
+      "name": "Google Gemma 2 9B",
+      "note": "answers instructions · English · fetches 9.8 GB (GGUF) → int8 10.4 GB · desktop only · Chrome and Firefox",
+      "japanese": false,
+      "converted": 10400000000,
+      "original": "google/gemma-2-9b-it",
+      "hf": {
+        "repo": "bartowski/gemma-2-9b-it-GGUF",
+        "revision": "d731033f3dc4018261fd39896e50984d398b4ac5",
+        "weights": "gemma-2-9b-it-Q8_0.gguf",
+        "vocabulary": {
+          "repo": "unsloth/gemma-2-9b-it",
+          "revision": "fc7d4737cda11c3a19af2b722319e846670b4d89",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 9827148736,
+      "conversion": {},
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "top_k": 64,
+        "repetition_penalty": 1
+      },
+      "prompt": "What will be popular next? Name three things.",
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "gemma-2",
+      "architecture": "gemma2",
+      "params_b": 9.0,
+      "context_length": 8192
     },
     {
       "group": "hf",

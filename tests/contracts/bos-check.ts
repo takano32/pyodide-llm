@@ -57,12 +57,12 @@ const FIRST: Row[] = [
   // SmolLM2's BOS is <|im_start|> itself (bos_token_id 1), which its template begins with
   { bos: null, text: "<|im_start|>", repos: ["bartowski/SmolLM2-135M-Instruct-GGUF"] },
   // the entry's own BOS in front of the template's mark (QWEN3_OWN_BOS, eurollm, harmony, spark)
-  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct",
+  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct", "Qwen/Qwen2.5-Coder-14B-Instruct",
     "Qwen/Qwen2.5-Coder-7B-Instruct", "Qwen/Qwen3-0.6B", "Qwen/Qwen3-4B-Thinking-2507", "SakanaAI/TinySwallow-1.5B-Instruct-GGUF",
     "bartowski/Qwen2.5-0.5B-Instruct-GGUF", "bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF", "elyza/ELYZA-Shortcut-1.0-Qwen-7B",
     "prism-ml/Bonsai-1.7B-unpacked", "prism-ml/Bonsai-4B-unpacked", "prism-ml/Ternary-Bonsai-1.7B-unpacked",
     "prism-ml/Ternary-Bonsai-4B-unpacked", "tokyotech-llm/Medical-Qwen3-Swallow-8B", "tokyotech-llm/Qwen3-Swallow-8B-CPT-v0.2",
-    "tokyotech-llm/Qwen3-Swallow-8B-RL-v0.2", "tokyotech-llm/Qwen3-Swallow-8B-SFT-v0.2"] },
+    "tokyotech-llm/Qwen3-Swallow-8B-RL-v0.2", "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2", "tokyotech-llm/Qwen3-Swallow-8B-SFT-v0.2"] },
   { bos: 1, text: "<s>", repos: ["mradermacher/EuroLLM-1.7B-Instruct-GGUF"] },
   { bos: 1, text: "<|startoftext|>", repos: ["llm-jp/llm-jp-4.1-8b-thinking"] },
   { bos: 0, text: "<｜start▁of▁sentence｜>", repos: ["Takenoko12345678/Spark-X2.5-4B-Japanese", "XHToken/Spark-X2.5-1.7B",
