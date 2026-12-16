@@ -13,7 +13,7 @@
 # not a place to compute in).
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/2126f65b0ab267e113e78a002447fc7094de83d5.tar.gz"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/2126f65b0ab267e113e78a002447fc7094de83d5.tar.gz"
 directory="${RUNNER_TEMP:-.tmp}/gemma4"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/gemma4 && sudo chown "$USER" /mnt/gemma4

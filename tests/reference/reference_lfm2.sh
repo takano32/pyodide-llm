@@ -11,7 +11,7 @@
 # runner has it (the 1.2B: 2.3 GB of safetensors and 4.7 GB of float32), else to the runner's temporary directory.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/7cd73d9df0c14b151c684b708a9f27d8d0349dfe.tar.gz"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/7cd73d9df0c14b151c684b708a9f27d8d0349dfe.tar.gz"
 directory="${RUNNER_TEMP:-.tmp}/lfm2"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/lfm2 && sudo chown "$USER" /mnt/lfm2

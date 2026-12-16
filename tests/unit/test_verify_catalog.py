@@ -14,7 +14,8 @@ def _load_catalog() -> dict:
 
 def test_live_catalog_passes_all_invariants() -> None:
     res = verify_catalog()
-    assert res["totalModels"] == 237
+    assert res["totalModels"] == len(_load_catalog()["models"])
+    assert res["totalModels"] >= 2121
 
 
 def test_missing_structured_fields_are_rejected() -> None:

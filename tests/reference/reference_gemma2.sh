@@ -11,7 +11,7 @@
 # 10.5 GB) go to /mnt where the runner has it, else to the runner's temporary directory.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/28034545c35acac05793695bd5c878f66e6b544e.tar.gz"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 "transformers @ https://github.com/huggingface/transformers/archive/28034545c35acac05793695bd5c878f66e6b544e.tar.gz"
 directory="${RUNNER_TEMP:-.tmp}/gemma2"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/gemma2 && sudo chown "$USER" /mnt/gemma2

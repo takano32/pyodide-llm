@@ -12,7 +12,7 @@
 # safetensors and 7 GB of float32), else to the runner's temporary directory.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 "transformers==4.57.1"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 "transformers==4.57.1"
 directory="${RUNNER_TEMP:-.tmp}/spark"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/spark && sudo chown "$USER" /mnt/spark

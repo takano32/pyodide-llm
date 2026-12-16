@@ -12,7 +12,7 @@
 # 4.4 GB) and the engine's NumPy forward pass the same: one after the other, never both.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 "transformers==5.16.1"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 "transformers==5.16.1"
 directory="${RUNNER_TEMP:-.tmp}/phi3"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/phi3 && sudo chown "$USER" /mnt/phi3

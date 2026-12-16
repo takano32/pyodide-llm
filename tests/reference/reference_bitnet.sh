@@ -13,7 +13,7 @@
 # forward pass its matrices widened (about 10 GB): one after the other, never both.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy tokenizers pytest safetensors jinja2 accelerate "transformers==5.16.1"
+pip install --quiet numpy "tokenizers<1" pytest safetensors jinja2 accelerate "transformers==5.16.1"
 directory="${RUNNER_TEMP:-.tmp}/bitnet"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/bitnet && sudo chown "$USER" /mnt/bitnet

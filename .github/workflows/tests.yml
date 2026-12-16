@@ -111,7 +111,7 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest pytest-xdist pytest-cov tokenizers regex sentencepiece jinja2 setuptools ruff pyright
+          pip install --quiet numpy pytest pytest-xdist pytest-cov "tokenizers<1" regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
@@ -297,7 +297,7 @@ jobs:
 
       - name: Prep models and kernels
         run: |
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
@@ -340,7 +340,7 @@ jobs:
 
       - name: Prep kernels and deps
         run: |
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
           npm ci
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
@@ -376,7 +376,7 @@ jobs:
 
       - name: Prep Python deps
         run: |
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
@@ -415,7 +415,7 @@ jobs:
 
       - name: Prep reference tools and facts
         run: |
-          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools tiktoken
+          pip install --quiet numpy "tokenizers<1" regex sentencepiece jinja2 setuptools tiktoken
           pip install --quiet transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
           pip install --quiet --target .tmp/numba-site --no-deps numba llvmlite
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
@@ -475,7 +475,7 @@ jobs:
 
       - name: Build site
         run: |
-          pip install --quiet numpy tokenizers regex sentencepiece jinja2 setuptools
+          pip install --quiet numpy "tokenizers<1" regex sentencepiece jinja2 setuptools
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models

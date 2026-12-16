@@ -12,7 +12,7 @@
 # has it (the 0.8B: 1.8 GB of safetensors and 3.6 GB of float32), else to the runner's temporary directory.
 set -euo pipefail
 pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-pip install --quiet numpy numba tokenizers pytest safetensors jinja2 "transformers==4.57.1"
+pip install --quiet numpy numba "tokenizers<1" pytest safetensors jinja2 "transformers==4.57.1"
 directory="${RUNNER_TEMP:-.tmp}/plamo3"
 if [ -d /mnt ] && sudo -n true 2>/dev/null; then
   sudo mkdir -p /mnt/plamo3 && sudo chown "$USER" /mnt/plamo3

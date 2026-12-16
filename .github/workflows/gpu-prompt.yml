@@ -129,7 +129,7 @@ jobs:
           t0=$(date +%s)
           mkdir -p .tmp
           bash tests/scripts/apt-timeouts.sh
-          pip install numpy tokenizers regex jinja2
+          pip install numpy "tokenizers<1" regex jinja2
           npm ci
           make models kernels
           npx playwright-core install --with-deps chromium
@@ -213,7 +213,7 @@ jobs:
           t0=$(date +%s)
           mkdir -p .tmp
           bash tests/scripts/apt-timeouts.sh
-          pip install numpy tokenizers regex jinja2
+          pip install numpy "tokenizers<1" regex jinja2
           npm ci
           make models kernels
           sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
