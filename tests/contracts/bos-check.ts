@@ -48,7 +48,10 @@ const FIRST: Row[] = [
   // Llama 3's <|begin_of_text|>), or with text that this vocabulary has no token of (TinyLlama's and zephyr's <|user|>,
   // after the <s> their tokenizer adds)
   { bos: null, text: "<|startoftext|>", repos: ["LiquidAI/LFM2-350M-ENJP-MT", "LiquidAI/LFM2-700M", "LiquidAI/LFM2.5-1.2B-Instruct", "LiquidAI/LFM2.5-1.2B-Thinking",
-    "LiquidAI/LFM2.5-2.6B", "LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M", "LiquidAI/LFM3-1.7B"] },
+    "LiquidAI/LFM2.5-2.6B", "LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M", "LiquidAI/LFM3-1.7B",
+    "LiquidAI/LFM2.5-Audio-1.5B", "LiquidAI/LFM2.5-Audio-1.5B-JP", "LiquidAI/LFM2.5-VL-450M",
+    "LiquidAI/LFM2.5-VL-1.6B", "LiquidAI/LFM2.5-VL-3B", "LiquidAI/LFM3-Audio-2B",
+    "LiquidAI/LFM3-Omni-2B", "LiquidAI/LFM3-VL-2B"] },
   { bos: null, text: "<s>", repos: ["openbmb/MiniCPM5-1B", "openbmb/MiniCPM5-2B", "HuggingFaceH4/zephyr-7b-beta",
     "TinyLlama/TinyLlama-1.1B-Chat-v1.0"] },
   { bos: null, text: "<|begin_of_text|>", repos: ["elyza/Llama-3-ELYZA-JP-8B"] },
