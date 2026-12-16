@@ -48,7 +48,7 @@ const FIRST: Row[] = [
   // Llama 3's <|begin_of_text|>), or with text that this vocabulary has no token of (TinyLlama's and zephyr's <|user|>,
   // after the <s> their tokenizer adds)
   { bos: null, text: "<|startoftext|>", repos: ["LiquidAI/LFM2-350M-ENJP-MT", "LiquidAI/LFM2-700M", "LiquidAI/LFM2.5-1.2B-Instruct",
-    "LiquidAI/LFM2.5-2.6B", "LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M"] },
+    "LiquidAI/LFM2.5-2.6B", "LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M", "LiquidAI/LFM3-1.7B"] },
   { bos: null, text: "<s>", repos: ["openbmb/MiniCPM5-1B", "openbmb/MiniCPM5-2B", "HuggingFaceH4/zephyr-7b-beta",
     "TinyLlama/TinyLlama-1.1B-Chat-v1.0"] },
   { bos: null, text: "<|begin_of_text|>", repos: ["elyza/Llama-3-ELYZA-JP-8B"] },
@@ -69,13 +69,13 @@ const FIRST: Row[] = [
     "XHToken/Spark-X2.5-4B", "XHToken/Spark-X2.6-1.7B", "XHToken/Spark-X2.6-4B"] },
   // the entry's BOS is the template's first mark, and the format begins after it (T264's form)
   { bos: 151644, text: "<|im_start|>", repos: ["AXCXEPT/Qwen3-EZO-8B-beta", "Aratako/Qwen3-8B-RP-v0.1", "Qwen/Qwen3-14B",
-    "Qwen/Qwen3-1.7B", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-32B", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "abeja/ABEJA-Qwen3-14B-Agentic-256k-v0.1", "prism-ml/Bonsai-8B-unpacked",
+    "Qwen/Qwen3-1.7B", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-30B-A3B-Instruct-2507", "Qwen/Qwen3-30B-A3B-Thinking-2507", "Qwen/Qwen3-32B", "Qwen/Qwen3-Coder-30B-A3B-Instruct", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "abeja/ABEJA-Qwen3-14B-Agentic-256k-v0.1", "prism-ml/Bonsai-8B-unpacked",
     "prism-ml/Ternary-Bonsai-8B-unpacked", "shisa-ai/shisa-v2.1-qwen3-8b"] },
   { bos: 248045, text: "<|im_start|>", repos: ["InternScience/Agents-A1-4B", "Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-4B",
     "Qwen/Qwen3.5-27B", "Qwen/Qwen3.5-35B-A3B", "Qwen/Qwen3.5-9B", "Qwen/Qwen3.8-27B", "Qwen/Qwen4-35B-A3B", "Takenoko12345678/Qwen3.5-0.8B-Japanese-SFT-v2.5", "TokenRhythm/NeoHorse-1-4B",
     "TokenRhythm/NeoHorse-1-9B", "prism-ml/Bonsai-27B-unpacked"] },
   { bos: 128011, text: "<|im_start|>", repos: ["HuggingFaceTB/SmolLM3-3B"] },
-  { bos: 100256, text: "<|im_start|>", repos: ["ibm-granite/granite-4.2-3b", "ibm-granite/granite-4.2-8b"] },
+  { bos: 100256, text: "<|im_start|>", repos: ["ibm-granite/granite-4.2-3b", "ibm-granite/granite-4.2-8b", "ibm-granite/granite-4.2-30b"] },
   { bos: 100264, text: "<|im_start|>", repos: ["shisa-ai/shisa-v2.1-unphi4-14b"] },
   { bos: 10, text: "<|start|>", repos: ["llm-jp/llm-jp-4-8b-instruct", "llm-jp/llm-jp-4-8b-thinking"] },
   // T649.3: PLaMo 3 Translate's template begins with its bos_token, <|plamo:bos|> (1), and the request after it

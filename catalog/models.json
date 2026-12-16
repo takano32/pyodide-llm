@@ -384,7 +384,17 @@
     "openai/gpt-oss-20b": "Apache License 2.0",
     "unsloth/gpt-oss-20b-GGUF": "Apache License 2.0",
     "Qwen/Qwen4-35B-A3B": "Apache License 2.0",
-    "bartowski/Qwen4-35B-A3B-GGUF": "Apache License 2.0"
+    "bartowski/Qwen4-35B-A3B-GGUF": "Apache License 2.0",
+    "LiquidAI/LFM3-1.7B": "LFM Open License v1.0",
+    "microsoft/Phi-4-mini-reasoning": "MIT License",
+    "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": "Apache License 2.0",
+    "unsloth/Qwen3-30B-A3B-Thinking-2507-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3-30B-A3B-Thinking-2507": "Apache License 2.0",
+    "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct": "Apache License 2.0",
+    "ibm-granite/granite-4.2-30b-GGUF": "Apache License 2.0",
+    "ibm-granite/granite-4.2-30b": "Apache License 2.0"
   },
   "notices": {
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -2752,6 +2762,96 @@
     },
     {
       "group": "hf",
+      "id": "hf-lfm3-1.7b-thinking",
+      "name": "Liquid AI LFM3 1.7B (thinking)",
+      "note": "thinks before it answers · 日本語 / English · fetches 3.5 GB → int8 1.8 GB",
+      "japanese": true,
+      "thinks": true,
+      "converted": 1800000000,
+      "hf": {
+        "repo": "LiquidAI/LFM3-1.7B",
+        "revision": "f382538cba9c99c6706a608e91c567c7b530b751",
+        "weights": "model.safetensors",
+        "config": "config.json",
+        "tokenizer": "tokenizer.json"
+      },
+      "download": 3457635448,
+      "conversion": {},
+      "options": {
+        "specials": [
+          "<|tool_call_start|>",
+          "<|tool_call_end|>",
+          "<|im_start|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "shares": [
+        "hf-lfm3-1.7b-thinking",
+        "hf-lfm3-1.7b"
+      ],
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>",
+      "generation": {
+        "steps": 0,
+        "temperature": 0.1,
+        "topp": 1,
+        "repetition_penalty": 1.05,
+        "thinking": 3584
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm3",
+      "architecture": "lfm3",
+      "params_b": 1.7,
+      "context_length": 262144
+    },
+    {
+      "group": "hf",
+      "id": "hf-lfm3-1.7b",
+      "name": "Liquid AI LFM3 1.7B (no thinking)",
+      "note": "answers at once · 日本語 / English · fetches 3.5 GB → int8 1.8 GB",
+      "japanese": true,
+      "converted": 1800000000,
+      "hf": {
+        "repo": "LiquidAI/LFM3-1.7B",
+        "revision": "f382538cba9c99c6706a608e91c567c7b530b751",
+        "weights": "model.safetensors",
+        "config": "config.json",
+        "tokenizer": "tokenizer.json"
+      },
+      "download": 3457635448,
+      "conversion": {},
+      "options": {
+        "specials": [
+          "<|tool_call_start|>",
+          "<|tool_call_end|>",
+          "<|im_start|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "shares": [
+        "hf-lfm3-1.7b-thinking",
+        "hf-lfm3-1.7b"
+      ],
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "generation": {
+        "steps": 0,
+        "temperature": 0.1,
+        "topp": 1,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm3",
+      "architecture": "lfm3",
+      "params_b": 1.7,
+      "context_length": 262144
+    },
+    {
+      "group": "hf",
       "id": "hf-plamo-3-translate-2b-q2",
       "name": "PFN PLaMo 3 Translate 2B (2-bit)",
       "note": "日本語, English, translation only, 2-bit weights, fetches 1.2 GB (GGUF), kept mostly as it is: 1.9 GB, PFTB 0.598 (-0.008 vs BF16), FLORES+ 36.5/55.0, Built with PLaMo · desktop only",
@@ -4650,6 +4750,38 @@
         "temperature": 0.7,
         "topp": 0.9,
         "repetition_penalty": 1.1
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "phi-4",
+      "architecture": "phi3",
+      "params_b": 3.8,
+      "context_length": 131072
+    },
+    {
+      "group": "hf",
+      "id": "hf-phi-4-mini-reasoning",
+      "name": "Microsoft Phi-4 mini Reasoning",
+      "note": "thinks before it answers · 日本語 / English · fetches 7.7 GB → int8 4.3 GB · desktop only · Chrome and Firefox",
+      "japanese": true,
+      "thinks": true,
+      "converted": 4300000000,
+      "hf": {
+        "repo": "microsoft/Phi-4-mini-reasoning",
+        "revision": "0e3b1e2d02ee478a3743abe3f629e9c0cb722e0a",
+        "weights": "model.safetensors",
+        "config": "config.json",
+        "tokenizer": "tokenizer.json"
+      },
+      "download": 7672066216,
+      "conversion": {},
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.8,
+        "topp": 0.95,
+        "repetition_penalty": 1.1,
+        "thinking": 3584
       },
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
@@ -8871,6 +9003,142 @@
     },
     {
       "group": "hf",
+      "original": "ibm-granite/granite-4.2-30b",
+      "hf": {
+        "repo": "ibm-granite/granite-4.2-30b-GGUF",
+        "revision": "b9528693a048ec5dd5a93a5ffd08595e71aa66b7",
+        "weights": "granite-4.2-30b-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "ibm-granite/granite-4.2-30b",
+          "revision": "9e668ce1c538387ef24d3644e9b0606647762636",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 10858656480,
+      "loaded": 11700000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 100256,
+        "stop_tokens": [
+          100256,
+          100257,
+          100283
+        ],
+        "specials": [
+          "</tool_response>",
+          "<tool_response>",
+          "<|fim_middle|>",
+          "<|fim_prefix|>",
+          "<|fim_suffix|>",
+          "</tool_call>",
+          "<|filename|>",
+          "<|im_start|>",
+          "<|reponame|>",
+          "<tool_call>",
+          "<|fim_pad|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "shares": [
+        "hf-granite-4.2-30b-q2-thinking",
+        "hf-granite-4.2-30b-q2"
+      ],
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "japanese": true,
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "repetition_penalty": 1,
+        "thinking": 3584
+      },
+      "id": "hf-granite-4.2-30b-q2-thinking",
+      "name": "IBM Granite 4.2 30B Q2_K (thinking)",
+      "note": "thinks before it answers · 日本語 / English · 2-bit weights · fetches 10.9 GB (GGUF), kept as it is: 11.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "thinks": true,
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 30.0,
+      "context_length": 131072
+    },
+    {
+      "group": "hf",
+      "original": "ibm-granite/granite-4.2-30b",
+      "hf": {
+        "repo": "ibm-granite/granite-4.2-30b-GGUF",
+        "revision": "b9528693a048ec5dd5a93a5ffd08595e71aa66b7",
+        "weights": "granite-4.2-30b-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "ibm-granite/granite-4.2-30b",
+          "revision": "9e668ce1c538387ef24d3644e9b0606647762636",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 10858656480,
+      "loaded": 11700000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 100256,
+        "stop_tokens": [
+          100256,
+          100257,
+          100283
+        ],
+        "specials": [
+          "</tool_response>",
+          "<tool_response>",
+          "<|fim_middle|>",
+          "<|fim_prefix|>",
+          "<|fim_suffix|>",
+          "</tool_call>",
+          "<|filename|>",
+          "<|im_start|>",
+          "<|reponame|>",
+          "<tool_call>",
+          "<|fim_pad|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "shares": [
+        "hf-granite-4.2-30b-q2-thinking",
+        "hf-granite-4.2-30b-q2"
+      ],
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "japanese": true,
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "repetition_penalty": 1
+      },
+      "id": "hf-granite-4.2-30b-q2",
+      "name": "IBM Granite 4.2 30B Q2_K (no thinking)",
+      "note": "answers at once · 日本語 / English · 2-bit weights · fetches 10.9 GB (GGUF), kept as it is: 11.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 30.0,
+      "context_length": 131072
+    },
+    {
+      "group": "hf",
       "id": "hf-qwen3-30b-a3b-q2",
       "name": "Alibaba Qwen3 30B-A3B MoE (Q2_K)",
       "note": "answers at once · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
@@ -8915,6 +9183,152 @@
       "architecture": "qwen3",
       "params_b": 30.0,
       "context_length": 40960
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen3-30b-a3b-instruct-2507-q2",
+      "name": "Alibaba Qwen3 30B-A3B Instruct 2507 MoE (Q2_K)",
+      "note": "answers instructions · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+      "hf": {
+        "repo": "unsloth/Qwen3-30B-A3B-Instruct-2507-GGUF",
+        "revision": "eea7b2be5805a5f151f8847ede8e5f9a9284bf77",
+        "weights": "Qwen3-30B-A3B-Instruct-2507-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+          "revision": "0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11258610080,
+      "loaded": 12100000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151644,
+        "stop_tokens": [
+          151643,
+          151644,
+          151645
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "top_k": 20,
+        "repetition_penalty": 1
+      },
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 262144
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen3-30b-a3b-thinking-2507-q2",
+      "name": "Alibaba Qwen3 30B-A3B Thinking 2507 MoE (Q2_K)",
+      "note": "thinks before it answers · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "thinks": true,
+      "original": "Qwen/Qwen3-30B-A3B-Thinking-2507",
+      "hf": {
+        "repo": "unsloth/Qwen3-30B-A3B-Thinking-2507-GGUF",
+        "revision": "a9b37aaac12b2bd0098783a443429543dd76a14d",
+        "weights": "Qwen3-30B-A3B-Thinking-2507-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3-30B-A3B-Thinking-2507",
+          "revision": "144afc2f379b542fdd4e85a1fcd5e1f79112d95d",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11258610080,
+      "loaded": 12100000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151644,
+        "stop_tokens": [
+          151643,
+          151644,
+          151645
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.6,
+        "topp": 0.95,
+        "top_k": 20,
+        "repetition_penalty": 1,
+        "thinking": 3584
+      },
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 262144
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen3-coder-30b-a3b-q2",
+      "name": "Alibaba Qwen3 Coder 30B-A3B Instruct MoE (Q2_K)",
+      "note": "answers instructions · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "hf": {
+        "repo": "unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "revision": "b17cb02dd882d5b6ab62fc777ad2995f19668350",
+        "weights": "Qwen3-Coder-30B-A3B-Instruct-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+          "revision": "b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11258612896,
+      "loaded": 12100000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151644,
+        "stop_tokens": [
+          151643,
+          151644,
+          151645
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "top_k": 20,
+        "repetition_penalty": 1.05
+      },
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "prompt": "Write a Python function to check if a number is prime.",
+      "placeholder": "Ask or instruct (e.g. Write a Python function to sort a list)",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 262144
     },
     {
       "group": "hf",

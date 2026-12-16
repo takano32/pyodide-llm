@@ -93,7 +93,7 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
 {
   assert.deepEqual(MODELS.filter((entry) => entry.wide).map(({ id }) => id), ["hf-bonsai-27b-thinking", "hf-bonsai-27b"], "the entries said to pass a 32-bit memory by their forward pass (T634.2)");
   // (T289: "desktop only (needs 16 GB of memory)" where the entry says needs, Ternary Bonsai 2 27B's alone)
-  assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [["hf-ternary-bonsai-2-27b-thinking", 16], ["hf-ternary-bonsai-2-27b", 16], ["hf-qwen3.5-27b-iq2", 16], ["hf-gemma-3-27b-q2", 16], ["hf-qwen3.5-35b-a3b-iq2", 16], ["hf-qwen3-30b-a3b-q2", 16], ["hf-qwen4-35b-a3b-iq2", 16], ["hf-qwen3-32b-q2", 16], ["hf-gpt-oss-20b-q4", 16]], "the entries whose note says the memory they need (T289)");
+  assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [["hf-ternary-bonsai-2-27b-thinking", 16], ["hf-ternary-bonsai-2-27b", 16], ["hf-qwen3.5-27b-iq2", 16], ["hf-gemma-3-27b-q2", 16], ["hf-qwen3.5-35b-a3b-iq2", 16], ["hf-granite-4.2-30b-q2-thinking", 16], ["hf-granite-4.2-30b-q2", 16], ["hf-qwen3-30b-a3b-q2", 16], ["hf-qwen3-30b-a3b-instruct-2507-q2", 16], ["hf-qwen3-30b-a3b-thinking-2507-q2", 16], ["hf-qwen3-coder-30b-a3b-q2", 16], ["hf-qwen4-35b-a3b-iq2", 16], ["hf-qwen3-32b-q2", 16], ["hf-gpt-oss-20b-q4", 16]], "the entries whose note says the memory they need (T289)");
   const DEVICES = /( · desktop only(?: \(needs \d+ GB of memory\))?)?( · Chrome and Firefox)?$/;
   for (const entry of MODELS) {
     const [, desktop, browsers] = DEVICES.exec(entry.note)!;
