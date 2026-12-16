@@ -247,8 +247,19 @@ CARDS_SPIECE = {"hf-japanese-large-lm-1.7b-instruction-sft", "hf-japanese-large-
 BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftext|>",
               "hf-japanese-large-lm-1.7b": "</s>", "hf-japanese-large-lm-3.6b": "<s>",
               "hf-plamo-3-nict-2b-base": "<|plamo:bos|>", "hf-plamo-3-nict-8b-base": "<|plamo:bos|>"}
-# T3000: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
-UNCONVERTIBLE: dict[str, str] = {}
+# T3000 / T3053: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
+# (multimodal LFM2.5/LFM3 VL/Audio/Omni repos whose original config.json uses lfm2_vl or omits top-level model_type)
+_LFM_MM_MISMATCH = "This GGUF does not belong with the original's config.json"
+UNCONVERTIBLE: dict[str, str] = dict.fromkeys((
+    "hf-lfm2.5-vl-450m", "hf-lfm2.5-vl-450m-q4",
+    "hf-lfm2.5-vl-1.6b", "hf-lfm2.5-vl-1.6b-q4",
+    "hf-lfm2.5-vl-3b", "hf-lfm2.5-vl-3b-q4",
+    "hf-lfm2.5-audio-1.5b", "hf-lfm2.5-audio-1.5b-q4",
+    "hf-lfm2.5-audio-1.5b-jp", "hf-lfm2.5-audio-1.5b-jp-q4",
+    "hf-lfm3-vl-2b", "hf-lfm3-vl-2b-q4",
+    "hf-lfm3-audio-2b", "hf-lfm3-audio-2b-q4",
+    "hf-lfm3-omni-2b", "hf-lfm3-omni-2b-q4",
+), _LFM_MM_MISMATCH)
 # The reference of a GGUF that has its own vocabulary: the original at the revision the list had before the GGUF
 # (T136's first stage; T144). A GGUF with the original's vocabulary (hf.vocabulary, T136's second stage) says its own.
 ORIGINALS = {"Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
@@ -421,7 +432,8 @@ def main():
 
     arguments = sys.argv[1:]
     alone = "--hf" in arguments  # T143: the converter's options and format only, as ?hf= has them
-    arguments = [argument for argument in arguments if argument != "--hf"]
+    check_all = "--all" in arguments  # T3053: opt-in sweep across all 2,100+ catalog entries
+    arguments = [argument for argument in arguments if argument not in ("--hf", "--all")]
     shard = None
     if "--shard" in arguments:
         at = arguments.index("--shard")
@@ -447,7 +459,10 @@ def main():
     directory, only = Path(arguments[0]), arguments[1:]
     accepted = set(inspect.signature(llm.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
     failed, stale = [], []
-    selected = [entry for entry in entries() if not only or entry["id"] in only]
+    selected = [
+        entry for entry in entries()
+        if (entry["id"] in only if only else (check_all or has_curated_format(entry)))
+    ]
     if shard is not None:
         k, n = shard
         selected = selected[k - 1::n]
@@ -588,6 +603,26 @@ def lenient(model_id):
     """Why one more BOS in front is let by for this entry (T312): LENIENT's or UNMEASURED's word, or None."""
     return next((why for key, why in {**LENIENT, **UNMEASURED}.items()
                  if model_id == key or key.endswith("-") and model_id.startswith(key)), None)
+
+
+def has_curated_format(entry):
+    """T3053: whether an entry declares a catalog-level format/BOS or is tracked in format_check's curated tables."""
+    mid = entry["id"]
+    return bool(
+        entry.get("template")
+        or entry.get("pfml")
+        or "bos" in (entry.get("options") or {})
+        or mid in SYSTEM
+        or mid in SENTENCEPIECE
+        or mid in TOKENIZERS
+        or mid in KNOWN
+        or mid in LENIENT
+        or mid in UNMEASURED
+        or mid in TEMPLATE_SAYS
+        or mid in CARDS
+        or mid in BOS_PIECES
+        or mid in UNCONVERTIBLE
+    )
 
 
 def first_piece(page, real):

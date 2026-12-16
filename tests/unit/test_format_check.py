@@ -68,3 +68,14 @@ def test_every_key_names_an_entry_or_a_family_of_the_list():
     ids = [entry["id"] for entry in format_check.entries()]
     for key in {**format_check.LENIENT, **format_check.UNMEASURED}:
         assert any(i.startswith(key) for i in ids) if key.endswith("-") else key in ids, key
+
+
+def test_has_curated_format_selects_list_formats_and_curated_tables():
+    assert format_check.has_curated_format({"id": "hf-example", "template": "{prompt}"})
+    assert format_check.has_curated_format({"id": "hf-example", "pfml": True})
+    assert format_check.has_curated_format({"id": "hf-example", "options": {"bos": 1}})
+    assert format_check.has_curated_format({"id": "hf-lfm2.5-vl-1.6b-q4", "options": {}})
+    assert not format_check.has_curated_format({"id": "hf-bulk-unformatted-q4", "options": {}})
+    ids = {entry["id"] for entry in format_check.entries()}
+    for key in format_check.UNCONVERTIBLE:
+        assert key in ids, key
