@@ -19547,13 +19547,13 @@
         "blocks": true
       },
       "options": {
-        "bos": 151643,
+        "bos": 151644,
         "stop_tokens": [
           151643,
           151645
         ]
       },
-      "template": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "template": "system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "generation": {
         "steps": 0,
         "temperature": 0.7,
@@ -23706,9 +23706,10 @@
         "blocks": true
       },
       "options": {
-        "bos": 151643,
+        "bos": 151644,
         "stop_tokens": [
           151643,
+          151644,
           151645
         ]
       },
@@ -23731,7 +23732,7 @@
       "name": "Science Tokyo Qwen3 Swallow 30B-A3B RL IQ3_M (thinking)",
       "note": "thinks before it answers · 日本語 / English · MoE 3-bit weights · fetches 13.5 GB (GGUF), kept as it is: 14.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "thinks": true,
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "family": "qwen3",
       "architecture": "qwen3",
       "params_b": 30,
@@ -23759,9 +23760,10 @@
         "blocks": true
       },
       "options": {
-        "bos": 151643,
+        "bos": 151644,
         "stop_tokens": [
           151643,
+          151644,
           151645
         ]
       },
@@ -23782,7 +23784,7 @@
       "id": "hf-qwen3-swallow-30b-a3b-iq3",
       "name": "Science Tokyo Qwen3 Swallow 30B-A3B RL IQ3_M (no thinking)",
       "note": "answers at once · 日本語 / English · MoE 3-bit weights · fetches 13.5 GB (GGUF), kept as it is: 14.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "family": "qwen3",
       "architecture": "qwen3",
       "params_b": 30,
@@ -69920,17 +69922,11 @@
         "dtype": "int8",
         "blocks": true
       },
-      "options": {
-        "bos": 1,
-        "stop_tokens": [
-          2
-        ]
-      },
+      "options": {},
       "generation": {
         "steps": 0,
         "temperature": 0.15
       },
-      "template": "[INST]{prompt}[/INST]",
       "family": "mistral",
       "architecture": "mistral",
       "params_b": 24,

@@ -258,6 +258,7 @@ UNCONVERTIBLE: dict[str, str] = {
         "hf-lfm2.5-vl-3b", "hf-lfm2.5-vl-3b-q4",
         "hf-lfm2.5-audio-1.5b", "hf-lfm2.5-audio-1.5b-q4",
         "hf-lfm2.5-audio-1.5b-jp", "hf-lfm2.5-audio-1.5b-jp-q4",
+        "hf-phi-4",
     ), _LFM_MM_MISMATCH),
     **dict.fromkeys((
         "hf-lfm3-1.7b-q4", "hf-lfm3-1.7b-q8",
