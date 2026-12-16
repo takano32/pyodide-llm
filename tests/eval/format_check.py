@@ -250,16 +250,22 @@ BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftex
 # T3000 / T3053: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
 # (multimodal LFM2.5/LFM3 VL/Audio/Omni repos whose original config.json uses lfm2_vl or omits top-level model_type)
 _LFM_MM_MISMATCH = "This GGUF does not belong with the original's config.json"
-UNCONVERTIBLE: dict[str, str] = dict.fromkeys((
-    "hf-lfm2.5-vl-450m", "hf-lfm2.5-vl-450m-q4",
-    "hf-lfm2.5-vl-1.6b", "hf-lfm2.5-vl-1.6b-q4",
-    "hf-lfm2.5-vl-3b", "hf-lfm2.5-vl-3b-q4",
-    "hf-lfm2.5-audio-1.5b", "hf-lfm2.5-audio-1.5b-q4",
-    "hf-lfm2.5-audio-1.5b-jp", "hf-lfm2.5-audio-1.5b-jp-q4",
-    "hf-lfm3-vl-2b", "hf-lfm3-vl-2b-q4",
-    "hf-lfm3-audio-2b", "hf-lfm3-audio-2b-q4",
-    "hf-lfm3-omni-2b", "hf-lfm3-omni-2b-q4",
-), _LFM_MM_MISMATCH)
+_LFM3_GGUF = "This GGUF holds a lfm3"
+UNCONVERTIBLE: dict[str, str] = {
+    **dict.fromkeys((
+        "hf-lfm2.5-vl-450m", "hf-lfm2.5-vl-450m-q4",
+        "hf-lfm2.5-vl-1.6b", "hf-lfm2.5-vl-1.6b-q4",
+        "hf-lfm2.5-vl-3b", "hf-lfm2.5-vl-3b-q4",
+        "hf-lfm2.5-audio-1.5b", "hf-lfm2.5-audio-1.5b-q4",
+        "hf-lfm2.5-audio-1.5b-jp", "hf-lfm2.5-audio-1.5b-jp-q4",
+    ), _LFM_MM_MISMATCH),
+    **dict.fromkeys((
+        "hf-lfm3-1.7b-q4", "hf-lfm3-1.7b-q8",
+        "hf-lfm3-vl-2b", "hf-lfm3-vl-2b-q4",
+        "hf-lfm3-audio-2b", "hf-lfm3-audio-2b-q4",
+        "hf-lfm3-omni-2b", "hf-lfm3-omni-2b-q4",
+    ), _LFM3_GGUF),
+}
 # The reference of a GGUF that has its own vocabulary: the original at the revision the list had before the GGUF
 # (T136's first stage; T144). A GGUF with the original's vocabulary (hf.vocabulary, T136's second stage) says its own.
 ORIGINALS = {"Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
