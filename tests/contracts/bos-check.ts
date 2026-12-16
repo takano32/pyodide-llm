@@ -57,7 +57,7 @@ const FIRST: Row[] = [
   // SmolLM2's BOS is <|im_start|> itself (bos_token_id 1), which its template begins with
   { bos: null, text: "<|im_start|>", repos: ["bartowski/SmolLM2-135M-Instruct-GGUF"] },
   // the entry's own BOS in front of the template's mark (QWEN3_OWN_BOS, eurollm, harmony, spark)
-  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-14B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct", "Qwen/Qwen2.5-Coder-14B-Instruct",
+  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-14B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct", "Qwen/Qwen2.5-Coder-14B-Instruct", "Qwen/Qwen2.5-Coder-32B-Instruct",
     "Qwen/Qwen2.5-Coder-7B-Instruct", "Qwen/Qwen3-0.6B", "Qwen/Qwen3-4B-Thinking-2507", "SakanaAI/TinySwallow-1.5B-Instruct-GGUF",
     "bartowski/Qwen2.5-0.5B-Instruct-GGUF", "bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF", "elyza/ELYZA-Shortcut-1.0-Qwen-7B",
     "prism-ml/Bonsai-1.7B-unpacked", "prism-ml/Bonsai-4B-unpacked", "prism-ml/Ternary-Bonsai-1.7B-unpacked",
@@ -76,10 +76,10 @@ const FIRST: Row[] = [
     "TokenRhythm/NeoHorse-1-9B", "prism-ml/Bonsai-27B-unpacked"] },
   { bos: 128011, text: "<|im_start|>", repos: ["HuggingFaceTB/SmolLM3-3B"] },
   { bos: 100256, text: "<|im_start|>", repos: ["ibm-granite/granite-4.2-3b", "ibm-granite/granite-4.2-8b", "ibm-granite/granite-4.2-30b"] },
-  { bos: 100264, text: "<|im_start|>", repos: ["shisa-ai/shisa-v2.1-unphi4-14b"] },
+  { bos: 100264, text: "<|im_start|>", repos: ["microsoft/phi-4", "shisa-ai/shisa-v2.1-unphi4-14b"] },
   { bos: 10, text: "<|start|>", repos: ["llm-jp/llm-jp-4-8b-instruct", "llm-jp/llm-jp-4-8b-thinking"] },
   // T649.3: PLaMo 3 Translate's template begins with its bos_token, <|plamo:bos|> (1), and the request after it
-  { bos: 1, text: "<|plamo:bos|>", repos: ["pfnet/plamo-3-translate-0.8b", "pfnet/plamo-3-translate-2b", "pfnet/plamo-3-translate-8b"] },
+  { bos: 1, text: "<|plamo:bos|>", repos: ["pfnet/plamo-3-translate-0.8b", "pfnet/plamo-3-translate-2b", "pfnet/plamo-3-translate-8b", "pfnet/plamo-3-translate-31b"] },
 ];
 
 const vocabularyOf = (entry: Entry) => entry.hf?.vocabulary?.repo ?? entry.hf?.repo ?? entry.source;

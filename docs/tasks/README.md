@@ -24249,3 +24249,32 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3018](T3018.md) [中][Python][品質] テスト時 `RuntimeWarning` 4 件解消・`lora.py` `# type: ignore` 5 件の Protocol 置換・重複 RMSNorm 統合 — 2026-12-15
 - [x] [T3019](T3019.md) [中][ドキュメント][衛生] `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 — 2026-12-15
 - [x] [T3020](T3020.md) [中][テスト][フロントエンド] `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 — 2026-12-15
+- [x] [T3021](T3021.md) [中][カタログ][モデル] LFM3 1.7B・Phi-4 mini reasoning・Qwen3 30B-A3B Q2・Granite 4.2 30B Q2 の8モデル追加 — 2026-12-15
+- [x] [T3022](T3022.md) [中][カタログ][モデル] Gemma 4 31B IQ2・Gemma 2 9B・Qwen2.5-Coder 14B Q4・Qwen3-Swallow 30B IQ3 の5モデル追加 — 2026-12-15
+- [x] [T3023](T3023.md) [中][カタログ][モデル] LFM2.5 1.2B Thinking・Mistral Nemo 2407 Q4・Qwen2.5 14B Q4・Gemma 2 27B Q2 の4モデル追加 — 2026-12-15
+- [x] [T3024](T3024.md) [低][カタログ][テスト] `hf-qwen3-coder-30b-a3b-q2` 日本語プロンプト修正とタスク台帳同期 — 2026-12-15
+- [x] [T3025](T3025.md) [中][カタログ][モデル] Phi-4・Phi-3.5 mini・Gemma 2 2B・Granite 3.3 8B・Mistral Small 24B Q2・Qwen2.5-Coder 32B Q2・DeepSeek-R1 32B Q2・PLaMo-3 Translate 31B Q2 の8モデル追加 — 2026-12-15
+- [x] [T3026](T3026.md) [中][カタログ][モデル] 並列調査による29モデルのカタログ一括追加（日本語・Qwen・DeepSeek・Llama・Gemma・Granite・Yi） — 2026-12-16
+- [x] [T3027](T3027.md) [中][カタログ][モデル] 並列検証による52モデルのカタログ一括追加（日本語・Qwen・Gemma・Llama・Mistral/Mixtral・Phi・Granite・DeepSeek・LFM2・SmolLM） — 2026-12-16
+- [x] [T3028](T3028.md)
+- [x] [T3029](T3029.md)
+- [x] [T3030](T3030.md)
+- [x] [T3031](T3031.md)
+- [x] [T3032](T3032.md)
+- [x] [T3033](T3033.md)
+- [x] [T3034](T3034.md)
+- [x] [T3035](T3035.md)
+- [x] [T3036](T3036.md)
+- [x] [T3037](T3037.md)
+- [x] [T3038](T3038.md)
+- [x] [T3039](T3039.md)
+- [x] [T3040](T3040.md)
+- [x] [T3041](T3041.md)
+- [x] [T3042](T3042.md)
+- [x] [T3043](T3043.md)
+- [x] [T3044](T3044.md)
+- [x] [T3045](T3045.md)
+- [x] [T3046](T3046.md)
+- [x] [T3047](T3047.md)
+- [x] [T3048](T3048.md)
+- [x] [T3049](T3049.md)

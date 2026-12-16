@@ -50,6 +50,66 @@ const EXACT_LICENSE_TAXONOMY: Readonly<Record<string, LicenseClassification>> = 
     commercialUse: "conditional",
     redistribution: "conditional",
   },
+  "HyperCLOVA X SEED Model License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "Kanana Open License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "CC BY-NC 4.0": {
+    commercialUse: "no",
+    redistribution: "yes",
+    badgeCategory: "non-commercial",
+  },
+  "SeaLLMs License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "AMD Open RAIL-MSD License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "GPL-3.0": {
+    commercialUse: "yes",
+    redistribution: "yes",
+    badgeCategory: "copyleft",
+  },
+  "CC BY-NC-SA 4.0": {
+    commercialUse: "no",
+    redistribution: "yes",
+    badgeCategory: "non-commercial",
+  },
+  "Llama 3.3 Community License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "NexusRaven-V2 License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "AI Singapore SEA-LION Research License": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "Swift Open License 1.0": {
+    commercialUse: "conditional",
+    redistribution: "conditional",
+    badgeCategory: "custom",
+  },
+  "CC BY 4.0": {
+    commercialUse: "yes",
+    redistribution: "yes",
+    badgeCategory: "permissive",
+  },
   "Llama 2 Community License": {
     tier: "community-custom",
     commercialUse: "conditional",
@@ -102,6 +162,27 @@ const EXACT_LICENSE_TAXONOMY: Readonly<Record<string, LicenseClassification>> = 
     redistribution: "conditional",
   },
 
+  "Health AI Developer Foundations Terms of Use": {
+    tier: "community-custom",
+    commercialUse: "conditional",
+    redistribution: "conditional",
+  },
+  "NVIDIA Open Model License Agreement": {
+    tier: "community-custom",
+    commercialUse: "conditional",
+    redistribution: "conditional",
+  },
+  "Stability AI Community License": {
+    tier: "community-custom",
+    commercialUse: "conditional",
+    redistribution: "conditional",
+  },
+  "DeepSeek License Agreement": {
+    tier: "community-custom",
+    commercialUse: "conditional",
+    redistribution: "conditional",
+  },
+
   // Research-only or non-commercial licenses
   "Qwen Research License Agreement": {
     tier: "non-commercial-research",
@@ -114,6 +195,26 @@ const EXACT_LICENSE_TAXONOMY: Readonly<Record<string, LicenseClassification>> = 
     redistribution: "restricted",
   },
   "Sarashina Model NonCommercial License Agreement": {
+    tier: "non-commercial-research",
+    commercialUse: "no",
+    redistribution: "restricted",
+  },
+  "Mistral AI Research License": {
+    tier: "non-commercial-research",
+    commercialUse: "no",
+    redistribution: "restricted",
+  },
+  "Creative Commons Attribution-NonCommercial 4.0": {
+    tier: "non-commercial-research",
+    commercialUse: "no",
+    redistribution: "restricted",
+  },
+  "Creative Commons Attribution-NonCommercial-ShareAlike 4.0": {
+    tier: "non-commercial-research",
+    commercialUse: "no",
+    redistribution: "restricted",
+  },
+  "Mistral AI Non-Production License": {
     tier: "non-commercial-research",
     commercialUse: "no",
     redistribution: "restricted",
