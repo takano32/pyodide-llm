@@ -403,7 +403,16 @@
     "mmnga-o/Qwen3-Swallow-30B-A3B-RL-v0.2-gguf": "Apache License 2.0",
     "tokyotech-llm/Qwen3-Swallow-30B-A3B-RL-v0.2": "Apache License 2.0",
     "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF": "Apache License 2.0",
-    "Qwen/Qwen2.5-Coder-14B-Instruct": "Apache License 2.0"
+    "Qwen/Qwen2.5-Coder-14B-Instruct": "Apache License 2.0",
+    "LiquidAI/LFM2.5-1.2B-Thinking-GGUF": "LFM Open License v1.0",
+    "LiquidAI/LFM2.5-1.2B-Thinking": "LFM Open License v1.0",
+    "bartowski/Mistral-Nemo-Instruct-2407-GGUF": "Apache License 2.0",
+    "mistralai/Mistral-Nemo-Instruct-2407": "Apache License 2.0",
+    "bartowski/Qwen2.5-14B-Instruct-GGUF": "Apache License 2.0",
+    "Qwen/Qwen2.5-14B-Instruct": "Apache License 2.0",
+    "bartowski/gemma-2-27b-it-GGUF": "Gemma Terms of Use",
+    "unsloth/gemma-2-27b-it": "Gemma Terms of Use",
+    "google/gemma-2-27b-it": "Gemma Terms of Use"
   },
   "notices": {
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -421,7 +430,8 @@
     "mmnga-o/plamo-3-nict-8b-base-gguf": "Built with PLaMo",
     "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo",
     "google/gemma-3-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
+    "google/gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/gemma-2-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
   },
   "licenseTexts": {
     "pfnet/plamo-3-translate-0.8b": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/cc8e88169807d5a272e8ff06db12eb0129b67f81/LICENSE/en",
@@ -2366,6 +2376,54 @@
       "architecture": "llama",
       "params_b": 1.2,
       "context_length": 8192
+    },
+    {
+      "group": "hf",
+      "id": "hf-lfm2.5-1.2b-thinking",
+      "name": "Liquid AI LFM2.5 1.2B Thinking",
+      "note": "thinks before it answers · 日本語 / English · fetches 1.2 GB (GGUF) → int8 1.3 GB",
+      "japanese": true,
+      "thinks": true,
+      "converted": 1300000000,
+      "original": "LiquidAI/LFM2.5-1.2B-Thinking",
+      "hf": {
+        "repo": "LiquidAI/LFM2.5-1.2B-Thinking-GGUF",
+        "revision": "b71945805f7d4d87dabd73e26098d44bcad6c35f",
+        "weights": "LFM2.5-1.2B-Thinking-Q8_0.gguf",
+        "vocabulary": {
+          "repo": "LiquidAI/LFM2.5-1.2B-Thinking",
+          "revision": "fa4681e33c27d2861d1eacc9d29ccb68840344a0",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 1246257792,
+      "conversion": {},
+      "options": {
+        "specials": [
+          "<|tool_call_start|>",
+          "<|tool_call_end|>",
+          "<|im_start|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>",
+          "Mathias",
+          "python"
+        ]
+      },
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "generation": {
+        "steps": 0,
+        "temperature": 0.1,
+        "topp": 1,
+        "repetition_penalty": 1.05,
+        "thinking": 3584
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 1.2,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8085,6 +8143,52 @@
     },
     {
       "group": "hf",
+      "id": "hf-qwen2.5-14b-instruct-q4",
+      "name": "Alibaba Qwen2.5 14B Instruct (Q4_K_M)",
+      "note": "answers instructions · 日本語 / English · 4-bit weights · fetches 9.0 GB (GGUF), kept as it is: 9.6 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen2.5-14B-Instruct",
+      "hf": {
+        "repo": "bartowski/Qwen2.5-14B-Instruct-GGUF",
+        "revision": "05244aa5d871c661c80082a15d3bce44714d068d",
+        "weights": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen2.5-14B-Instruct",
+          "revision": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 8988110976,
+      "loaded": 9600000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151643,
+        "stop_tokens": [
+          151643,
+          151645
+        ]
+      },
+      "template": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 14.0,
+      "context_length": 32768
+    },
+    {
+      "group": "hf",
       "id": "hf-lumi-v2-llm-jp-4-8b",
       "name": "SousiOmine Lumi v2 llm-jp-4 8B",
       "note": "thinks before it answers · 日本語 / English · fetches 9.1 GB (GGUF) → int8 9.7 GB · desktop only · Chrome and Firefox",
@@ -10887,6 +10991,44 @@
     },
     {
       "group": "hf",
+      "id": "hf-mistral-nemo-instruct-2407-q4",
+      "name": "Mistral NeMo Instruct 2407 (Q4_K_M)",
+      "note": "answers instructions · English · 4-bit weights · fetches 7.5 GB (GGUF), kept as it is: 8.0 GB · desktop only · Chrome and Firefox",
+      "japanese": false,
+      "original": "mistralai/Mistral-Nemo-Instruct-2407",
+      "hf": {
+        "repo": "bartowski/Mistral-Nemo-Instruct-2407-GGUF",
+        "revision": "a2dd64a0a76ea1bdb2bb6ab6fa5496b003c7c908",
+        "weights": "Mistral-Nemo-Instruct-2407-Q4_K_M.gguf",
+        "vocabulary": {
+          "repo": "mistralai/Mistral-Nemo-Instruct-2407",
+          "revision": "04d8a90549d23fc6bd7f642064003592df51e9b3",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 7477208192,
+      "loaded": 8000000000,
+      "rebuilt": true,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.3,
+        "topp": 0.95,
+        "repetition_penalty": 1
+      },
+      "prompt": "What will be popular next? Name three things.",
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "mistral",
+      "architecture": "mistral",
+      "params_b": 12.0,
+      "context_length": 32768
+    },
+    {
+      "group": "hf",
       "id": "hf-mistral-7b-instruct-v0.2",
       "name": "Mistral 7B Instruct v0.2",
       "note": "answers instructions · English · fetches 7.7 GB (GGUF) → int8 8.1 GB · desktop only · Chrome and Firefox",
@@ -11261,6 +11403,46 @@
       "family": "gemma-2",
       "architecture": "gemma2",
       "params_b": 9.0,
+      "context_length": 8192
+    },
+    {
+      "group": "hf",
+      "id": "hf-gemma-2-27b-q2",
+      "name": "Google Gemma 2 27B (Q2_K)",
+      "note": "answers instructions · English · 2-bit weights · fetches 10.4 GB (GGUF), kept as it is: 11.2 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": false,
+      "original": "google/gemma-2-27b-it",
+      "hf": {
+        "repo": "bartowski/gemma-2-27b-it-GGUF",
+        "revision": "a8874ad70a9d2ce99d6d41c25920b11bb330aecd",
+        "weights": "gemma-2-27b-it-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "unsloth/gemma-2-27b-it",
+          "revision": "c3d7bab17f14fbda4ad59f1dec764eb7562c7e55",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 10449575424,
+      "loaded": 11200000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "top_k": 64,
+        "repetition_penalty": 1
+      },
+      "prompt": "What will be popular next? Name three things.",
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "gemma-2",
+      "architecture": "gemma2",
+      "params_b": 27.0,
       "context_length": 8192
     },
     {

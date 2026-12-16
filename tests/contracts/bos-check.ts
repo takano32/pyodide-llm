@@ -47,7 +47,7 @@ const FIRST: Row[] = [
   // the converter's BOS: the model's template begins with the tokenizer's (LFM2's and MiniCPM5's {{ bos_token }},
   // Llama 3's <|begin_of_text|>), or with text that this vocabulary has no token of (TinyLlama's and zephyr's <|user|>,
   // after the <s> their tokenizer adds)
-  { bos: null, text: "<|startoftext|>", repos: ["LiquidAI/LFM2-350M-ENJP-MT", "LiquidAI/LFM2-700M", "LiquidAI/LFM2.5-1.2B-Instruct",
+  { bos: null, text: "<|startoftext|>", repos: ["LiquidAI/LFM2-350M-ENJP-MT", "LiquidAI/LFM2-700M", "LiquidAI/LFM2.5-1.2B-Instruct", "LiquidAI/LFM2.5-1.2B-Thinking",
     "LiquidAI/LFM2.5-2.6B", "LiquidAI/LFM2.5-230M", "LiquidAI/LFM2.5-350M", "LiquidAI/LFM3-1.7B"] },
   { bos: null, text: "<s>", repos: ["openbmb/MiniCPM5-1B", "openbmb/MiniCPM5-2B", "HuggingFaceH4/zephyr-7b-beta",
     "TinyLlama/TinyLlama-1.1B-Chat-v1.0"] },
@@ -57,7 +57,7 @@ const FIRST: Row[] = [
   // SmolLM2's BOS is <|im_start|> itself (bos_token_id 1), which its template begins with
   { bos: null, text: "<|im_start|>", repos: ["bartowski/SmolLM2-135M-Instruct-GGUF"] },
   // the entry's own BOS in front of the template's mark (QWEN3_OWN_BOS, eurollm, harmony, spark)
-  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct", "Qwen/Qwen2.5-Coder-14B-Instruct",
+  { bos: 151643, text: "<|endoftext|>", repos: ["Qwen/Qwen2.5-Coder-1.5B-Instruct", "Qwen/Qwen2.5-14B-Instruct", "Qwen/Qwen2.5-Coder-3B-Instruct", "Qwen/Qwen2.5-Coder-14B-Instruct",
     "Qwen/Qwen2.5-Coder-7B-Instruct", "Qwen/Qwen3-0.6B", "Qwen/Qwen3-4B-Thinking-2507", "SakanaAI/TinySwallow-1.5B-Instruct-GGUF",
     "bartowski/Qwen2.5-0.5B-Instruct-GGUF", "bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF", "elyza/ELYZA-Shortcut-1.0-Qwen-7B",
     "prism-ml/Bonsai-1.7B-unpacked", "prism-ml/Bonsai-4B-unpacked", "prism-ml/Ternary-Bonsai-1.7B-unpacked",
