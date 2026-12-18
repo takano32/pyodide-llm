@@ -546,7 +546,7 @@ jobs:
       - name: Python 3.14+ (PEP 649/765) 152-family compatibility check
         timeout-minutes: 5
         run: |
-          python3 -c "import sys; sys.path.insert(0, 'src/python'); from convert.families import FAMILIES; assert len(FAMILIES) >= 150, len(FAMILIES); print(f'Python {sys.version.split()[0]}: {len(FAMILIES)} families OK')"
+          .venv-wheel-smoke/bin/python -c "import sys; sys.path.insert(0, 'src/python'); from convert.families import FAMILIES; assert len(FAMILIES) >= 150, len(FAMILIES); print(f'Python {sys.version.split()[0]}: {len(FAMILIES)} families OK')"
 
   join:
     name: Tests (join)

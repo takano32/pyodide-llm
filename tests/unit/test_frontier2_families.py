@@ -369,6 +369,11 @@ def test_gguf_config_readers() -> None:
             "attention.sliding_window_pattern": 4,
         }
     )
+    assert QWEN3_NEXT.gguf_config is not None
+    assert KIMI_K2.gguf_config is not None
+    assert GLM4_5.gguf_config is not None
+    assert GROK.gguf_config is not None
+    assert COHERE3.gguf_config is not None
     assert QWEN3_NEXT.gguf_config(reader, {})["full_attention_interval"] == 4
     assert KIMI_K2.gguf_config(reader, {})["routed_scaling_factor"] == pytest.approx(2.5)
     assert GLM4_5.gguf_config(reader, {})["first_k_dense_replace"] == 1

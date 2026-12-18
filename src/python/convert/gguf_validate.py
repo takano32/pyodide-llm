@@ -257,10 +257,24 @@ def gguf_agrees(own, config):
     ]
     if own.get("hidden_size") is not None and config.get("hidden_size") is not None:
         pairs.append(("hidden size", own["hidden_size"], config["hidden_size"]))
-    if own.get("intermediate_size") is not None and config.get("intermediate_size") is not None:
+    pure_moe = (
+        _positive_int(own.get("moe_intermediate_size"))
+        and own.get("moe_intermediate_size") == config.get("moe_intermediate_size")
+        and not config.get("first_k_dense_replace")
+        and not config.get("mlp_only_layers")
+        and config.get("decoder_sparse_step", 1) == 1
+    )
+    if own.get("intermediate_size") is not None and config.get("intermediate_size") is not None and not pure_moe:
         pairs.append(("intermediate size", own["intermediate_size"], config["intermediate_size"]))
     if own.get("head_dim") and config.get("hidden_size") and heads:
-        pairs.append(("size of a head", own["head_dim"], head_size(config)))
+        expected_head = (
+            config["qk_nope_head_dim"] + config["qk_rope_head_dim"]
+            if config.get("head_dim") is None
+            and _positive_int(config.get("qk_nope_head_dim"))
+            and _positive_int(config.get("qk_rope_head_dim"))
+            else head_size(config)
+        )
+        pairs.append(("size of a head", own["head_dim"], expected_head))
     if own.get("rms_norm_eps") is not None and config.get("rms_norm_eps") is not None:
         pairs.append(("RMSNorm epsilon", f32(own["rms_norm_eps"]), f32(config["rms_norm_eps"])))
     if own_arch == cfg_arch or arch_compatible:
