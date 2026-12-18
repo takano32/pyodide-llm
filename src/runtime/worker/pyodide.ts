@@ -166,7 +166,7 @@ async function prefetchRuntime(base: string, signal?: AbortSignal) {
     const res = await fetch(`${base}pyodide.asm.mjs`, signal ? { signal } : undefined);
     await (res.body ? res.body.pipeTo(new WritableStream(), signal ? { signal } : undefined) : res.arrayBuffer());
   } catch {
-    // no head start
+    // no head start (including abort on cancel)
   }
 }
 
@@ -181,7 +181,7 @@ async function prefetchNumpy(base: string, signal?: AbortSignal) {
     // read it to the end so that the browser keeps it, and drop every chunk: this copy is never used
     await (wheel.body ? wheel.body.pipeTo(new WritableStream(), signal ? { signal } : undefined) : wheel.arrayBuffer());
   } catch {
-    // no head start
+    // no head start (including abort on cancel)
   }
 }
 

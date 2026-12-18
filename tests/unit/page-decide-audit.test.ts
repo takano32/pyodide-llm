@@ -47,7 +47,7 @@ describe("page/decide.tsx static audit (T2021)", () => {
     }
 
     // i18n toggle mounted into header
-    expect(DECIDE_TSX).toContain('import { mountLocaleToggle, t } from "./i18n.ts";');
+    expect(DECIDE_TSX).toMatch(/import\s*\{[^}]*\bmountLocaleToggle\b[^}]*\bt\b[^}]*\}\s*from\s*"\.\/i18n\.ts";/);
     expect(DECIDE_TSX).toContain('mountLocaleToggle(document.querySelector("header"));');
 
     // Semantic a11y controls: form, labels, output, details/summary, explicit button types

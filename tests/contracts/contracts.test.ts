@@ -18,8 +18,8 @@ describe("domain-split contract registry parity (T1387)", () => {
     ...UI_FEATURE_CONTRACT_SCRIPTS,
   ];
 
-  it("contains all 74 contract scripts with zero duplicates", () => {
-    expect(all.length).toBe(74);
+  it("contains all 75 contract scripts with zero duplicates", () => {
+    expect(all.length).toBe(75);
     expect(new Set(all).size).toBe(all.length);
   });
 

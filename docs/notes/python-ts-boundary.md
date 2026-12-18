@@ -380,7 +380,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/worker/capability-rpc.ts` | 186 | Layer 2: Worker Pyodide | Worker RPC ブリッジ・Pyodide 呼び出し接着 |
 | `src/runtime/worker/clock.ts` | 199 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/conduct.ts` | 200 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/convert.ts` | 638 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/convert.ts` | 639 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/encoder-reranker.ts` | 271 | Layer 2: Worker Pyodide | Worker RPC ブリッジ・Pyodide 呼び出し接着 |
 | `src/runtime/worker/extensions.ts` | 412 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/head.ts` | 142 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
