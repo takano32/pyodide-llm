@@ -25,6 +25,7 @@ from engine.pretokenize import (  # noqa: F401
     PLAMO_CUT,
     PLAMO_SPECIAL,
     PLAMO_UNKNOWN,
+    PRETOKENIZER_REGISTRY,
     SETTINGS,
     SPACES,
     SPARK_CLASSES,
@@ -233,8 +234,18 @@ class Tokenizer:
             spelled = (lambda special: special.replace("\u2581", " ")) if self.spaces else (lambda special: special)
             if len(self.cuts) >= 16:  # (a run asks for its model's specials and for each mark of a thought, a few tuples)
                 self.cuts.clear()
-            self.cuts[specials] = (re.compile("(" + longest_written(specials) + ")"),
-                                   {special: spelled(special).encode("utf-8") for special in specials})
+            non_empty = tuple(
+                _SURROGATE_RE.sub("\ufffd", special) if _SURROGATE_RE.search(special) else special
+                for special in specials
+                if special
+            )
+            if not non_empty:
+                self.cuts[specials] = (None, {})
+            else:
+                self.cuts[specials] = (
+                    re.compile("(" + longest_written(non_empty) + ")"),
+                    {special: spelled(special).encode("utf-8") for special in non_empty},
+                )
         return self.cuts[specials]
 
     def containing(self, characters):

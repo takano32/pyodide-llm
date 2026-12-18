@@ -26,6 +26,7 @@
 import re
 import struct
 import unicodedata
+from collections.abc import Callable
 
 from engine.proxy import plain
 
@@ -478,12 +479,6 @@ def bert_pretokenize(text: str) -> list[str]:
     return tokens
 
 
-SUPPORTED_PRETOKENIZERS: frozenset[str] = (
-    frozenset(PATTERNS) | frozenset(STAGED) | frozenset(STAGES) | frozenset(MIXED_STAGES)
-    | frozenset(("bert", "whitespace", "none"))
-)
-
-
 def isolated(pattern, classes, start, end):
     """The pieces a Split (Isolated) cuts classes[start:end] into, as (start, end): every match of the pattern and every
     stretch between two (none of the patterns matches nothing)."""
@@ -495,6 +490,70 @@ def isolated(pattern, classes, start, end):
         at = match.end()
     if at < end:
         yield at, end
+
+
+def _make_pattern_runner(regex: re.Pattern[str]) -> Callable[[str], list[str]]:
+    def _run(text: str) -> list[str]:
+        classes = text.translate(CHAR_CLASSES)
+        return [text[match.start():match.end()] for match in regex.finditer(classes)]
+    return _run
+
+
+def _make_staged_runner(first: re.Pattern[str], then: re.Pattern[str]) -> Callable[[str], list[str]]:
+    def _run(text: str) -> list[str]:
+        classes = text.translate(CHAR_CLASSES)
+        return [
+            text[match.start():match.end()]
+            for piece in first.finditer(classes)
+            for match in then.finditer(classes, piece.start(), piece.end())
+        ]
+    return _run
+
+
+def _make_stages_runner(
+    table: dict[int, str],
+    stages: tuple[re.Pattern[str], ...],
+) -> Callable[[str], list[str]]:
+    def _run(text: str) -> list[str]:
+        classes, spans = text.translate(table), [(0, len(text))]
+        for stage in stages:
+            spans = [piece for start, end in spans for piece in isolated(stage, classes, start, end)]
+        return [text[start:end] for start, end in spans]
+    return _run
+
+
+def _make_mixed_stages_runner(
+    stages: tuple[tuple[dict[int, str] | None, re.Pattern[str]], ...],
+) -> Callable[[str], list[str]]:
+    def _run(text: str) -> list[str]:
+        spans = [(0, len(text))]
+        translated: dict[int, str] = {}
+        for table, stage in stages:
+            if table is None:
+                source = text
+            else:
+                key = id(table)
+                source = translated.get(key)
+                if source is None:
+                    source = text.translate(table)
+                    translated[key] = source
+            spans = [piece for start, end in spans for piece in isolated(stage, source, start, end)]
+        return [text[start:end] for start, end in spans]
+    return _run
+
+
+# T3148.2.2: Declarative pre-tokenizer dispatch registry (SSOT for pretokenize() and SUPPORTED_PRETOKENIZERS).
+PRETOKENIZER_REGISTRY: dict[str, Callable[[str], list[str]]] = {
+    "none": lambda text: [text] if text else [],
+    "whitespace": lambda text: text.split(),
+    "bert": bert_pretokenize,
+    **{name: _make_pattern_runner(regex) for name, regex in PATTERNS.items()},
+    **{name: _make_staged_runner(first, then) for name, (first, then) in STAGED.items()},
+    **{name: _make_stages_runner(table, stages) for name, (table, stages) in STAGES.items()},
+    **{name: _make_mixed_stages_runner(stages) for name, stages in MIXED_STAGES.items()},
+}
+
+SUPPORTED_PRETOKENIZERS: frozenset[str] = frozenset(PRETOKENIZER_REGISTRY)
 
 
 def pretokenize(text, pattern):
@@ -531,38 +590,10 @@ def pretokenize(text, pattern):
         [^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+
     All nine are checked against the real patterns in tests/unit/test_bytebpe.py and tests/unit/test_llama3.py.
     """
-    if pattern == "none":
-        return [text] if text else []
-    if pattern == "whitespace":
-        return text.split()
-    if pattern == "bert":
-        return bert_pretokenize(text)
-    if pattern in MIXED_STAGES:
-        spans = [(0, len(text))]
-        translated: dict[int, str] = {}
-        for table, stage in MIXED_STAGES[pattern]:
-            if table is None:
-                source = text
-            else:
-                key = id(table)
-                source = translated.get(key)
-                if source is None:
-                    source = text.translate(table)
-                    translated[key] = source
-            spans = [piece for start, end in spans for piece in isolated(stage, source, start, end)]
-        return [text[start:end] for start, end in spans]
-    if pattern in STAGES:
-        table, stages = STAGES[pattern]
-        classes, spans = text.translate(table), [(0, len(text))]
-        for stage in stages:
-            spans = [piece for start, end in spans for piece in isolated(stage, classes, start, end)]
-        return [text[start:end] for start, end in spans]
-    classes = text.translate(CHAR_CLASSES)
-    if pattern in STAGED:
-        first, then = STAGED[pattern]
-        return [text[match.start():match.end()] for piece in first.finditer(classes)
-                for match in then.finditer(classes, piece.start(), piece.end())]
-    return [text[match.start():match.end()] for match in PATTERNS.get(pattern, PATTERNS["gpt2"]).finditer(classes)]
+    handler = PRETOKENIZER_REGISTRY.get(pattern)
+    if handler is None:
+        handler = PRETOKENIZER_REGISTRY["gpt2"]
+    return handler(text)
 
 
 # T216: what may follow the pieces of a tokenizer.bin: this, the length of a sentencepiece model's precompiled_charsmap
