@@ -82,8 +82,13 @@ export const spawnThread = (data: unknown) => new Promise<Thread>((resolve, reje
   const worker = new Worker(new URL("../helper.ts", import.meta.url), { type: "module" });
   worker.onmessage = () => resolve({ terminate: () => worker.terminate() });
   worker.onerror = (event) => {
+    worker.terminate();
     void workerWentWithout(event, import.meta.url);  // (T439: fewer threads, and the page is told where that is the site's update)
     reject(new Error(event.message ?? "a software thread did not start"));
+  };
+  worker.onmessageerror = () => {
+    worker.terminate();
+    reject(new Error("a software thread message could not be deserialized"));
   };
   worker.postMessage(data);
 });

@@ -161,25 +161,25 @@ export async function resolvePyodideVersion(search: string) {
 // could not count its bytes as they streamed on a 0.15 Mbps line (PerformanceObserver only saw it finish). Prefetching
 // it through the watched fetch warms the HTTP cache while counting every chunk; any error is dropped so loadPyodide()
 // still runs as before.
-async function prefetchRuntime(base: string) {
+async function prefetchRuntime(base: string, signal?: AbortSignal) {
   try {
-    const res = await fetch(`${base}pyodide.asm.mjs`);
-    await (res.body ? res.body.pipeTo(new WritableStream()) : res.arrayBuffer());
+    const res = await fetch(`${base}pyodide.asm.mjs`, signal ? { signal } : undefined);
+    await (res.body ? res.body.pipeTo(new WritableStream(), signal ? { signal } : undefined) : res.arrayBuffer());
   } catch {
     // no head start
   }
 }
 
-async function prefetchNumpy(base: string) {
+async function prefetchNumpy(base: string, signal?: AbortSignal) {
   try {
-    const lock = await (await fetch(`${base}pyodide-lock.json`)).json();
+    const lock = await (await fetch(`${base}pyodide-lock.json`, signal ? { signal } : undefined)).json();
     const name = lock.packages?.numpy?.file_name;
     if (typeof name !== "string" || !/^[A-Za-z0-9._+-]+\.whl$/.test(name)) {
       return;
     }
-    const wheel = await fetch(base + name);
+    const wheel = await fetch(base + name, signal ? { signal } : undefined);
     // read it to the end so that the browser keeps it, and drop every chunk: this copy is never used
-    await (wheel.body ? wheel.body.pipeTo(new WritableStream()) : wheel.arrayBuffer());
+    await (wheel.body ? wheel.body.pipeTo(new WritableStream(), signal ? { signal } : undefined) : wheel.arrayBuffer());
   } catch {
     // no head start
   }
@@ -295,11 +295,12 @@ export async function pyodideSteps(version: string, importer: (url: string) => P
   const base = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;
   const watch = watchArrivals();
   const step = stepOf(version, watch);
+  const prefetchAbort = new AbortController();
   try {
     // T695: warm pyodide.asm.mjs through the watched fetch so slow lines count its bytes and do not double-fetch
-    const runtime = prefetchRuntime(base);
+    const runtime = prefetchRuntime(base, prefetchAbort.signal);
     // while Pyodide starts, not after: loadPackage("numpy") below finds the wheel in the HTTP cache
-    const numpy = prefetchNumpy(base);
+    const numpy = prefetchNumpy(base, prefetchAbort.signal);
     const { loadPyodide } = await step("the loader", importer(`${base}pyodide.mjs`), true);
     const runtimeQuiet = watch.quiet(QUIET_SECONDS);
     await Promise.race([runtime, runtimeQuiet.promise]);
@@ -313,6 +314,7 @@ export async function pyodideSteps(version: string, importer: (url: string) => P
     await step("NumPy", loaded.loadPackage("numpy", { checkIntegrity: false }));
     return loaded;
   } finally {
+    prefetchAbort.abort();
     watch.stop();
   }
 }

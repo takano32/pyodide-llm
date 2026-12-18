@@ -110,5 +110,49 @@ for (const lazyMod of ["ModelPicker", "checkpoint-transfer", "diagnostics", "rag
 const chatCssSrc = readCssBundle("src/styles/chat.css");
 assert.ok(chatCssSrc.includes("#cancel-load:focus-visible"), "chat.css must style #cancel-load:focus-visible");
 
-console.log("cancel-load-check: ok (#cancel-load outside <summary>, ToWorker has cancel, worker aborts cleanly)");
+// 6. T3148.1.3: Static audit of AbortSignal listener cleanup & Worker RPC error resilience across src/
+const srcRoot = fileURLToPath(new URL("../../src", import.meta.url));
+let abortListenerCount = 0;
+const walkSrc = (dir: string) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (entry.name === "built") continue;
+      walkSrc(full);
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+      const body = fs.readFileSync(full, "utf8");
+      const adds = [...body.matchAll(/addEventListener\s*\(\s*["']abort["']\s*,/g)];
+      if (adds.length === 0) continue;
+      abortListenerCount += adds.length;
+      let namedAdds = 0;
+      for (const m of adds) {
+        const start = m.index ?? 0;
+        const snippet = body.slice(start, start + 320);
+        assert.ok(snippet.includes("once: true"), `${full}: abort listener must specify { once: true }`);
+        const afterComma = body.slice(start + m[0].length).trimStart();
+        if (!afterComma.startsWith("(") && !afterComma.startsWith("async")) namedAdds += 1;
+      }
+      const removes = body.match(/removeEventListener\s*\(\s*["']abort["']/g) ?? [];
+      assert.ok(
+        removes.length >= namedAdds,
+        `${full}: ${namedAdds} named abort addEventListener call(s) must have matching removeEventListener cleanup (found ${removes.length})`,
+      );
+    }
+  }
+};
+walkSrc(srcRoot);
+assert.ok(abortListenerCount >= 7, `expected at least 7 audited abort listeners in src/, found ${abortListenerCount}`);
+
+const pyodideSrc = fs.readFileSync(fileURLToPath(new URL("../../src/runtime/worker/pyodide.ts", import.meta.url)), "utf8");
+assert.ok(pyodideSrc.includes("prefetchAbort.abort()"), "pyodide.ts must abort speculative prefetches in finally");
+assert.ok(pyodideSrc.includes("prefetchRuntime(base, prefetchAbort.signal)"), "pyodide.ts must forward AbortSignal to prefetchRuntime");
+assert.ok(pyodideSrc.includes("prefetchNumpy(base, prefetchAbort.signal)"), "pyodide.ts must forward AbortSignal to prefetchNumpy");
+
+const aloneSrc = fs.readFileSync(fileURLToPath(new URL("../../src/runtime/worker/alone.ts", import.meta.url)), "utf8");
+assert.ok(aloneSrc.includes("worker.onmessageerror"), "alone.ts spawnThread must handle worker.onmessageerror");
+assert.match(aloneSrc, /worker\.onerror\s*=\s*\([^)]*\)\s*=>\s*\{\s*worker\.terminate\(\);/, "alone.ts spawnThread must terminate worker on onerror");
+
+assert.ok(receiverSrc.includes("worker.onmessageerror"), "receiver.ts must handle worker.onmessageerror to prevent stuck UI");
+
+console.log(`cancel-load-check: ok (#cancel-load outside <summary>, ToWorker has cancel, worker aborts cleanly, ${abortListenerCount} abort listeners + Worker RPC cleanup audited)`);
 process.exit(0);

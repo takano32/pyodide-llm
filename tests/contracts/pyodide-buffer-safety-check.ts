@@ -94,6 +94,50 @@ assert.ok(callsites.length >= 5, `expected at least 5 getBuffer() callsites in s
   assert.equal(freshAfterSecondGrow[0], 42);
 }
 
+// 3. Audit PyProxy stats cleanup in worker.ts and timing.ts (T3148.1.3)
+for (const [rel, proxyVar] of [
+  ["src/runtime/worker.ts", "llama.stats"],
+  ["src/runtime/worker/timing.ts", "python.stats"],
+] as const) {
+  const body = fs.readFileSync(path.join(root, rel), "utf8");
+  const idx = body.indexOf(proxyVar);
+  assert.ok(idx >= 0, `${rel}: expected ${proxyVar} access`);
+  const snippet = body.slice(idx, idx + 320);
+  assert.ok(
+    /\btry\s*\{/.test(snippet) && /\bfinally\s*\{/.test(snippet) && /\.destroy\??\./.test(snippet),
+    `${rel}: ${proxyVar} PyProxy must be destroyed in a try/finally block`,
+  );
+}
+
+// 4. Audit postMessage transferable ArrayBuffer ownership in src/runtime/ (T3148.1.3)
+const transferCallsites: string[] = [];
+for (const file of tsFiles) {
+  const rel = path.relative(root, file).replace(/\\/g, "/");
+  if (!rel.startsWith("src/runtime/")) continue;
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!/postMessage\s*\([^)]*,\s*\[/.test(line)) continue;
+    transferCallsites.push(`${rel}:${i + 1}`);
+    const prevBlock = lines.slice(Math.max(0, i - 4), i + 1).join("\n");
+    assert.ok(
+      /\.slice\s*\(/.test(prevBlock),
+      `${rel}:${i + 1}: transferable postMessage buffer must be sliced/owned before transfer to prevent detaching shared/WASM memory`,
+    );
+  }
+}
+
+// 5. Dynamic ArrayBuffer transfer detachment check via structuredClone (T3148.1.3)
+{
+  const srcView = new Uint8Array([10, 20, 30, 40]);
+  const ownedSlice = srcView.slice(1, 3);
+  const transferred = structuredClone(ownedSlice, { transfer: [ownedSlice.buffer] });
+  assert.equal(ownedSlice.buffer.detached, true, "transferred slice buffer must be detached");
+  assert.equal(srcView.buffer.detached, false, "source buffer must remain attached when transferring a .slice()");
+  assert.deepEqual(Array.from(transferred), [20, 30]);
+  assert.deepEqual(Array.from(srcView), [10, 20, 30, 40]);
+}
+
 console.log(
-  `pyodide-buffer-safety-check: ok (${callsites.length} getBuffer callsites audited: ${callsites.join(", ")}; memory.grow detachment verified)`,
+  `pyodide-buffer-safety-check: ok (${callsites.length} getBuffer callsites audited: ${callsites.join(", ")}; ${transferCallsites.length} transfer callsite(s) owned; PyProxy stats & memory.grow/transfer detachment verified)`,
 );

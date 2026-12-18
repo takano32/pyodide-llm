@@ -110,9 +110,18 @@ async function generate({ type, prompt, translate, image, video, audio, ...optio
   } finally {
     pieces.destroy();
   }
-  if (llama) postMessage({ type: "done", threads: threadsNow(), gpuTokens: engineNow()?.gpuTokens ?? 0, gpuSampled: engineNow()?.gpuSampled ?? 0,
-                gpu: engineNow()?.gpuStatus,
-                ...llama.stats.toJs({ dict_converter: Object.fromEntries }) } satisfies Done);
+  if (llama) {
+    const statsProxy = llama.stats;
+    let stats: ReturnType<typeof statsProxy.toJs>;
+    try {
+      stats = statsProxy.toJs({ dict_converter: Object.fromEntries });
+    } finally {
+      statsProxy.destroy?.();
+    }
+    postMessage({ type: "done", threads: threadsNow(), gpuTokens: engineNow()?.gpuTokens ?? 0, gpuSampled: engineNow()?.gpuSampled ?? 0,
+                  gpu: engineNow()?.gpuStatus,
+                  ...stats } satisfies Done);
+  }
 }
 
 // What the worker does with each message of the page, by its type (T641.14, the page's HEARD's form, T643.2): the table

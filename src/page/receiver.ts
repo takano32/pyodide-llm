@@ -383,6 +383,34 @@ worker.onerror = async (event) => {
   });
 };
 
+worker.onmessageerror = () => {
+  loadingAwake.releaseAll();
+  clearTimeout(stillTimer);
+  progress.hidden = true;
+  progress.setAttribute("aria-busy", "false");
+  cancelLoad.hidden = true;
+  failed(true);
+  idle();
+  showRun();
+  select.disabled = files.disabled = false;
+  run.disabled = !takesPrompts();
+  const notice = "Worker message deserialization failed. Reload or retry the model.";
+  statusText.textContent = notice;
+  const retryLoad = () => select.dispatchEvent(new Event("change", { bubbles: true }));
+  messageWithActions("model error", notice, recoveryActionsFor(notice), async (action) => {
+    if (action === "reload-6bit") {
+      location.assign(addressWith(location.href, { bits: "6" }));
+    } else if (action === "fallback-cpu") {
+      location.assign(addressWith(location.href, { without: "gpu" }));
+    } else if (action === "clear-cache") {
+      await clearAllKept();
+      retryLoad();
+    } else {
+      retryLoad();
+    }
+  });
+};
+
 // T1004: Probe WebGPU liveness when returning from a backgrounded mobile tab and surface recovery actions if evicted
 mountVisibilityRecoveryUI({
   isModelLoaded: () => ready,

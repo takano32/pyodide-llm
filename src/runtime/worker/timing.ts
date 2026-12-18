@@ -100,7 +100,13 @@ export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, 
       } finally {
         pieces.destroy();
       }
-      const stats = python.stats.toJs({ dict_converter: Object.fromEntries });
+      const statsProxy = python.stats;
+      let stats: ReturnType<typeof statsProxy.toJs>;
+      try {
+        stats = statsProxy.toJs({ dict_converter: Object.fromEntries });
+      } finally {
+        statsProxy.destroy?.();
+      }
       fewest = Math.min(fewest, stats.sampled);
       const whole = engine.gpuSampled - before >= stats.sampled;
       // as if each had written them all, at its tok/s

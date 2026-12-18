@@ -69,22 +69,46 @@ for (const rel of ENTRY_HTMLS) {
   }
 }
 
-// Verify src/page/ contains no eval() or new Function() calls that would violate script-src
-const pageDir = path.join(root, "src", "page");
-let checkedPageFiles = 0;
+// Verify all TypeScript/TSX sources under src/ (excluding generated src/runtime/built/) contain no
+// eval(), new Function(), document.write(), or string-eval setTimeout/setInterval calls (T3148.1.3)
+const srcDir = path.join(root, "src");
+let checkedSrcFiles = 0;
 const walk = (dir: string) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full);
-    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
-      checkedPageFiles += 1;
+    if (entry.isDirectory()) {
+      if (path.relative(srcDir, full).replace(/\\/g, "/") === "runtime/built") continue;
+      walk(full);
+    } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+      checkedSrcFiles += 1;
       const body = fs.readFileSync(full, "utf8");
       const rel = path.relative(root, full).replace(/\\/g, "/");
       assert.equal(/\beval\s*\(/.test(body), false, `${rel}: eval() violates strict CSP`);
       assert.equal(/\bnew\s+Function\s*\(/.test(body), false, `${rel}: new Function() violates strict CSP`);
+      assert.equal(/\bdocument\.write\s*\(/.test(body), false, `${rel}: document.write() violates strict CSP`);
+      assert.equal(
+        /\b(?:setTimeout|setInterval)\s*\(\s*["'`]/.test(body),
+        false,
+        `${rel}: string-based setTimeout/setInterval violates strict CSP`,
+      );
     }
   }
 };
-walk(pageDir);
+walk(srcDir);
 
-console.log(`csp-check: ok (${checkedHtml} HTML entrypoints, ${checkedPageFiles} page modules, 0 inline scripts/handlers, 0 eval/Function)`);
+// Verify dev/preview/dist servers consistently send strict COOP/COEP/CORP isolation headers (T3148.1.3)
+const viteConfig = fs.readFileSync(path.join(root, "vite.config.ts"), "utf8");
+for (const section of ["server", "preview"] as const) {
+  const blockMatch = new RegExp(`${section}:\\s*\\{[\\s\\S]*?headers:\\s*\\{([\\s\\S]*?)\\}`).exec(viteConfig);
+  assert.ok(blockMatch, `vite.config.ts: missing ${section}.headers COOP/COEP/CORP block`);
+  const headersBlock = blockMatch[1];
+  assert.ok(headersBlock.includes('"Cross-Origin-Opener-Policy": "same-origin"'), `vite.config.ts ${section}.headers missing COOP same-origin`);
+  assert.ok(headersBlock.includes('"Cross-Origin-Embedder-Policy": "require-corp"'), `vite.config.ts ${section}.headers missing COEP require-corp`);
+  assert.ok(headersBlock.includes('"Cross-Origin-Resource-Policy": "same-origin"'), `vite.config.ts ${section}.headers missing CORP same-origin`);
+}
+const serveDist = fs.readFileSync(path.join(root, "scripts", "serve_dist.py"), "utf8");
+assert.ok(serveDist.includes('("Cross-Origin-Opener-Policy", "same-origin")'), "scripts/serve_dist.py missing COOP same-origin");
+assert.ok(serveDist.includes('("Cross-Origin-Embedder-Policy", "require-corp")'), "scripts/serve_dist.py missing COEP require-corp");
+assert.ok(serveDist.includes('("Cross-Origin-Resource-Policy", "same-origin")'), "scripts/serve_dist.py missing CORP same-origin");
+
+console.log(`csp-check: ok (${checkedHtml} HTML entrypoints, ${checkedSrcFiles} src modules, 0 inline scripts/handlers, 0 eval/Function/document.write, COOP/COEP/CORP verified)`);
