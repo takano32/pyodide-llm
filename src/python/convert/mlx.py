@@ -157,7 +157,8 @@ def dequantize_mlx_affine(
     if b.shape != expected_sb_shape:
         raise ValueError(f"biases shape {b.shape} does not match expected {expected_sb_shape} for group_size={group_size}")
     grouped = flat.reshape(*w.shape[:-1], cols // group_size, group_size)
-    out = (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
+    with np.errstate(over="ignore", invalid="ignore"):
+        out = (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
     if not np.all(np.isfinite(out)):
         raise ValueError("MLX dequantized weights contain non-finite values (NaN/Inf)")
     return out
@@ -186,8 +187,9 @@ def quantize_mlx_affine(
     grouped = arr.reshape(*arr.shape[:-1], cols // group_size, group_size)
     mins = grouped.min(axis=-1)
     maxs = grouped.max(axis=-1)
-    spans = maxs - mins
-    raw_scales = (spans / np.float32(qmax)).astype(np.float32)
+    with np.errstate(over="ignore", invalid="ignore"):
+        spans = maxs - mins
+        raw_scales = (spans / np.float32(qmax)).astype(np.float32)
     if not np.all(np.isfinite(spans)) or not np.all(np.isfinite(raw_scales)):
         raise ValueError("Cannot MLX-quantize weights: non-finite scale range overflow")
     scales = np.where(raw_scales > 0, raw_scales, np.float32(1.0))

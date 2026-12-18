@@ -230,7 +230,8 @@ def dequantize_awq_4bit(
         raise ValueError(f"AWQ scales shape {sc.shape} does not match {(n_groups, out_features)}.")
 
     w_grouped = w_u.reshape(n_groups, group_size, out_features).astype(np.float32)
-    deq = (w_grouped - z_u[:, None, :].astype(np.float32)) * sc[:, None, :]
+    with np.errstate(over="ignore", invalid="ignore"):
+        deq = (w_grouped - z_u[:, None, :].astype(np.float32)) * sc[:, None, :]
     mat = deq.reshape(in_features, out_features)
     if not np.all(np.isfinite(mat)):
         raise ValueError("AWQ dequantized weights contain non-finite values.")
@@ -376,10 +377,12 @@ def dequantize_gptq_4bit(
             raise ValueError(f"GPTQ g_idx values must be in [0, {n_groups - 1}].")
         row_zeros = z_u[g].astype(np.float32)
         row_scales = sc[g]
-        mat = (w_u.astype(np.float32) - row_zeros) * row_scales
+        with np.errstate(over="ignore", invalid="ignore"):
+            mat = (w_u.astype(np.float32) - row_zeros) * row_scales
     else:
         w_grouped = w_u.reshape(n_groups, group_size, out_features).astype(np.float32)
-        mat = ((w_grouped - z_u[:, None, :].astype(np.float32)) * sc[:, None, :]).reshape(in_features, out_features)
+        with np.errstate(over="ignore", invalid="ignore"):
+            mat = ((w_grouped - z_u[:, None, :].astype(np.float32)) * sc[:, None, :]).reshape(in_features, out_features)
 
     if not np.all(np.isfinite(mat)):
         raise ValueError("GPTQ dequantized weights contain non-finite values.")

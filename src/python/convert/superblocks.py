@@ -318,7 +318,8 @@ def q8_k(b):
         raise ValueError(f"Q8_K expects shape (n_blocks, 292), got {b_arr.shape}")
     d = np.ascontiguousarray(b_arr[:, 0:4]).view("<f4")
     qs = b_arr[:, 4:260].view(np.int8).astype(np.float32)
-    return d * qs
+    with np.errstate(over="ignore", invalid="ignore"):
+        return d * qs
 
 
 # T693.2: Q3_K, Q5_K and Q6_K moved into SUPERBLOCKS (and engine/dtypes.py's BLOCKS) now that the kernels and GPU
