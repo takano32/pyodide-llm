@@ -118,3 +118,42 @@ def test_recommend_layer_and_error_formatter_invariants() -> None:
     assert "src/page/B.tsx" in formatted
     assert "| `scripts/a.ts` |" in formatted
     assert "| `src/page/B.tsx` |" in formatted
+def test_summary_table_totals_match_detail_rows() -> None:
+    text = BOUNDARY_DOC.read_text(encoding="utf-8")
+    detail_rows = re.findall(
+        r"^\|\s*`([^`]+\.tsx?)`\s*\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|",
+        text,
+        re.MULTILINE,
+    )
+    assert len(detail_rows) > 0
+
+    by_layer: dict[str, tuple[int, int]] = {}
+    for _, lines_s, layer in detail_rows:
+        fc, lc = by_layer.get(layer, (0, 0))
+        by_layer[layer] = (fc + 1, lc + int(lines_s))
+
+    summary_rows = re.findall(
+        r"^\|\s*([^|*]+?)\s*\|\s*(\d+)\s*\|\s*([\d,]+)\s*\|\s*$",
+        text,
+        re.MULTILINE,
+    )
+    matched = 0
+    for layer, fc_s, lc_s in summary_rows:
+        if layer not in by_layer:
+            continue
+        expected_fc, expected_lc = by_layer[layer]
+        assert int(fc_s) == expected_fc, f"File count mismatch for {layer}: {fc_s} != {expected_fc}"
+        assert int(lc_s.replace(",", "")) == expected_lc, (
+            f"Line count mismatch for {layer}: {lc_s} != {expected_lc:,}"
+        )
+        matched += 1
+    assert matched == len(by_layer), f"Only matched {matched}/{len(by_layer)} summary layers"
+
+    tot_match = re.search(
+        r"^\|\s*\*\*合計\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|\s*\*\*([\d,]+)\*\*\s*\|",
+        text,
+        re.MULTILINE,
+    )
+    assert tot_match is not None
+    assert int(tot_match.group(1)) == len(detail_rows)
+    assert int(tot_match.group(2).replace(",", "")) == sum(int(n) for _, n, _ in detail_rows)
