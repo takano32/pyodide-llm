@@ -60,3 +60,4 @@
 - [milestones/t3147-quality-gates.md](milestones/t3147-quality-gates.md)
 - [milestones/t3147-audit-summary.md](milestones/t3147-audit-summary.md)
 - [milestones/t3147-final-certification.md](milestones/t3147-final-certification.md)
+- [milestones/t3148-final-certification.md](milestones/t3148-final-certification.md)
