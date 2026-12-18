@@ -86,3 +86,23 @@ def test_has_curated_format_selects_list_formats_and_curated_tables(monkeypatch)
     assert format_check.has_curated_format(entries_by_id["hf-phi-4"])
     for key in format_check.UNCONVERTIBLE:
         assert key in entries_by_id, key
+
+
+def test_select_shard_partitions_deterministically_without_splitting_repos():
+    curated = [e for e in format_check.entries() if format_check.has_curated_format(e)]
+    shards = [format_check.select_shard(curated, k, 4) for k in range(1, 5)]
+    # Deterministic on repeated calls
+    assert shards == [format_check.select_shard(curated, k, 4) for k in range(1, 5)]
+    # Exact disjoint complete partition
+    all_ids = [e["id"] for e in curated]
+    sharded_ids = [e["id"] for sh in shards for e in sh]
+    assert len(sharded_ids) == len(all_ids) == len(set(sharded_ids))
+    assert set(sharded_ids) == set(all_ids)
+    # Zero duplicate HF repo splits across shards
+    repo_sets = [{format_check._shard_repo_key(e) for e in sh} for sh in shards]
+    assert sum(len(s) for s in repo_sets) == len(set().union(*repo_sets))
+    # Balanced entry and repo counts (spread <= 2)
+    counts = [len(sh) for sh in shards]
+    repo_counts = [len(s) for s in repo_sets]
+    assert max(counts) - min(counts) <= 2, counts
+    assert max(repo_counts) - min(repo_counts) <= 2, repo_counts

@@ -27,6 +27,15 @@ llama2_convert.checkpoint_size([64, 96, 2, 4, 2, 320, 24], "int8", {"qk_norm": T
 // polynomial, JavaScript's is not)
 {
   const { penalizeLikeCpu, sampleLikeCpu } = await import("../lib/likecpu.ts");
+  // T3148.1.2: deterministic seeded PRNG (mulberry32) so sampling smoke checks are flake-free
+  let rngState = 20261218 >>> 0;
+  const rand = (): number => {
+    rngState = (rngState + 0x6d2b79f5) >>> 0;
+    let t = rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
   pyodide.runPython(`
 def kernel_dried(buffer, written, breakers, multiplier, base, allowed, last):
     """T668: the logits after DRY on the kernels"""
@@ -48,8 +57,8 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
     for (const topp of [0.9, 0.5, 1]) {
       for (const temperature of [0.7, 1.3, 0]) {
         for (const penalty of [1, 1.3]) {
-          for (const value of [0, Math.random(), 1 - 1e-12]) {
-            const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
+          for (const value of [0, rand(), 1 - 1e-12]) {
+            const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
             // the window: 64 of the most likely (a repeated one among them) and older tokens that must not count
             const ranked = [...logits.keys()].sort((a, b) => logits[b] - logits[a]);
             const history = [...ranked.slice(0, 10), ...ranked.slice(10, 70), ranked[12], ranked[ranked.length - 1], ranked[ranked.length - 2]];
@@ -83,8 +92,8 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
           // (T546: and the presence penalty's on the latest 10 of the history alone, the sampled ones, which hold the 4th
           // most likely again; the 3rd, 5th and the rest of the 40 before are the prompt's)
           for (const [presence, repetition, written] of [[0, 1.1], [1.5, 1.1], [1.5, 1], [1.5, 1.1, 10], [1.5, 1, 0]]) {
-            for (const value of [0, Math.random(), 1 - 1e-12]) {
-              const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
+            for (const value of [0, rand(), 1 - 1e-12]) {
+              const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
               const ranked = [...logits.keys()].sort((a, b) => logits[b] - logits[a]);
               const history = [...ranked.slice(0, 40), ranked[3], ranked[ranked.length - 1]];
               const result = pick(new Uint8Array(logits.buffer), 0.7, topp, value, history, repetition, topk, minp, presence, written);
@@ -114,10 +123,10 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
     const dried = pyodide.globals.get("kernel_dried");
     let changed = 0;
     for (let round = 0; round < 60; round++) {
-      const sorts = 2 + (round % 6), length = Math.floor(Math.random() * 200);
-      const written = Array.from({ length }, () => Math.floor(Math.random() * sorts)), breakers = round % 3 ? [round % 5] : [];
+      const sorts = 2 + (round % 6), length = Math.floor(rand() * 200);
+      const written = Array.from({ length }, () => Math.floor(rand() * sorts)), breakers = round % 3 ? [round % 5] : [];
       for (const [multiplier, base, allowed, last] of [[0.8, 1.75, 2, -1], [1.5, 2, 0, 40], [0.7, 1e30, 1, 64], [0.3, 1, 3, -1]]) {
-        const logits = new Float32Array(vocab).map(() => 4 * (Math.random() - 0.5));
+        const logits = new Float32Array(vocab).map(() => 4 * (rand() - 0.5));
         const theirs = dried(new Uint8Array(logits.buffer), written, breakers, multiplier, base, allowed, last).toJs();
         const ours = Float32Array.from(logits);
         dryLikeCpu(ours, written, new Set(breakers), multiplier, base, allowed, last);
@@ -154,7 +163,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
   const spoilt: [string, Float32Array][] = [];
   for (const bad of [NaN, Infinity]) {
     for (const where of [0, 5, vocab - 1]) {
-      const logits = new Float32Array(vocab).map(() => 4 * Math.random());
+      const logits = new Float32Array(vocab).map(() => 4 * rand());
       logits[where] = bad;
       spoilt.push([`${bad} at ${where}`, logits]);
     }
@@ -171,7 +180,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
       if (!threw) throw new Error(`T195: sampleLikeCpu drew a token from logits with ${name} (T ${temperature}, top-p ${topp})`);
     }
   }
-  const masked = new Float32Array(vocab).map((_, i) => (i % 7 === 0 ? -Infinity : 4 * Math.random()));
+  const masked = new Float32Array(vocab).map((_, i) => (i % 7 === 0 ? -Infinity : 4 * rand()));
   for (const topp of [0.9, 1]) {
     for (const value of [0, 0.5, 1 - 1e-12]) {
       const result = pick(new Uint8Array(masked.buffer), 0.7, topp, value, [], 1);

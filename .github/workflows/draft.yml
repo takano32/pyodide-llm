@@ -43,14 +43,27 @@ jobs:
           npm: 'true'
           pip: 'numpy jinja2'
 
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
       - name: Build the kernels and fetch the two models
         shell: bash
         env:
           SMALL_MODEL: ${{ matrix.small }}
           LARGE_MODEL: ${{ matrix.large }}
           LANGUAGE: ${{ matrix.language }}
+          KERNELS_CACHE_HIT: ${{ steps.kernels-cache.outputs.cache-hit }}
         run: |
-          make kernels
+          if [ "$KERNELS_CACHE_HIT" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
           mkdir -p downloads prepared
           for id in "$SMALL_MODEL" "$LARGE_MODEL"; do
             source=$(python3 tests/lib/hf_fetch.py "$id" downloads)

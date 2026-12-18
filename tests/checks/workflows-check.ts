@@ -246,4 +246,25 @@ for (const marker of ["main_bundle:", "Verify live HTTP 200 and latest bundle ha
   assert.ok(deploy.includes(marker), `deploy.yml is missing T1389 deploy smoke/retry marker: ${marker}`);
 }
 
+// T3148.1.2: unified cache keys (kernels, models-v3, npm-modules) between deploy.yml & tests.yml,
+// isolated sdk-wheel-smoke venv with DeprecationWarning as error, and 4-way sharded format_check cache
+const keyOf = (text: string, prefix: string) => text.match(new RegExp(`key:\\s*(${prefix}\\S+)`))?.[1] ?? "";
+for (const prefix of ["kernels-", "models-v3-", "npm-modules-"]) {
+  const dk = keyOf(deploy, prefix);
+  const tk = keyOf(testsYml, prefix);
+  assert.ok(dk.startsWith(prefix), `deploy.yml must define ${prefix} cache key`);
+  assert.equal(dk, tk, `deploy.yml and tests.yml must share identical ${prefix} cache key`);
+}
+for (const marker of [
+  "python3 -m venv --clear .venv-wheel-smoke",
+  "PYTHONNOUSERSITE: '1'",
+  'cd "$(mktemp -d)"',
+  "-W error::DeprecationWarning",
+  "id: format-check-cache",
+  "path: .tmp/format-check",
+  "shard: ['1/4', '2/4', '3/4', '4/4']",
+]) {
+  assert.ok(testsYml.includes(marker), `tests.yml is missing T3148.1.2 marker: ${marker}`);
+}
+
 console.log(`ok (${ymls.length} workflows)`);

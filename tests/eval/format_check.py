@@ -472,8 +472,9 @@ def main():
     ]
     if shard is not None:
         k, n = shard
-        selected = selected[k - 1::n]
-        print(f"shard {k}/{n}: {len(selected)} models", flush=True)
+        selected = select_shard(selected, k, n)
+        unique_repos = len({_shard_repo_key(e) for e in selected})
+        print(f"shard {k}/{n}: {len(selected)} models ({unique_repos} repos)", flush=True)
     for entry in selected:
         try:
             folder, made = converted(entry, directory)
@@ -640,6 +641,33 @@ def has_curated_format(entry):
         or mid in BOS_PIECES
         or mid in UNCONVERTIBLE
     )
+
+
+def _shard_repo_key(entry):
+    """T3148.1.2: group key for shard balancing so entries sharing a HuggingFace repo stay on the same shard."""
+    hf = entry.get("hf") or {}
+    return (str(hf.get("repo", entry.get("id", ""))), str(hf.get("revision", "")))
+
+
+def select_shard(entries_list, k, n):
+    """T3148.1.2: deterministic repo-grouped LPT bin-packing across n shards (1 <= k <= n).
+
+    Keeps all catalog variants from the same HuggingFace repo on one shard to eliminate duplicate
+    network fetches while balancing entry and unique-repo counts evenly across shards.
+    """
+    if k < 1 or n < 1 or k > n:
+        raise ValueError(f"invalid shard {k}/{n} (expected 1 <= k <= n)")
+    groups: dict[tuple[str, str], list] = {}
+    for entry in entries_list:
+        groups.setdefault(_shard_repo_key(entry), []).append(entry)
+    ordered = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    buckets: list[list] = [[] for _ in range(n)]
+    repo_counts = [0] * n
+    for _, items in ordered:
+        idx = min(range(n), key=lambda i: (len(buckets[i]), repo_counts[i], i))
+        buckets[idx].extend(items)
+        repo_counts[idx] += 1
+    return buckets[k - 1]
 
 
 def first_piece(page, real):

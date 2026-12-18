@@ -59,8 +59,12 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          npx playwright-core install --with-deps chromium
+          npm ci --prefer-offline --no-audit --no-fund
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium
+          else
+            npx playwright-core install --with-deps chromium
+          fi
 
       # the inputs go in by the environment, not into the script's text (AGENTS.md: gguf.yml's lesson)
       - name: Run

@@ -84,6 +84,14 @@ jobs:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
+      - name: Cache node_modules
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Cache test models
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         id: models-cache
@@ -109,10 +117,14 @@ jobs:
 
       - name: Download and convert the models, compile the kernels
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest pytest-xdist pytest-cov "tokenizers<1" regex sentencepiece jinja2 setuptools ruff pyright
-          npm ci
+          pip install --quiet --no-input numpy pytest pytest-xdist pytest-cov "tokenizers<1" regex sentencepiece jinja2 setuptools ruff pyright
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
           fi
@@ -227,6 +239,7 @@ jobs:
           total=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
           models_hit="${{ steps.models-cache.outputs.cache-hit || 'false' }}"
           kernels_hit="${{ steps.kernels-cache.outputs.cache-hit || 'false' }}"
+          npm_hit="${{ steps.npm-cache.outputs.cache-hit || 'false' }}"
           naga_hit="${{ steps.naga-cache.outputs.cache-hit || 'false' }}"
           cache_mode="cold"
           budget_status="cold-cache (${total}s)"
@@ -249,7 +262,7 @@ jobs:
             echo "## Tests job timing (T918 / T1383)"
             echo "| Stage | Duration (s) | Cache hit |"
             echo "|---|---:|---|"
-            echo "| Models & kernels prep | ${STEP_PREP_S:--} | models=${models_hit}, kernels=${kernels_hit}, naga=${naga_hit} (${cache_mode}) |"
+            echo "| Models & kernels prep | ${STEP_PREP_S:--} | models=${models_hit}, kernels=${kernels_hit}, npm=${npm_hit}, naga=${naga_hit} (${cache_mode}) |"
             echo "| naga WGSL validation | ${STEP_NAGA_S:--} | naga=${naga_hit} |"
             echo "| Test suite (${SUITE_MODE:-light}) | ${STEP_TESTS_S:--} | - |"
             echo "| **Total** | **${total}** | ${budget_status} |"
@@ -299,10 +312,21 @@ jobs:
             tok512.bin
           key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Prep models and kernels
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
-          pip install --quiet numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
-          npm ci
+          pip install --quiet --no-input numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
           fi
@@ -342,10 +366,21 @@ jobs:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Prep kernels and deps
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
-          pip install --quiet numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
-          npm ci
+          pip install --quiet --no-input numpy pytest "tokenizers<1" regex sentencepiece jinja2 setuptools
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
@@ -417,13 +452,29 @@ jobs:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
+      - name: Cache format-check downloads
+        id: format-check-cache
+        uses: actions/cache@v4
+        with:
+          path: .tmp/format-check
+          key: format-check-${{ runner.os }}-${{ matrix.shard }}-${{ hashFiles('src/models.ts', 'src/models/**', 'tests/eval/format_check.py') }}
+          restore-keys: |
+            format-check-${{ runner.os }}-${{ matrix.shard }}-
+
       - name: Prep reference tools and facts
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
-          pip install --quiet numpy "tokenizers<1" regex sentencepiece jinja2 setuptools tiktoken
-          pip install --quiet transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
-          pip install --quiet --target .tmp/numba-site --no-deps numba llvmlite
+          pip install --quiet --no-input numpy "tokenizers<1" regex sentencepiece jinja2 setuptools tiktoken
+          TOK_VER=$(python3 - << 'PYEOF'
+          import tokenizers
+          print(tokenizers.__version__)
+          PYEOF
+          )
+          pip install --quiet --no-input transformers==5.16.1 protobuf "tokenizers==${TOK_VER}"
+          pip install --quiet --no-input --target .tmp/numba-site --no-deps numba llvmlite
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
-            npm ci
+            npm ci --prefer-offline --no-audit --no-fund
             make kernels
           else
             python3 scripts/python_facts.py
@@ -477,10 +528,21 @@ jobs:
             tok512.bin
           key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Build site
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
-          pip install --quiet numpy "tokenizers<1" regex sentencepiece jinja2 setuptools
-          npm ci
+          pip install --quiet --no-input numpy "tokenizers<1" regex sentencepiece jinja2 setuptools
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
           fi
@@ -533,20 +595,36 @@ jobs:
           node: 'false'
       - name: Build pyodide-llm wheel and run CLI/MCP smoke checks
         timeout-minutes: 10
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+          PYTHONNOUSERSITE: '1'
         run: |
-          python3 -m pip install --upgrade pip build
+          python3 -m pip install --quiet --no-input --upgrade pip build
           python3 -m build --wheel --outdir dist-wheel
-          python3 -m venv .venv-wheel-smoke
-          .venv-wheel-smoke/bin/pip install --no-deps dist-wheel/pyodide_llm-*.whl
-          .venv-wheel-smoke/bin/pip install numpy
-          .venv-wheel-smoke/bin/pyodide-llm --help
-          .venv-wheel-smoke/bin/pyodide-llm embed --json --text "hello world" --dim 32
-          .venv-wheel-smoke/bin/pyodide-llm rerank --json --query "webgpu" --doc "webgpu shaders" --doc "cooking recipes" --top-k 1
-          .venv-wheel-smoke/bin/python -m pyodide_llm.mcp --help
+          python3 -m venv --clear .venv-wheel-smoke
+          VENV="$PWD/.venv-wheel-smoke"
+          "$VENV/bin/pip" install --quiet --no-input --no-deps dist-wheel/pyodide_llm-*.whl
+          "$VENV/bin/pip" install --quiet --no-input numpy
+          (
+            cd "$(mktemp -d)"
+            "$VENV/bin/pyodide-llm" --help
+            "$VENV/bin/pyodide-llm" embed --json --text "hello world" --dim 32
+            "$VENV/bin/pyodide-llm" rerank --json --query "webgpu" --doc "webgpu shaders" --doc "cooking recipes" --top-k 1
+            "$VENV/bin/python" -W error::DeprecationWarning -m pyodide_llm.mcp --help
+          )
       - name: Python 3.14+ (PEP 649/765) 152-family compatibility check
         timeout-minutes: 5
+        env:
+          PYTHONNOUSERSITE: '1'
         run: |
-          .venv-wheel-smoke/bin/python -c "import sys; sys.path.insert(0, 'src/python'); from convert.families import FAMILIES; assert len(FAMILIES) >= 150, len(FAMILIES); print(f'Python {sys.version.split()[0]}: {len(FAMILIES)} families OK')"
+          VENV="$PWD/.venv-wheel-smoke"
+          cd "$(mktemp -d)"
+          "$VENV/bin/python" -W error::DeprecationWarning - << 'PYEOF'
+          import sys
+          from convert.families import FAMILIES
+          assert len(FAMILIES) >= 150, len(FAMILIES)
+          print(f"Python {sys.version.split()[0]}: {len(FAMILIES)} families OK (isolated wheel)")
+          PYEOF
 
   join:
     name: Tests (join)

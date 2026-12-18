@@ -48,14 +48,25 @@ jobs:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
+      - name: Get Playwright version
+        id: pw-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium
+
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Build the site with its smallest model
         timeout-minutes: 20
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          python3 -m pip install --quiet numpy
+          npm ci --prefer-offline --no-audit --no-fund
+          python3 -m pip install --quiet --no-input numpy
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
@@ -71,7 +82,11 @@ jobs:
             cp tokenizer.bin public/models/
           fi
           npm run build
-          npx playwright-core install --with-deps chromium
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium
+          else
+            npx playwright-core install --with-deps chromium
+          fi
 
       # T1401: captures phone/desktop + mobile visual regression snapshots (375x667, 375x300 keyboard, Android 412x915)
       - name: Take the screenshots
