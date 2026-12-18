@@ -159,7 +159,8 @@ void import("../models/catalog-cache.ts").then(({ fetchCatalogIndexSWR, schedule
       let storage: Storage | null = null;
       try {
         storage = typeof localStorage !== "undefined" ? localStorage : null;
-      } catch {
+      } catch (error) {
+        console.warn(`catalog SWR cache skipped (${error instanceof Error ? error.message : String(error)}): localStorage unavailable`);
         storage = null;
       }
       void fetchCatalogIndexSWR<{ models: unknown[] }>("catalog/generated/index.json", {
