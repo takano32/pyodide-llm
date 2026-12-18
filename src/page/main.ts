@@ -156,23 +156,76 @@ void import("./prewarm.ts").then(({ readPrewarmEnv, scheduleWorkerPrewarm }) => 
 void import("../models/catalog-cache.ts").then(({ fetchCatalogIndexSWR, scheduleNonBlockingCatalogRefresh }) => {
   if (typeof fetch === "function") {
     scheduleNonBlockingCatalogRefresh(() => {
-      void fetchCatalogIndexSWR<{ models: unknown[] }>("catalog/models.json", {
+      let storage: Storage | null = null;
+      try {
+        storage = typeof localStorage !== "undefined" ? localStorage : null;
+      } catch {
+        storage = null;
+      }
+      void fetchCatalogIndexSWR<{ models: unknown[] }>("catalog/generated/index.json", {
         fallback: { models: [] },
         fetchImpl: fetch.bind(globalThis),
+        storage,
         validate: (v): v is { models: unknown[] } =>
           typeof v === "object" && v !== null && Array.isArray(Reflect.get(v, "models")),
       });
     });
   }
 });
-void import("./chat-windowing.ts").then(({ computeChatWindow, DEFAULT_WINDOW_CONFIG }) => {
+void import("./chat-windowing.ts").then(({ computeChatWindow, DEFAULT_WINDOW_CONFIG, expandChatWindow }) => {
   const transcript = document.getElementById("chat");
   if (!transcript) return;
+  let expandedCount = 0;
+  let updatingWindow = false;
   const updateWindow = () => {
-    const slice = computeChatWindow(transcript.children.length, 0, DEFAULT_WINDOW_CONFIG);
-    transcript.dataset.windowStart = String(slice.visibleStart);
-    transcript.dataset.windowTotal = String(slice.totalTurns);
+    if (updatingWindow) return;
+    updatingWindow = true;
+    try {
+      const turns = Array.from(transcript.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute("data-window-control"),
+      );
+      if (turns.length <= DEFAULT_WINDOW_CONFIG.foldThreshold) {
+        expandedCount = 0;
+      }
+      const slice = computeChatWindow(turns.length, expandedCount, DEFAULT_WINDOW_CONFIG);
+      transcript.dataset.windowStart = String(slice.visibleStart);
+      transcript.dataset.windowTotal = String(slice.totalTurns);
+      transcript.dataset.windowCollapsed = String(slice.collapsedCount);
+      transcript.dataset.windowVisible = String(slice.visibleCount);
+      for (let i = 0; i < turns.length; i += 1) {
+        const collapsed = i < slice.visibleStart;
+        const turn = turns[i];
+        if (collapsed) {
+          if (turn.dataset.windowCollapsed !== "true") {
+            turn.dataset.windowCollapsed = "true";
+            turn.hidden = true;
+          }
+        } else if (turn.dataset.windowCollapsed === "true") {
+          delete turn.dataset.windowCollapsed;
+          turn.hidden = false;
+        }
+      }
+    } finally {
+      updatingWindow = false;
+    }
+  };
+  const expandWindow = () => {
+    const turnCount = Array.from(transcript.children).filter(
+      (el) => el instanceof HTMLElement && !el.hasAttribute("data-window-control"),
+    ).length;
+    expandedCount = expandChatWindow(expandedCount, turnCount, DEFAULT_WINDOW_CONFIG);
+    updateWindow();
   };
   updateWindow();
   document.addEventListener("pyodide:chat-window", updateWindow);
+  document.addEventListener("pyodide:chat-window-expand", expandWindow);
+  if (typeof MutationObserver === "function") {
+    const observer = new MutationObserver(() => updateWindow());
+    observer.observe(transcript, { childList: true });
+    window.addEventListener("pagehide", () => {
+      observer.disconnect();
+      document.removeEventListener("pyodide:chat-window", updateWindow);
+      document.removeEventListener("pyodide:chat-window-expand", expandWindow);
+    }, { once: true });
+  }
 });

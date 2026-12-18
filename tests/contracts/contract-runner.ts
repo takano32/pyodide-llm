@@ -107,4 +107,5 @@ export const UI_FEATURE_CONTRACT_SCRIPTS: readonly string[] = [
   "tests/contracts/embed-component-check.ts",
   "tests/contracts/support-report-check.ts",
   "tests/contracts/asr-panel-check.ts",
+  "tests/contracts/ui-pages-audit-check.ts",
 ];

@@ -88,6 +88,7 @@ PAGE_MODULES_CONTRACTS=(
   tests/contracts/ssot-check.ts
   tests/contracts/structured-doc-check.ts
   tests/contracts/styles-responsive-check.ts
+  tests/contracts/ui-pages-audit-check.ts
   tests/contracts/support-report-check.ts
   tests/contracts/tool-calling-check.ts
   tests/contracts/ui-a11y-check.ts

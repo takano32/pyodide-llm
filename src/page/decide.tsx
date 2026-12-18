@@ -1,5 +1,5 @@
 // T795.2, T813.1, T916.2, T954: /decide/ live decision evaluation, schema validator,
-import { mountLocaleToggle, t } from "./i18n.ts";
+import { type Locale, getLocale, mountLocaleToggle, onLocaleChange, t } from "./i18n.ts";
 // temperature-scaled probability bars, JSONL batch evaluation with progress/cancel, and CSV/JSON export.
 import { computed, signal } from "@preact/signals";
 import { render } from "preact";
@@ -79,6 +79,10 @@ const DEFAULT_QUESTIONS = JSON.stringify([
   },
 ]);
 
+const activeLocale = signal<Locale>(getLocale());
+onLocaleChange((next) => {
+  activeLocale.value = next;
+});
 const selectedModel = signal("clef-flash-4bit");
 const headKind = signal<DecideHeadKind>("joint");
 const temperature = signal(1.0);
@@ -318,6 +322,8 @@ function triggerDownload(filename: string, mime: string, content: string) {
 }
 
 function DecideApp() {
+  const locale = activeLocale.value;
+  void locale;
   const status = constraintStatus.value;
   const modeLabel =
     status.mode === "enforced"
@@ -445,7 +451,7 @@ function DecideApp() {
         </div>
       </form>
 
-      <section id="results" hidden={!submitted.value}>
+      <section id="results" aria-live="polite" hidden={!submitted.value}>
         <h2>{live ? t("decide.resultsHeading") : t("decide.previewHeading")}</h2>
         {live && (
           <div id="decide-metrics" class="status-badges">
@@ -482,7 +488,7 @@ function DecideApp() {
         </p>
         <div id="bars">
           {errorText.value ? (
-            errorText.value
+            <p class="status-detail" role="alert">{errorText.value}</p>
           ) : (
             evaluated.value.map((q, idx) => (
               <div class="q-card" key={`${q.name}-${idx}`}>
@@ -554,7 +560,7 @@ function DecideApp() {
             {t("decide.downloadJson")}
           </button>
         </div>
-        <p id="jsonl-progress" class="intro" hidden={!batchRunning.value && !batch}>
+        <p id="jsonl-progress" class="intro" role="status" aria-live="polite" hidden={!batchRunning.value && !batch}>
           {batchRunning.value
             ? `Evaluating ${batchProgress.value.done} / ${batchProgress.value.total}...`
             : batch

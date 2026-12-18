@@ -177,8 +177,7 @@ export function mountLocaleToggle(header?: Element | null): void {
     syncButton();
   } else {
     void loadLocaleCatalog(currentLocale).then(() => {
-      applyTranslations(document);
-      syncButton();
+      notifyLocaleListeners(currentLocale);
     });
   }
 }
