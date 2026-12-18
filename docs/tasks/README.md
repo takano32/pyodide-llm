@@ -3998,6 +3998,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T977.1](T977.md) [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存（`@babel/parser`・`amaro`・`playwright-core`・`selenium-webdriver`・`vitest` 等）の撤去・バンドル軽量化計測
   - [x] [T977.2](T977.md) [終盤][整理] `apps/`・`packages/` の `tsconfig*.json` プロジェクト参照（`@pyodide-llm/*`）最小化またはフラット化・`src/runtime/webnn.ts` 整理・旧 TS テスト設定（`vitest.config.ts` 等）撤去
   - [x] [T977.3](T977.md) [終盤][検証] 最終ビルド・サイズ予算・全 CI 通過確認
+- [x] [T979](T979.md) [最優先][UI][Android] Android Chrome（Xiaomi 13T Pro）実機検証 — 2026-12-18
 - [x] [T980](T980.md) [最優先][UI][テスト] モバイル UI の `MutationObserver` 発火回数上限・無限再入防止を Playwright ブラウザ E2E で自動検証するゲート追加
   - [x] [T980.1](T980.md) [最優先][UI] `MutationObserver` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T980.1.1](T980.md) [最優先][モバイル] `MutationObserver` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
@@ -24138,6 +24139,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2993.3](T2993.md) [中][認定] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の総合レポート記録と次期ベースライン確定
     - [x] [T2993.3.1](T2993.md) [中][記録] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の総括レポート・ライブサイト検証結果をドキュメントへ記録
     - [x] [T2993.3.2](T2993.md) [中][完了] 「### T2993 [高][終盤][統合] 全セキュリティ・プライバシー（CSP…」 の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認
+- [x] [T2994](T2994.md) [高][終盤][実機] 全実機最終通過確認 — 2026-12-18
 - [x] [T2995](T2995.md) [高][終盤][CI] 全 16 GitHub Actions ワークフロー（`deploy`, `tests (full+updated)`, `browsers`, `gpu-prompt`, `quant-quality`, `catalog-links`, `coi`, `bench`, `preview` 等）完全グリーン認定 — 2026-12-14
   - [x] [T2995.1](T2995.md) [高][CI] `deploy` の現行実行ログ・所要時間・失敗要因監査 — 2026-12-14
     - [x] [T2995.1.1](T2995.md) [高][分析] `deploy` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 2026-12-14
