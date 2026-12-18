@@ -81,7 +81,7 @@ def test_has_curated_format_selects_list_formats_and_curated_tables(monkeypatch)
     monkeypatch.delitem(format_check.UNCONVERTIBLE, "hf-unconvertible-example")
     # T3090: hf-phi-4 is convertible after T3057 ("llama", "phi3") and no longer in UNCONVERTIBLE
     assert "hf-phi-4" not in format_check.UNCONVERTIBLE
-    assert format_check.UNCONVERTIBLE == {}
+    assert set(format_check.UNCONVERTIBLE) == {"hf-deepseek-coder-v2-lite-base-q4"}
     entries_by_id = {entry["id"]: entry for entry in format_check.entries()}
     assert format_check.has_curated_format(entries_by_id["hf-phi-4"])
     for key in format_check.UNCONVERTIBLE:

@@ -247,10 +247,11 @@ export function createTimestampQueryCollector(
       resolveBuffer = device.createBuffer({ size: byteSize, usage: QUERY_RESOLVE | TIMESTAMP_COPY_SRC });
       readbackBuffer = device.createBuffer({ size: byteSize, usage: TIMESTAMP_COPY_DST | TIMESTAMP_MAP_READ });
       supported = true;
-    } catch (_err) {
-      try { querySet?.destroy(); } catch (_e) { /* ignore cleanup error */ }
-      try { resolveBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
-      try { readbackBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+    } catch (err) {
+      console.warn(`timestamp-query setup failed (${String(err)}): falling back to CPU timing`);
+      try { querySet?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query cleanup failed (${String(cleanupErr)})`); }
+      try { resolveBuffer?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query cleanup failed (${String(cleanupErr)})`); }
+      try { readbackBuffer?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query cleanup failed (${String(cleanupErr)})`); }
       querySet = null;
       resolveBuffer = null;
       readbackBuffer = null;
@@ -358,9 +359,9 @@ export function createTimestampQueryCollector(
       destroyed = true;
       labels.length = 0;
       fallbackEntries.length = 0;
-      try { querySet?.destroy(); } catch (_e) { /* ignore cleanup error */ }
-      try { resolveBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
-      try { readbackBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      try { querySet?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query destroy failed (${String(cleanupErr)})`); }
+      try { resolveBuffer?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query destroy failed (${String(cleanupErr)})`); }
+      try { readbackBuffer?.destroy(); } catch (cleanupErr) { console.warn(`timestamp-query destroy failed (${String(cleanupErr)})`); }
       querySet = null;
       resolveBuffer = null;
       readbackBuffer = null;

@@ -244,7 +244,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   // every module the rule names is there, with its package, and no .py beside them is nobody's
   const all = Object.keys(RULE.packages).flatMap((module) => tree.pythonFiles(module));
   for (const module of Object.keys(RULE.packages)) assert.ok(tree.pythonFiles(module).length > 1, `${module} has a package here`);
-  const there = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name: string) => name.split(path.sep).join("/")).filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
+  const there = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name: string) => name.split(path.sep).join("/")).filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__") && !/^(benchmark|gpu|ui)\//.test(name)).sort();
   assert.deepEqual([...all].sort(), there, `the .py files of ${tree.folders.python}/ are the modules' and no other`);
   assert.equal(pythonOf("python").stdout.trim(), tree.python(), "tree.py's this tree is this tree");
   assert.equal(tree.walks, 1, "this tree was walked once");

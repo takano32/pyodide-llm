@@ -506,6 +506,11 @@ export function allocateMoeIndirectBuffer(m: Model): GPUBuffer {
   return buffer(m, MOE_INDIRECT_BUFFER_BYTES, STORAGE | INDIRECT | COPY_SRC | COPY_DST);
 }
 
+/** Compile the `MOE_INDIRECT_ARGS` compute pipeline for GPU-driven indirect dispatch. */
+export async function prepareMoeIndirectArgs(m: Model): Promise<GPUComputePipeline> {
+  return pipelineOf(m, ENGINE.MOE_INDIRECT_ARGS);
+}
+
 /** Build the compute pass (`MOE_INDIRECT_ARGS`) that populates indirect dispatch counts on the GPU. */
 export function moeIndirectArgsPass(
   m: Model,

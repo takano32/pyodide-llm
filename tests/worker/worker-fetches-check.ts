@@ -192,7 +192,7 @@ const CASES: [string, any, Record<string, any>, any?][] = [
   ["one safetensors file, a fast line (16 MiB parts after the first)", hf(), repo("owner/model", whole(one)), { delay: 20 }],
   ["one safetensors file, a slow line (8 MiB parts)", hf(), repo("owner/model", whole(one)), { delay: 1000 }],
   // (no more than two parts a connection wait for an earlier one: twelve are asked for, and the rest once the first is in)
-  ["one safetensors file, its first part the last to come (the others wait for it)", hf(), repo("owner/model", whole(safetensors(200 * MiB))), { delay: 10, held: 308 }],
+  ["one safetensors file, its first part the last to come (the others wait for it)", hf(), repo("owner/model", whole(safetensors(200 * MiB))), { delay: 10, held: 524288 }],
   ["one safetensors file, a device of 4 GB (8 MiB parts)", hf(), repo("owner/model", whole(one)), { deviceMemory: 4 }],
   ["one safetensors file, a small one", hf(), repo("owner/model", whole(small))],
   ["one safetensors file, a header past the first 512 KiB", hf(), repo("owner/model", whole(safetensors(2 * MiB, { header: 700000 })))],

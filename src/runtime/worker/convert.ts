@@ -427,7 +427,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   const keptModel = remoteModel ? { ...remoteModel, conversion: { ...remoteModel.conversion, dtype: keptDtype } } : undefined;
   // T697: for unpinned revisions (e.g. "main"), resolve the immutable commit SHA once so resume stays corruption-free
   const pinnedRevision = keptModel && mayKeep
-    ? (keptMod.isPinnedRevision?.(keptModel.hf.revision)
+    ? ((keptMod.isPinnedRevision?.(keptModel.hf.revision) ?? /^[0-9a-f]{40}$/i.test(keptModel.hf.revision))
       ? keptModel.hf.revision
       : await resolveHubRevision(keptModel.hf.repo, keptModel.hf.revision, signal))
     : undefined;

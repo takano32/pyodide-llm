@@ -49,8 +49,8 @@ export function rpcDestroyProxy(value: unknown): void {
   if (typeof destroy === "function") {
     try {
       Reflect.apply(destroy, value, []);
-    } catch {
-      // Ignore double-destroy or teardown errors during cleanup
+    } catch (err) {
+      console.warn(`rpcDestroyProxy failed (${rpcErrorText(err)})`);
     }
   }
 }

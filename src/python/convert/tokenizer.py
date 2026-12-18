@@ -486,6 +486,11 @@ STAGED_PRETOKENIZERS = {
     (r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
      r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
      r"|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+",): ("gpt4o", ("ByteLevel",)),
+    ("[\r\n]",
+     r"\s?[A-Za-zµÀ-ÖØ-öø-ƺƼ-ƿǄ-ʓʕ-ʯͰ-ͳͶͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-ՖႠ-ჅᎠ-Ᏽᏸ-ᏽᲐ-ᲺᲽ-Ჿᴀ-ᴫᵫ-ᵷᵹ-ᶚḀ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼℂℇℊ-ℓℕℙ-ℝℤΩℨK-ℭℯ-ℴℹℼ-ℿⅅ-ⅉⅎↃↄⰀ-ⱻⱾ-ⳤⳫ-ⳮⳲⳳꙀ-ꙭꚀ-ꚛꜢ-ꝯꝱ-ꞇꞋ-ꞎꭰ-ꮿﬀ-ﬆﬓ-ﬗＡ-Ｚａ-ｚ𐐀-𐑏𐒰-𐓓𐓘-𐓻𐲀-𐲲𐳀-𐳲𑢠-𑣟𞤀-𞥃]+",
+     r"\s?[!-/:-~！-／：-～‘-‟　-。]+",
+     r"\s+$",
+     "[一-龥ࠀ-一가-\ud7ff]+"): ("deepseek-coder", ("Digits", "ByteLevel")),
 }
 # T256: the names whose one pattern matches every character (each is a letter, a number, white space, or of
 # [^\s\p{L}\p{N}]), so that nothing lies between two of its matches: a Split of it that keeps the matches and removes
@@ -533,10 +538,14 @@ def pretokenizer_name(spec):
         # front
         name, after = STAGED_PRETOKENIZERS[tuple(patterns)]
         plain = all(isolating(step, name) for step in steps if step["type"] == "Split")
-        rest = steps[len(patterns):]
-        if plain and kinds == ["Split"] * len(patterns) + list(after) \
-                and all(step.get("individual_digits") is True for step in rest if step["type"] == "Digits") \
-                and rest[-1].get("use_regex") is False and not rest[-1].get("add_prefix_space"):
+        non_split = [step for step in steps if step["type"] != "Split"]
+        non_split_kinds = [step["type"] for step in non_split]
+        order_ok = kinds == ["Split"] * len(patterns) + list(after) or (
+            name == "deepseek-coder" and non_split_kinds == list(after) and kinds[-1] == "ByteLevel"
+        )
+        if plain and order_ok \
+                and all(step.get("individual_digits") is True for step in non_split if step["type"] == "Digits") \
+                and non_split[-1].get("use_regex") is False and not non_split[-1].get("add_prefix_space"):
             return name
         raise ValueError(f"This tokenizer.json splits text in a way the engine does not know: {steps}")
     if patterns:

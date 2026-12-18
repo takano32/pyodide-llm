@@ -394,10 +394,6 @@ export const mamba2: Kind = {
     const layerCount = requireNonNegativeInt(count, "mamba2 layer count");
     return checkedProduct(layerCount, mamba2StateBytes(sizes), "mamba2 staged state bytes");
   },
-  gpu: {
-    names: [],
-    unfit: () => null,
-  },
   make({ plan, sizes, eps, room, at, S, extensions }, count): Layers {
     const layerCount = requireNonNegativeInt(count, "mamba2 layer count");
     const dim = requirePositiveInt(plan.dim, "plan.dim");

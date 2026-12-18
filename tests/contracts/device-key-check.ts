@@ -149,7 +149,7 @@ const TILES = ["regTile", "tfjsTile", "dp4a"];
 // the key's own lines (their strings choose what is made: no text of a shader), and what names the prompt's forms and
 // says why one is not made (a form's name is hashed with its text: the tiles' sizes are in it)
 // (T379.1: and the catalogue's own: its rows, what makes a row, and the lists of the choices they walk)
-const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHADERS", "ENGINE", "EITHER", "texts", "made", "FUSED_INPUTS", "FUSED_OUTPUTS", "BLOCK_PACKINGS", "deviceFeatures"], FORMS = ["devicePromptForms"];
+const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHADERS", "ENGINE", "EITHER", "made", "FUSED_INPUTS", "FUSED_OUTPUTS", "BLOCK_PACKINGS", "deviceFeatures"], FORMS = ["devicePromptForms"];
 for (const name of KEY_ITSELF) assert.ok(declared.has(name), `${name} is no declaration of the shaders' modules any more: this check's list of the key's own lines`);
 // the catalogue (T379.1): the rows the key hashes, [name, the arguments of a maker's row] each
 const rowsOf = (rows: { name: string; given?: Record<string, unknown> }[]) => rows.map(({ name, given }) => ({ name, given }));
@@ -229,7 +229,7 @@ assert.deepEqual([...new Set(compiled)].sort(), [
   "rowsCode",  // EMBED_ROWS or EMBED_ROWS_TERNARY
   "ENGINE.SAMPLE", "ENGINE.TAKE_OUTLIERS", "ENGINE.TERNARY_COLUMNS", "ENGINE.TOKEN_ROPE", "ENGINE.WIDEN_SIX",
   "gating.code",  // (T271.2: a Qwen3.5's gate of the attention's output, OUTPUT_GATE; T344: a Spark-X2.5's of its heads, HEAD_GATE)
-  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK", "ENGINE.SPARSE_BLOCK_INDEXER", "ENGINE.SPARSE_FLASH_ATTN", "ENGINE.GATED_RESIDUAL_MIX", "ENGINE.KV_Q8_0_ATTN", "ENGINE.ERGO_PER_DIM_RESIDUAL", "ENGINE.MXFP4_MATVEC", "ENGINE.MXFP4_MATMUL", "ENGINE.MXFP4_INTERLEAVED_MATVEC", "ENGINE.PER_LAYER_INPUTS", "ENGINE.DEPTHWISE_CAUSAL_CONV1D", "ENGINE.WKV7_STEP", "ENGINE.BITNET_TERNARY_DEQUANT_DOT", "ENGINE.MLA_COMPRESSED_KV_PROJ", "ENGINE.MOE_SIGMOID_GROUP_TOPK", "ENGINE.BIDIRECTIONAL_ATTN_MASK", "ENGINE.VIT_PATCH_EMBED_PROJ", "ENGINE.MLX4_MATVEC", "subgroups ? ENGINE.MLA_ATTN_SUBGROUP : ENGINE.MLA_ATTN", "ENGINE.LLAMA4_ATTN", "ENGINE.MAMBA2_STEP", "ENGINE.MOE_SHARED_EXPERT_DOWN_ACCUM", "ENGINE.SPARSE_INDEXER_PROJECT", "ENGINE.HYPER_CONNECTION_MIX", "ENGINE.HYPER_CONNECTION_COMBINE", "ENGINE.NGRAM_PLE_STEP",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
+  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK", "ENGINE.SPARSE_BLOCK_INDEXER", "ENGINE.SPARSE_FLASH_ATTN", "ENGINE.GATED_RESIDUAL_MIX", "ENGINE.KV_Q8_0_ATTN", "ENGINE.ERGO_PER_DIM_RESIDUAL", "ENGINE.MXFP4_MATVEC", "ENGINE.MXFP4_MATMUL", "ENGINE.MXFP4_INTERLEAVED_MATVEC", "ENGINE.PER_LAYER_INPUTS", "ENGINE.DEPTHWISE_CAUSAL_CONV1D", "ENGINE.WKV7_STEP", "ENGINE.BITNET_TERNARY_DEQUANT_DOT", "ENGINE.MLA_COMPRESSED_KV_PROJ", "ENGINE.MOE_SIGMOID_GROUP_TOPK", "ENGINE.BIDIRECTIONAL_ATTN_MASK", "ENGINE.VIT_PATCH_EMBED_PROJ", "ENGINE.MLX4_MATVEC", "subgroups ? ENGINE.MLA_ATTN_SUBGROUP : ENGINE.MLA_ATTN", "ENGINE.LLAMA4_ATTN", "ENGINE.MAMBA2_STEP", "ENGINE.MOE_SHARED_EXPERT_DOWN_ACCUM", "ENGINE.SPARSE_INDEXER_PROJECT", "ENGINE.HYPER_CONNECTION_MIX", "ENGINE.HYPER_CONNECTION_COMBINE", "ENGINE.NGRAM_PLE_STEP", "ENGINE.KV_Q4_0_ATTN", "ENGINE.KV_Q4_0_QUANTIZE", "ENGINE.MOE_INDIRECT_ARGS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
   "ENGINE.SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
   "ENGINE.flashTile(shape)", "ENGINE.flashVec(sized.shape)", "ENGINE.flashVecReduce(sized.shape)",  // (T334.2: of each size of heads)
   'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })', 'ENGINE.moeExpertGateUpShader({ activation: gateUpActivation })', 'ENGINE.moeSharedExpertGateUpShader({ activation: gateUpActivation })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)
@@ -426,7 +426,7 @@ console.log(`device-key-check: the key is the same with the source ${Object.keys
 
 // ---- (3) what the key is cut at, and the browser's language features
 // a character moved from the end of one text to the start of the next leaves the concatenation as it was
-const moved = source.replace("texts({ RMSNORM, HEAD_NORM, ADD,", "texts({ RMSNORM: RMSNORM.slice(0, -1), HEAD_NORM: RMSNORM.slice(-1) + HEAD_NORM, ADD,");
+const moved = source.replace('text("RMSNORM", RMSNORM), text("HEAD_NORM", HEAD_NORM),', 'text("RMSNORM", RMSNORM.slice(0, -1)), text("HEAD_NORM", RMSNORM.slice(-1) + HEAD_NORM),');
 assert.notEqual(moved, source, "the engine's list of texts starts as this check expects");
 assert.notDeepEqual(keysOf(runAny(moved), "plain"), KEYS.plain, "a character moved from one text to the next did not move the key");
 // the two features of the browser's WGSL that choose which shaders a device makes (packed int8 dot, subgroup_id)

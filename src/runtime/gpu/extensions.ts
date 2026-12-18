@@ -730,3 +730,19 @@ export function kvQ8AttnPass(
     plan.heads,
   ];
 }
+
+export type KvQ4AttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  quantizePipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+};
+
+/** Compile WebGPU Q4_0 KV quantize + decode attention pipelines and allocate reusable uniform buffer. */
+export async function prepareKvQ4Attn(m: Model): Promise<KvQ4AttnGpuState> {
+  const [attnPipe, quantizePipe] = await Promise.all([
+    pipelineOf(m, ENGINE.KV_Q4_0_ATTN),
+    pipelineOf(m, ENGINE.KV_Q4_0_QUANTIZE),
+  ]);
+  const paramsBuf = buffer(m, 32, UNIFORM | COPY_DST);
+  return { attnPipe, quantizePipe, paramsBuf };
+}

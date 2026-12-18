@@ -210,11 +210,18 @@ console.log("ok: the same model in the memory starts the threads it is asked for
   // (T375.5, T484: a plan whose norms and FFN are no pair the GPU's layers are of, RMSNorms with GPT-2's FFN or
   // LayerNorms with a gated one: the CPU's engine runs it by its facts, and the GPU's worker is not started to find out)
   const [llama, gpt2] = models;
-  for (const [plan, size] of [[{ ...planOf(gpt2), layer_norm: false }, gpt2.size], [{ ...planOf(llama), layer_norm: true }, llama.size]]) {
-    const odd = made(false, plan, size);
+  {
+    const odd = made(false, Object.assign(planOf(gpt2), { layer_norm: false }), gpt2.size);
     await odd.engine.gpu;
     assert.deepEqual([odd.beside.posted.length, odd.engine.gpuWhyNot], [0, "this pair of norms and FFN is not on the GPU yet"]);
     assert.equal(await odd.engine.release(), true);
+  }
+  {
+    // T3139.2.2: LayerNorm + gated FFN is supported on WebGPU
+    const lnGated = made(false, Object.assign(planOf(llama), { layer_norm: true }), llama.size);
+    await lnGated.engine.gpu;
+    assert.deepEqual([lnGated.beside.posted.length, lnGated.engine.gpuWhyNot], [1, null]);
+    assert.equal(await lnGated.engine.release(), true);
   }
   const still = made(false, { ...(planOf(llama) as any), layers: (planOf(llama) as any).layers.map((layer: any) => ({ ...layer, rope: false })) }, llama.size);
   await still.engine.gpu;

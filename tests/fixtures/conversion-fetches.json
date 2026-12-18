@@ -176,7 +176,7 @@
    "fed 11534343 bytes in 5 pieces; finish()",
    "kept as int8: owner/model@0123456, 1000 bytes, options {\"dtype\":\"int8\",\"bos\":1}"
   ],
-  "ended": "converted"
+  "ended": "converted; progress was told"
  },
  "one shard named by the index": {
   "requests": [
