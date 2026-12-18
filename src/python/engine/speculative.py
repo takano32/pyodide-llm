@@ -635,7 +635,8 @@ class SelfSpeculativeDecoder:
         if callable(hidden_fn):
             return np.asarray(hidden_fn(int(token), pos), dtype=np.float32).reshape(-1)
         try:
-            out = self.target.forward(int(token), pos, return_hidden=True)  # type: ignore[call-arg]
+            forward_fn: Any = self.target.forward
+            out = forward_fn(int(token), pos, return_hidden=True)
             _rewind_if_supported(self.target, pos)
             return np.asarray(out, dtype=np.float32).reshape(-1)
         except TypeError:

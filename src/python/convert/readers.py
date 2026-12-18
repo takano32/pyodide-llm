@@ -6,7 +6,7 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 import numpy as np
 from engine.kernels import kernel_wideners
@@ -495,8 +495,12 @@ def _parse_content_length(header_value: str | None) -> int | None:
     return value if value >= 0 else None
 
 
+class _ReadableHttpResponse(Protocol):
+    def read(self, size: int = -1, /) -> bytes: ...
+
+
 def _stream_fallback_range(
-    resp: object,
+    resp: _ReadableHttpResponse,
     *,
     url: str,
     start: int,
@@ -528,7 +532,7 @@ def _stream_fallback_range(
     seen = 0
     read_step = max(1, min(chunk_size, max_bytes))
     while len(buf) < expected_len:
-        chunk = resp.read(read_step)  # type: ignore[attr-defined]
+        chunk = resp.read(read_step)
         if not chunk:
             break
         chunk_start = seen

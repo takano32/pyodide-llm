@@ -670,7 +670,7 @@ def unwrap_text_config(config: Mapping[str, Any]) -> dict[str, Any]:
     text backbone `model_type` in `FAMILIES`.
     """
     if not isinstance(config, Mapping):
-        return dict(config) if isinstance(config, dict) else config  # type: ignore[return-value]
+        return config
     raw_model_type = config.get("model_type")
     raw_mm_target = _multimodal_alias_target(raw_model_type)
     nested: Mapping[str, Any] | None = None

@@ -13,6 +13,7 @@ part "unit tests of the engine" python -m pytest "${pytest_args[@]}"
 part "the ledger's tables of contents" python tests/ledger.py --check
 part "the task ledger and commit prefix contract (T1382)" node tests/contracts/task-ledger-check.ts
 part "strict Content-Security-Policy contract (T2801)" node tests/contracts/csp-check.ts
+part "static hygiene, suppression, and innerHTML/eval audit (T3149.1.3)" node tests/contracts/t3149-static-hygiene-check.ts
 part "no orphaned *-check.ts files (T3135.2)" node tests/contracts/orphan-checks-check.ts
 if command -v ruff >/dev/null 2>&1; then part "Python lint (ruff)" ruff check src/python scripts tests; fi
 part "shell scripts syntax (bash -n)" bash -c 'find tests -name "*.sh" -print0 | xargs -0 -n1 bash -n'
