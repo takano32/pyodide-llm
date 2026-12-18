@@ -153,7 +153,7 @@ const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHA
 for (const name of KEY_ITSELF) assert.ok(declared.has(name), `${name} is no declaration of the shaders' modules any more: this check's list of the key's own lines`);
 // the catalogue (T379.1): the rows the key hashes, [name, the arguments of a maker's row] each
 const rowsOf = (rows: { name: string; given?: Record<string, unknown> }[]) => rows.map(({ name, given }) => ({ name, given }));
-const ROWS = { engine: rowsOf(real.ENGINE_SHADERS), ternary: rowsOf(real.TERNARY_SHADERS) };
+const ROWS = { engine: rowsOf(real.ENGINE_SHADERS), ternary: rowsOf(real.TERNARY_SHADERS), blocks: rowsOf(real.BLOCK_SHADERS) };
 const named = (rows: { name: string }[]): string[] => [...new Set(rows.map(({ name }) => name))];
 // the shaders of a model of ternary weights alone (T232): no other model's key holds them
 const TERNARY = named(ROWS.ternary).filter((name) => !named(ROWS.engine).includes(name));
@@ -341,7 +341,7 @@ function onlyWritten(fn: AstNode, param: string, seen = new Set<string>()) {
 const walked = new Map();  // maker -> the properties of the object the key gives it
 // (T379.1: what the key gives a maker is the catalogue's rows of it: every row of a maker gives it all the maker reads,
 // and what is a number in one row is the same number in all of them: one set of numbers)
-for (const { name, given } of [...ROWS.engine, ...ROWS.ternary]) {
+for (const { name, given } of [...ROWS.engine, ...ROWS.ternary, ...ROWS.blocks]) {
   if (!given) { assert.equal(typeof real.ENGINE[name], "string", `${name}: a row without arguments is a text`); continue; }
   const maker = functionOf(name)!;
   assert.ok(maker && /Function/.test(maker.type), `${name}: a row with arguments is a maker's`);
@@ -350,7 +350,7 @@ for (const { name, given } of [...ROWS.engine, ...ROWS.ternary]) {
   for (const [property, kind] of kept) {
     if (kind !== "number") continue;
     assert.ok(onlyWritten(maker, property), `${name}'s ${property}: a number the key gives once, used for more than writing (a comparison or a branch chooses a text the key does not make)`);
-    const first = [...ROWS.engine, ...ROWS.ternary].find((row) => row.name === name)!.given![property];
+    const first = [...ROWS.engine, ...ROWS.ternary, ...ROWS.blocks].find((row) => row.name === name)!.given![property];
     assert.equal(given[property], first, `${name}'s ${property}: a number, and another in another row (the key walks one set of numbers; a choice is no number)`);
   }
   assert.deepEqual(walked.get(name) ?? kept, kept, `${name}: the rows give it arguments of different kinds`);
@@ -413,6 +413,7 @@ for (const [name, change] of Object.entries(CHANGES)) {
   const deviceKey = runAny(changed);
   assert.deepEqual(keysOf(deviceKey, "plain"), KEYS.plain, `${name}: the key moved`);
   assert.deepEqual(keysOf(deviceKey, "ternary"), KEYS.ternary, `${name}: a ternary model's key moved`);
+  assert.deepEqual(keysOf(deviceKey, "q4k"), KEYS.q4k, `${name}: a Q4_K blocks model's key moved`);
   assert.notDeepEqual(keysOf(runAny(await change(control, controlTree)), "plain"), controlKeys, `${name}: the control's key did not move (the change does nothing a function's text shows?)`);
 }
 // and all of them at once, each on the last one's text
@@ -421,6 +422,7 @@ for (const name of ["a comment in every function", "a parameter more for every f
   all = await CHANGES[name](all, parse(all, { sourceType: "module" }).program);
 }
 assert.deepEqual(keysOf(runAny(all), "ternary"), KEYS.ternary, "all the changes at once: the key moved");
+assert.deepEqual(keysOf(runAny(all), "q4k"), KEYS.q4k, "all the changes at once: a Q4_K blocks model's key moved");
 console.log(`device-key-check: the key is the same with the source ${Object.keys(CHANGES).join("; ")}; and all at once (${source.length} characters to ${all.length}). ` +
   "A copy that hashes a maker's own source moved with every one of them");
 
@@ -435,12 +437,13 @@ assert.notDeepEqual(keysOf(runAny(moved), "plain"), KEYS.plain, "a character mov
   const features = (...names: string[]) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { ...was, gpu: { wgslLanguageFeatures: new Set(names) } } });
   const keys = [[], ["packed_4x8_integer_dot_product"], ["subgroup_id"], ["packed_4x8_integer_dot_product", "subgroup_id"], ["a_feature_no_shader_reads"]].map((names) => {
     features(...names);
-    return [keysOf(real.deviceKey, "plain")[0], keysOf(real.deviceKey, "ternary")[0]];
+    return [keysOf(real.deviceKey, "plain")[0], keysOf(real.deviceKey, "ternary")[0], keysOf(real.deviceKey, "q4k")[0]];
   });
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: was });
   assert.equal(new Set(keys.map(([plain]) => plain)).size, 4, "packed and subgroup_id each move the key (a feature that no shader reads is the same as none)");
   assert.equal(keys[0][0], keys[4][0], "a language feature no shader reads moved the key");
   assert.equal(new Set(keys.map(([, ternary]) => ternary)).size, 4, "a ternary model's key too");
+  assert.equal(new Set(keys.map(([, , q4k]) => q4k)).size, 4, "a Q4_K blocks model's key too");
 }
 console.log("device-key-check: a character moved from one text to the next moves the key; so do packed int8 dot and subgroup_id");
 console.log("device-key-check: ok");

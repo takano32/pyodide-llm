@@ -426,12 +426,13 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   const mayKeep = Boolean(remoteModel) && (gpuOnlyPossible(keptDtype) || runsPacked());
   const keptModel = remoteModel ? { ...remoteModel, conversion: { ...remoteModel.conversion, dtype: keptDtype } } : undefined;
   // T697: for unpinned revisions (e.g. "main"), resolve the immutable commit SHA once so resume stays corruption-free
+  const isPinned = (revision: string) => keptMod.isPinnedRevision?.(revision) ?? /^[0-9a-f]{40}$/i.test(revision);
   const pinnedRevision = keptModel && mayKeep
-    ? ((keptMod.isPinnedRevision?.(keptModel.hf.revision) ?? /^[0-9a-f]{40}$/i.test(keptModel.hf.revision))
+    ? (isPinned(keptModel.hf.revision)
       ? keptModel.hf.revision
       : await resolveHubRevision(keptModel.hf.repo, keptModel.hf.revision, signal))
     : undefined;
-  const resumeRevision = pinnedRevision && keptMod.isPinnedRevision?.(pinnedRevision) ? pinnedRevision : undefined;
+  const resumeRevision = pinnedRevision && isPinned(pinnedRevision) ? pinnedRevision : undefined;
   const partial = keptModel && mayKeep && resumeRevision ? await keptMod.openPartial?.(keptModel, resumeRevision)?.catch((error) => {
     console.warn(`kept: could not check partial conversion (${told(error)}): starting fresh`);
     return undefined;

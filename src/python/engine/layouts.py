@@ -8,14 +8,17 @@ from typing import NamedTuple
 
 from engine.layout_core import GATED_DELTA, SHORT_CONVOLUTION, Stateful
 from engine.layout_defs import (
+    ACTIVATIONS,
     GELU,
     GELU_ERF,
     PARTLY,
     PROPORTIONAL,
     QUICK_GELU,
+    RELU,
     RELU2,
     SILU,
     WHOLE,
+    XIELU,
     Dims,
     Row,
     after,
@@ -48,6 +51,7 @@ from engine.layout_defs import (
 from engine.proxy import plain
 
 __all__ = [
+    "ACTIVATIONS",
     "Dims",
     "GELU",
     "GELU_ERF",
@@ -57,10 +61,12 @@ __all__ = [
     "PARTLY",
     "PROPORTIONAL",
     "QUICK_GELU",
+    "RELU",
     "RELU2",
     "Row",
     "SILU",
     "WHOLE",
+    "XIELU",
     "layout_of",
     "local_layers",
     "stateful_form",
@@ -244,11 +250,11 @@ LAYOUTS["mpt"] = LAYOUTS["gpt2"]
 # BLOOM: ALiBi (no RoPE), LayerNorm, non-gated 2-matrix GELU FFN.
 LAYOUTS["bloom"] = LAYOUTS["gpt2"]
 # OPT: learned positional embeddings (no RoPE), LayerNorm, non-gated 2-matrix ReLU FFN.
-LAYOUTS["opt"] = LAYOUTS["gpt2"]._replace(activation="relu")
+LAYOUTS["opt"] = LAYOUTS["gpt2"]._replace(activation=RELU)
 # Arcee AFM: Pre-Norm RMSNorm, full RoPE, squared-ReLU (ReLU^2) FFN.
 LAYOUTS["arcee"] = LAYOUTS["llama"]._replace(activation=RELU2)
 # Apertus (Swiss AI): Pre-Norm RMSNorm, QK-Norm, full RoPE, xIELU activation.
-LAYOUTS["apertus"] = LAYOUTS["llama"]._replace(activation="xielu")
+LAYOUTS["apertus"] = LAYOUTS["llama"]._replace(activation=XIELU)
 # DBRX: LayerNorm, full RoPE with YaRN scaling, Sparse MoE SwiGLU FFN.
 LAYOUTS["dbrx"] = Layout(stablelm, rope=WHOLE, yarn_magnitude=True, layer_norm=True, gated_ffn=True, activation=SILU)
 # Snowflake Arctic: Pre-Norm RMSNorm, full RoPE, Sparse MoE SwiGLU + dense residual MLP.

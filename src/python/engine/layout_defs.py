@@ -558,6 +558,9 @@ WHOLE, PARTLY, PROPORTIONAL = "whole", "partly", "proportional"
 # The activation of an FFN (Layout's activation): a SiLU, or a GELU (its tanh form, which GPT-2 calls gelu_new), or
 # (T342) a GELU of its exact form, by erf (transformers' "gelu": a Spark-X2.5's), or (T283) the square of a ReLU
 # (transformers' "relu2": a BitNet b1.58's)
-SILU, GELU, GELU_ERF, RELU2, QUICK_GELU = "silu", "gelu", "gelu_erf", "relu2", "quick_gelu"
+SILU, GELU, GELU_ERF, RELU2, QUICK_GELU, RELU, XIELU = (
+    "silu", "gelu", "gelu_erf", "relu2", "quick_gelu", "relu", "xielu"
+)
+ACTIVATIONS = (SILU, GELU, GELU_ERF, RELU2, QUICK_GELU, RELU, XIELU)
 
 

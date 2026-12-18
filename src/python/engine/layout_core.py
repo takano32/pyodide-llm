@@ -171,6 +171,20 @@ def moe_form(moe):
         if shared_gate and shared <= 0:
             raise ValueError("MoE shared_gate requires shared > 0 and shared_dim > 0.")
         out["shared_gate"] = shared_gate
+    if "n_group" in moe and moe["n_group"] is not None:
+        raw_ng = moe["n_group"]
+        if isinstance(raw_ng, bool) or not isinstance(raw_ng, int) or raw_ng < 1 or experts % raw_ng != 0:
+            raise ValueError(f"Invalid MoE n_group: {raw_ng!r} for {experts} experts.")
+        out["n_group"] = raw_ng
+    if "topk_group" in moe and moe["topk_group"] is not None:
+        raw_tkg = moe["topk_group"]
+        if isinstance(raw_tkg, bool) or not isinstance(raw_tkg, int) or raw_tkg < 1:
+            raise ValueError(f"Invalid MoE topk_group: {raw_tkg!r}.")
+        if "n_group" in out and raw_tkg > out["n_group"]:
+            raise ValueError(f"MoE topk_group ({raw_tkg}) exceeds n_group ({out['n_group']}).")
+        out["topk_group"] = raw_tkg
+    if "selection_bias" in moe and moe["selection_bias"] is not None:
+        out["selection_bias"] = bool(moe["selection_bias"])
     return out
 
 

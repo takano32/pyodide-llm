@@ -35,7 +35,6 @@ const formsOf = (device: any, own: string | null) => devicePromptForms(deviceFea
 // ---- the order. A row: its name, and for a maker the choices it is given (what is no number), in the row's own order
 const said = ({ name, given }: { name: string; given?: Record<string, unknown> }) => (given ? `${name}(${Object.entries(given).filter(([, value]) => typeof value !== "number").map(([key, value]) => `${key}=${value}`).join(", ")})` : name);
 const EITHER = [false, true];
-const BLOCK_TYPES = ["Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
 const ORDER = {
   engine: ["RMSNORM", "HEAD_NORM", "ADD", "ROPE", "SWIGLU", "QUANTIZE", "LAYER_NORM", "GELU", "EMBED", "EMBED_ROWS", "SAMPLE", "NORM_QUANTIZE", "TOKEN_ROPE", "WIDEN_SIX",
     "RMSNORM_ADD", "GEGLU",  // (T261.4: a Gemma 3's norms behind and its gate)
@@ -58,9 +57,9 @@ const ORDER = {
     "fusedDp4aMatVec(output=geglu, weights=ternary)", "fusedDp4aMatVec(output=geglu_erf, weights=ternary)",
     "EMBED_TERNARY", "EMBED_ROWS_TERNARY", "TAKE_OUTLIERS", "TERNARY_COLUMNS", "ROTATE_QUANTIZE", "UNROTATE"],
   // T547.2.4: a model's of llama.cpp's blocks besides int8 (T547.3.3: a type after another)
-  blocks: [...BLOCK_TYPES.flatMap((weights) => ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"].map((output) => `fusedDp4aMatVec(output=${output}, weights=${weights})`)),
+  blocks: [...BLOCK_PACKINGS.flatMap((weights) => ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"].map((output) => `fusedDp4aMatVec(output=${output}, weights=${weights})`)),
     // (T547.3.6: the embedding's row of a table of each type)
-    ...[false, true].flatMap((rows) => BLOCK_TYPES.map((weights) => `embedBlocks(weights=${weights}, rows=${rows})`))],
+    ...[false, true].flatMap((rows) => BLOCK_PACKINGS.map((weights) => `embedBlocks(weights=${weights}, rows=${rows})`))],
 };
 const moved = "the order of the catalogue's rows is the device's key: a row moved, added or taken away has every device choose anew (such changes are gathered into one deployment, as T379.2 was). If that is meant, this list is to say the same";
 assert.deepEqual(ENGINE_SHADERS.map(said), ORDER.engine, `every model's shaders: ${moved}`);
@@ -224,18 +223,20 @@ function folded(texts: string[]) {
   }
   return (hash >>> 0).toString(16);
 }
-const tiles = (device: any, ternary: boolean) => formsOf(device, ternary ? "ternary" : null).flatMap((form: any) => [form.name, form.code]);
+const tiles = (device: any, own: string | null) => formsOf(device, own).flatMap((form: any) => [form.name, form.code, ...(form.blocks ? BLOCK_PACKINGS.map((packing) => form.blocks[packing]) : [])]);
 const texts = (list: any[]) => list.map((row: any) => row.text());
 const hashes = new Set();
 for (const device of DEVICES) {
-  for (const ternary of [false, true]) {
-    const key = deviceKey(device, device, ternary ? "ternary" : null);
-    const expected = folded([...tiles(device, false), ...texts(ENGINE_SHADERS), ...(ternary ? [...tiles(device, true), ...texts(TERNARY_SHADERS)] : [])]);
-    assert.equal(key.split("|").at(-1), expected, `the key's hash is the fold of the device's tiles and the catalogue's rows${ternary ? ", a ternary model's after every model's" : ""}`);
+  for (const own of [null, "ternary", "blocks"] as const) {
+    const key = deviceKey(device, device, own);
+    const extra = own === "ternary" ? [...tiles(device, "ternary"), ...texts(TERNARY_SHADERS)]
+      : own === "blocks" ? [...tiles(device, "blocks"), ...texts(BLOCK_SHADERS)] : [];
+    const expected = folded([...tiles(device, null), ...texts(ENGINE_SHADERS), ...extra]);
+    assert.equal(key.split("|").at(-1), expected, `the key's hash is the fold of the device's tiles and the catalogue's rows${own ? `, a ${own} model's after every model's` : ""}`);
     hashes.add(expected);
   }
 }
-assert.equal(hashes.size, 2 * DEVICES.length, "a hash for each device, and for its ternary models");
+assert.equal(hashes.size, 3 * DEVICES.length, "a hash for each device, for its ternary models, and for its blocks models");
 // (and the fold is of the order: two rows changed about are another hash)
 const swapped = texts(ENGINE_SHADERS);
 [swapped[0], swapped[1]] = [swapped[1], swapped[0]];

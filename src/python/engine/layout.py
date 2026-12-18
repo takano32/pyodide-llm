@@ -53,6 +53,9 @@ from engine.layout_core import slots_of as slots_of
 from engine.layout_core import sparse_attn_form as sparse_attn_form
 from engine.layout_core import wide_form as wide_form
 from engine.layouts import (
+    ACTIVATIONS as ACTIVATIONS,
+)
+from engine.layouts import (
     GELU as GELU,
 )
 from engine.layouts import (
@@ -74,6 +77,9 @@ from engine.layouts import (
     QUICK_GELU as QUICK_GELU,
 )
 from engine.layouts import (
+    RELU as RELU,
+)
+from engine.layouts import (
     RELU2 as RELU2,
 )
 from engine.layouts import (
@@ -81,6 +87,9 @@ from engine.layouts import (
 )
 from engine.layouts import (
     WHOLE as WHOLE,
+)
+from engine.layouts import (
+    XIELU as XIELU,
 )
 from engine.layouts import (
     Dims as Dims,

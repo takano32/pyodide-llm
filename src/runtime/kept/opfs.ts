@@ -471,7 +471,7 @@ export function storageRefusedMessage(
 export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const PINNED_COMMIT = /^[0-9a-f]{40}$/i;
 
-export const isPinnedRevision = (revision: string) => PINNED_COMMIT.test(revision);
+export const isPinnedRevision = (revision: string): boolean => typeof revision === "string" && PINNED_COMMIT.test(revision);
 
 /** T1296: Verify partial resume progress metadata and model.bin size (64-bit safe above 4 GiB). */
 export function validatePartialProgress(progress: PartialProgress, modelFileSize: number): boolean {

@@ -45,9 +45,9 @@ export function gatedFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, e
   const classic = extensions?.classic ?? null;
   const act: string = classic?.activation ?? plan.activation;
   const useXielu = act === "xielu";
-  const useCpuRelu2 = classic?.activation === "relu2";
-  if (!useXielu && !useCpuRelu2 && !isGateAct(plan.activation)) throw new Error(`This engine has no gated FFN whose activation is ${JSON.stringify(plan.activation)}.`);
-  const gate = useXielu || useCpuRelu2 ? null : isGateAct(plan.activation) ? k[GATES[plan.activation]] : null;
+  const useCpuRelu2 = classic?.activation === "relu2" || (act === "relu2" && typeof k?.reglu2 !== "function");
+  if (!useXielu && !useCpuRelu2 && !isGateAct(act)) throw new Error(`This engine has no gated FFN whose activation is ${JSON.stringify(act)}.`);
+  const gate = useXielu || useCpuRelu2 ? null : isGateAct(act) ? k[GATES[act]] : null;
   const post = classic?.postNorm ? 0 : floats("rms_ffn_post_weight");
   // T283: the norm of what w2 reads (a BitNet's: hidden_dim weights a layer; 0: none)
   const sub = floats("rms_ffn_sub_weight"), HD = inside * 4;

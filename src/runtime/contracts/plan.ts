@@ -57,7 +57,7 @@ export type TensorName =
   | "ngram_ple_table" | "ple_conv1d" | "ple_key" | "ple_value" | "ple_norm_conv" | "ple_norm_key" | "ple_norm_query";
 
 /** Feed-forward activation function identifier matching `engine/layout.py`. */
-export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2" | "relu" | "xielu";
+export type Activation = "silu" | "gelu" | "gelu_erf" | "relu2" | "quick_gelu" | "relu" | "xielu";
 
 /** Map from canonical `TensorName` to its checkpoint `Tensor` descriptor; only tensors present in the model appear. */
 export type Tensors = Partial<Record<TensorName, Tensor>>;

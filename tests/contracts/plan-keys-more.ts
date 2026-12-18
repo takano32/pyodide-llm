@@ -217,6 +217,45 @@ export async function runMore() {
     typedAs("contracts/plan.ts's LinearWidths, to the widths of a linear-attention layer", typed.keysOf("LinearWidths") as Set<string>, inside((plan) => plan.widths.linear));
     typedAs("contracts/form.ts's Linear, to the plan's linear", form.keysOf("Linear") as Set<string>, inside((plan) => plan.linear));
     typedAs("contracts/form.ts's Convolution, to the plan's convolution", form.keysOf("Convolution") as Set<string>, inside((plan) => plan.convolution));
+    // T3148.1.1: hold contracts/plan.ts's Activation and contracts/form.ts's optional sub-forms to Python's layout_defs/layout_core
+    const pyMeta: { activations: string[]; layoutActivations: string[]; moe: string[]; sparseAttn: string[]; gatedResidual: string[]; ngramPle: string[] } = JSON.parse(
+      execFileSync(process.env.PYTHON ?? "python3", ["-c", `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from engine.layout_defs import ACTIVATIONS
+from engine.layouts import LAYOUTS
+from engine.layout_core import moe_form, sparse_attn_form, gated_residual_form, ngram_ple_form
+moe = moe_form({
+    "experts": 8, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True,
+    "router": "sigmoid", "routed_scaling_factor": 2.5, "expert_norm": True, "dense_layers": [0],
+    "router_bias": True, "expert_bias": True, "swiglu_limit": 7.0, "swiglu_alpha": 1.702,
+    "shared_gate": True, "n_group": 4, "topk_group": 2, "selection_bias": True,
+})
+sa = sparse_attn_form({"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 16, "weights": True})
+gr = gated_residual_form({"streams": 4, "rank": 128, "hyper_connections": True})
+np_form = ngram_ple_form({
+    "n": 3, "buckets": 32, "dim": 64, "target_layer": 1, "quant": "int8", "weights": True,
+    "layers": [1], "conv_kernel": 4, "embed_dim": 32, "proj_dim": 32,
+    "heads_per_ngram": 2, "head_vocab_sizes": [16, 16], "head_offsets": [0, 16], "layer_multipliers": [1],
+})
+print(json.dumps({
+    "activations": list(ACTIVATIONS),
+    "layoutActivations": sorted({lay.activation for lay in LAYOUTS.values()}),
+    "moe": sorted(moe.keys()),
+    "sparseAttn": sorted(sa.keys()),
+    "gatedResidual": sorted(gr.keys()),
+    "ngramPle": sorted(np_form.keys()),
+}))
+`, path.join(root, "src/python")], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString(),
+    );
+    typedAs("contracts/plan.ts's Activation, to Python's layout_defs.ACTIVATIONS", typed.literalsOf("Activation") as Set<string>, new Set(pyMeta.activations));
+    for (const act of pyMeta.layoutActivations) {
+      assert.ok(pyMeta.activations.includes(act), `LAYOUTS uses activation ${act}, which is missing from layout_defs.ACTIVATIONS`);
+    }
+    typedAs("contracts/form.ts's Moe, to Python's layout_core.moe_form()", form.keysOf("Moe") as Set<string>, new Set(pyMeta.moe));
+    typedAs("contracts/form.ts's SparseAttn, to Python's layout_core.sparse_attn_form()", form.keysOf("SparseAttn") as Set<string>, new Set(pyMeta.sparseAttn));
+    typedAs("contracts/form.ts's GatedResidual, to Python's layout_core.gated_residual_form()", form.keysOf("GatedResidual") as Set<string>, new Set(pyMeta.gatedResidual));
+    typedAs("contracts/form.ts's NgramPle, to Python's layout_core.ngram_ple_form()", form.keysOf("NgramPle") as Set<string>, new Set(pyMeta.ngramPle));
   }
 
   // what forward.js reads

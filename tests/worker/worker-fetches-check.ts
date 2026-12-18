@@ -23,7 +23,7 @@ import { loadPyodide } from "pyodide";
 import { placePython, runtimeUrl, treeOf } from "../tree.ts";
 import { workerHarness } from "./worker-harness.ts";
 // (T326: kept.ts's own, the context a conversion is made at)
-const { contextOf } = await import(runtimeUrl("kept.ts"));
+const { contextOf, isPinnedRevision } = await import(runtimeUrl("kept.ts"));
 import { openHuggingFace, TOKENIZERS } from "../../src/page/folder.ts";
 // (the page's module reads its address where it is loaded: there is none here)
 (globalThis as any).location ??= { search: "" };
@@ -135,7 +135,8 @@ pyodide.runPython(`
 import convert.conduct
 from conduct_hub import StandIn
 
-HEADER, FORM = [64, 128, 2, 4, 4, 256, 128], {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None, "convolution": None}
+from engine.layout import FORM
+HEADER = [64, 128, 2, 4, 4, 256, 128]
 stand = StandIn()
 
 class Opened(stand.Conversion):
@@ -159,7 +160,7 @@ context.stand = {
   // (nothing of the converter's window is called from JavaScript but the kernels' readers, and there are no kernels here)
   converter: {},
   kept: {
-    openKept: async () => null, replaced: async () => [], forget: async () => {}, keeper: async () => undefined, contextOf,
+    openKept: async () => null, replaced: async () => [], forget: async () => {}, keeper: async () => undefined, contextOf, isPinnedRevision,
     keep: async (model: any, manifest: any) => { kept.push(`kept as ${model.conversion.dtype}: ${manifest.repo}@${manifest.revision.slice(0, 7)}, ${manifest.bytes} bytes, options ${JSON.stringify(manifest.options)}`); },
   },
   // (no kernels: the checkpoint's place is a Python bytearray, as with ?without=kernels)
@@ -251,6 +252,25 @@ const CASES: [string, any, Record<string, any>, any?][] = [
   assert.throws(() => lookedAt({ "README.md": { size: 1 }, "mmproj-model-F16.gguf": { size: 1 } }), { message: "owner/model has no model.safetensors and no GGUF file this page can read." });
   assert.deepEqual(lookedAt(ggufs), { repo: "owner/model", revision: REVISION, weights: "model-Q8_0.gguf", config: "config.json" }, "the page hands the worker another file of a repository of GGUFs than its Q8_0");
   console.log(`ok: the candidates for a tokenizer are Python's (${candidates.join(", ")}): the page names none for ?hf=, and looks for the same in a folder`);
+}
+
+// ---- T3148.1.1: isPinnedRevision boundary contract (40-hex commit SHAs vs branches, tags, query params, path segments, malformed)
+{
+  for (const valid of [REVISION, REVISION.toUpperCase(), "aAbBcCdDeEfF01234567890123456789abcdef01"]) {
+    assert.equal(isPinnedRevision(valid), true, `isPinnedRevision must accept pinned 40-hex commit ${valid}`);
+  }
+  for (const invalid of [
+    "", "main", "master", "refs/heads/main", "refs/pr/12", "v1.0.0", "release-2026",
+    REVISION.slice(0, 7), REVISION.slice(0, 39), `${REVISION}0`, "a".repeat(64),
+    `g${REVISION.slice(1)}`, ` ${REVISION}`, `${REVISION} `, `${REVISION}\n`,
+    `${REVISION}?download=true`, `${REVISION}#fragment`, `${REVISION}/model.safetensors`, `../${REVISION}`,
+  ]) {
+    assert.equal(isPinnedRevision(invalid), false, `isPinnedRevision must reject non-pinned revision ${JSON.stringify(invalid)}`);
+  }
+  for (const nonString of [undefined, null, 123, { toString: () => REVISION }]) {
+    assert.equal(isPinnedRevision(nonString as unknown as string), false, "isPinnedRevision must reject non-string runtime values");
+  }
+  console.log("ok: isPinnedRevision boundary contract verified (commit SHAs, branches, tags, query params, path segments, non-strings)");
 }
 
 // ---- the page's side of a folder (src/page/folder.ts): what it hands the worker, and what it asks for before it does
