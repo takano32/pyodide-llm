@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertBuiltFileExists } from "../lib/built-guard.ts";
 import { ADDRESSES, RELAXED_ADDRESSES } from "../../src/runtime/jobs.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -339,7 +340,9 @@ const WASM64_BINARIES = [
 
 let totalExportsVerified = 0;
 for (const bin of WASM64_BINARIES) {
-  const bytes = new Uint8Array(readFileSync(resolve(builtDir, bin.name)));
+  const wasmPath = resolve(builtDir, bin.name);
+  assertBuiltFileExists(wasmPath);
+  const bytes = new Uint8Array(readFileSync(wasmPath));
   const info = inspectWasm64Exports(bytes);
   assert.ok((info.memoryFlags & 0x04) !== 0, `${bin.name} missing Memory64 flag (0x04)`);
   for (const [expName, gotI64] of info.exportsI64Params.entries()) {

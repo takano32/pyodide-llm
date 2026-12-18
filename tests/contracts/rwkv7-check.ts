@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
+import { assertBuiltFileExists } from "../lib/built-guard.ts";
 import { defaultGemvCpu } from "../../src/runtime/forward/mla.ts";
 import {
   Rwkv7StateCpu,
@@ -23,7 +24,9 @@ import {
 } from "../../src/runtime/forward/rwkv7.ts";
 
 // 1. Instantiate real compiled WASM SIMD128 kernel (`simdkernel_plain.wasm`)
-const wasmBytes = readFileSync("src/runtime/built/simdkernel_plain.wasm");
+const wasmPath = "src/runtime/built/simdkernel_plain.wasm";
+assertBuiltFileExists(wasmPath);
+const wasmBytes = readFileSync(wasmPath);
 const memory = new WebAssembly.Memory({ initial: 4 });
 const { instance } = await WebAssembly.instantiate(wasmBytes, { env: { memory } });
 const rwkv7WkvExport = instance.exports.rwkv7_wkv;

@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { assertBuiltFileExists } from "../lib/built-guard.ts";
 import { ADDRESSES, RELAXED_ADDRESSES, KERNEL_REGISTRY_EXHAUSTIVE, JOB_REGISTRY, validateJobRegistry, KIND, WORK, assertValidKind, runner, spreadBytes, weightBytes, PACKED, packingOf } from "../../src/runtime/jobs.ts";
 
 type ParamSpec = { name: string; type: string; isPtr: boolean };
@@ -122,7 +123,7 @@ const wasmPairs: Array<[string, Map<string, KernelSig>]> = [
 ];
 for (const [wasmName, expectedMap] of wasmPairs) {
   const wasmPath = path.join(BUILT_DIR, wasmName);
-  assert.ok(fs.existsSync(wasmPath), `Missing built kernel binary: ${wasmPath}`);
+  assertBuiltFileExists(wasmPath);
   const mod = new WebAssembly.Module(fs.readFileSync(wasmPath));
   const exportedFns = new Set(
     WebAssembly.Module.exports(mod)

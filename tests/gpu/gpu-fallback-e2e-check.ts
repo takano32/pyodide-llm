@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { assertBuiltFileExists } from "../lib/built-guard.ts";
 import { plans } from "../lib/plans.ts";
 import { runtimeUrl } from "../tree.ts";
 
@@ -23,6 +24,7 @@ const MiB = 2 ** 20;
 
 // Compile real shared WASM kernels from src/runtime/built/simdkernel_shared.wasm
 const wasmPath = path.resolve(process.cwd(), "src/runtime/built/simdkernel_shared.wasm");
+assertBuiltFileExists(wasmPath);
 const sharedWasm = new WebAssembly.Module(fs.readFileSync(wasmPath));
 const { plansOf, planOf, FORM } = plans(root);
 

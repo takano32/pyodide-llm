@@ -1,7 +1,7 @@
-"""Module entry point for `python -m pyodide_llm.mcp` (T964.1, T1691).
+"""Module entry point for `python -m pyodide_llm.mcp` (T964.1, T1691, T3148.3.1).
 
 Starts a local Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing
-`generate`, `translate`, `embed`, and `decide` tools.
+`generate`, `translate`, `embed`, `decide`, `rerank`, and `seq2seq` tools.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from engine.mcp_server import (
+    ERR_MODEL_NOT_LOADED,
     ERR_TOOL_VALIDATION,
     CancelToken,
     McpError,
@@ -66,7 +67,6 @@ def build_mcp_parser() -> argparse.ArgumentParser:
     return parser
 
 
-
 RERANK_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -118,10 +118,29 @@ def register_extended_tools(
     ) -> dict[str, Any]:
         if cancel_token is not None:
             cancel_token.raise_if_cancelled()
-        if not isinstance(query, str) or documents is None or not isinstance(documents, list):
+        if (
+            not isinstance(query, str)
+            or documents is None
+            or not isinstance(documents, list)
+            or not all(isinstance(doc, str) for doc in documents)
+        ):
             raise McpError(
                 ERR_TOOL_VALIDATION,
                 "Both 'query' (string) and 'documents' (list of strings) are required for rerank.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "rerank"},
+            )
+        if top_k is not None and (isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1):
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'top_k' must be a positive integer for rerank.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "rerank"},
+            )
+        if isinstance(dim, bool) or not isinstance(dim, int) or dim < 1:
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'dim' must be a positive integer for rerank.",
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "rerank"},
             )
@@ -145,12 +164,45 @@ def register_extended_tools(
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "seq2seq"},
             )
+        if text is not None and not isinstance(text, str):
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'text' must be a string for seq2seq.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
+        if token_ids is not None and (
+            not isinstance(token_ids, list)
+            or any(isinstance(tok, bool) or not isinstance(tok, int) for tok in token_ids)
+        ):
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'token_ids' must be a list of integers for seq2seq.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
+        if isinstance(max_new_tokens, bool) or not isinstance(max_new_tokens, int) or max_new_tokens < 1:
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'max_new_tokens' must be a positive integer for seq2seq.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
+        if forced_bos_token_id is not None and (
+            isinstance(forced_bos_token_id, bool) or not isinstance(forced_bos_token_id, int)
+        ):
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "'forced_bos_token_id' must be an integer for seq2seq.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
         target_model = seq2seq_model if seq2seq_model is not None else translator
         if target_model is None:
             raise McpError(
-                ERR_TOOL_VALIDATION,
+                ERR_MODEL_NOT_LOADED,
                 "No seq2seq or translator model is loaded on this MCP server (pass --translator-model).",
-                error_type="TOOL_VALIDATION_ERROR",
+                error_type="MODEL_NOT_LOADED",
                 data={"tool": "seq2seq"},
             )
         source: str | list[int] = token_ids if token_ids is not None else str(text)
@@ -271,9 +323,9 @@ __all__ = [
     "MAX_ARGV_LENGTH",
     "MAX_PATH_LENGTH",
     "McpServer",
-    "build_mcp_parser",
     "RERANK_SCHEMA",
     "SEQ2SEQ_SCHEMA",
+    "build_mcp_parser",
     "create_server_from_args",
     "main",
     "register_extended_tools",

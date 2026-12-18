@@ -358,11 +358,23 @@ def validate_json_value(
 
     if isinstance(value, int):
         if "integer" in types or "number" in types:
+            minimum = schema.get("minimum")
+            if minimum is not None and value < minimum:
+                return False, [f"{path}: value {value} < minimum {minimum}"]
+            maximum = schema.get("maximum")
+            if maximum is not None and value > maximum:
+                return False, [f"{path}: value {value} > maximum {maximum}"]
             return True, []
         return False, [f"{path}: expected {types}, got integer"]
 
     if isinstance(value, float):
         if "number" in types and math.isfinite(value):
+            minimum = schema.get("minimum")
+            if minimum is not None and value < minimum:
+                return False, [f"{path}: value {value} < minimum {minimum}"]
+            maximum = schema.get("maximum")
+            if maximum is not None and value > maximum:
+                return False, [f"{path}: value {value} > maximum {maximum}"]
             return True, []
         return False, [f"{path}: expected {types}, got number"]
 

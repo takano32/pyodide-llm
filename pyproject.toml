@@ -19,13 +19,17 @@ Homepage = "https://takano32.github.io/pyodide-llm/"
 Repository = "https://github.com/takano32/pyodide-llm"
 
 [tool.setuptools]
-packages = ["pyodide_llm", "pyodide_llm.commands", "engine", "convert", "convert.families"]
 py-modules = ["llm", "llama2_convert"]
 include-package-data = true
 
 [tool.setuptools.package-dir]
 pyodide_llm = "src/pyodide_llm"
 "" = "src/python"
+
+[tool.setuptools.packages.find]
+where = ["src", "src/python"]
+include = ["pyodide_llm*", "engine*", "convert*", "benchmark*", "gpu*", "ui*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 pyodide_llm = ["py.typed"]
