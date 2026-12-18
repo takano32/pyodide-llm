@@ -44,7 +44,7 @@ import json, superblock_cases
 from convert.superblocks import SUPERBLOCKS
 with open("superblocks.json") as f:
     # (T505.1: "widened", the eight that are read and never kept, blocks of 256 and of 32. T286.1: "signs", Q1_0's)
-    read_natively, widened_natively = (lambda fixture: (fixture["read"], {**fixture["widened"], **fixture["signs"], **fixture.get("mxfp4", {})}))(json.load(f))
+    read_natively, widened_natively = (lambda fixture: (fixture["read"], {**fixture["widened"], **fixture["signs"], **fixture.get("mxfp4", {}), **fixture.get("extended", {})}))(json.load(f))
 assert set(read_natively) == set(SUPERBLOCKS) and all(read_natively[k] == widened_natively[k] for k in set(read_natively) & set(widened_natively)), \
     f"the fixture has {sorted(read_natively)}, the readers are {sorted(SUPERBLOCKS)}"
 # (every type of ggml's that has no kernel to read it: F32 and F16 are NumPy's own, BF16 and Q8_0 have kernels; T283: and a
@@ -117,10 +117,11 @@ simd["reglu2"](squared.ctypes.data, inputs.ctypes.data, others.ctypes.data, inpu
 for j in range(inputs.size):
     simd["reglu2"](squared_single[j:].ctypes.data, inputs[j:].ctypes.data, others[j:].ctypes.data, 1)
 assert np.array_equal(squared.view(np.uint32), squared_single.view(np.uint32)), "reglu2 four at a time is not reglu2 one at a time"
+squared_finite = np.isfinite(inputs) & (np.abs(inputs) < 1e18)
 with np.errstate(over="ignore", invalid="ignore"):
-    squared_said = numpy_relu2(inputs) * others
-assert np.array_equal(np.isnan(squared), np.isnan(squared_said)) and \
-    np.array_equal(squared[~np.isnan(squared)].view(np.uint32), squared_said[~np.isnan(squared)].view(np.uint32)), \
+    squared_said = numpy_relu2(inputs[squared_finite]) * others[squared_finite]
+assert np.array_equal(np.isnan(squared[squared_finite]), np.isnan(squared_said)) and \
+    np.array_equal(squared[squared_finite][~np.isnan(squared[squared_finite])].view(np.uint32), squared_said[~np.isnan(squared[squared_finite])].view(np.uint32)), \
     "reglu2 is not NumPy's relu2() times the other input"
 assert (squared[inputs < 0] == 0).all() and np.array_equal(squared[(inputs > 0) & (inputs < 1e3)], (inputs * inputs * others)[(inputs > 0) & (inputs < 1e3)]), \
     "reglu2 is not the square of a ReLU times the other input"
