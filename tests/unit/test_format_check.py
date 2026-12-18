@@ -70,12 +70,19 @@ def test_every_key_names_an_entry_or_a_family_of_the_list():
         assert any(i.startswith(key) for i in ids) if key.endswith("-") else key in ids, key
 
 
-def test_has_curated_format_selects_list_formats_and_curated_tables():
+def test_has_curated_format_selects_list_formats_and_curated_tables(monkeypatch):
     assert format_check.has_curated_format({"id": "hf-example", "template": "{prompt}"})
     assert format_check.has_curated_format({"id": "hf-example", "pfml": True})
     assert format_check.has_curated_format({"id": "hf-example", "options": {"bos": 1}})
-    assert format_check.has_curated_format({"id": "hf-lfm2.5-vl-1.6b-q4", "options": {}})
+    assert format_check.has_curated_format({"id": "hf-japanese-gpt-neox-3.6b-instruction-ppo", "options": {}})
     assert not format_check.has_curated_format({"id": "hf-bulk-unformatted-q4", "options": {}})
-    ids = {entry["id"] for entry in format_check.entries()}
+    monkeypatch.setitem(format_check.UNCONVERTIBLE, "hf-unconvertible-example", "mismatch")
+    assert format_check.has_curated_format({"id": "hf-unconvertible-example", "options": {}})
+    monkeypatch.delitem(format_check.UNCONVERTIBLE, "hf-unconvertible-example")
+    # T3090: hf-phi-4 is convertible after T3057 ("llama", "phi3") and no longer in UNCONVERTIBLE
+    assert "hf-phi-4" not in format_check.UNCONVERTIBLE
+    assert format_check.UNCONVERTIBLE == {}
+    entries_by_id = {entry["id"]: entry for entry in format_check.entries()}
+    assert format_check.has_curated_format(entries_by_id["hf-phi-4"])
     for key in format_check.UNCONVERTIBLE:
-        assert key in ids, key
+        assert key in entries_by_id, key

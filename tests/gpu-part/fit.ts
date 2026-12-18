@@ -21,7 +21,6 @@ export async function run_fit() {
     // (T375.5, T484: the GPU's layers are RMSNorms with a gated FFN or LayerNorms with GPT-2's; another pair of the two
     // facts, which the CPU's engine runs, is not handed to the GPU's worker to find out)
     [{ gatedFfn: false }, { w3: null }, {}, /^this pair of norms and FFN is not on the GPU yet$/],
-    [{ layerNorm: true }, {}, {}, /^this pair of norms and FFN is not on the GPU yet$/],
     // (T261.4: what a Gemma 3 has besides is the GPU's now (below); not an activation no shader has (a BitNet's squared
     // ReLU, one not named), norms behind LayerNorms, nor a Gemma 4's layers. T344: a Spark-X2.5's exact GELU is, below)
     [{ activation: "relu2" }, {}, {}, /^this pair of norms and FFN is not on the GPU yet$/],
@@ -111,6 +110,7 @@ export async function run_fit() {
 
   assert.equal(fitOf({}, {}, { gpuRoom: 1000 }, { size: 1 }).unfit(), null, "a model on the GPU alone is not held twice");
   assert.equal(fitOf({ layerNorm: true, gatedFfn: false }, { w3: null }).unfit(), null, "an FFN with no gate (GPT-2's, with its LayerNorms) has no w3");
+  assert.equal(fitOf({ layerNorm: true, gatedFfn: true }).unfit(), null, "T3139.2.2: LayerNorm + gated FFN (StableLM/Cohere/OLMo/DBRX) fits on GPU");
   assert.equal(fitOf({ layerNorm: true, gatedFfn: false, activation: "gelu" }, { w3: null }).unfit(), null, "(whose activation is a GELU's, as the GPU's FFN without a gate has it)");
   // T261.4: a Gemma 3's prompts: each of what it has besides by itself, and all of them; T261.4.2: and its steps. The
   // norms behind are vectors the GPU reads

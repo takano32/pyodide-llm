@@ -160,10 +160,13 @@ def test_conduct_resume_skips_completed_ranges_and_shards():
     assert bytes(sink.buf) == full_bytes
 
 
-def test_conduct_on_state_and_midstream_resume_bit_exact():
+def test_conduct_on_state_and_midstream_resume_bit_exact(monkeypatch):
     import json
 
+    import convert.conduct as conduct_mod
     from convert.conduct import conduct
+
+    monkeypatch.setattr(conduct_mod, "HEAD", 2048)
     from made_up import hugging_face, synthetic_weights
     from test_convert import safetensors_file
 

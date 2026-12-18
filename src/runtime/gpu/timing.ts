@@ -139,4 +139,233 @@ async function roundsMs<T>(m: RoundsModel, items: readonly T[], run: (item: T) =
   return times.map((list) => summarizeCoarseSamples(list).medianMs);
 }
 
+const QUERY_RESOLVE = 0x200;
+const TIMESTAMP_COPY_SRC = 0x4;
+const TIMESTAMP_COPY_DST = 0x8;
+const TIMESTAMP_MAP_READ = 0x1;
+
+export type TimestampQueryBufferLike = {
+  mapAsync(mode: number): Promise<void>;
+  getMappedRange(offset?: number, size?: number): ArrayBuffer;
+  unmap(): void;
+  destroy(): void;
+};
+
+export type TimestampQuerySetLike = {
+  destroy(): void;
+};
+
+export type TimestampQueryDeviceLike = {
+  readonly features?: { has(name: string): boolean };
+  createQuerySet?(descriptor: { type: "timestamp"; count: number }): TimestampQuerySetLike;
+  createBuffer?(descriptor: { size: number; usage: number }): TimestampQueryBufferLike;
+};
+
+export type TimestampResolveEncoderLike = {
+  resolveQuerySet(
+    querySet: TimestampQuerySetLike,
+    firstQuery: number,
+    queryCount: number,
+    destination: TimestampQueryBufferLike,
+    destinationOffset: number,
+  ): void;
+  copyBufferToBuffer(
+    source: TimestampQueryBufferLike,
+    sourceOffset: number,
+    destination: TimestampQueryBufferLike,
+    destinationOffset: number,
+    size: number,
+  ): void;
+};
+
+export type TimestampPassWrites = {
+  readonly querySet: TimestampQuerySetLike;
+  readonly beginningOfPassWriteIndex: number;
+  readonly endOfPassWriteIndex: number;
+};
+
+export type TimestampPassEntry = {
+  readonly label: string;
+  readonly startNs: number;
+  readonly endNs: number;
+  readonly durationNs: number;
+  readonly durationMs: number;
+};
+
+export type TimestampProfileReport = {
+  readonly supported: boolean;
+  readonly mode: "timestamp-query" | "fallback";
+  readonly passes: readonly TimestampPassEntry[];
+  readonly totalMs: number;
+};
+
+export type TimestampQueryCollector = {
+  readonly supported: boolean;
+  readonly mode: "timestamp-query" | "fallback";
+  readonly maxPasses: number;
+  timestampWritesFor(label: string): TimestampPassWrites | undefined;
+  recordFallbackPass(label: string, durationMs: number): void;
+  resolve(encoder: TimestampResolveEncoderLike): void;
+  readResults(): Promise<TimestampProfileReport>;
+  reset(): void;
+  destroy(): void;
+};
+
+/** Return true when the WebGPU device exposes `timestamp-query` and `createQuerySet`/`createBuffer`. */
+export function supportsTimestampQuery(device?: TimestampQueryDeviceLike | null): boolean {
+  if (!device || !device.features || typeof device.features.has !== "function") {
+    return false;
+  }
+  return (
+    Boolean(device.features.has("timestamp-query")) &&
+    typeof device.createQuerySet === "function" &&
+    typeof device.createBuffer === "function"
+  );
+}
+
+/**
+ * T3139.3.2: Create a native WebGPU `timestamp-query` pass-timing collector with graceful fallback
+ * when `timestamp-query` is unsupported on the current device/browser.
+ */
+export function createTimestampQueryCollector(
+  device?: TimestampQueryDeviceLike | null,
+  maxPasses = 64,
+): TimestampQueryCollector {
+  if (!Number.isSafeInteger(maxPasses) || maxPasses < 1 || maxPasses > 4096) {
+    throw new Error(`Invalid timestamp-query maxPasses: expected integer in [1, 4096], got ${String(maxPasses)}.`);
+  }
+
+  let querySet: TimestampQuerySetLike | null = null;
+  let resolveBuffer: TimestampQueryBufferLike | null = null;
+  let readbackBuffer: TimestampQueryBufferLike | null = null;
+  let supported = false;
+
+  if (supportsTimestampQuery(device) && device?.createQuerySet && device?.createBuffer) {
+    try {
+      querySet = device.createQuerySet({ type: "timestamp", count: maxPasses * 2 });
+      const byteSize = maxPasses * 16;
+      resolveBuffer = device.createBuffer({ size: byteSize, usage: QUERY_RESOLVE | TIMESTAMP_COPY_SRC });
+      readbackBuffer = device.createBuffer({ size: byteSize, usage: TIMESTAMP_COPY_DST | TIMESTAMP_MAP_READ });
+      supported = true;
+    } catch (_err) {
+      try { querySet?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      try { resolveBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      try { readbackBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      querySet = null;
+      resolveBuffer = null;
+      readbackBuffer = null;
+      supported = false;
+    }
+  }
+
+  const mode: "timestamp-query" | "fallback" = supported ? "timestamp-query" : "fallback";
+  const labels: string[] = [];
+  const fallbackEntries: TimestampPassEntry[] = [];
+  let destroyed = false;
+
+  return {
+    supported,
+    mode,
+    maxPasses,
+    timestampWritesFor(label: string): TimestampPassWrites | undefined {
+      if (destroyed || !supported || !querySet || labels.length >= maxPasses) {
+        return undefined;
+      }
+      const idx = labels.length;
+      labels.push(label);
+      return {
+        querySet,
+        beginningOfPassWriteIndex: idx * 2,
+        endOfPassWriteIndex: idx * 2 + 1,
+      };
+    },
+    recordFallbackPass(label: string, durationMs: number): void {
+      const safeMs = Number.isFinite(durationMs) && durationMs >= 0 ? durationMs : 0;
+      const durationNs = Math.round(safeMs * 1e6);
+      fallbackEntries.push({
+        label,
+        startNs: 0,
+        endNs: durationNs,
+        durationNs,
+        durationMs: safeMs,
+      });
+    },
+    resolve(encoder: TimestampResolveEncoderLike): void {
+      if (destroyed || !supported || !querySet || !resolveBuffer || !readbackBuffer || labels.length === 0) {
+        return;
+      }
+      const queryCount = labels.length * 2;
+      const byteLength = queryCount * 8;
+      encoder.resolveQuerySet(querySet, 0, queryCount, resolveBuffer, 0);
+      encoder.copyBufferToBuffer(resolveBuffer, 0, readbackBuffer, 0, byteLength);
+    },
+    async readResults(): Promise<TimestampProfileReport> {
+      if (destroyed || !supported || !readbackBuffer) {
+        const totalMs = fallbackEntries.reduce((sum, entry) => sum + entry.durationMs, 0);
+        return {
+          supported: false,
+          mode: "fallback",
+          passes: [...fallbackEntries],
+          totalMs,
+        };
+      }
+      if (labels.length === 0) {
+        return {
+          supported: true,
+          mode: "timestamp-query",
+          passes: [],
+          totalMs: 0,
+        };
+      }
+      const byteLength = labels.length * 16;
+      await readbackBuffer.mapAsync(TIMESTAMP_MAP_READ);
+      try {
+        const mapped = readbackBuffer.getMappedRange(0, byteLength);
+        const view = new DataView(mapped);
+        const passes: TimestampPassEntry[] = [];
+        let totalMs = 0;
+        for (let i = 0; i < labels.length; i++) {
+          const startBig = view.getBigUint64(i * 16, true);
+          const endBig = view.getBigUint64(i * 16 + 8, true);
+          const diffBig = endBig >= startBig ? endBig - startBig : 0n;
+          const durationNs = Number(diffBig);
+          const durationMs = durationNs / 1e6;
+          totalMs += durationMs;
+          passes.push({
+            label: labels[i] ?? `pass_${i}`,
+            startNs: Number(startBig),
+            endNs: Number(endBig),
+            durationNs,
+            durationMs,
+          });
+        }
+        return {
+          supported: true,
+          mode: "timestamp-query",
+          passes,
+          totalMs,
+        };
+      } finally {
+        readbackBuffer.unmap();
+      }
+    },
+    reset(): void {
+      labels.length = 0;
+      fallbackEntries.length = 0;
+    },
+    destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
+      labels.length = 0;
+      fallbackEntries.length = 0;
+      try { querySet?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      try { resolveBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      try { readbackBuffer?.destroy(); } catch (_e) { /* ignore cleanup error */ }
+      querySet = null;
+      resolveBuffer = null;
+      readbackBuffer = null;
+    },
+  };
+}
+
 export { TIMED_MS, MOST_PASSES, PAIRS, ROUNDS, pairedMs, roundsMs };

@@ -145,16 +145,16 @@ class BridgeError(RuntimeError):
         cause_type: str | None = None,
         frames: Sequence[str] = (),
     ) -> None:
-        if not isinstance(message, str):
+        if not isinstance(message, str):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise TypeError(f"message must be str, got {type(message).__name__}")
         resolved_code = _require_non_empty_str(code, "code")
         resolved_stage = _require_optional_str(stage, "stage")
         resolved_cause = _require_optional_str(cause_type, "cause_type")
-        if isinstance(frames, (str, bytes, bytearray)) or not isinstance(frames, Sequence):
+        if isinstance(frames, (str, bytes, bytearray)) or not isinstance(frames, Sequence):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise TypeError(f"frames must be a sequence of str, got {type(frames).__name__}")
         validated_frames: list[str] = []
         for idx, frame in enumerate(frames):
-            if not isinstance(frame, str):
+            if not isinstance(frame, str):  # pyright: ignore[reportUnnecessaryIsInstance]
                 raise TypeError(f"frames[{idx}] must be str, got {type(frame).__name__}")
             validated_frames.append(frame)
 

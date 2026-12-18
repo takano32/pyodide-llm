@@ -12,6 +12,7 @@ from engine.layout_defs import (
     GELU_ERF,
     PARTLY,
     PROPORTIONAL,
+    QUICK_GELU,
     RELU2,
     SILU,
     WHOLE,
@@ -21,17 +22,24 @@ from engine.layout_defs import (
     attention,
     bitnet,
     classifier,
+    cohere,
     embedding,
+    exaone4,
+    full_qk_norms,
     gated_ffn,
     gemma2,
     gemma3,
     gemma4,
+    glm4,
     gpt2,
     gpt_oss,
     head_norms,
     lfm2,
     lfm3,
     llama,
+    olmo,
+    olmo2,
+    olmoe,
     qwen35,
     rope_tables,
     spark,
@@ -48,6 +56,7 @@ __all__ = [
     "Layout",
     "PARTLY",
     "PROPORTIONAL",
+    "QUICK_GELU",
     "RELU2",
     "Row",
     "SILU",
@@ -61,17 +70,24 @@ __all__ = [
     "attention",
     "bitnet",
     "classifier",
+    "cohere",
     "embedding",
+    "exaone4",
+    "full_qk_norms",
     "gated_ffn",
     "gemma2",
     "gemma3",
     "gemma4",
+    "glm4",
     "gpt2",
     "gpt_oss",
     "head_norms",
     "lfm2",
     "lfm3",
     "llama",
+    "olmo",
+    "olmo2",
+    "olmoe",
     "qwen35",
     "rope_tables",
     "spark",
@@ -156,6 +172,125 @@ LAYOUTS["lfm3"] = Layout(lfm3, stateful=SHORT_CONVOLUTION, rope=PROPORTIONAL, lo
 # T3007.4: OpenAI gpt-oss (Llama + output projection bias bo, alternating sliding-window local layers, YaRN RoPE,
 # learned per-head attn_sinks, and Sparse MoE with router/expert biases + clipped SwiGLU).
 LAYOUTS["gpt_oss"] = LAYOUTS["llama"]._replace(rows=gpt_oss, local=True)
+# T3063: Cohere / Command-R / Command-A (parallel Attention+MLP sharing bias-free LayerNorm, optional QK LayerNorm,
+# logit_scale, and Cohere2 sliding-window local + global NoPE layers).
+LAYOUTS["cohere"] = Layout(cohere, yarn_magnitude=True, layer_norm=True, gated_ffn=True, activation=SILU, unturned=True, local=True)
+# T3062: GLM-4 / GLM-4.5 / GLM-4 MoE (partial RoPE, optional Q/K/V biases & QK-norm, optional Post-Attention /
+# Post-MLP RMSNorms, and Sparse MoE with shared expert + sigmoid router).
+LAYOUTS["glm4"] = LAYOUTS["llama"]._replace(rows=glm4, rope=PARTLY)
+# T3065: EXAONE 4.0 (LG AI Research, model_type "exaone4"): pure Post-Norm RMSNorm, QK-Norm, SwiGLU,
+# and optional hybrid sliding-window local layers + global NoPE (unturned) layers.
+LAYOUTS["exaone4"] = Layout(exaone4, activation=SILU, local=True, unturned=True, yarn_magnitude=True)
+# T3064: AI2 OLMo 1 (non-parametric LayerNorm, SwiGLU, RoPE, optional clip_qkv),
+# OLMo 2 / OLMo 3 (Post-Norm RMSNorm + full-width QK-Norm, SwiGLU, RoPE),
+# and OLMoE (Pre-Norm RMSNorm + full-width QK-Norm + 64-expert Top-8 MoE, SwiGLU, RoPE).
+LAYOUTS["olmo"] = Layout(olmo, layer_norm=True, gated_ffn=True, activation=SILU, yarn_magnitude=True)
+LAYOUTS["olmo2"] = Layout(olmo2, activation=SILU, yarn_magnitude=True, local=True)
+LAYOUTS["olmoe"] = Layout(olmoe, activation=SILU, yarn_magnitude=True)
+# T3079: LAYOUTS extension 1 (cohere2, glm4_moe, exaone, deepseek_v2, deepseek_v3, llama4_text, rwkv7, internlm2, internlm3)
+# Cohere2 (Command-R7B / Command-A): Cohere parallel Attention+MLP with bias-free LayerNorm, sliding-window local + global NoPE layers.
+LAYOUTS["cohere2"] = LAYOUTS["cohere"]
+# GLM-4 MoE (GLM-4.5 / GLM-4.5-Air): partial RoPE, optional QKV bias & QK-norm, optional Post-Norm RMSNorms, Sparse MoE + shared expert.
+LAYOUTS["glm4_moe"] = LAYOUTS["glm4"]
+# EXAONE 3.0 / 3.5: Pre-Norm RMSNorm, GQA, SwiGLU FFN, full RoPE with YaRN/Llama 3 scaling.
+LAYOUTS["exaone"] = LAYOUTS["llama"]
+# DeepSeek-V2 / V2-Lite & DeepSeek-V3 / R1 / V3.2: MLA with decoupled partial RoPE, YaRN scaling, RMSNorm, SwiGLU / Sparse MoE + shared experts.
+LAYOUTS["deepseek_v2"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+LAYOUTS["deepseek_v3"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+# Llama 4 (Scout / Maverick, llama4_text): iRoPE (interleaved NoPE global + chunked local attention), optional QK-norm, SwiGLU + Shared/Routed MoE.
+LAYOUTS["llama4_text"] = LAYOUTS["llama"]._replace(local=True)
+# RWKV-7 (Goose): constant-memory O(1) RNN without RoPE, Pre-LayerNorm, non-gated squared-ReLU (ReLU^2) Channel-Mixing FFN.
+LAYOUTS["rwkv7"] = Layout(gpt2, rope=None, layer_norm=True, gated_ffn=False, activation=RELU2)
+# InternLM2 / InternLM2.5 & InternLM3: Pre-Norm RMSNorm, GQA (optional QKV bias for InternLM2), SwiGLU FFN, full RoPE with YaRN scaling.
+LAYOUTS["internlm2"] = LAYOUTS["llama"]
+LAYOUTS["internlm3"] = LAYOUTS["llama"]
+# T3080: LAYOUTS extension 2 — Hybrid SSM (falcon_h1, nemotron_h, jamba, bamba, granite_moe_hybrid)
+# and Frontier (moonlight, kimi_vl, ernie4_5, ernie4_5_moe, seed_oss, hunyuan, minimax)
+# Hybrid SSM / Mamba2 (dedicated Mamba2 SSD kernel in engine/mamba2.py; Pre-Norm RMSNorm, RoPE/NoPE on attention layers):
+# Falcon-H1: parallel Attention + Mamba2 SSM, Pre-Norm RMSNorm, SwiGLU FFN, full RoPE with YaRN scaling.
+LAYOUTS["falcon_h1"] = LAYOUTS["llama"]
+# Nemotron-H: hybrid Mamba2 SSM + GQA Attention + MLP/MoE, Pre-Norm RMSNorm, squared-ReLU (ReLU^2) activation, RoPE/NoPE.
+LAYOUTS["nemotron_h"] = LAYOUTS["llama"]._replace(activation=RELU2)
+# Jamba: hybrid Mamba2 SSM + GQA Attention + Sparse MoE (SwiGLU), Pre-Norm RMSNorm, full RoPE with YaRN scaling.
+LAYOUTS["jamba"] = LAYOUTS["llama"]
+# Bamba: hybrid Mamba2 SSM + GQA Attention + SwiGLU FFN, Pre-Norm RMSNorm, partial RoPE (partial_rotary_factor=0.5).
+LAYOUTS["bamba"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+# Granite 4.0 Hybrid: hybrid Mamba2 SSM + GQA Attention + Sparse MoE (SwiGLU + shared expert), Pre-Norm RMSNorm, RoPE/NoPE.
+LAYOUTS["granite_moe_hybrid"] = LAYOUTS["llama"]
+# Frontier models:
+# Moonlight / Kimi-VL text backbone: DeepSeek-V3-style MLA (decoupled partial RoPE) + Sparse MoE + shared experts, SwiGLU, YaRN.
+LAYOUTS["moonlight"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+LAYOUTS["kimi_vl"] = LAYOUTS["moonlight"]
+# ERNIE 4.5 / ERNIE 4.5 MoE: Pre-Norm RMSNorm, GQA (optional QKV bias), SwiGLU / Sparse MoE + router bias + shared experts, full RoPE.
+LAYOUTS["ernie4_5"] = LAYOUTS["llama"]
+LAYOUTS["ernie4_5_moe"] = LAYOUTS["ernie4_5"]
+# Seed-OSS: Pre-Norm RMSNorm, GQA (optional QKV bias), SwiGLU FFN, full RoPE with YaRN scaling.
+LAYOUTS["seed_oss"] = LAYOUTS["llama"]
+# Hunyuan (Large / A13B): Pre-Norm RMSNorm, GQA + Cross-Layer Attention (CLA) + optional QK-Norm, SwiGLU / Sparse MoE, full RoPE.
+LAYOUTS["hunyuan"] = LAYOUTS["llama"]
+# MiniMax-01 / MiniMax-M1: hybrid Lightning Attention + full softmax attention + Sparse MoE (SwiGLU), partial RoPE (rotary_dim), YaRN.
+LAYOUTS["minimax"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+# T3081: LAYOUTS extension 3 (classic/code: gemma, falcon, starcoder2, baichuan, mpt, bloom, opt, arcee, apertus, dbrx, arctic)
+# Gemma v1: Pre-Norm RMSNorm, GeGLU (tanh GELU), full RoPE, YaRN scaling.
+LAYOUTS["gemma"] = LAYOUTS["llama"]._replace(activation=GELU)
+# Falcon: LayerNorm, non-gated 2-matrix GELU FFN, full RoPE.
+LAYOUTS["falcon"] = Layout(gpt2, rope=WHOLE, layer_norm=True, gated_ffn=False, activation=GELU)
+# StarCoder2: LayerNorm, non-gated 2-matrix GELU FFN, full RoPE, sliding-window local attention.
+LAYOUTS["starcoder2"] = Layout(gpt2, rope=WHOLE, layer_norm=True, gated_ffn=False, activation=GELU, local=True)
+# Baichuan / Baichuan2: Pre-Norm RMSNorm, SwiGLU FFN, RoPE (7B) or unturned/ALiBi layers (13B).
+LAYOUTS["baichuan"] = LAYOUTS["llama"]
+# MPT: ALiBi (no RoPE), LayerNorm, non-gated 2-matrix GELU FFN.
+LAYOUTS["mpt"] = LAYOUTS["gpt2"]
+# BLOOM: ALiBi (no RoPE), LayerNorm, non-gated 2-matrix GELU FFN.
+LAYOUTS["bloom"] = LAYOUTS["gpt2"]
+# OPT: learned positional embeddings (no RoPE), LayerNorm, non-gated 2-matrix ReLU FFN.
+LAYOUTS["opt"] = LAYOUTS["gpt2"]._replace(activation="relu")
+# Arcee AFM: Pre-Norm RMSNorm, full RoPE, squared-ReLU (ReLU^2) FFN.
+LAYOUTS["arcee"] = LAYOUTS["llama"]._replace(activation=RELU2)
+# Apertus (Swiss AI): Pre-Norm RMSNorm, QK-Norm, full RoPE, xIELU activation.
+LAYOUTS["apertus"] = LAYOUTS["llama"]._replace(activation="xielu")
+# DBRX: LayerNorm, full RoPE with YaRN scaling, Sparse MoE SwiGLU FFN.
+LAYOUTS["dbrx"] = Layout(stablelm, rope=WHOLE, yarn_magnitude=True, layer_norm=True, gated_ffn=True, activation=SILU)
+# Snowflake Arctic: Pre-Norm RMSNorm, full RoPE, Sparse MoE SwiGLU + dense residual MLP.
+LAYOUTS["arctic"] = LAYOUTS["llama"]
+# T3137.1.2: LAYOUTS extension 4 — Pure SSM / recurrent (mamba, mamba2, falcon_mamba, zamba, zamba2, recurrent_gemma, rwkv6)
+# Mamba-1 / Mamba-2 / Falcon-Mamba: pure SSM without RoPE, Pre-Norm RMSNorm, SiLU.
+LAYOUTS["mamba"] = LAYOUTS["llama"]._replace(rope=None, yarn_magnitude=False, rotatable=False, unturned=False)
+LAYOUTS["mamba2"] = LAYOUTS["mamba"]
+LAYOUTS["falcon_mamba"] = LAYOUTS["mamba"]
+# Zamba / Zamba2: hybrid Mamba/Mamba2 SSM + shared GQA Attention (GELU MLP for Zamba, SwiGLU for Zamba2), full RoPE.
+LAYOUTS["zamba"] = LAYOUTS["llama"]._replace(activation=GELU)
+LAYOUTS["zamba2"] = LAYOUTS["llama"]
+# RecurrentGemma (Griffin): hybrid RG-LRU + sliding-window local attention, partial RoPE (0.5), GeGLU (GELU).
+LAYOUTS["recurrent_gemma"] = LAYOUTS["llama"]._replace(rope=PARTLY, activation=GELU, local=True)
+# RWKV-6 (Finch): constant-memory O(1) RNN without RoPE, Pre-LayerNorm, non-gated squared-ReLU Channel-Mixing FFN.
+LAYOUTS["rwkv6"] = LAYOUTS["rwkv7"]
+# T3137.1.2: LAYOUTS extension 5 — Frontier wave 2 (qwen3_next, kimi_k2, glm4_5, bailing_moe, step3, dots1, grok, cohere3)
+# Qwen3-Next: hybrid Gated DeltaNet + full gated attention + sparse MoE, partial RoPE (0.25), Pre-RMSNorm, SwiGLU.
+LAYOUTS["qwen3_next"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+# Kimi K2: DeepSeek-V3-style MLA (decoupled partial RoPE) + 384-expert sparse MoE + shared expert, SwiGLU.
+LAYOUTS["kimi_k2"] = LAYOUTS["deepseek_v3"]
+# GLM-4.5: GLM-4 MoE with partial RoPE, optional QKV bias & QK-norm, optional Post-Norm RMSNorms, sparse MoE + shared expert.
+LAYOUTS["glm4_5"] = LAYOUTS["glm4_moe"]
+# Bailing MoE / Step-3 / dots.llm1: Pre-RMSNorm, GQA/MLA + sparse MoE, SwiGLU, full RoPE with YaRN scaling.
+LAYOUTS["bailing_moe"] = LAYOUTS["llama"]
+LAYOUTS["step3"] = LAYOUTS["llama"]
+LAYOUTS["dots1"] = LAYOUTS["llama"]
+# Grok-1 / Grok-2: Pre-RMSNorm, GQA + soft-capped attention + sparse MoE, GeGLU (GELU), full RoPE.
+LAYOUTS["grok"] = LAYOUTS["llama"]._replace(activation=GELU)
+# Cohere3 (Command-A): parallel Attention+MLP sharing bias-free LayerNorm, sliding-window local RoPE + global NoPE.
+LAYOUTS["cohere3"] = LAYOUTS["cohere2"]
+# T3137.1.2: LAYOUTS extension 6 — Classic complement (phi, phi2, plamo2, xverse, persimmon, codegen, granite_hybrid)
+# Phi / Phi-2 / CodeGen: LayerNorm, non-gated 2-matrix GELU FFN, partial RoPE, parallel Attention+MLP.
+LAYOUTS["phi"] = Layout(gpt2, rope=PARTLY, layer_norm=True, gated_ffn=False, activation=GELU)
+LAYOUTS["phi2"] = LAYOUTS["phi"]
+# PLaMo-2 / XVERSE / Granite Hybrid: Pre-RMSNorm, SwiGLU FFN, full RoPE with YaRN scaling.
+LAYOUTS["plamo2"] = LAYOUTS["llama"]
+LAYOUTS["xverse"] = LAYOUTS["llama"]
+# Persimmon: LayerNorm, non-gated 2-matrix squared-ReLU (ReLU^2) FFN, partial RoPE (0.5), QK LayerNorm.
+LAYOUTS["persimmon"] = Layout(gpt2, rope=PARTLY, layer_norm=True, gated_ffn=False, activation=RELU2)
+LAYOUTS["codegen"] = LAYOUTS["phi"]
+LAYOUTS["granite_hybrid"] = LAYOUTS["llama"]
 
 
 def layout_of(arch):

@@ -17,11 +17,15 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "arch_setup",
         "asr",
         "audio",
+        "audio_codecs",
+        "audio_projectors",
         "benchmark_check",
         "benchmark_report",
+        "benchmark_tables",
         "branches",
         "cache_health",
         "checkpoint",
+        "classic_ops",
         "compare",
         "context_window",
         "decide",
@@ -31,6 +35,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "dtypes",
         "embed_protocol",
         "embeddings",
+        "encoder",
         "ergo_ops",
         "expert_index",
         "external",
@@ -38,7 +43,9 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "forward_plan",
         "gated_residual",
         "generation",
+        "gpu_extended_shaders",
         "gpu_layouts",
+        "gpu_placement",
         "gpu_plan",
         "gpu_shaders",
         "gpu_tape",
@@ -48,6 +55,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "grammar_schema",
         "history",
         "image_gen",
+        "image_tiling",
         "joint_head",
         "kernels",
         "kv_cache",
@@ -58,7 +66,9 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "layout_core",
         "layout_defs",
         "layouts",
+        "lightning_attn",
         "llama4",
+        "mamba2",
         "marian",
         "mcp_client",
         "mcp_protocol",
@@ -71,9 +81,11 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "modelforward",
         "modelsetup",
         "moe",
+        "moe_offload",
         "multitab",
         "ngram_ple",
         "openai_compat",
+        "ops",
         "packing",
         "pfml",
         "plan",
@@ -84,14 +96,17 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "rag",
         "rag_hybrid",
         "repetition",
+        "reranker",
         "rwkv7",
         "sampler",
         "sampler_cpu",
         "sampler_processors",
         "schema_record",
         "sentence_stream",
+        "seq2seq",
         "sparse_attn",
         "speculative",
+        "stateful_runtime",
         "storage_plan",
         "structured_doc",
         "structured_doc_glossary",
@@ -108,6 +123,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "translating",
         "translation",
         "tts",
+        "ui_opfs_plan",
         "ui_panels",
         "video",
         "worker_rpc",
@@ -126,7 +142,7 @@ __all__: Final[tuple[str, ...]] = (
 
 def validate_submodule_name(name: str) -> str:
     """Validate that ``name`` is a safe, well-formed public ``engine`` submodule identifier."""
-    if not isinstance(name, str):
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"engine submodule name must be str, got {type(name).__name__}")
     if not name or not name.strip():
         raise ValueError("engine submodule name must not be empty")
@@ -165,7 +181,7 @@ def load_submodule(name: str) -> ModuleType:
 
 def __getattr__(name: str) -> ModuleType:
     """Lazily resolve registered ``engine`` submodules on attribute access (PEP 562)."""
-    if not isinstance(name, str):
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"attribute name must be str, got {type(name).__name__}")
     if name in SUBMODULES:
         return load_submodule(name)

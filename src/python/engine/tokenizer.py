@@ -4,7 +4,7 @@ import heapq
 import math
 import re
 from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from engine.pretokenize import (  # noqa: F401
     BOS,
@@ -19,6 +19,7 @@ from engine.pretokenize import (  # noqa: F401
     KANJI_KANA,
     MAX_TOKEN_BYTES,
     MAX_VOCAB_SIZE,
+    MIXED_STAGES,
     PATTERNS,
     PLAMO_CONTROL,
     PLAMO_CUT,
@@ -29,6 +30,7 @@ from engine.pretokenize import (  # noqa: F401
     SPARK_CLASSES,
     STAGED,
     STAGES,
+    SUPPORTED_PRETOKENIZERS,
     TEKKEN_CLASSES,
     THREES,
     UNNORMALIZED,
@@ -89,7 +91,7 @@ class Tokenizer:
 
     def __init__(self, data, vocab_size, kind="bpe", nfkc=False, nfc=False, pretokenizer="gpt2", ignore_merges=False,
                  collapse=False, unknown=None, lowercase=False, prefixed=False, spaced=False, breaks=None, replaced=None,
-                 stripped=None):
+                 stripped=None, continuing_subword_prefix="##", max_input_chars_per_word=100):
         if kind not in TOKENIZER_KINDS:
             raise ValueError(f"Unsupported tokenizer kind: {kind!r} (the engine reads {', '.join(TOKENIZER_KINDS)})")
         # T639.4: what the kind does, from its row of TOKENIZER_KINDS, taken apart once (encode() and decode() read it)
@@ -133,6 +135,8 @@ class Tokenizer:
         # of them as one; the others spell it in bytes
         self.unknown = unknown
         self.ignore_merges = ignore_merges
+        self.continuing_subword_prefix = continuing_subword_prefix
+        self.max_input_chars_per_word = max_input_chars_per_word
         if not isinstance(vocab_size, int) or isinstance(vocab_size, bool) or vocab_size <= 0 or vocab_size > MAX_VOCAB_SIZE:
             raise ValueError(f"Invalid vocab_size {vocab_size!r}: must be between 1 and {MAX_VOCAB_SIZE}.")
         self.vocab, self.scores, offset = [], [], 4
@@ -327,6 +331,9 @@ class Tokenizer:
         return merged
 
     def encode_bytebpe(self, text):
+        # ByteLevel(add_prefix_space=True) prepends a space when the text does not start with one.
+        if self.spaced and text and not text.startswith(" "):
+            text = " " + text
         # The pre-tokenizer keeps merges inside a word: the pieces never cross from a word into the next.
         tokens = []
         for part in pretokenize(text, self.pretokenizer):
@@ -458,6 +465,103 @@ class Tokenizer:
             i += length
         return tokens
 
+    def byte_trie_pieces(self):
+        """T3096: Build a raw byte trie (nested dict mapping byte -> child dict, key -1 -> token_id)
+        for matchable pieces in insertion order (first occurrence wins)."""
+        trie: dict[int, Any] = {}
+        for piece, i in self.index.items():
+            if self.scores[i] <= self.UNMATCHABLE or not piece:
+                continue
+            node = trie
+            for b in piece:
+                nxt = node.get(b)
+                if nxt is None:
+                    nxt = {}
+                    node[b] = nxt
+                node = nxt
+            node.setdefault(-1, i)
+        self._byte_trie = trie
+
+    def encode_rwkv(self, text):
+        """T3096: RWKV greedy longest-match Trie tokenization over UTF-8 bytes."""
+        raw = text.encode("utf-8")
+        trie = getattr(self, "_byte_trie", None)
+        if trie is None:
+            self.byte_trie_pieces()
+            trie = self._byte_trie
+        n = len(raw)
+        tokens: list[int] = []
+        i = 0
+        while i < n:
+            node = trie
+            last_id = None
+            last_end = i
+            j = i
+            while j < n:
+                nxt = node.get(raw[j])
+                if nxt is None:
+                    break
+                node = nxt
+                j += 1
+                tid = node.get(-1)
+                if tid is not None:
+                    last_id = tid
+                    last_end = j
+            if last_id is not None:
+                tokens.append(last_id)
+                i = last_end
+            else:
+                tokens.append(self.unknown if self.unknown is not None else self.byte_tokens[raw[i]])
+                i += 1
+        return tokens
+
+    def encode_plamo2(self, text):
+        """T3096: PLaMo2 Byte-Trie Viterbi tokenization over UTF-8 bytes (maximizes total piece score)."""
+        raw = text.encode("utf-8")
+        trie = getattr(self, "_byte_trie", None)
+        if trie is None:
+            self.byte_trie_pieces()
+            trie = self._byte_trie
+        n = len(raw)
+        if n == 0:
+            return []
+        scores = self.scores
+        best = [0.0] * (n + 1)
+        taken: list[tuple[int, int] | None] = [None] * n
+        for i in range(n - 1, -1, -1):
+            node = trie
+            cur_best = -math.inf
+            cur_take: tuple[int, int] | None = None
+            j = i
+            while j < n:
+                nxt = node.get(raw[j])
+                if nxt is None:
+                    break
+                node = nxt
+                j += 1
+                tid = node.get(-1)
+                if tid is not None:
+                    cand = best[j] + scores[tid]
+                    if cand > cur_best:
+                        cur_best = cand
+                        cur_take = (j, tid)
+            fb_score = best[i + 1] + self.unknown_score
+            if cur_take is None or fb_score > cur_best:
+                fb_id = self.unknown if self.unknown is not None else self.byte_tokens[raw[i]]
+                cur_best = fb_score
+                cur_take = (i + 1, fb_id)
+            best[i] = cur_best
+            taken[i] = cur_take
+        tokens: list[int] = []
+        i = 0
+        while i < n:
+            step = taken[i]
+            assert step is not None
+            next_i, tid = step
+            tokens.append(tid)
+            i = next_i
+        return tokens
+
     def decode(self, prev_token, token, bos=1):
         # T267: the unknown piece (a model's without byte pieces: rinna's) is written as nothing, as transformers'
         # text-generation pipeline writes it (decode()'s skip_special_tokens, True there). The token is still the
@@ -510,6 +614,66 @@ class Tokenizer:
         self._decoded_bytes[token] = decoded
         return decoded
 
+    def encode_wordpiece(self, text):
+        """WordPiece greedy longest-match encoding (BERT / E5 / MPNet)."""
+        tokens = []
+        unk = self.unknown
+        prefix = self.continuing_subword_prefix
+        max_chars = self.max_input_chars_per_word
+        for word in pretokenize(text, self.pretokenizer):
+            if len(word) > max_chars:
+                if unk is not None:
+                    tokens.append(unk)
+                continue
+            start, sub_tokens, is_bad = 0, [], False
+            while start < len(word):
+                end, cur_id = len(word), None
+                while start < end:
+                    substr = word[start:end] if start == 0 else prefix + word[start:end]
+                    idx = self.index.get(substr.encode("utf-8"))
+                    if idx is not None and self.scores[idx] > self.UNMATCHABLE:
+                        cur_id = idx
+                        break
+                    end -= 1
+                if cur_id is None:
+                    is_bad = True
+                    break
+                sub_tokens.append(cur_id)
+                start = end
+            if is_bad:
+                if unk is not None:
+                    tokens.append(unk)
+            else:
+                tokens.extend(sub_tokens)
+        return tokens
+
+    def decode_wordpiece(self, prev_token, token, bos):
+        piece = self.vocab[token]
+        prefix = self.continuing_subword_prefix.encode("utf-8")
+        if prefix and piece.startswith(prefix):
+            return piece[len(prefix):]
+        if prev_token is not None and prev_token != bos:
+            return b" " + piece
+        return piece
+
+    def encode_wordlevel(self, text):
+        """WordLevel direct dictionary lookup encoding."""
+        tokens = []
+        unk = self.unknown
+        for word in pretokenize(text, self.pretokenizer):
+            idx = self.index.get(word.encode("utf-8"))
+            if idx is not None and self.scores[idx] > self.UNMATCHABLE:
+                tokens.append(idx)
+            elif unk is not None:
+                tokens.append(unk)
+        return tokens
+
+    def decode_wordlevel(self, prev_token, token, bos):
+        piece = self.vocab[token]
+        if prev_token is not None and prev_token != bos:
+            return b" " + piece
+        return piece
+
     def decode_pieces(self, prev_token, token, bos):
         piece = self.vocab[token]
         # Following the first token, sentencepiece decoder strips the leading whitespace (the dummy prefix)
@@ -541,7 +705,13 @@ TOKENIZER_KINDS = {
     "bytebpe": Kind(Tokenizer.encode_bytebpe, Tokenizer.decode_bytes, False, False, Tokenizer.text_pieces),
     # T649.1: PLaMo's tokenizer.jsonl (the converter's plamo()): no dummy prefix, a space is a space
     "plamo": Kind(Tokenizer.encode_plamo, Tokenizer.decode_pieces, False, False, Tokenizer.plamo_pieces,
-                  Tokenizer.encode_plamo_literally)}
+                  Tokenizer.encode_plamo_literally),
+    # T3096: RWKV greedy longest-match byte Trie and PLaMo2 Byte-Trie Viterbi
+    "rwkv": Kind(Tokenizer.encode_rwkv, Tokenizer.decode_pieces, False, False, Tokenizer.byte_trie_pieces),
+    "plamo2": Kind(Tokenizer.encode_plamo2, Tokenizer.decode_pieces, False, False, Tokenizer.byte_trie_pieces),
+    # T3117: WordPiece (BERT/E5/MPNet) and WordLevel tokenizers
+    "wordpiece": Kind(Tokenizer.encode_wordpiece, Tokenizer.decode_wordpiece, False, False, None),
+    "wordlevel": Kind(Tokenizer.encode_wordlevel, Tokenizer.decode_wordlevel, False, False, None)}
 
 
 _ANSI_CSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -566,6 +736,7 @@ def sanitize_for_log(text: str, max_chars: int = 256) -> str:
 
 __all__ = [
     "Kind",
+    "SUPPORTED_PRETOKENIZERS",
     "TOKENIZER_KINDS",
     "Tokenizer",
     "UNMATCHABLE_WRITE_SCORE",

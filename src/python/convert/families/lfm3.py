@@ -1,4 +1,4 @@
-# convert/families/lfm3.py (T619, T1519): Liquid AI's LFM3 (config.json's model_type "lfm3"), as engine/layout.py's "lfm3".
+# convert/families/lfm3.py (T619, T1519, T3056): Liquid AI's LFM3 (config.json's model_type "lfm3"), as engine/layout.py's "lfm3".
 # An LFM2's short-convolution and attention layers, with a per-head sigmoid output gate on attention (gate_proj, as a
 # Spark-X2.5's head_gate), sandwich RMSNorms after each operator and FFN (post_operator_norm, post_ffn_norm, as a
 # Gemma 3's), sliding-attention local layers (window 256, theta 1e4), and proportional partial RoPE on full-attention
@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final, Protocol, TypeGuard
 
 import numpy as np
@@ -14,12 +14,13 @@ import numpy.typing as npt
 from engine.layers import rope_frequencies
 
 from convert.families.family import Family, head_size, positive, refuse
-from convert.families.llama import check
-from convert.families.local import FULL, SLIDING, by_kind, local_options, scaling_of, without_rope
+from convert.families.llama import check, gguf_config
+from convert.families.local import FULL, SLIDING, by_kind, local_agrees, local_options, scaling_of, without_rope
 
 THETA: Final[float] = 1000000.0
 LOCAL_THETA: Final[float] = 10000.0
 PART: Final[float] = 1.0
+DEFAULT_GGUF_PROPORTION: Final[float] = 0.5
 VALID_LAYER_TYPES: Final[frozenset[str]] = frozenset({"conv", FULL, SLIDING})
 
 
@@ -208,6 +209,162 @@ def lfm3_table(
     return table
 
 
+# ---- a GGUF of an LFM3 (T3056)
+def lfm3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
+    """T3056: llama.cpp metadata for LFM3 (`general.architecture = "lfm3"`).
+    Convolution layers have `attention.head_count_kv == 0`, attention layers have a shared positive KV head count,
+    and `attention.sliding_window_pattern` marks which attention layers use sliding-window attention (True) vs
+    full attention (False). Proportional partial RoPE on full-attention layers is carried in `rope_freqs.weight`
+    (validated by `lfm3_rope_freqs`) while `rope.dimension_count` is `head_dim`."""
+    if not callable(key):
+        raise TypeError(f"GGUF key accessor must be callable, got {type(key).__name__}")
+    config: dict[str, Any] = gguf_config(key, tensors)
+    raw_groups = key("attention.head_count_kv")
+    block_count = key("block_count")
+    if isinstance(raw_groups, list):
+        groups: list[Any] = raw_groups
+        if _is_valid_int(block_count) and block_count > 0 and len(groups) != block_count:
+            raise ValueError(
+                f"This GGUF holds an LFM3 with {len(groups)} attention.head_count_kv entries "
+                f"for {block_count} blocks."
+            )
+    else:
+        n_blocks = block_count if _is_valid_int(block_count) and block_count > 0 else 0
+        groups = [raw_groups] * n_blocks
+
+    if not groups or not all(_is_valid_int(count) and count >= 0 for count in groups):
+        raise ValueError(
+            "This GGUF holds an LFM3 whose attention.head_count_kv entries are not non-negative integers."
+        )
+    attending = sorted({count for count in groups if count > 0})
+    if len(attending) != 1:
+        raise ValueError(
+            f"This GGUF holds an LFM3 whose attention layers have {attending or 'no'} key-value "
+            f"heads, not one number for all of them."
+        )
+
+    window = key("attention.sliding_window")
+    pattern = key("attention.sliding_window_pattern")
+    if pattern is None:
+        layer_types = [FULL if count > 0 else "conv" for count in groups]
+    elif isinstance(pattern, list):
+        if len(pattern) != len(groups):
+            raise ValueError(
+                f"This GGUF holds an LFM3 with {len(pattern)} attention.sliding_window_pattern entries "
+                f"for {len(groups)} blocks."
+            )
+        layer_types = []
+        for idx, (count, is_sliding) in enumerate(zip(groups, pattern, strict=True)):
+            if count == 0:
+                if is_sliding:
+                    raise ValueError(
+                        f"This GGUF holds an LFM3 whose convolution layer {idx} is marked as sliding-window attention."
+                    )
+                layer_types.append("conv")
+            else:
+                layer_types.append(SLIDING if is_sliding else FULL)
+    elif _is_valid_int(pattern) and pattern > 0:
+        layer_types = [
+            "conv" if count == 0 else (SLIDING if window and (idx % pattern) < pattern - 1 else FULL)
+            for idx, count in enumerate(groups)
+        ]
+    else:
+        raise ValueError(
+            f"Invalid GGUF attention.sliding_window_pattern: expected bool list or positive int, got {pattern!r}"
+        )
+
+    raw_theta = key("rope.freq_base", THETA)
+    if not _is_finite_positive(raw_theta):
+        raise ValueError(f"Invalid GGUF rope.freq_base: expected finite positive number, got {raw_theta!r}")
+    rope_theta = float(raw_theta)
+
+    raw_local_theta = key("rope.freq_base_swa", LOCAL_THETA)
+    if raw_local_theta is None:
+        rope_local_base_freq = LOCAL_THETA
+    elif not _is_finite_positive(raw_local_theta):
+        raise ValueError(f"Invalid GGUF rope.freq_base_swa: expected finite positive number, got {raw_local_theta!r}")
+    else:
+        rope_local_base_freq = float(raw_local_theta)
+
+    l_cache = key("shortconv.l_cache")
+    if l_cache is not None and (not _is_valid_int(l_cache) or l_cache < 2):
+        raise ValueError(f"Invalid GGUF shortconv.l_cache: expected int >= 2, got {l_cache!r}")
+
+    raw_head_dim = config.get("head_dim")
+    if _is_valid_int(raw_head_dim) and raw_head_dim > 0:
+        size = raw_head_dim
+    else:
+        hidden = config.get("hidden_size")
+        heads = config.get("num_attention_heads")
+        size = hidden // heads if _is_valid_int(hidden) and _is_valid_int(heads) and heads > 0 else 0
+
+    raw_dim_count = key("rope.dimension_count")
+    if raw_dim_count is not None and (not _is_valid_int(raw_dim_count) or raw_dim_count <= 0):
+        raise ValueError(f"Invalid GGUF rope.dimension_count: expected positive int, got {raw_dim_count!r}")
+    if "rope_freqs.weight" in tensors:
+        if size > 0 and _is_valid_int(raw_dim_count) and 0 < raw_dim_count < size:
+            rope_proportion = raw_dim_count / size
+        else:
+            rope_proportion = DEFAULT_GGUF_PROPORTION
+    elif size > 0 and _is_valid_int(raw_dim_count):
+        rope_proportion = raw_dim_count / size
+    else:
+        rope_proportion = PART
+
+    raw_swa_dim = key("rope.dimension_count_swa")
+    if raw_swa_dim is not None:
+        if not _is_valid_int(raw_swa_dim) or raw_swa_dim <= 0:
+            raise ValueError(f"Invalid GGUF rope.dimension_count_swa: expected positive int, got {raw_swa_dim!r}")
+        local_rotary_pct = raw_swa_dim / size if size > 0 else PART
+    else:
+        local_rotary_pct = PART
+
+    has_conv_bias = any(name.endswith(".shortconv.conv.bias") for name in tensors)
+    config.update(
+        num_key_value_heads=attending[0],
+        layer_types=layer_types,
+        sliding_window=window,
+        norm_eps=config["rms_norm_eps"],
+        rope_theta=rope_theta,
+        rope_local_base_freq=rope_local_base_freq,
+        rope_proportion=rope_proportion,
+        local_rotary_pct=local_rotary_pct,
+        use_sandwich_norm=True,
+        conv_bias=has_conv_bias,
+        **({"conv_L_cache": l_cache} if l_cache is not None else {}),
+    )
+    return config
+
+
+def lfm3_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, int]]:
+    """T3056: GGUF stores shortconv.conv.weight without its singleton channel axis ((channels, taps) vs HF's
+    (channels, 1, taps)); q/k/q_norm/k_norm are stored in Hugging Face order with unshifted RMSNorm weights."""
+    _require_config_mapping(config)
+    return {"shortconv.conv.weight": {"axis": 1}}
+
+
+def lfm3_rope_freqs(config: Mapping[str, Any]) -> npt.NDArray[np.float64]:
+    """T3056: llama.cpp's rope_freqs.weight for LFM3 proportional partial RoPE on full-attention layers:
+    1.0 for each rotated pair and 1e30 for each unrotated tail pair."""
+    cfg = lfm3_config(_require_config_mapping(config))
+    size = head_size(cfg)
+    turned = lfm3_rotary(cfg) // 2
+    return np.array([1.0] * turned + [1e30] * (size // 2 - turned), dtype=np.float64)
+
+
+def lfm3_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[tuple[str, Any, Any]]:
+    """T3056: properties a GGUF and original config.json must agree on that no tensor shape shows:
+    convolution layer layout & taps, sliding-attention layers/window/base, and FFN width.
+    (Full-attention RoPE proportion is validated by `lfm3_rope_freqs` as `rope_freqs.weight` streams past.)"""
+    own_cfg = lfm3_config(_require_config_mapping(own))
+    ref_cfg = lfm3_config(_require_config_mapping(config))
+    return [
+        ("convolution layers", lfm3_convolution(own_cfg), lfm3_convolution(ref_cfg)),
+        local_agrees(own_cfg, ref_cfg),
+        ("size of the FFN", own_cfg.get("intermediate_size"), ref_cfg.get("intermediate_size")),
+    ]
+
+
 LFM3: Final[Family] = Family(
     "LFM3",
     "lfm3",
@@ -218,4 +375,37 @@ LFM3: Final[Family] = Family(
     options=lfm3_options,
     free_heads=True,
     table=lfm3_table,
+    gguf="lfm3",
+    gguf_config=lfm3_gguf_config,
+    gguf_marks=lfm3_gguf_marks,
+    agrees=lfm3_agrees,
+    gguf_rope_freqs=lfm3_rope_freqs,
+    gguf_names=(
+        {
+            "token_embd.weight": "model.embed_tokens.weight",
+            "output_norm.weight": "model.embedding_norm.weight",
+            "token_embd_norm.weight": "model.embedding_norm.weight",
+            "output.weight": "lm_head.weight",
+        },
+        "model.layers.{}.",
+        {
+            "attn_norm": "operator_norm",
+            "post_attention_norm": "post_operator_norm",
+            "ffn_norm": "ffn_norm",
+            "post_ffw_norm": "post_ffn_norm",
+            "attn_q": "self_attn.q_proj",
+            "attn_k": "self_attn.k_proj",
+            "attn_v": "self_attn.v_proj",
+            "attn_output": "self_attn.o_proj",
+            "attn_gate": "self_attn.gate_proj",
+            "attn_q_norm": "self_attn.q_norm",
+            "attn_k_norm": "self_attn.k_norm",
+            "ffn_gate": "feed_forward.w1",
+            "ffn_down": "feed_forward.w2",
+            "ffn_up": "feed_forward.w3",
+            "shortconv.in_proj.weight": "conv.in_proj.weight",
+            "shortconv.conv.weight": "conv.conv.weight",
+            "shortconv.out_proj.weight": "conv.out_proj.weight",
+        },
+    ),
 )

@@ -96,8 +96,8 @@ class ThermalController:
         if (
             isinstance(throttle_ratio, bool)
             or isinstance(recover_ratio, bool)
-            or not isinstance(throttle_ratio, (int, float))
-            or not isinstance(recover_ratio, (int, float))
+            or not isinstance(throttle_ratio, (int, float))  # pyright: ignore[reportUnnecessaryIsInstance]
+            or not isinstance(recover_ratio, (int, float))  # pyright: ignore[reportUnnecessaryIsInstance]
             or not math.isfinite(throttle_ratio)
             or not math.isfinite(recover_ratio)
             or not (0.0 < float(throttle_ratio) < float(recover_ratio) <= 1.0)

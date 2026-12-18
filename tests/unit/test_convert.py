@@ -155,8 +155,8 @@ def test_tokenizer_json():
     assert tokenizer_json_options({**tokenizer, "normalizer": None})["nfkc"] is False
     with pytest.raises(ValueError, match="vocabulary of 4"):
         tokenizer_bin(pieces, 4)
-    with pytest.raises(ValueError, match="only Unigram and byte-level BPE"):
-        list(tokenizer_json_pieces({**tokenizer, "model": {"type": "WordPiece"}}))
+    with pytest.raises(ValueError, match="only Unigram, byte-level BPE|only Unigram and byte-level BPE|WordPiece"):
+        list(tokenizer_json_pieces({**tokenizer, "model": {"type": "UnrecognizedModel"}}))
 
 
 def test_a_tokenizer_json_precompiled_map_goes_into_tokenizer_bin():
@@ -324,7 +324,7 @@ def test_a_sink_gets_the_very_checkpoint(dtype, head_size):
     assert bytes(sink.data) == expected
     assert sink.opened == (list(stream.header), dtype, {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": head_size,
                                                            "linear": None, "rotated": None, "convolution": None, "kinds": None, "tiled": None,
-                                                           "wide": None, "double": None, "kv_shared": None, "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None, "attn_sinks": False})
+                                                           "wide": None, "double": None, "kv_shared": None, "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None, "attn_sinks": False, "post_norm": False})
 
 
 def test_a_dtype_chosen_from_the_header_is_the_one_converted_to():

@@ -1,4 +1,4 @@
-#chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+#chat { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .intro { color: var(--muted); font-size: 0.85rem; }
 .intro p { margin: 0 0 6px; }
 #kept button { font: inherit; font-size: 0.75rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; cursor: pointer; }
@@ -15,6 +15,7 @@ summary { cursor: pointer; color: var(--accent); }
 /* T1478: Model-aware one-tap sample prompt chips inside .intro (compact & wrap-safe at 375px) */
 .intro-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; max-width: 100%; }
 .intro-chip { font: inherit; font-size: 0.78rem; line-height: 1.3; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; min-height: 32px; max-width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+@media (pointer: coarse), (max-width: 640px) { .intro-chip { min-height: 36px; } }
 .intro-chip:hover { border-color: var(--accent); color: var(--accent); }
 .intro-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a { color: var(--accent); }
@@ -26,7 +27,7 @@ a { color: var(--accent); }
 .model .bubble { background: var(--bubble); border-bottom-left-radius: 4px; }
 .model .bubble:empty::before { content: "…"; color: var(--muted); }
 .meta { font-size: 0.72rem; line-height: 1.4; color: var(--muted); padding-inline: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.error .bubble { color: #dc2626; }
+.error .bubble { color: var(--err); }
 /* T556: an answer drawn as Markdown, one element a block (src/page/draw.ts); its thinking before it stays plain text.
    A wide code block or table scrolls inside its block, never the page */
 .markdown { white-space: normal; }
@@ -101,7 +102,7 @@ footer { position: relative; padding: 8px 16px 14px; }
 progress { flex: 1; height: 6px; accent-color: var(--accent); }
 #cancel-load { flex: none; font: inherit; font-size: 0.72rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
 #cancel-load:hover { color: var(--text); border-color: var(--muted); }
-#cancel-load:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
+#cancel-load:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #cancel-load[hidden] { display: none; }
 @media (max-width: 640px) {
   #cancel-load { min-height: 40px; padding: 0.35rem 0.75rem; font-size: 0.82rem; }
@@ -126,7 +127,7 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   text-overflow: ellipsis;
 }
 .quick-translate-btn:focus-visible {
-  outline: 2px solid var(--accent, #2563eb);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 @media (max-width: 600px) {

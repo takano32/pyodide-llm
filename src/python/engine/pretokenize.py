@@ -160,6 +160,9 @@ PATTERNS = {
     "qwen": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
     "llama3": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0{1,3}| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
     "qwen35": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ~]+|0| ?['!]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
+    # T3077: bailingmoe (single [\r\n] tail) and seed-coder (punctuation does not swallow [\r\n])
+    "bailingmoe": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]|" + SPACES),
+    "seed-coder": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+|[ \t\r\n]*[\r\n]+|" + SPACES),
 }
 DIGITS = re.compile("0|[^0]+")  # Digits(individual_digits) on the classes: every number a piece of its own
 THREES = re.compile("0{1,3}|[^0]+")  # Split(\p{N}{1,3}) on the classes: numbers cut off, three at a time (T254)
@@ -256,14 +259,227 @@ GPT4O_LETTERS = "Uwo" + CONTRACTION_UPPER + CONTRACTION_LOWER
 # every piece of the one before (Split, Isolated: what a pattern matches is a piece, and so is what lies between two
 # matches). Spark-X2.5's (T340) on SparkClasses; Tekken's (T611), one Split, on TekkenClasses; GPT-4o's (T256), one
 # Split, on GptFourClasses
-STAGES = {"spark2_5": (SPARK_CLASSES, (re.compile("0|[^0]+"), re.compile("[kqmz]+|[^kqmz]+"),
-                       re.compile("!A+|[^\r\nAak!pq]?[Aak~m]+| ?[!pq]+|[\r\n]|[ \t\r\n]+(?![^ \t\r\n])|[ \t\r\n]+"))),
-          "tekken": (TEKKEN_CLASSES, (re.compile("[^\r\nUlo0]?[Uo~]*[lo~]+|[^\r\nUlo0]?[Uo~]+[lo~]*|0"
-                                                 "| ?[^ \t\r\nUlo0]+[\r\n/]*|[ \t\r\n]*[\r\n]+|" + SPACES),)),
-          "gpt4o": (GPT4O_CLASSES, (re.compile(
-              f"[^\r\n{GPT4O_LETTERS}0]?[{GPT4O_UPPER}]*[{GPT4O_LOWER}]+(?i:{CONTRACTED})?"
-              f"|[^\r\n{GPT4O_LETTERS}0]?[{GPT4O_UPPER}]+[{GPT4O_LOWER}]*(?i:{CONTRACTED})?"
-              f"|0{{1,3}}| ?[^ \t\r\n{GPT4O_LETTERS}0]+[\r\n/]*|[ \t\r\n]*[\r\n]+|" + SPACES),))}
+# T3077: Additional llama.cpp pre-tokenizer character classes and multi-stage rules
+HAN_RANGES = (
+    (0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF),
+    (0x20000, 0x2A6DF), (0x2A700, 0x2B73F), (0x2B740, 0x2B81F),
+    (0x2B820, 0x2CEAF), (0x2CEB0, 0x2EBEF), (0x2F800, 0x2FA1F),
+)
+CJK_HANGUL_RANGES = ((0x0800, 0x9FA5), (0xAC00, 0xD7FF))
+DEEPSEEK_LLM_LETTERS = (
+    "A-Za-zµÀ-ÖØ-öø-ƺƼ-ƿǄ-ʓʕ-ʯͰ-ͳͶͷͻ-ͽͿΆΈ-ΊΌΎ-ΡΣ-ϵϷ-ҁҊ-ԯԱ-ՖႠ-ჅᎠ-Ᏽᏸ-ᏽᲐ-ᲺᲽ-Ჿᴀ-ᴫᵫ-ᵷᵹ-ᶚ"
+    "Ḁ-ἕἘ-Ἕἠ-ὅὈ-Ὅὐ-ὗὙὛὝὟ-ώᾀ-ᾴᾶ-ᾼιῂ-ῄῆ-ῌῐ-ΐῖ-Ίῠ-Ῥῲ-ῴῶ-ῼℂℇℊ-ℓℕℙ-ℝℤΩℨK-ℭℯ-ℴℹℼ-ℿⅅ-ⅉⅎↃↄ"
+    "Ⰰ-ⱻⱾ-ⳤⳫ-ⳮⳲⳳꙀ-ꙭꚀ-ꚛꜢ-ꝯꝱ-ꞇꞋ-ꞎꭰ-ꮿﬀ-ﬆﬓ-ﬗＡ-Ｚａ-ｚ𐐀-𐑏𐒰-𐓓𐓘-𐓻𐲀-𐲲𐳀-𐳲𑢠-𑣟𞤀-𞥃"
+)
+_ONIG_WS = "\x09\x0a\x0b\x0c\x0d \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+
+
+class KimiK2Classes(GptFourClasses):
+    """T3077: Kimi-K2 pre-tokenizer classes: GPT-4o classes with Han characters isolated as 'h'."""
+
+    def __missing__(self, code):
+        if any(low <= code <= high for low, high in HAN_RANGES):
+            self[code] = "h"
+            return "h"
+        return super().__missing__(code)
+
+
+class DeepseekCoderClasses(dict):
+    """T3077: DeepSeek-Coder pre-tokenizer classes distinguishing letters, punctuation, digits, and CJK/Hangul."""
+
+    def __missing__(self, code):
+        char = chr(code)
+        if char in "\r\n":
+            found = char
+        elif char.isspace() and not "\x1c" <= char <= "\x1f":
+            found = "\t"
+        else:
+            cat = unicodedata.category(char)[0]
+            if any(low <= code <= high for low, high in CJK_HANGUL_RANGES):
+                found = {"L": "c", "P": "k", "N": "m"}.get(cat, "z")
+            else:
+                found = {"L": "a", "P": "p", "N": "0"}.get(cat, "!")
+        self[code] = found
+        return found
+
+
+class FalconClasses(dict):
+    """T3077: Falcon pre-tokenizer classes distinguishing ASCII digits ('9'), punctuation/symbols (';'), and GPT-2 classes."""
+
+    def __missing__(self, code):
+        char = chr(code)
+        if char.isascii() and char.isalpha() or char in "' \r\nſ":
+            found = char
+        elif char.isspace() and not "\x1c" <= char <= "\x1f":
+            found = "\t"
+        elif "0" <= char <= "9":
+            found = "9"
+        elif number(char):
+            found = "0"
+        elif letter(char):
+            found = "a"
+        elif unicodedata.category(char)[0] == "P" or char in "$+<=>^~|`":
+            found = ";"
+        else:
+            found = "!"
+        self[code] = found
+        return found
+
+
+class BloomClasses(dict):
+    """T3077: BLOOM / Poro / Viking pre-tokenizer classes."""
+
+    def __missing__(self, code):
+        char = chr(code)
+        if char == " ":
+            found = " "
+        elif char.isspace() and not "\x1c" <= char <= "\x1f":
+            found = "\t"
+        elif char in "(|.,!?…。，、।۔،)":
+            found = "p"
+        elif number(char):
+            found = "0"
+        else:
+            found = "a"
+        self[code] = found
+        return found
+
+
+class SuperBpeClasses(dict):
+    """T3077: SuperBPE pre-tokenizer classes separating ASCII digits ('9') and other Unicode numbers ('0')."""
+
+    def __missing__(self, code):
+        char = chr(code)
+        if "0" <= char <= "9":
+            found = "9"
+        elif number(char):
+            found = "0"
+        else:
+            found = "a"
+        self[code] = found
+        return found
+
+
+class ChameleonPunctClasses(dict):
+    r"""T3077: Chameleon punctuation stage classes matching [\p{P}!-/:-@\[-`{-~]."""
+
+    def __missing__(self, code):
+        char = chr(code)
+        if unicodedata.category(char)[0] == "P" or (
+            0x21 <= code <= 0x2F or 0x3A <= code <= 0x40 or 0x5B <= code <= 0x60 or 0x7B <= code <= 0x7E
+        ):
+            found = "p"
+        else:
+            found = "a"
+        self[code] = found
+        return found
+
+
+KIMI_K2_CLASSES = KimiK2Classes()
+DEEPSEEK_CODER_CLASSES = DeepseekCoderClasses()
+FALCON_CLASSES = FalconClasses()
+BLOOM_CLASSES = BloomClasses()
+SUPERBPE_CLASSES = SuperBpeClasses()
+CHAMELEON_PUNCT_CLASSES = ChameleonPunctClasses()
+
+STAGES = {
+    "spark2_5": (SPARK_CLASSES, (
+        re.compile("0|[^0]+"),
+        re.compile("[kqmz]+|[^kqmz]+"),
+        re.compile("!A+|[^\r\nAak!pq]?[Aak~m]+| ?[!pq]+|[\r\n]|[ \t\r\n]+(?![^ \t\r\n])|[ \t\r\n]+"),
+    )),
+    "deepseek-v3": (SPARK_CLASSES, (
+        re.compile("0{1,3}|[^0]+"),
+        re.compile("[kqmz]+|[^kqmz]+"),
+        re.compile("!A+|[^\r\nAak!pq]?[Aak~m]+| ?[!pq]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
+    )),
+    "tekken": (TEKKEN_CLASSES, (re.compile(
+        "[^\r\nUlo0]?[Uo~]*[lo~]+|[^\r\nUlo0]?[Uo~]+[lo~]*|0"
+        "| ?[^ \t\r\nUlo0]+[\r\n/]*|[ \t\r\n]*[\r\n]+|" + SPACES
+    ),)),
+    "gpt4o": (GPT4O_CLASSES, (re.compile(
+        f"[^\r\n{GPT4O_LETTERS}0]?[{GPT4O_UPPER}]*[{GPT4O_LOWER}]+(?i:{CONTRACTED})?"
+        f"|[^\r\n{GPT4O_LETTERS}0]?[{GPT4O_UPPER}]+[{GPT4O_LOWER}]*(?i:{CONTRACTED})?"
+        f"|0{{1,3}}| ?[^ \t\r\n{GPT4O_LETTERS}0]+[\r\n/]*|[ \t\r\n]*[\r\n]+|" + SPACES
+    ),)),
+    "kimi-k2": (KIMI_K2_CLASSES, (re.compile(
+        f"h+|[^\r\n{GPT4O_LETTERS}h0]?[{GPT4O_UPPER}]*[{GPT4O_LOWER}]+(?i:{CONTRACTED})?"
+        f"|[^\r\n{GPT4O_LETTERS}h0]?[{GPT4O_UPPER}]+[{GPT4O_LOWER}]*(?i:{CONTRACTED})?"
+        f"|0{{1,3}}| ?[^ \t\r\n{GPT4O_LETTERS}h0]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES
+    ),)),
+    "deepseek-coder": (DEEPSEEK_CODER_CLASSES, (
+        re.compile("[\r\n]"),
+        re.compile("[\t\r\n]?[ac]+"),
+        re.compile("[\t\r\n]?[pk]+"),
+        re.compile("[ckmz]+"),
+        re.compile("[0m]"),
+    )),
+    "falcon": (FALCON_CLASSES, (
+        re.compile("[;']+"),
+        re.compile(CONTRACTED + r"| ?[A-Za-zſ]+| ?[09]+| ?[';!]+|" + SPACES),
+        re.compile("999"),
+    )),
+    "bloom": (BLOOM_CLASSES, (
+        re.compile(" ?[^ \tp]+"),
+    )),
+    "viking": (BLOOM_CLASSES, (
+        re.compile(" ?[^ \tp]+"),
+        re.compile("0"),
+    )),
+    "superbpe": (SUPERBPE_CLASSES, (
+        re.compile("[09]+"),
+        re.compile(r"9{1,3}(?=(?:9{3})*(?!9))"),
+    )),
+}
+
+# T3077: Pre-tokenizers combining literal-text regex stages (table=None) with Unicode class-table stages
+MIXED_STAGES = {
+    "deepseek-llm": (
+        (None, re.compile("[\r\n]")),
+        (None, re.compile(f"[{_ONIG_WS}]?[{DEEPSEEK_LLM_LETTERS}]+")),
+        (None, re.compile(f"[{_ONIG_WS}]?[!-/:-~！-／：-～‘-‟　-。]+")),
+        (None, re.compile(f"[{_ONIG_WS}]+\\Z")),
+        (None, re.compile("[一-龥ࠀ-一가-퟿]+")),
+        (CHAR_CLASSES, re.compile("0+")),
+    ),
+    "chameleon": (
+        (None, re.compile(r"<sentinel:[0-9]+>")),
+        (None, re.compile(r"IMGIMG[A-I]{1,4}Z")),
+        (None, re.compile("[\t\n]|    |  ")),
+        (CHAR_CLASSES, re.compile("0")),
+        (CHAMELEON_PUNCT_CLASSES, re.compile("p")),
+        (CHAR_CLASSES, PATTERNS["gpt2"]),
+    ),
+}
+
+def bert_pretokenize(text: str) -> list[str]:
+    """Split text like Hugging Face BertPreTokenizer: whitespace split + isolate punctuation."""
+    tokens: list[str] = []
+    start: int | None = None
+    for i, ch in enumerate(text):
+        cat = unicodedata.category(ch)
+        is_ws = ch.isspace()
+        is_punct = cat.startswith("P") or (ch.isascii() and not ch.isalnum() and not is_ws)
+        if is_ws:
+            if start is not None:
+                tokens.append(text[start:i])
+                start = None
+        elif is_punct:
+            if start is not None:
+                tokens.append(text[start:i])
+                start = None
+            tokens.append(ch)
+        elif start is None:
+            start = i
+    if start is not None:
+        tokens.append(text[start:])
+    return tokens
+
+
+SUPPORTED_PRETOKENIZERS: frozenset[str] = (
+    frozenset(PATTERNS) | frozenset(STAGED) | frozenset(STAGES) | frozenset(MIXED_STAGES)
+    | frozenset(("bert", "whitespace", "none"))
+)
 
 
 def isolated(pattern, classes, start, end):
@@ -313,6 +529,26 @@ def pretokenize(text, pattern):
         [^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+
     All nine are checked against the real patterns in tests/unit/test_bytebpe.py and tests/unit/test_llama3.py.
     """
+    if pattern == "none":
+        return [text] if text else []
+    if pattern == "whitespace":
+        return text.split()
+    if pattern == "bert":
+        return bert_pretokenize(text)
+    if pattern in MIXED_STAGES:
+        spans = [(0, len(text))]
+        translated: dict[int, str] = {}
+        for table, stage in MIXED_STAGES[pattern]:
+            if table is None:
+                source = text
+            else:
+                key = id(table)
+                source = translated.get(key)
+                if source is None:
+                    source = text.translate(table)
+                    translated[key] = source
+            spans = [piece for start, end in spans for piece in isolated(stage, source, start, end)]
+        return [text[start:end] for start, end in spans]
     if pattern in STAGES:
         table, stages = STAGES[pattern]
         classes, spans = text.translate(table), [(0, len(text))]
@@ -450,7 +686,9 @@ def plamo_breaks(breaks):
 # default is the default
 SETTINGS = {"tokenizer_kind": "kind", "nfkc": "nfkc", "nfc": "nfc", "pretokenizer": "pretokenizer",
             "ignore_merges": "ignore_merges", "collapse": "collapse", "unknown": "unknown", "lowercase": "lowercase",
-            "prefixed": "prefixed", "spaced": "spaced", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped"}
+            "prefixed": "prefixed", "spaced": "spaced", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped",
+            "continuing_subword_prefix": "continuing_subword_prefix",
+            "max_input_chars_per_word": "max_input_chars_per_word"}
 # T258: the whitespace an added token with lstrip or rstrip takes in with it (the real tokenizers' char::is_whitespace,
 # Unicode's White_Space: str.isspace less \x1c to \x1f, which tests/unit/test_stripped.py holds this to)
 WHITE_SPACE = "\x09\x0a\x0b\x0c\x0d \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"

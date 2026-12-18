@@ -22,11 +22,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
 from convert.imatrix import (
     DEFAULT_JA_CODE_CORPUS,
+    MIXED_PRECISION_PROFILES,
     ImatrixCollector,
     ImatrixData,
+    build_mixed_precision_plan,
     classify_calibration_domains,
     summarize_imatrix,
     write_imatrix,
+    write_mixed_precision_plan,
 )
 
 
@@ -157,6 +160,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sample tokens evenly across corpus lines to avoid early-line domain starvation",
     )
     parser.add_argument("--max-tokens", type=int, default=256, help="Maximum calibration tokens to process")
+    parser.add_argument(
+        "--mixed-precision-profile",
+        choices=tuple(sorted(MIXED_PRECISION_PROFILES)),
+        default=None,
+        help="Optional standardized mixed-precision profile to generate from the computed imatrix",
+    )
+    parser.add_argument(
+        "--plan-output",
+        default=None,
+        help="Optional JSON output path for the generated mixed-precision plan (defaults to profile 'balanced' if omitted)",
+    )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Print JSON summary to stdout")
     return parser
 
@@ -213,6 +227,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
         nbytes = write_imatrix(output_path, data)
+        plan: dict[str, Any] | None = None
+        plan_bytes: int | None = None
+        if args.mixed_precision_profile is not None or args.plan_output is not None:
+            profile_name = args.mixed_precision_profile or "balanced"
+            plan = build_mixed_precision_plan(data, profile=profile_name)
+            if args.plan_output is not None:
+                plan_path = Path(args.plan_output)
+                if plan_path.is_dir():
+                    raise ValueError(f"plan output path is a directory: {plan_path}")
+                plan_bytes = write_mixed_precision_plan(plan_path, plan)
     except (OSError, UnicodeDecodeError, zipfile.BadZipFile, ValueError, TypeError) as exc:
         sys.stderr.write(f"calc_imatrix: ERROR: {exc}\n")
         return 2
@@ -220,6 +244,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = summarize_imatrix(data)
     if domain_mix is not None:
         summary["domain_mix"] = domain_mix
+    if plan is not None:
+        summary["mixed_precision_plan"] = plan
+    if args.plan_output is not None and plan_bytes is not None:
+        summary["plan_output"] = str(args.plan_output)
+        summary["plan_bytes"] = plan_bytes
     summary["output"] = str(args.output)
     summary["bytes"] = nbytes
     if args.as_json:

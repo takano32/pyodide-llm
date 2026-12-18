@@ -26,6 +26,7 @@ PAGE_MODULES_CORE=(
   tests/contracts/paths-check.ts
   tests/checks/silent-check.ts
   tests/contracts/updated-check.ts
+  tests/checks/wasm64-pointer-lint-check.ts
 )
 
 PAGE_MODULES_CONTRACTS=(
@@ -54,6 +55,55 @@ PAGE_MODULES_CONTRACTS=(
   tests/contracts/page-parts-check.ts
   tests/contracts/markdown-check.ts
   tests/contracts/repository-check.ts
+  tests/contracts/asr-panel-check.ts
+  tests/contracts/audio-input-check.ts
+  tests/contracts/backend-check.ts
+  tests/contracts/bench-quick-check.ts
+  tests/contracts/branches-check.ts
+  tests/contracts/cancel-load-check.ts
+  tests/contracts/checkpoint-transfer-check.ts
+  tests/contracts/code-interpreter-check.ts
+  tests/contracts/compare-check.ts
+  tests/contracts/context-meter-check.ts
+  tests/contracts/decide-live-check.ts
+  tests/contracts/diagnostics-check.ts
+  tests/contracts/embed-component-check.ts
+  tests/contracts/error-recovery-check.ts
+  tests/contracts/i18n-check.ts
+  tests/contracts/local-mirror-check.ts
+  tests/contracts/lora-check.ts
+  tests/contracts/markdown-enhance-check.ts
+  tests/contracts/mobile-resilience-check.ts
+  tests/contracts/mobile-ui-check.ts
+  tests/contracts/multimodal-ux-check.ts
+  tests/contracts/multitab-check.ts
+  tests/contracts/offline-ux-check.ts
+  tests/contracts/openai-client-check.ts
+  tests/contracts/opfs-thermal-check.ts
+  tests/contracts/picker-meta-check.ts
+  tests/contracts/picker-ui-check.ts
+  tests/contracts/pyodide-optional-check.ts
+  tests/contracts/rag-panel-check.ts
+  tests/contracts/schemas-check.ts
+  tests/contracts/ssot-check.ts
+  tests/contracts/structured-doc-check.ts
+  tests/contracts/styles-responsive-check.ts
+  tests/contracts/support-report-check.ts
+  tests/contracts/tool-calling-check.ts
+  tests/contracts/ui-a11y-check.ts
+  tests/contracts/validate-wgsl-check.ts
+  tests/contracts/voice-check.ts
+  tests/contracts/wgsl-adreno-audit-check.ts
+  tests/contracts/wgsl-apple-metal-audit-check.ts
+  tests/contracts/wgsl-d3d12-audit-check.ts
+  tests/contracts/wgsl-mali-matrix-audit-check.ts
+  tests/contracts/wgsl-storage-aliasing-check.ts
+  tests/contracts/wgsl-uniform-std140-check.ts
+  tests/contracts/wgsl-vulkan-subgroup-audit-check.ts
+  tests/contracts/worker-extensions-check.ts
+  tests/contracts/workspaces-check.ts
+  tests/worker/worker-burst-order-check.ts
+  tests/worker/worker-pyodide-retry-check.ts
 )
 
 PAGE_MODULES_GPU_RUNTIME=(
@@ -80,6 +130,46 @@ PAGE_MODULES_GPU_RUNTIME=(
   tests/contracts/sizes-check.ts
   tests/contracts/jspi-check.ts
   tests/runtime/mlx4-shader-check.ts
+  tests/bench/nextgen-check.ts
+  tests/bench/quick-mobile-check.ts
+  tests/gpu/ergo-moe-shader-check.ts
+  tests/gpu/ergo-residual-shader-check.ts
+  tests/gpu/gated-residual-shader-check.ts
+  tests/gpu/gpu-block-audit-check.ts
+  tests/gpu/gpu-device-audit-check.ts
+  tests/gpu/gpu-fallback-e2e-check.ts
+  tests/gpu/gpu-tokenforms-audit-check.ts
+  tests/gpu/gpu-tokens-audit-check.ts
+  tests/gpu/gpu-vision-audit-check.ts
+  tests/gpu/gpu-weights-audit-check.ts
+  tests/gpu/moe-shader-check.ts
+  tests/gpu/shaders-matvec-audit-check.ts
+  tests/gpu/shaders-sample-audit-check.ts
+  tests/gpu/shaders-steps-audit-check.ts
+  tests/gpu/shaders-superblocks-audit-check.ts
+  tests/gpu/sparse-attn-shader-check.ts
+  tests/gpu/token-extensions-dispatch-check.ts
+  tests/gpu/vit-shader-check.ts
+  tests/kernels/kernel-window-boundary-audit-check.ts
+  tests/kernels/nextgen-simd-check.ts
+  tests/kernels/wasm64-shared-5gib-mt-check.ts
+  tests/runtime/atomics-waitasync-fallback-check.ts
+  tests/runtime/checkpoint-fast-header-check.ts
+  tests/runtime/expert-cache-check.ts
+  tests/runtime/expert-cache-tuning-check.ts
+  tests/runtime/extensions-dispatch-check.ts
+  tests/runtime/gpu-only-ram-reduction-check.ts
+  tests/runtime/gpuside-contract-check.ts
+  tests/runtime/lazy-chunks-check.ts
+  tests/runtime/model-switch-reuse-check.ts
+  tests/runtime/opfs-fault-injection-check.ts
+  tests/runtime/opfs-manifest-cache-check.ts
+  tests/runtime/opfs-moe-offload-check.ts
+  tests/runtime/opfs-quota-eviction-check.ts
+  tests/runtime/opfs-unsupported-fallback-check.ts
+  tests/runtime/wasm32-heap-fit-check.ts
+  tests/runtime/wasm64-memory-pressure-check.ts
+  tests/runtime/worker-pool-degradation-check.ts
 )
 
 page_modules_core() {

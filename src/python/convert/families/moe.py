@@ -4,7 +4,7 @@
 from engine.layout import moe_form
 
 from convert.families.family import refuse
-from convert.families.llama import GGUF_LAYER, GGUF_NAMES, LLAMA, QWEN3, check, gguf_config
+from convert.families.llama import GGUF_LAYER, GGUF_NAMES, LLAMA, QWEN3, check, gguf_config, gguf_turned
 from convert.families.qwen35 import (
     QWEN35,
     QWEN35_GGUF_LAYER,
@@ -27,6 +27,14 @@ GGUF_MOE_LAYER = {
     "ffn_gate_shexp": "mlp.shared_expert.gate_proj",
     "ffn_down_shexp": "mlp.shared_expert.down_proj",
     "ffn_up_shexp": "mlp.shared_expert.up_proj",
+}
+
+MIXTRAL_GGUF_LAYER = {
+    **{k: v for k, v in GGUF_LAYER.items() if k not in ("ffn_gate", "ffn_up", "ffn_down")},
+    "ffn_gate_inp": "block_sparse_moe.gate",
+    "ffn_gate_exps": "block_sparse_moe.experts.w1",
+    "ffn_down_exps": "block_sparse_moe.experts.w2",
+    "ffn_up_exps": "block_sparse_moe.experts.w3",
 }
 
 
@@ -224,7 +232,10 @@ MIXTRAL = LLAMA._replace(
     after=moe_defaults,
     form={"moe": moe_from_config},
     prefix=mixtral_prefix,
-    gguf=None,
+    gguf="mixtral",
+    gguf_names=(GGUF_NAMES, "model.layers.{}.", MIXTRAL_GGUF_LAYER),
+    gguf_config=moe_gguf_config,
+    gguf_marks=gguf_turned,
 )
 
 QWEN35_MOE = QWEN35._replace(

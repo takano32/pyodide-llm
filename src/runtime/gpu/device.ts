@@ -94,7 +94,7 @@ type Pass = [GPUComputePipeline, GPUBindGroup, number, number];
 const whyOf = (error: unknown) => errorMessage(error);
 
 // GPUBufferUsage's values (the name itself is missing where there is no WebGPU)
-const STORAGE = 0x80, COPY_DST = 0x8, COPY_SRC = 0x4, MAP_READ = 0x1, UNIFORM = 0x40;
+const STORAGE = 0x80, COPY_DST = 0x8, COPY_SRC = 0x4, MAP_READ = 0x1, UNIFORM = 0x40, INDIRECT = 0x100;
 // the bytes that go to the GPU through a copy of their own at a time (writeBuffer takes no view of a shared memory
 // everywhere, and copies what it is given at once)
 const CHUNK = 8 << 20;
@@ -448,8 +448,43 @@ function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, gro
   pass.setBindGroup(0, group);
   pass.dispatchWorkgroups(x, y, z);
 }
+function dispatchDynamic(
+  pass: GPUComputePassEncoder,
+  pipeline: GPUComputePipeline,
+  group: GPUBindGroup,
+  dynamicOffsets: readonly number[],
+  x: number,
+  y = 1,
+  z = 1,
+) {
+  if (!Number.isInteger(x) || x < 0 || !Number.isInteger(y) || y < 0 || !Number.isInteger(z) || z < 0) {
+    throw new Error(`dispatchDynamic: invalid workgroup counts (${x}, ${y}, ${z})`);
+  }
+  pass.setPipeline(pipeline);
+  pass.setBindGroup(0, group, dynamicOffsets);
+  pass.dispatchWorkgroups(x, y, z);
+}
+function dispatchIndirect(
+  pass: GPUComputePassEncoder,
+  pipeline: GPUComputePipeline,
+  group: GPUBindGroup,
+  indirectBuffer: GPUBuffer,
+  indirectOffset = 0,
+  dynamicOffsets?: readonly number[],
+) {
+  if (!Number.isInteger(indirectOffset) || indirectOffset < 0 || indirectOffset % 4 !== 0) {
+    throw new Error(`dispatchIndirect: indirectOffset must be a non-negative 4-byte aligned integer, got ${indirectOffset}`);
+  }
+  pass.setPipeline(pipeline);
+  if (dynamicOffsets && dynamicOffsets.length > 0) {
+    pass.setBindGroup(0, group, dynamicOffsets);
+  } else {
+    pass.setBindGroup(0, group);
+  }
+  pass.dispatchWorkgroupsIndirect(indirectBuffer, indirectOffset);
+}
 
-export { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, CHUNK, rowBytes, angleHeadsOf, widestHead, model, stopping, lost, stopAsked, handed, held, within, isLate, clock, openDevice,
+export { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, INDIRECT, CHUNK, rowBytes, angleHeadsOf, widestHead, model, stopping, lost, stopAsked, handed, held, within, isLate, clock, openDevice,
   evaluateAdapterEligibility, selectDeviceRequest, formatDeviceLostReason, resolveRemembered, formatAdapterDescription,
-  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, stagingPoolStatsOf, compilePipelinesParallel, bind, dispatch };
+  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, stagingPoolStatsOf, compilePipelinesParallel, bind, dispatch, dispatchDynamic, dispatchIndirect };
 export type { Model, Open, Bound, Whole, Pass, Opening };

@@ -22,7 +22,10 @@ def test_family_constraints_doc_is_up_to_date() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr or proc.stdout
-    assert "29 families" in proc.stdout
+    import json
+
+    expected_count = len(json.loads(SCHEMA.read_text(encoding="utf-8"))["families"])
+    assert f"{expected_count} families" in proc.stdout
 
 
 def test_family_constraints_contains_all_schema_families_and_columns() -> None:

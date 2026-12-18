@@ -83,6 +83,7 @@ md, mhd, proj = m * m * ed, cfg["mergerHiddenDim"], cfg["projectionDim"]
 tensors = {
     "v.patch_embd.weight": f32("patchW", (ed, pd)),
     "v.patch_embd.bias": f32("patchB", (ed,)),
+    "v.position_embd.weight": f32("posEmbed", (n, ed)),
     "v.post_ln.weight": f32("postLnW", (ed,)),
     "v.post_ln.bias": f32("postLnB", (ed,)),
     "mm.0.weight": f32("mm0W", (mhd, md)),
@@ -118,7 +119,7 @@ meta = {
 vis = Qwen3VLVision(meta, tensors)
 patches_arr = f32("patches", (n, pd))
 pos_arr = f32("posEmbed", (n, ed))
-vis.preprocess = lambda rgb, max_size=None: (patches_arr, gh, gw)
+vis.preprocess = lambda rgb, max_size=None, **kwargs: (patches_arr, gh, gw)
 vis._interpolate_pos_embed = lambda _gh, _gw: pos_arr
 res = vis.encode(np.zeros((8, 8, 3), dtype=np.float32))
 print(base64.b64encode(res.astype(np.float32).tobytes()).decode("ascii"))

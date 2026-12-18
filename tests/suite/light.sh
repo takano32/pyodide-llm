@@ -13,6 +13,7 @@ part "unit tests of the engine" python -m pytest "${pytest_args[@]}"
 part "the ledger's tables of contents" python tests/ledger.py --check
 part "the task ledger and commit prefix contract (T1382)" node tests/contracts/task-ledger-check.ts
 part "strict Content-Security-Policy contract (T2801)" node tests/contracts/csp-check.ts
+part "no orphaned *-check.ts files (T3135.2)" node tests/contracts/orphan-checks-check.ts
 if command -v ruff >/dev/null 2>&1; then part "Python lint (ruff)" ruff check src/python scripts tests; fi
 part "shell scripts syntax (bash -n)" bash -c 'find tests -name "*.sh" -print0 | xargs -0 -n1 bash -n'
 if command -v pyright >/dev/null 2>&1; then part "Python types (pyright)" pyright; fi
@@ -29,6 +30,7 @@ part "unit tests of the page's modules" page_modules
 # the page resolves the latest Pyodide release when it is opened, so test against that one
 part "the latest Pyodide" npm install --no-save pyodide@latest
 part "smoke test" node tests/smoke.ts
+part "pure-Python wheel in standalone Pyodide (T917)" node tests/contracts/pyodide-wheel-check.ts
 # T229: the kernels of Qwen3.5's linear attention against the same arithmetic in JavaScript (under a second)
 part "the delta rule's kernels" node tests/kernels/delta-check.ts
 # T260: the kernel of an LFM2's convolution layer against the same arithmetic in JavaScript and in NumPy, to the bit
@@ -166,6 +168,32 @@ part "SharedArrayBuffer Atomics.wait/notify deadlock recovery (T1089)" node test
 part "WASM kernel exports & forward signature parity gate (T1090)" node tests/contracts/kernel-exports-parity-check.ts
 node tests/contracts/pyodide-buffer-safety-check.ts
 part "stateful kernels 2048-step drift & 32/64-bit parity (T1092)" node tests/kernels/stateful-drift-check.ts
+# T3135.2: Python-backed contract, runtime, GPU, and kernel checks
+LIGHT_PY_CHECKS=(
+  tests/contracts/catalog-check.ts
+  tests/contracts/catalog-update-check.ts
+  tests/contracts/hf-links-check.ts
+  tests/contracts/history-check.ts
+  tests/contracts/llama4-check.ts
+  tests/contracts/mla-check.ts
+  tests/contracts/rwkv7-check.ts
+  tests/gpu/extended-kernels-1-check.ts
+  tests/gpu/extended-kernels-2-check.ts
+  tests/gpu/gpu-vision-runner-check.ts
+  tests/gpu/shaders-extended-blocks-parity-check.ts
+  tests/gpu/video-vision-check.ts
+  tests/gpu/worker-vision-webgpu-check.ts
+  tests/kernels/kv-q8-0-check.ts
+  tests/kernels/mxfp4-wasm-check.ts
+  tests/runtime/ergo-moe-check.ts
+  tests/runtime/ergo-residual-check.ts
+  tests/runtime/gated-residual-check.ts
+  tests/runtime/kv-snapshot-opfs-check.ts
+  tests/runtime/moe-forward-check.ts
+  tests/runtime/ngram-ple-check.ts
+  tests/runtime/sparse-attn-check.ts
+)
+part "Python-backed contract, runtime, GPU, and kernel checks (T3135.2)" run_parallel_node "${LIGHT_PY_CHECKS[@]}"
 # T1012: enforce bundle gzip budget & lazy-chunk isolation whenever dist/ is built
 if [ -d dist/_astro ]; then part "bundle size and lazy-chunk budget (T1012)" node tests/checks/bundle-budget-check.ts; fi
 

@@ -135,6 +135,7 @@ export function buildGpuModelDescriptor(input: DescriptorInput): { shape: Shape;
     moeB1: floats("moe_b1"),
     moeB2: floats("moe_b2"),
     moeB3: floats("moe_b3"),
+    moeSharedGate: floats("moe_shared_gate"),
     sized: {
       matrices: Object.fromEntries(
         (["wq_wide", "wk_wide", "wv_wide", "wo_wide", "per_layer_projection", "ple_gate", "ple_proj", "w1_double", "w2_double", "w3_double"] satisfies TensorName[])

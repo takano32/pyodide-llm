@@ -1,63 +1,28 @@
 """Continuation of test_conduct.py (split for T712)."""
 import json
-import random
 import struct
-from pathlib import Path
 
-import llama2_convert
 import pytest
 from conduct_hub import (
     THREE,
-    Absent,
     File,
-    Folder,
     Hub,
     MiB,
     StandIn,
     answer,
     answered,
-    answering,
-    cut,
-    direct,
     gguf,
-    made,
     safetensors,
-    sound,
 )
-from conftest import synthetic_weights
 from convert import conduct as conducting
-from convert.conduct import SOURCES, TOKENIZERS, conduct, says_a_template, shards_of
-from convert.gguf import Incomplete
+from convert.conduct import SOURCES, TOKENIZERS, conduct, shards_of
 from test_conduct import (
-    ALPACA,
-    CASES,
-    CHATML,
     CONFIG,
-    EVERY_CASE,
-    FETCHES,
-    FIXTURES,
-    FOLDER_NAMES,
-    FOLDERS,
     HF,
-    NAMES,
     REVISION,
-    choice,
-    conducted,
-    directly,
-    ending,
-    expected_of,
-    gguf_base,
-    in_turn,
-    listed,
-    made_up,
-    readable,
-    real_files,
-    real_model,
     repository,
     requests_of,
 )
-from test_convert import hugging_face, safetensors_file
-from test_gguf import EPS, gguf_file, sentencepiece, unigram
 
 
 def test_a_refused_tokenizer_is_followed_by_the_next_candidate(monkeypatch):
@@ -209,11 +174,11 @@ def test_shards_are_fed_one_after_another_and_the_progress_counts_across_them(mo
     assert [request[2] for request in told[2:6]] == ["model.safetensors.index.json", *names]
     assert stand_in.handed[0] == "joined_shards(3 headers)"
     assert "base 0, start 0" in stand_in.handed[1]
-    # each from its own base, for the bytes of its tensors; before: the bytes of the shards before it, of them all
+    # T419/T3137.2.2: all 3 small shards arrived whole with their 512 KiB heads, so zero bytes are re-fetched
     assert [request for request in told if request[0] == "stream"] == [
-        ("stream", "weights", names[0], 308, 808, 0, 1230), ("stream", "weights", names[1], 108, 138, 500, 1230),
-        ("stream", "weights", names[2], 48, 748, 530, 1230)]
-    assert stand_in.handed[-1] == "fed 1230 bytes in 5 pieces; finish()"
+        ("stream", "weights", names[0], 808, 808, 1230, 1230), ("stream", "weights", names[1], 138, 138, 1230, 1230),
+        ("stream", "weights", names[2], 748, 748, 1230, 1230)]
+    assert stand_in.handed[-1] == "fed 1230 bytes in 3 pieces; finish()"
     # a shard that is not there ends it, with that shard
     del shards[names[1]]
     _, last, _ = requests_of(repository({"model.safetensors.index.json": index, **shards}, without=["model.safetensors"]), monkeypatch=monkeypatch)
@@ -224,7 +189,7 @@ def test_one_shard_named_by_the_index_is_that_file(monkeypatch):
     index = json.dumps({"weight_map": {"a": "model-00001-of-00001.safetensors", "b": "model-00001-of-00001.safetensors"}})
     files = repository({"model.safetensors.index.json": index, "model-00001-of-00001.safetensors": safetensors(900)}, without=["model.safetensors"])
     told, last, stand_in = requests_of(files, monkeypatch=monkeypatch)
-    assert told[-1] == ("stream", "weights", "model-00001-of-00001.safetensors", 308, 1208, 308, 1208)
+    assert told[-1] == ("stream", "weights", "model-00001-of-00001.safetensors", 1208, 1208, 1208, 1208)
     assert not any("joined_shards" in line for line in stand_in.handed) and "base 308, start 308" in stand_in.handed[0]
     del files["owner/model/model-00001-of-00001.safetensors"]
     assert requests_of(files, monkeypatch=monkeypatch)[1] == ("missing", "weights", "model-00001-of-00001.safetensors")
@@ -312,3 +277,57 @@ def test_what_the_answerer_fails_with_is_not_the_conducts_to_take(monkeypatch):
         with pytest.raises(ConnectionError):
             steps.throw(ConnectionError("the line"))
 
+
+
+def test_t419_safetensors_head_bytes_not_refetched_and_progress_eta_accounted(monkeypatch):
+    """T419/T3137.2.2: Safetensors tail bytes in the initial 0.5 MiB head are reused without re-fetching,
+    and on_progress/on_eta accurately account for prefetched transfer time and progress."""
+    StandIn().into(monkeypatch)
+    # 1. File larger than HEAD (1 MiB tensors + 308 byte header): stream must start at 524288, not 308
+    files = repository(weights=safetensors(1024 * 1024))
+    hub, told = Hub(files, HF, first=256 * 1024, rest=256 * 1024), []
+    progress_calls: list[float] = []
+    eta_calls: list[tuple[float, float | None]] = []
+    now = [100.0]
+
+    def fake_clock() -> float:
+        now[0] += 0.5
+        return now[0]
+
+    last = answered(
+        hub,
+        conduct(
+            HF,
+            on_progress=progress_calls.append,
+            on_eta=lambda share, eta: eta_calls.append((share, eta)),
+            progress_interval_s=0.0,
+            progress_clock=fake_clock,
+        ),
+        told,
+    )
+    assert last[0] == "done"
+    stream_req = [r for r in told if r[0] == "stream"][0]
+    # Header + tail up to 512 KiB already fetched; stream starts at 524288
+    assert stream_req[3] == 512 * 1024
+    assert stream_req[5] == 512 * 1024
+    assert stream_req[4] == stream_req[6] == 308 + 1024 * 1024
+    # Progress & ETA were notified for the prefetched ahead bytes before streaming finished
+    assert len(progress_calls) >= 2
+    assert progress_calls[0] > 0.0 and progress_calls[-1] == 1.0
+    assert len(eta_calls) >= 2
+    assert eta_calls[0][1] is not None and eta_calls[0][1] > 0.0
+    assert eta_calls[-1] == (1.0, 0.0)
+
+    # 2. Small file fitting completely inside the 512 KiB head: zero bytes re-fetched, progress still reported
+    small_progress: list[float] = []
+    small_hub, small_told = Hub(repository(weights=safetensors(2000)), HF), []
+    small_last = answered(
+        small_hub,
+        conduct(HF, on_progress=small_progress.append, progress_interval_s=0.0),
+        small_told,
+    )
+    assert small_last[0] == "done"
+    assert [line for line in small_hub.asked if "model.safetensors" in line] == [
+        "GET owner/model@0123456 model.safetensors bytes=0-524287"
+    ]
+    assert small_progress and small_progress[-1] == 1.0

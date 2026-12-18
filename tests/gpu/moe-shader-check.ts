@@ -52,8 +52,8 @@ const mockModel = {
 } as unknown as Model;
 
 const state = await prepareMoe(mockModel, moe, 4);
-assert.equal(createdShaders.length, 3);
-assert.equal(createdBuffers.length, 5);
+assert.equal(createdShaders.length, 5); // 3 routed + 2 shared-expert pipelines (moe.shared === 1)
+assert.equal(createdBuffers.length, 6); // 5 routed + sharedHidden scratch buffer
 
 const passes = moePasses(mockModel, state, {
   layer: 1,

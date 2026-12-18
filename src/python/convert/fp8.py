@@ -16,10 +16,29 @@ from engine.packing import quantize as quantize_int8
 from convert.mxfp4 import pack_mxfp4_interleaved
 
 RepackTarget = Literal["int8", "mxfp4", "q4_0", "q4_k", "float16", "float32"]
+FP8Dtype = Literal["e4m3fn", "e5m2"]
 
 VALID_REPACK_TARGETS: Final[frozenset[str]] = frozenset({"int8", "mxfp4", "q4_0", "q4_k", "float16", "float32"})
+_E4M3_DTYPE_ALIASES: Final[frozenset[str]] = frozenset(
+    {"e4m3", "e4m3fn", "float8_e4m3", "float8_e4m3fn", "f8_e4m3", "fp8_e4m3", "fp8_e4m3fn"}
+)
+_E5M2_DTYPE_ALIASES: Final[frozenset[str]] = frozenset(
+    {"e5m2", "float8_e5m2", "f8_e5m2", "fp8_e5m2"}
+)
 FP8_E4M3_MAX: Final[float] = 448.0
 FP8_E5M2_MAX: Final[float] = 57344.0
+
+
+def normalize_fp8_dtype(dtype: str = "e4m3fn") -> FP8Dtype:
+    """Normalize an FP8 dtype alias string to ``"e4m3fn"`` or ``"e5m2"``."""
+    if not isinstance(dtype, str):
+        raise ValueError(f"Unsupported FP8 dtype {dtype!r}; expected 'e4m3fn' or 'e5m2'.")
+    key = dtype.strip().lower()
+    if key in _E4M3_DTYPE_ALIASES:
+        return "e4m3fn"
+    if key in _E5M2_DTYPE_ALIASES:
+        return "e5m2"
+    raise ValueError(f"Unsupported FP8 dtype {dtype!r}; expected 'e4m3fn' or 'e5m2'.")
 
 
 def _is_valid_int(value: object) -> bool:
@@ -241,6 +260,44 @@ def dequantize_fp8_e5m2(
     return out
 
 
+def decode_fp8(
+    raw: bytes | bytearray | memoryview | np.ndarray,
+    *,
+    dtype: str = "e4m3fn",
+) -> npt.NDArray[np.float32]:
+    """Decode raw FP8 (E4M3FN or E5M2) bytes or uint8 array into float32 via lookup table."""
+    fmt = normalize_fp8_dtype(dtype)
+    if fmt == "e5m2":
+        return decode_fp8_e5m2(raw)
+    return decode_fp8_e4m3(raw)
+
+
+def encode_fp8(
+    arr: npt.ArrayLike,
+    *,
+    dtype: str = "e4m3fn",
+) -> npt.NDArray[np.uint8]:
+    """Quantize a finite float32 array to nearest OCP FP8 (E4M3FN or E5M2) uint8 codes."""
+    fmt = normalize_fp8_dtype(dtype)
+    if fmt == "e5m2":
+        return encode_fp8_e5m2(arr)
+    return encode_fp8_e4m3(arr)
+
+
+def dequantize_fp8(
+    weight_u8: npt.ArrayLike,
+    scale_inv: npt.ArrayLike | float | None,
+    *,
+    dtype: str = "e4m3fn",
+    block_size: tuple[int, int] = (128, 128),
+) -> npt.NDArray[np.float32]:
+    """Dequantize an FP8 E4M3FN or E5M2 weight tensor using per-tensor, per-row, or 2D block `weight_scale_inv`."""
+    fmt = normalize_fp8_dtype(dtype)
+    if fmt == "e5m2":
+        return dequantize_fp8_e5m2(weight_u8, scale_inv, block_size=block_size)
+    return dequantize_fp8_e4m3(weight_u8, scale_inv, block_size=block_size)
+
+
 def pack_q4_0_blocks(arr: npt.ArrayLike) -> bytes:
     """Pack float32 array (last dim multiple of 32) into ggml Q4_0 18-byte blocks (f16 scale + 16 nibble bytes)."""
     xf = _as_float32_array(arr, "Q4_0 input")
@@ -273,8 +330,10 @@ def stream_repack_fp8(
     target: str = "int8",
     block_size: tuple[int, int] = (128, 128),
     row_chunk: int = 128,
+    dtype: str = "e4m3fn",
 ) -> Iterator[bytes | tuple[np.ndarray, np.ndarray]]:
-    """Stream-repack a 2D FP8 E4M3FN weight matrix row-by-row into int8, mxfp4, q4_0, float16, or float32."""
+    """Stream-repack a 2D FP8 (E4M3FN or E5M2) weight matrix row-by-row into int8, mxfp4, q4_0, float16, or float32."""
+    fmt = normalize_fp8_dtype(dtype)
     if scale_inv is None:
         raise ValueError("FP8 weight_scale_inv is missing.")
     wu = _as_weight_u8(weight_u8)
@@ -305,7 +364,7 @@ def stream_repack_fp8(
                 b0 = r0 // br
                 b1 = (r1 + br - 1) // br
                 sub_s = scale_arr[b0:b1]
-            chunk_f32 = dequantize_fp8_e4m3(sub_w, sub_s, block_size=(br, bc))
+            chunk_f32 = dequantize_fp8(sub_w, sub_s, dtype=fmt, block_size=(br, bc))
             if target == "int8":
                 yield quantize_int8(chunk_f32)
             elif target == "mxfp4":

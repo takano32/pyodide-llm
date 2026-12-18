@@ -10,11 +10,17 @@ import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import IO
+from typing import IO, Any
 
-from engine.mcp_server import McpServer
+from engine.mcp_server import (
+    ERR_TOOL_VALIDATION,
+    CancelToken,
+    McpError,
+    McpServer,
+    McpTool,
+)
 
-from pyodide_llm.api import load, load_translator
+from pyodide_llm.api import load, load_translator, rerank, seq2seq
 from pyodide_llm.cli import detect_simdkernel, resolve_model_paths
 
 MAX_ARGV_LENGTH: int = 256
@@ -60,6 +66,120 @@ def build_mcp_parser() -> argparse.ArgumentParser:
     return parser
 
 
+
+RERANK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "query": {"type": "string", "description": "Search query string."},
+        "documents": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Candidate documents to rank.",
+        },
+        "top_k": {"type": "integer", "minimum": 1, "description": "Optional maximum results to return."},
+        "dim": {"type": "integer", "minimum": 1, "default": 256, "description": "Embedding dimension for cosine fallback."},
+    },
+    "required": ["query", "documents"],
+    "additionalProperties": False,
+}
+
+SEQ2SEQ_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "text": {"type": "string", "description": "Source text to transform/translate."},
+        "token_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "Optional raw encoder token IDs.",
+        },
+        "max_new_tokens": {"type": "integer", "minimum": 1, "default": 64},
+        "forced_bos_token_id": {"type": "integer"},
+    },
+    "additionalProperties": False,
+}
+
+
+def register_extended_tools(
+    server: McpServer,
+    *,
+    model: Any | None = None,
+    translator: Any | None = None,
+    seq2seq_model: Any | None = None,
+) -> McpServer:
+    """Register `rerank` and `seq2seq` tools on an McpServer instance (T3144.1.1)."""
+
+    def _tool_rerank(
+        *,
+        query: str | None = None,
+        documents: list[str] | None = None,
+        top_k: int | None = None,
+        dim: int = 256,
+        cancel_token: CancelToken | None = None,
+    ) -> dict[str, Any]:
+        if cancel_token is not None:
+            cancel_token.raise_if_cancelled()
+        if not isinstance(query, str) or documents is None or not isinstance(documents, list):
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "Both 'query' (string) and 'documents' (list of strings) are required for rerank.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "rerank"},
+            )
+        results = rerank(query, documents, model=model, top_k=top_k, dim=dim)
+        return {"results": results, "count": len(results)}
+
+    def _tool_seq2seq(
+        *,
+        text: str | None = None,
+        token_ids: list[int] | None = None,
+        max_new_tokens: int = 64,
+        forced_bos_token_id: int | None = None,
+        cancel_token: CancelToken | None = None,
+    ) -> dict[str, Any]:
+        if cancel_token is not None:
+            cancel_token.raise_if_cancelled()
+        if text is None and token_ids is None:
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "Either 'text' or 'token_ids' must be provided for seq2seq.",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
+        target_model = seq2seq_model if seq2seq_model is not None else translator
+        if target_model is None:
+            raise McpError(
+                ERR_TOOL_VALIDATION,
+                "No seq2seq or translator model is loaded on this MCP server (pass --translator-model).",
+                error_type="TOOL_VALIDATION_ERROR",
+                data={"tool": "seq2seq"},
+            )
+        source: str | list[int] = token_ids if token_ids is not None else str(text)
+        return seq2seq(
+            target_model,
+            source,
+            max_new_tokens=max_new_tokens,
+            forced_bos_token_id=forced_bos_token_id,
+        )
+
+    server.register_tool(
+        McpTool(
+            name="rerank",
+            description="Rerank candidate documents against a query locally.",
+            input_schema=RERANK_SCHEMA,
+            handler=_tool_rerank,
+        )
+    )
+    server.register_tool(
+        McpTool(
+            name="seq2seq",
+            description="Run local encoder-decoder (T5/BART/Marian) sequence-to-sequence generation.",
+            input_schema=SEQ2SEQ_SCHEMA,
+            handler=_tool_seq2seq,
+        )
+    )
+    return server
+
+
 def create_server_from_args(args: argparse.Namespace) -> McpServer:
     if args is None or not hasattr(args, "model") or not hasattr(args, "translator_model"):
         raise TypeError(f"args must be an argparse.Namespace, got {type(args).__name__}")
@@ -97,7 +217,8 @@ def create_server_from_args(args: argparse.Namespace) -> McpServer:
         shortlist = _require_existing_file(Path(shortlist_arg), "--shortlist") if shortlist_arg else None
         translator = load_translator(translator_path, src_vocab, tgt_vocab, shortlist=shortlist)
 
-    return McpServer(model=model, translator=translator)
+    server = McpServer(model=model, translator=translator)
+    return register_extended_tools(server, model=model, translator=translator)
 
 
 def main(
@@ -151,8 +272,11 @@ __all__ = [
     "MAX_PATH_LENGTH",
     "McpServer",
     "build_mcp_parser",
+    "RERANK_SCHEMA",
+    "SEQ2SEQ_SCHEMA",
     "create_server_from_args",
     "main",
+    "register_extended_tools",
 ]
 
 

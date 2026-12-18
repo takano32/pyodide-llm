@@ -33,7 +33,7 @@ describe("StatusIndicator.tsx strict TypeScript & lazy-load boundary (T2017)", (
 
   it("stays lightweight at the page shell boundary without importing runtime/WASM/GPU modules", () => {
     const imports = Array.from(SOURCE.matchAll(/^import\s+.*?from\s+["']([^"']+)["'];/gm)).map((m) => m[1]);
-    expect(imports).toEqual(["preact", "../store.ts"]);
+    expect(imports).toEqual(["preact", "../i18n.ts", "../store.ts"]);
     for (const spec of imports) {
       expect(spec).not.toContain("runtime/");
       expect(spec).not.toContain("pyodide");
@@ -45,7 +45,7 @@ describe("StatusIndicator.tsx strict TypeScript & lazy-load boundary (T2017)", (
 
 describe("StatusIndicator.tsx accessibility, state guards, and mounting contracts (T2017)", () => {
   it("sets aria-live='off' on telemetry badge to avoid per-token screen-reader announcements", () => {
-    expect(SOURCE).toContain('<span class="signal-telemetry" aria-live="off">');
+    expect(SOURCE).toContain('<span class="signal-telemetry" aria-live="off"');
   });
 
   it("returns null when idle (not generating and 0 tokens) and renders compact token counts when active", () => {

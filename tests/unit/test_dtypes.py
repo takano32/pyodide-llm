@@ -295,21 +295,22 @@ def test_the_stored_types_and_what_comes_from_their_table():
     blocks_of_256 = {"Q2_K": (10, 84), "Q3_K": (11, 110), "Q4_K": (12, 144), "Q5_K": (13, 176), "Q6_K": (14, 210),
                      "IQ2_XXS": (16, 66), "IQ2_XS": (17, 74), "IQ3_XXS": (18, 98),
                      "IQ1_S": (19, 50), "IQ3_S": (21, 110), "IQ2_S": (22, 82), "IQ4_XS": (23, 136), "IQ1_M": (29, 56)}
-    # (T505.1: and five more that are read and never kept, blocks of 32: name -> (ggml's id, values, bytes))
-    widened = {"Q4_0": (2, 32, 18),
-               "Q4_1": (3, 32, 20), "Q5_0": (6, 32, 22), "Q5_1": (7, 32, 24), "IQ4_NL": (20, 32, 18), "MXFP4": (39, 32, 17)}
+    # (T505.1 & T3071: types that are read and widened, never kept as raw blocks: name -> (ggml's id, values, bytes))
+    widened = {"Q8_K": (15, 256, 292), "TQ1_0": (34, 256, 54), "TQ2_0": (35, 256, 66),
+               "Q4_0": (2, 32, 18), "Q4_1": (3, 32, 20), "Q5_0": (6, 32, 22), "Q5_1": (7, 32, 24),
+               "Q8_1": (9, 32, 36), "IQ4_NL": (20, 32, 18), "MXFP4": (39, 32, 17)}
     # (T283: and a safetensors' U8, bytes as they are, which no GGUF stores: no ggml id)
-    assert list(SOURCES) == ["F32", "F16", "BF16", "Q8_0", "PQ2_0", "PTQ1_0", "Q1_0", *blocks_of_256, *widened, "F8_E4M3", "U8"]
+    assert list(SOURCES) == ["F32", "F16", "BF16", "Q8_0", "PQ2_0", "PTQ1_0", "Q1_0", *blocks_of_256, *widened, "F8_E4M3", "U8", "I8", "I32"]
     assert SOURCES["U8"].ggml is None and SOURCES["U8"].read(b"\x00\x05\xff").tolist() == [0, 5, 255]
     assert GGUF_TENSORS == {0: "F32", 1: "F16", 30: "BF16", 8: "Q8_0", 142: "PQ2_0", 143: "PTQ1_0", 41: "Q1_0",
                             **{ggml: name for name, (ggml, _) in blocks_of_256.items()},
                             **{ggml: name for name, (ggml, _, _) in widened.items()}}
     assert [(source.values, source.size) for source in SOURCES.values()] == [
         (1, 4), (1, 2), (1, 2), (32, 34), (128, 34), (128, 28), (128, 18), *[(256, size) for _, size in blocks_of_256.values()],
-        *[(values, size) for _, values, size in widened.values()], (1, 1), (1, 1)]
+        *[(values, size) for _, values, size in widened.values()], (1, 1), (1, 1), (1, 1), (1, 4)]
     assert {name: source.kernel for name, source in SOURCES.items()} == {
         "F32": None, "F16": None, "BF16": "widen_bf16", "Q8_0": "widen_q8_0", "PQ2_0": "widen_pq2_0", "PTQ1_0": "widen_ptq1_0", "Q1_0": None,
-        **dict.fromkeys(blocks_of_256), **dict.fromkeys(widened), "F8_E4M3": None, "U8": None}
+        **dict.fromkeys(blocks_of_256), **dict.fromkeys(widened), "F8_E4M3": None, "U8": None, "I8": None, "I32": None}
     assert source_of("a", "Q8_0") is SOURCES["Q8_0"]
     # (T501: the refusal names the type, and no list of the ones that are read)
     with pytest.raises(ValueError, match=r"^w is stored as I64, which is not read\.$"):
@@ -325,7 +326,7 @@ def test_a_stored_type_reads_the_values_its_entry_says_a_block_holds(name):
         with np.errstate(invalid="ignore"):  # (random bytes: some scales are NaNs)
             values = source.read(raw)
         # (T283: U8's are its bytes, which the plan unpacks)
-        assert values.shape == (blocks * source.values,) and values.dtype in ((np.uint8,) if name == "U8" else (np.float32, np.float16))
+        assert values.shape == (blocks * source.values,) and values.dtype in ((np.uint8,) if name == "U8" else (np.int8,) if name == "I8" else (np.int32,) if name == "I32" else (np.float32, np.float16))
 
 
 def test_a_reader_given_for_a_type_reads_it_and_the_tables_own_reads_the_rest(monkeypatch):

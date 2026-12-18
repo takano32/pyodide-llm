@@ -139,7 +139,7 @@ def dequantize_mxfp4_interleaved(raw: RawBuffer) -> NDArray[np.float32]:
     """Decode interleaved 17-byte MXFP4 blocks (convert/readers.py SOURCES['MXFP4'] reader) to 1D float32."""
     if isinstance(raw, np.ndarray):
         buf = np.ascontiguousarray(_as_uint8_array(raw, name="interleaved buffer")).reshape(-1)
-    elif isinstance(raw, (bytes, bytearray, memoryview)):
+    elif isinstance(raw, (bytes, bytearray, memoryview)):  # pyright: ignore[reportUnnecessaryIsInstance]
         buf = np.frombuffer(raw, dtype=np.uint8)
     else:
         raise TypeError(f"MXFP4 interleaved input must be a bytes-like object or uint8 ndarray, got {type(raw).__name__}.")
@@ -169,7 +169,7 @@ def mxfp4_matvec_interleaved(
     """
     if len(shape) not in (2, 3):
         raise ValueError(f"MXFP4 matvec shape must be 2D or 3D, got {shape}.")
-    if any(isinstance(d, bool) or not isinstance(d, int) or d < 0 for d in shape):
+    if any(isinstance(d, bool) or not isinstance(d, int) or d < 0 for d in shape):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise ValueError(f"MXFP4 matvec shape dimensions must be non-negative ints, got {shape}.")
     out_dim, in_dim = shape[-2], shape[-1]
     if in_dim % MXFP4_BLOCK != 0:
@@ -177,7 +177,7 @@ def mxfp4_matvec_interleaved(
 
     if isinstance(raw, np.ndarray):
         buf = np.ascontiguousarray(_as_uint8_array(raw, name="interleaved buffer")).reshape(-1)
-    elif isinstance(raw, (bytes, bytearray, memoryview)):
+    elif isinstance(raw, (bytes, bytearray, memoryview)):  # pyright: ignore[reportUnnecessaryIsInstance]
         buf = np.frombuffer(raw, dtype=np.uint8)
     else:
         raise TypeError(f"MXFP4 interleaved input must be a bytes-like object or uint8 ndarray, got {type(raw).__name__}.")
@@ -193,7 +193,7 @@ def mxfp4_matvec_interleaved(
             raise ValueError(f"MXFP4 3D buffer size {buf.size} does not match expected {expected_bytes} for shape {shape}.")
         if expert is None:
             raise ValueError("expert index is required for 3D MXFP4 MoE tensor.")
-        if isinstance(expert, bool) or not isinstance(expert, int) or not (0 <= expert < n_experts):
+        if isinstance(expert, bool) or not isinstance(expert, int) or not (0 <= expert < n_experts):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise ValueError(f"expert index {expert!r} out of range [0, {n_experts}).")
         start = expert * expert_bytes
         slice_buf = buf[start:start + expert_bytes]

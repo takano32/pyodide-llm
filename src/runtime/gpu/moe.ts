@@ -2,9 +2,10 @@
 // boundary/dimension validation, buffer cleanup, and per-layer pass dispatch.
 import type { Moe } from "../contracts/form.ts";
 import { ENGINE } from "../shaders/engine.ts";
-import { GPT_OSS_SWIGLU_ALPHA, ergoMoeRouterParams, moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
+import { GPT_OSS_SWIGLU_ALPHA, MOE_INDIRECT_BUFFER_BYTES, MOE_INDIRECT_DOWN_ACCUM_OFFSET, MOE_INDIRECT_GATE_UP_OFFSET, ergoMoeRouterParams, moeDownParams, moeExpertParams, moeIndirectArgsParams, moeRouterParams, moeSharedDownParams, moeSharedGateUpParams } from "../shaders/moe.ts";
+import { moeSigmoidGroupTopkParams } from "../shaders/extended-kernels-2.ts";
 import type { Bound, Model, Pass } from "./device.ts";
-import { STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
+import { COPY_DST, COPY_SRC, INDIRECT, STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
 
 /** WebGPU guaranteed minimum for `maxComputeWorkgroupsPerDimension`. */
 export const MOE_MAX_WORKGROUPS_PER_DIM = 65535;
@@ -21,6 +22,7 @@ export type MoeScratchBuffers = {
   topkWeight: DestroyableBuffer;
   expertHidden: DestroyableBuffer;
   moeOut: DestroyableBuffer;
+  sharedHidden?: DestroyableBuffer | null;
 };
 
 export type MoeGpuState = {
@@ -29,13 +31,17 @@ export type MoeGpuState = {
   batch: number;
   routerPipe: GPUComputePipeline;
   ergoRouter: boolean;
+  groupRouterPipe?: GPUComputePipeline;
   emptyBias: GPUBuffer | null;
   gateUpPipe: GPUComputePipeline;
   downAccumPipe: GPUComputePipeline;
+  sharedGateUpPipe?: GPUComputePipeline;
+  sharedDownAccumPipe?: GPUComputePipeline;
   topkIdx: GPUBuffer;
   topkWeight: GPUBuffer;
   expertHidden: GPUBuffer;
   moeOut: GPUBuffer;
+  sharedHidden?: GPUBuffer;
 };
 
 export type MoeDispatchGrid = {
@@ -146,6 +152,7 @@ export function destroyMoe(state: MoeScratchBuffers | null | undefined): void {
     state.topkWeight,
     state.expertHidden,
     state.moeOut,
+    state.sharedHidden,
   ];
   for (const buf of buffers) {
     if (!buf) continue;
@@ -162,11 +169,20 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
   const { dim, activation } = m.plan;
   const { topkBytes, hiddenBytes, outBytes } = moeScratchSizes(moe, dim, batch);
   const ergoRouter = moe.router === "sigmoid";
-  const gateUpActivation = moe.swiglu_limit !== undefined ? "gpt_oss_swiglu" : activation === "gelu_erf" ? "gelu" : activation;
-  const [routerPipe, gateUpPipe, downAccumPipe] = await Promise.all([
+  const useGroupRouter = ergoRouter && (moe.n_group ?? 0) > 1 && (moe.topk_group ?? 0) > 0;
+  let gateUpActivation: "silu" | "gelu" | "relu2" | "gpt_oss_swiglu";
+  if (moe.swiglu_limit !== undefined) gateUpActivation = "gpt_oss_swiglu";
+  else if (activation === "gelu_erf" || activation === "gelu") gateUpActivation = "gelu";
+  else if (activation === "silu" || activation === "relu2") gateUpActivation = activation;
+  else throw new Error(`gpu/moe: unsupported MoE activation ${JSON.stringify(activation)}`);
+  const hasShared = moe.shared > 0 && moe.shared_dim > 0;
+  const [routerPipe, gateUpPipe, downAccumPipe, groupRouterPipe, sharedGateUpPipe, sharedDownAccumPipe] = await Promise.all([
     pipelineOf(m, ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK),
     pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: gateUpActivation })),
     pipelineOf(m, ENGINE.MOE_EXPERT_DOWN_ACCUM),
+    useGroupRouter ? pipelineOf(m, ENGINE.MOE_SIGMOID_GROUP_TOPK) : Promise.resolve(undefined),
+    hasShared ? pipelineOf(m, ENGINE.moeSharedExpertGateUpShader({ activation: gateUpActivation })) : Promise.resolve(undefined),
+    hasShared ? pipelineOf(m, ENGINE.MOE_SHARED_EXPERT_DOWN_ACCUM) : Promise.resolve(undefined),
   ]);
 
   const allocated: GPUBuffer[] = [];
@@ -181,19 +197,24 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
     const topkWeight = allocateTracked(topkBytes);
     const expertHidden = allocateTracked(hiddenBytes);
     const moeOut = allocateTracked(outBytes);
+    const sharedHidden = hasShared ? allocateTracked(Math.max(MIN_STORAGE_BUFFER_BYTES, batch * moe.shared_dim * 4)) : undefined;
     return {
       moe,
       dim,
       batch,
       routerPipe,
       ergoRouter,
+      ...(groupRouterPipe ? { groupRouterPipe } : {}),
       emptyBias,
       gateUpPipe,
       downAccumPipe,
+      ...(sharedGateUpPipe ? { sharedGateUpPipe } : {}),
+      ...(sharedDownAccumPipe ? { sharedDownAccumPipe } : {}),
       topkIdx,
       topkWeight,
       expertHidden,
       moeOut,
+      ...(sharedHidden ? { sharedHidden } : {}),
     };
   } catch (error) {
     for (const buf of allocated) {
@@ -227,6 +248,10 @@ export function moePasses(
     b3Buf?: GPUBuffer;
     outBuf: GPUBuffer;
     addResidual: boolean;
+    sharedW1Buf?: Bound;
+    sharedW2Buf?: Bound;
+    sharedW3Buf?: Bound;
+    sharedGateBuf?: GPUBuffer;
   },
 ): Pass[] {
   const { moe, dim } = state;
@@ -312,5 +337,233 @@ export function moePasses(
     grid.downAccum[0],
     grid.downAccum[1],
   ];
-  return [routerPass, gateUpPass, downAccumPass];
+  const passes: Pass[] = [routerPass, gateUpPass, downAccumPass];
+  if (
+    moe.shared > 0 &&
+    moe.shared_dim > 0 &&
+    opts.sharedW1Buf &&
+    opts.sharedW2Buf &&
+    opts.sharedW3Buf &&
+    state.sharedGateUpPipe &&
+    state.sharedDownAccumPipe &&
+    state.sharedHidden
+  ) {
+    passes.push(
+      ...moeSharedExpertPasses(m, state, {
+        layer,
+        tokens,
+        xBuf,
+        sharedW1Buf: opts.sharedW1Buf,
+        sharedW2Buf: opts.sharedW2Buf,
+        sharedW3Buf: opts.sharedW3Buf,
+        ...(opts.sharedGateBuf ? { sharedGateBuf: opts.sharedGateBuf } : {}),
+        outBuf,
+      }),
+    );
+  }
+  return passes;
+}
+
+/** T3139.2.2: Build WebGPU compute passes for MoE shared expert (gate/up -> down + optional sigmoid gate accumulate). */
+export function moeSharedExpertPasses(
+  m: Model,
+  state: MoeGpuState,
+  opts: {
+    layer: number;
+    tokens: number;
+    xBuf: GPUBuffer;
+    sharedW1Buf: Bound;
+    sharedW2Buf: Bound;
+    sharedW3Buf: Bound;
+    sharedGateBuf?: GPUBuffer;
+    outBuf: GPUBuffer;
+  },
+): Pass[] {
+  const { moe, dim } = state;
+  const gateUpPipe = state.sharedGateUpPipe;
+  const downAccumPipe = state.sharedDownAccumPipe;
+  const sharedHidden = state.sharedHidden;
+  if (!gateUpPipe || !downAccumPipe || !sharedHidden || moe.shared <= 0 || moe.shared_dim <= 0) {
+    throw new Error("moeSharedExpertPasses: shared expert pipelines/buffer not initialized (requires moe.shared > 0 and shared_dim > 0).");
+  }
+  assertNonNegativeSafeInt(opts.layer, "layer");
+  assertPositiveSafeInt(opts.tokens, "tokens");
+  if (opts.tokens > state.batch) {
+    throw new Error(`moeSharedExpertPasses tokens (${opts.tokens}) exceeds allocated batch (${state.batch}).`);
+  }
+  const sharedDim = moe.shared_dim;
+  const swigluLimit = moe.swiglu_limit ?? 7.0;
+  const swigluAlpha = moe.swiglu_alpha ?? GPT_OSS_SWIGLU_ALPHA;
+  const gateBuf = opts.sharedGateBuf ?? state.emptyBias;
+  if (!gateBuf) {
+    throw new Error("moeSharedExpertPasses: missing sharedGateBuf or emptyBias fallback buffer.");
+  }
+  const gp = uniform(m, moeSharedGateUpParams(dim, sharedDim, dim, opts.tokens, opts.layer, swigluLimit, swigluAlpha));
+  const dp = uniform(m, moeSharedDownParams(dim, sharedDim, dim, dim, opts.tokens, opts.layer, Boolean(opts.sharedGateBuf)));
+  const gateUpPass: Pass = [
+    gateUpPipe,
+    bind(m, gateUpPipe, [opts.xBuf, opts.sharedW1Buf, opts.sharedW3Buf, sharedHidden, gp]),
+    Math.ceil(sharedDim / 64),
+    opts.tokens,
+  ];
+  const downAccumPass: Pass = [
+    downAccumPipe,
+    bind(m, downAccumPipe, [sharedHidden, opts.sharedW2Buf, opts.xBuf, gateBuf, opts.outBuf, dp]),
+    Math.ceil(dim / 64),
+    opts.tokens,
+  ];
+  return [gateUpPass, downAccumPass];
+}
+
+/** T3139.1.1: Build compute pass for DeepSeek-V3 group-limited sigmoid Top-K MoE router (`MOE_SIGMOID_GROUP_TOPK`). */
+export function moeGroupRouterPass(
+  m: Model,
+  state: MoeGpuState,
+  opts: {
+    logitsBuf: Bound;
+    biasBuf?: GPUBuffer;
+  },
+): Pass {
+  const pipe = state.groupRouterPipe;
+  if (!pipe) {
+    throw new Error("moeGroupRouterPass: groupRouterPipe is not initialized (requires sigmoid router with n_group > 1 and topk_group > 0).");
+  }
+  const { moe } = state;
+  const nGroups = moe.n_group ?? 1;
+  const topkGroups = moe.topk_group ?? 1;
+  const bias = opts.biasBuf ?? state.emptyBias;
+  if (!bias) {
+    throw new Error("moeGroupRouterPass: missing bias or emptyBias buffer.");
+  }
+  const params = uniform(
+    m,
+    moeSigmoidGroupTopkParams(moe.experts, nGroups, topkGroups, moe.top_k, moe.routed_scaling_factor ?? 1.0),
+  );
+  return [pipe, bind(m, pipe, [opts.logitsBuf, bias, state.topkIdx, state.topkWeight, params]), 1, 1];
+}
+
+/** WebGPU minimum `minUniformBufferOffsetAlignment` guarantee (256 bytes). */
+export const DEFAULT_MIN_UNIFORM_OFFSET_ALIGNMENT = 256;
+
+export type DynamicUniformSlab = {
+  readonly data: Uint8Array<ArrayBuffer>;
+  readonly offsets: readonly number[];
+  readonly stride: number;
+};
+
+export type MoeIndirectPassEncoder = {
+  setPipeline(pipeline: GPUComputePipeline): void;
+  setBindGroup(index: number, bindGroup: GPUBindGroup, dynamicOffsets?: Iterable<number>): void;
+  dispatchWorkgroups(workgroupCountX: number, workgroupCountY?: number, workgroupCountZ?: number): void;
+  dispatchWorkgroupsIndirect(indirectBuffer: GPUBuffer, indirectOffset: number): void;
+};
+
+/** Round `bytes` up to a multiple of WebGPU's `minUniformBufferOffsetAlignment` (power-of-two >= 32). */
+export function alignDynamicOffset(bytes: number, alignment = DEFAULT_MIN_UNIFORM_OFFSET_ALIGNMENT): number {
+  assertNonNegativeSafeInt(bytes, "dynamic offset bytes");
+  assertPositiveSafeInt(alignment, "dynamic offset alignment");
+  if ((alignment & (alignment - 1)) !== 0) {
+    throw new Error(`Dynamic buffer offset alignment must be a power of two, got ${alignment}.`);
+  }
+  return Math.ceil(bytes / alignment) * alignment;
+}
+
+/**
+ * Pack multiple uniform parameter payloads into a single aligned slab for Dynamic Buffer Offsets,
+ * allowing one `GPUBindGroup` with `hasDynamicOffset: true` to serve all MoE layers/steps.
+ */
+export function buildDynamicUniformSlab(
+  entries: readonly Uint8Array[],
+  minAlignment = DEFAULT_MIN_UNIFORM_OFFSET_ALIGNMENT,
+): DynamicUniformSlab {
+  if (entries.length === 0) {
+    return { data: new Uint8Array(new ArrayBuffer(0)), offsets: [], stride: alignDynamicOffset(16, minAlignment) };
+  }
+  let maxEntryBytes = 0;
+  for (const entry of entries) {
+    if (entry.byteLength > maxEntryBytes) maxEntryBytes = entry.byteLength;
+  }
+  const stride = alignDynamicOffset(Math.max(16, maxEntryBytes), minAlignment);
+  const totalBytes = stride * entries.length;
+  if (!Number.isSafeInteger(totalBytes)) {
+    throw new Error("Dynamic uniform slab byte size overflows safe integer range.");
+  }
+  const data = new Uint8Array(new ArrayBuffer(totalBytes));
+  const offsets: number[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    const off = i * stride;
+    offsets.push(off);
+    if (entry && entry.byteLength > 0) {
+      data.set(entry, off);
+    }
+  }
+  return { data, offsets, stride };
+}
+
+/** Allocate the 32-byte GPU indirect dispatch argument buffer for Sparse MoE passes. */
+export function allocateMoeIndirectBuffer(m: Model): GPUBuffer {
+  return buffer(m, MOE_INDIRECT_BUFFER_BYTES, STORAGE | INDIRECT | COPY_SRC | COPY_DST);
+}
+
+/** Build the compute pass (`MOE_INDIRECT_ARGS`) that populates indirect dispatch counts on the GPU. */
+export function moeIndirectArgsPass(
+  m: Model,
+  indirectArgsPipe: GPUComputePipeline,
+  topkIdxBuf: GPUBuffer,
+  indirectBuf: GPUBuffer,
+  opts: { tokens: number; topK: number; experts: number; expertDim: number; dim: number },
+): Pass {
+  const params = uniform(m, moeIndirectArgsParams(opts.tokens, opts.topK, opts.experts, opts.expertDim, opts.dim));
+  return [indirectArgsPipe, bind(m, indirectArgsPipe, [topkIdxBuf, indirectBuf, params]), 1, 1];
+}
+
+/**
+ * Record a full GPU-driven Sparse MoE layer (router -> indirect args -> indirect gate/up -> indirect down+accum)
+ * with optional Dynamic Buffer Offsets, eliminating CPU readback stalls between router and expert dispatches.
+ */
+export function encodeMoeIndirectPasses(
+  pass: MoeIndirectPassEncoder,
+  opts: {
+    routerPass: Pass;
+    indirectArgsPass: Pass;
+    gateUpPipeline: GPUComputePipeline;
+    gateUpBindGroup: GPUBindGroup;
+    downAccumPipeline: GPUComputePipeline;
+    downAccumBindGroup: GPUBindGroup;
+    indirectBuffer: GPUBuffer;
+    routerDynamicOffsets?: readonly number[];
+    gateUpDynamicOffsets?: readonly number[];
+    downAccumDynamicOffsets?: readonly number[];
+  },
+): void {
+  const [routerPipe, routerGroup, routerX, routerY] = opts.routerPass;
+  pass.setPipeline(routerPipe);
+  if (opts.routerDynamicOffsets && opts.routerDynamicOffsets.length > 0) {
+    pass.setBindGroup(0, routerGroup, opts.routerDynamicOffsets);
+  } else {
+    pass.setBindGroup(0, routerGroup);
+  }
+  pass.dispatchWorkgroups(routerX, routerY, 1);
+
+  const [argsPipe, argsGroup, argsX, argsY] = opts.indirectArgsPass;
+  pass.setPipeline(argsPipe);
+  pass.setBindGroup(0, argsGroup);
+  pass.dispatchWorkgroups(argsX, argsY, 1);
+
+  pass.setPipeline(opts.gateUpPipeline);
+  if (opts.gateUpDynamicOffsets && opts.gateUpDynamicOffsets.length > 0) {
+    pass.setBindGroup(0, opts.gateUpBindGroup, opts.gateUpDynamicOffsets);
+  } else {
+    pass.setBindGroup(0, opts.gateUpBindGroup);
+  }
+  pass.dispatchWorkgroupsIndirect(opts.indirectBuffer, MOE_INDIRECT_GATE_UP_OFFSET);
+
+  pass.setPipeline(opts.downAccumPipeline);
+  if (opts.downAccumDynamicOffsets && opts.downAccumDynamicOffsets.length > 0) {
+    pass.setBindGroup(0, opts.downAccumBindGroup, opts.downAccumDynamicOffsets);
+  } else {
+    pass.setBindGroup(0, opts.downAccumBindGroup);
+  }
+  pass.dispatchWorkgroupsIndirect(opts.indirectBuffer, MOE_INDIRECT_DOWN_ACCUM_OFFSET);
 }

@@ -404,8 +404,6 @@ def test_a_rotated_gguf_of_more_value_heads_than_key_heads_has_every_head_back_b
     the one of the model folded by hand. (The review of T237 ran it on T245's branch merged in: it passes there, and fails
     for every shape and dtype where gguf_model() does not drop the "tiled" mark of linear_attn.out_proj.weight.)"""
     import test_gguf
-    if not hasattr(test_gguf, "QWEN35_VALUE_HEADS"):
-        pytest.skip("T245's reader of value heads that llama.cpp tiled (test_gguf.QWEN35_VALUE_HEADS) is not in this tree yet")
     monkeypatch.delitem(test_gguf.QWEN35_VALUE_HEADS, "linear_attn.out_proj.weight")  # the file's columns are left alone
     shape = {**test_gguf.QWEN35, **test_gguf.QWEN35_SHAPES[shape], "shared": False}
     tensors, config = qwen35_model(**shape)

@@ -166,7 +166,8 @@ export function ask<File extends keyof Asked, Message extends Asked[File]["to"]>
 // STALL_MS is stopped, its workers ended, and the run goes on (T134's review: a GPU without Atomics.waitAsync in its
 // worker never ended the bridge, and the storage and the line never ran)
 // (T367.3: each by its literal URL, which is how the bundler is told of a worker)
-const WORKERS = {
+type Made<File> = File extends keyof Asked ? Asking<File> : File extends "worker.js" ? ModelWorker : Worker;
+const WORKERS: { [File in "worker.js" | "benchmark/waiter.js" | keyof Asked]: () => Made<File> } = {
   "worker.js": () => new Worker(new URL("../runtime/worker.ts", import.meta.url), { type: "module" }),
   "benchmark/gpu.js": () => new Worker(new URL("../runtime/benchmark/gpu.ts", import.meta.url), { type: "module" }),
   "benchmark/memory.js": () => new Worker(new URL("../runtime/benchmark/memory.ts", import.meta.url), { type: "module" }),
@@ -175,9 +176,8 @@ const WORKERS = {
   "benchmark/storage.js": () => new Worker(new URL("../runtime/benchmark/storage.ts", import.meta.url), { type: "module" }),
   "benchmark/waiter.js": () => new Worker(new URL("../runtime/benchmark/waiter.ts", import.meta.url), { type: "module" }),
 };
-const live = new Set<Worker>();
+const live = new Set<Pick<Worker, "terminate">>();
 let heard = 0;
-type Made<File> = File extends keyof Asked ? Asking<File> : File extends "worker.js" ? ModelWorker : Worker;
 export function worker<File extends keyof typeof WORKERS>(file: File): Made<File> {
   const w = WORKERS[file]();
   live.add(w);
@@ -185,7 +185,7 @@ export function worker<File extends keyof typeof WORKERS>(file: File): Made<File
     heard = performance.now();
     if (current && typeof data?.stage === "string") staged(current, data);
   });
-  return w as Made<File>;
+  return w;
 }
 const STALL_MS = 5 * 60_000, TICK_MS = 5000;
 /** The section is over: its workers are ended (its own finally has done it, unless it was stopped). */

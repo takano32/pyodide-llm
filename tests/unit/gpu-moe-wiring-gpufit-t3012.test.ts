@@ -127,17 +127,20 @@ function fit(shape: Partial<Shape> = {}, weights: Partial<Placed> = {}) {
 }
 
 describe("T3012: gpufit.ts CPU fallback guards", () => {
-  it("rejects ngram_ple cleanly (with or without weights flag)", () => {
+  it("accepts valid ngram_ple on GPU (T3139.2.3) and rejects invalid ngram_ple parameters", () => {
     const pleBase: NgramPle = { n: 2, buckets: 64, dim: 8, target_layer: 0, quant: "int8" };
-    expect(fit({ ngramPle: pleBase }).unfit()).toBe(REASONS.pair);
-    expect(fit({ ngramPle: { ...pleBase, weights: true } }).unfit()).toBe(REASONS.pair);
+    expect(fit({ ngramPle: pleBase }).unfit()).toBeNull();
+    expect(fit({ ngramPle: { ...pleBase, weights: true } }).unfit()).toBeNull();
+    expect(fit({ ngramPle: { ...pleBase, buckets: 0 } }).unfit()).toBe(REASONS.pair);
+    expect(fit({ ngramPle: { ...pleBase, target_layer: 99 } }).unfit()).toBe(REASONS.pair);
   });
 
-  it("rejects learned sparse_attn (weights: true) while keeping unlearned sparse_attn on GPU", () => {
+  it("accepts both unlearned and learned sparse_attn (weights: true) on GPU (T3139.2.3)", () => {
     const baseSparse: SparseAttn = { index_heads: 2, index_dim: 4, block_size: 4, top_blocks: 2 };
     expect(fit({ sparseAttn: baseSparse }).unfit()).toBeNull();
     expect(fit({ sparseAttn: { ...baseSparse, weights: false } }).unfit()).toBeNull();
-    expect(fit({ sparseAttn: { ...baseSparse, weights: true } }).unfit()).toBe(REASONS.pair);
+    expect(fit({ sparseAttn: { ...baseSparse, weights: true } }).unfit()).toBeNull();
+    expect(fit({ sparseAttn: { ...baseSparse, index_heads: 0 } }).unfit()).toBe(REASONS.pair);
   });
 
   it("rejects moe.experts > 256 and MoE models missing uploaded MoE matrices", () => {

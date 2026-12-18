@@ -5,6 +5,7 @@
 export const READER_CTL = { GO: 0, DONE: 1, COUNT: 2, TOTAL: 3, STOP: 4, NEXT: 5 } as const;
 
 export type ReaderReadFn = (at: number, bytes: number, passes: number) => number;
+const isReaderReadFn = (value: unknown): value is ReaderReadFn => typeof value === "function";
 export type ReaderWaitFn = (typedArray: Int32Array, index: number, value: number, timeout?: number) => "ok" | "not-equal" | "timed-out";
 export type ReaderLoopOptions = {
   base: number;
@@ -58,7 +59,8 @@ type Started = { module: WebAssembly.Module; memory: WebAssembly.Memory; control
 if (typeof self !== "undefined") {
   self.onmessage = ({ data: { module, memory, control, base, chunk, chunks, share } }: MessageEvent<Started>) => {
     self.onmessage = null;
-    const read = new WebAssembly.Instance(module, { env: { memory } }).exports.read as ReaderReadFn;
+    const read = new WebAssembly.Instance(module, { env: { memory } }).exports.read;
+    if (!isReaderReadFn(read)) throw new Error("reader wasm is missing read export");
     runReaderLoop(new Int32Array(control), read, { base, chunk, chunks, share, onReady: () => postMessage("ready") });
   };
 }

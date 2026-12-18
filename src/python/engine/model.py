@@ -42,6 +42,7 @@ from engine.kv_cache import (
 from engine.layers import (
     gelu,
     gelu_erf,
+    quick_gelu,
     relu2,
     rope_frequencies,
     rope_magnitude,
@@ -56,6 +57,7 @@ from engine.layout import (
     PARTLY,
     PLE_LAYERS,
     PROPORTIONAL,
+    QUICK_GELU,
     RELU2,
     Dims,
     file_size,
@@ -276,8 +278,8 @@ class Llama(_LlamaForwardMixin):
         reading = {SETTINGS[name]: value for name, value in options.items() if name in SETTINGS}
         # the plan's (Settings') and the Llama's own
         planned = {name: options.get(name, default) for name, default in PLANNED.items()}
-        rotary, parallel_residual, unturned, local, softcap, score_softcap = (planned[name] for name in (
-            "rotary", "parallel_residual", "unturned", "local", "softcap", "score_softcap"))
+        rotary, parallel_residual, unturned, local, softcap, score_softcap, logit_scale, clip_qkv = (planned[name] for name in (
+            "rotary", "parallel_residual", "unturned", "local", "softcap", "score_softcap", "logit_scale", "clip_qkv"))
         own = {name: options.get(name, default) for name, default in OWN.items()}
         dtype, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, backend_arg = own.values()
         if backend_arg is not None:
@@ -331,11 +333,14 @@ class Llama(_LlamaForwardMixin):
         self.tiled = bool(form["tiled"])  # T363: FORM's "tiled", of a model made with it
         self.softcap = float(softcap or 0.0)
         self.score_softcap = float(score_softcap or 0.0)  # T612: a Gemma 2 caps its attention's scores
+        self.logit_scale = float(1.0 if logit_scale is None else logit_scale)  # T3063: Cohere logit scaling
+        self.clip_qkv = float(clip_qkv or 0.0)  # T3064: OLMo / OLMoE optional QKV clipping
         # the settings of the plan, but the RoPE tables (made below, once the rows are read)
         settings = Settings(int8=keep_int8, disable=disable, kv_start=KV_START, rotary=self.rotary,
                             parallel_residual=parallel_residual, rms_norm_eps=self.rms_norm_eps, unturned=self.unturned,
                             rotated=self.rotated, tiled=self.tiled, local=self.local, softcap=self.softcap,
-                            score_softcap=self.score_softcap, activations=planned["activations"])
+                            score_softcap=self.score_softcap, logit_scale=self.logit_scale,
+                            clip_qkv=self.clip_qkv, activations=planned["activations"])
         # T639.2: what every layer is (engine/plan.py's layer_facts(), the table the plan hands forward.ts): its kind
         # and place, its attention's width ("wide"), place in its stacks ("stack"), heads ("head") and keys and values
         # ("kept", -1 where it reads another's: T330; "reads"), whether and how RoPE turns it ("rope", "local",
@@ -346,7 +351,7 @@ class Llama(_LlamaForwardMixin):
         # its norms and of its FFN, and whether RoPE turns the heads of q and k whole, in part or not at all
         self.layer_norm, self.gated_ffn = layout.layer_norm, layout.gated_ffn
         # (the activation of the FFN: a SiLU, a GELU, T342 the exact GELU, or T283 the square of a ReLU)
-        self.activation = {GELU: gelu, GELU_ERF: gelu_erf, RELU2: relu2}.get(layout.activation, silu)
+        self.activation = {GELU: gelu, GELU_ERF: gelu_erf, RELU2: relu2, QUICK_GELU: quick_gelu}.get(layout.activation, silu)
         self.turning, self.partly = layout.rope is not None, layout.rope in (PARTLY, PROPORTIONAL)
         # T331: what the attention reads of v is normalized head by head, without a weight
         self.value_norm = layout.value_norm

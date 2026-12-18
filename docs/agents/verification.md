@@ -9,7 +9,7 @@
    - `npm run check`（`types` + `lint` + `contracts` + `test` を順に実行）
    - `npm run types`：`node tests/types.ts && tsc -b`（`tsconfig.{page,worker,sw,tests}.json` の型検査とラチェット、`ANY_MOST = 0`・コメント無効化 `0`）。
    - `npm run lint`：`biome lint && ruff check src/python scripts tests kernels/build.py && pyright`。
-   - `npm run contracts`：`workflows-check.ts`・`docs-check.ts`・`python3 scripts/gen_schema.py --check`・`npm run codegen:check`（分割カタログ＋WGSL バンドル）・`node scripts/validate_wgsl.ts`・`npx vitest run`・全 `tests/**/*.sh` の `bash -n`。
+   - `npm run contracts`：`workflows-check.ts`・`docs-check.ts`・`python3 scripts/gen_schema.py --check`・`npm run codegen:check`（分割カタログ＋WGSL バンドル）・`python3 scripts/validate_wgsl.py`・`npx vitest run`・全 `tests/**/*.sh` の `bash -n`。
    - `npm run test:unit`：`vitest run`（TS 単体・契約テストのみ実行）。
 2. **Python エンジン・変換器（`src/python/`）**:
    - `.venv/bin/python -m pytest tests -q`

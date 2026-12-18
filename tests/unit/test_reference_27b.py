@@ -272,11 +272,8 @@ def test_a_saved_run_holds_the_logits_keys_and_values_in_the_layout_forward_js_r
 def test_the_reference_reads_a_rotated_and_tiled_gguf_as_the_converter_does(tmp_path, monkeypatch):
     """The same where a key head has two or three value heads, which llama.cpp tiles (T245's reader against the reference's
     grouped()), and the output matrix keeps its columns as the file holds them."""
-    import pytest
     import test_gguf
     from test_rotated import run
-    if not hasattr(test_gguf, "QWEN35_VALUE_HEADS"):
-        pytest.skip("T245's reader of value heads that llama.cpp tiled (test_gguf.QWEN35_VALUE_HEADS) is not in this tree yet")
     monkeypatch.delitem(test_gguf.QWEN35_VALUE_HEADS, "linear_attn.out_proj.weight")
     for name in ("two value heads to a key head", "three value heads to a key head (the 27B)"):
         path, file, config = rotated_qwen35_gguf(tmp_path, test_gguf.QWEN35_SHAPES[name])

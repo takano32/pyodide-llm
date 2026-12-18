@@ -305,7 +305,11 @@ async function uploadRest(m: Model) {
     const vectorBytes = (count ?? (of ? plan.kinds.filter((kind) => kind === of).length : plan.layers)) * size * 4;
 
     const made = vectors[name] = buffer(m, vectorBytes, STORAGE | COPY_DST);
-    copyIn(m, made, at, vectorBytes);
+    if (at > 0) {
+      copyIn(m, made, at, vectorBytes);
+    } else if (plan.layerNorm && (name === "attention" || name === "ffn")) {
+      m.device.queue.writeBuffer(made, 0, new Float32Array(vectorBytes / 4).fill(1));
+    }
     bytes += vectorBytes;
   }
   // (all of them: the loop made one of each of the plan's vectors, whose attention and ffn every model has)

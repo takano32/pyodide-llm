@@ -38,8 +38,13 @@ from engine.document import (
 from engine.pfml import pfml_tokens
 from engine.tokenizer import WHITE_SPACE
 from test_parts import stand_in_model
-from test_pfml import made  # noqa: F401 (the fixture)
+from test_pfml import build_pfml_tokenizer
 from test_thinking import thinker
+
+
+@pytest.fixture(scope="module", name="made")
+def _made():
+    return build_pfml_tokenizer()
 
 
 def joined(cut):

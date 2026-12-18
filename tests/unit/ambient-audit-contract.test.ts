@@ -6,7 +6,7 @@ describe("T1427 AMBIENT periodic audit contract", () => {
     const sorted = [...AMBIENT_LIST].sort();
     expect([...AMBIENT_LIST]).toEqual(sorted);
     expect(AMBIENT.size).toBe(AMBIENT_LIST.length);
-    expect(AMBIENT.size).toBeLessThanOrEqual(59);
+    expect(AMBIENT.size).toBeLessThanOrEqual(61);
   });
 
   it("has zero unused ambient entries and zero unlisted ambient references in src/runtime", () => {

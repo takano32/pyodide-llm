@@ -107,6 +107,19 @@
         "binary"
       ]
     },
+    "Task": {
+      "type": "string",
+      "enum": [
+        "text-generation",
+        "vision",
+        "audio",
+        "embedding",
+        "reranking",
+        "seq2seq",
+        "translation",
+        "tts"
+      ]
+    },
     "ConfigOverrides": {
       "type": "object",
       "additionalProperties": false,
@@ -513,6 +526,9 @@
         "context_length": {
           "type": "integer",
           "minimum": 128
+        },
+        "task": {
+          "$ref": "#/$defs/Task"
         }
       }
     },

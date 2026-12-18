@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { loadPyodide } from "pyodide";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const python = process.env.PYTHON ?? path.join(root, ".venv", "bin", "python");
+const venvPython = path.join(root, ".venv", "bin", "python");
+const python = process.env.PYTHON ?? (fs.existsSync(venvPython) ? venvPython : "python3");
 const work = path.join(root, ".tmp", "pyodide-wheel-check");
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });

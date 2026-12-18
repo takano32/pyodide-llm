@@ -1,4 +1,4 @@
-// T2614: Audit & resilience tests for scripts/export_catalog.ts — CLI argument
+// T2614 / T3136.1.1: Audit & resilience tests for scripts/export_catalog.py — CLI argument
 // validation, error handling, deterministic/idempotent output, and valid JSON export.
 
 import { spawnSync } from "node:child_process";
@@ -6,16 +6,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  buildCatalogDocument,
-  CATALOG_PATH,
-  exportCatalog,
-  parseCliArgs,
-  stripUndefined,
-} from "../../scripts/export_catalog.ts";
 
 const ROOT = process.cwd();
-const SCRIPT_PATH = path.resolve(ROOT, "scripts/export_catalog.ts");
+const SCRIPT_PATH = path.resolve(ROOT, "scripts/export_catalog.py");
+const CATALOG_PATH = path.resolve(ROOT, "catalog/models.json");
 
 const tempDirs: string[] = [];
 
@@ -26,7 +20,7 @@ function makeTempDir(): string {
 }
 
 function runCli(args: readonly string[]) {
-  return spawnSync(process.execPath, [SCRIPT_PATH, ...args], {
+  return spawnSync("python3", [SCRIPT_PATH, ...args], {
     cwd: ROOT,
     encoding: "utf8",
   });
@@ -45,13 +39,13 @@ afterEach(() => {
   }
 });
 
-describe("T2614: scripts/export_catalog.ts audit", () => {
+describe("T2614: scripts/export_catalog.py audit", () => {
   it("supports --help and -h without writing files", () => {
     for (const flag of ["--help", "-h"]) {
       const res = runCli([flag]);
       expect(res.status).toBe(0);
       expect(res.stderr).toBe("");
-      expect(res.stdout).toContain("Usage: node scripts/export_catalog.ts");
+      expect(res.stdout).toContain("Usage: python3 scripts/export_catalog.py");
       expect(res.stdout).toContain("--output");
       expect(res.stdout).toContain("--help");
     }
@@ -72,19 +66,8 @@ describe("T2614: scripts/export_catalog.ts audit", () => {
       expect(res.status).toBe(1);
       expect(res.stdout).toBe("");
       expect(res.stderr).toContain("export_catalog: error:");
-      expect(res.stderr).not.toContain("    at ");
+      expect(res.stderr).not.toContain("Traceback");
     }
-  });
-
-  it("parses valid CLI arguments with parseCliArgs()", () => {
-    expect(parseCliArgs([])).toEqual({ help: false, outputPath: CATALOG_PATH });
-    expect(parseCliArgs(["--help"])).toEqual({ help: true, outputPath: CATALOG_PATH });
-    const custom = path.join(makeTempDir(), "custom.json");
-    expect(parseCliArgs(["-o", custom])).toEqual({ help: false, outputPath: path.resolve(custom) });
-    expect(parseCliArgs([`--output=${custom}`])).toEqual({
-      help: false,
-      outputPath: path.resolve(custom),
-    });
   });
 
   it("exports valid, UTF-8, byte-identical deterministic JSON across repeated CLI runs", () => {
@@ -127,53 +110,21 @@ describe("T2614: scripts/export_catalog.ts audit", () => {
     expect(parsed).toEqual(checkedIn);
   });
 
-  it("exports deterministic summaries via exportCatalog() and strips undefined keys recursively", () => {
-    expect(
-      stripUndefined({
-        keep: 1,
-        drop: undefined,
-        nested: { a: "x", b: undefined },
-        list: [{ c: true, d: undefined }],
-      }),
-    ).toEqual({
-      keep: 1,
-      nested: { a: "x" },
-      list: [{ c: true }],
-    });
-
-    const dir = makeTempDir();
-    const outPath = path.join(dir, "api-models.json");
-    const s1 = exportCatalog(outPath);
-    const s2 = exportCatalog(outPath);
-
-    expect(s1).toEqual(s2);
-    expect(s1.targetPath).toBe(outPath);
-    expect(s1.bytes).toBeGreaterThan(0);
-    expect(s1.totalModels).toBe(buildCatalogDocument().models.length);
-    expect(s1.hfModels).toBeGreaterThan(0);
-    expect(s1.licenses).toBeGreaterThan(0);
-    expect(s1.groups).toBeGreaterThan(0);
-  });
-
-  it("fails cleanly when output path is an existing directory, empty, or has a file as parent", () => {
+  it("fails cleanly when output path is an existing directory or has a file as parent", () => {
     const dir = makeTempDir();
     const blockingFile = path.join(dir, "blocker");
     fs.writeFileSync(blockingFile, "not a directory", "utf8");
-
-    expect(() => exportCatalog("")).toThrow("Output path must not be empty");
-    expect(() => exportCatalog("   ")).toThrow("Output path must not be empty");
-    expect(() => exportCatalog(dir)).toThrow("Output path is a directory");
 
     const dirRes = runCli(["--output", dir]);
     expect(dirRes.status).toBe(1);
     expect(dirRes.stdout).toBe("");
     expect(dirRes.stderr).toContain("export_catalog: error: Output path is a directory");
-    expect(dirRes.stderr).not.toContain("    at ");
+    expect(dirRes.stderr).not.toContain("Traceback");
 
     const fileParentRes = runCli(["--output", path.join(blockingFile, "models.json")]);
     expect(fileParentRes.status).toBe(1);
     expect(fileParentRes.stdout).toBe("");
     expect(fileParentRes.stderr).toContain("export_catalog: error:");
-    expect(fileParentRes.stderr).not.toContain("    at ");
+    expect(fileParentRes.stderr).not.toContain("Traceback");
   });
 });

@@ -24,6 +24,30 @@ from convert.families.qwen35 import language_model as qwen35_language_model
 from convert.families.qwen35 import linear as qwen35_linear
 
 VALID_NGRAM_PLE_QUANTS: frozenset[str] = frozenset({"int8", "int4"})
+NGRAM_PLE_QUANT_MAP: dict[str, str] = {
+    "int8": "int8",
+    "int4": "int4",
+    "f32": "int8",
+    "f16": "int8",
+    "bf16": "int8",
+    "q8_0": "int8",
+    "q4_0": "int4",
+    "q4_k": "int4",
+    "iq4_xs": "int4",
+    "tq1_0": "int4",
+    "tq2_0": "int4",
+}
+NGRAM_PLE_GGML_ID_MAP: dict[int, str] = {
+    0: "f32",
+    1: "f16",
+    2: "q4_0",
+    8: "q8_0",
+    12: "q4_k",
+    23: "iq4_xs",
+    30: "bf16",
+    34: "tq1_0",
+    35: "tq2_0",
+}
 MAX_SPARSE_HEADS: int = 4096
 MAX_SPARSE_DIM: int = 65536
 MAX_SPARSE_BLOCK_SIZE: int = 65536
@@ -38,6 +62,29 @@ MAX_NEXTN_LAYERS: int = 64
 
 _MTP_PREFIXES: tuple[str, ...] = ("mtp.", "model.mtp.", "nextn.", "model.nextn.")
 _MTP_BLK_PREFIXES: tuple[str, ...] = ("mtp_", "nextn_")
+
+
+def normalize_ngram_ple_quant(raw_quant: Any) -> str:
+    """Normalize `ngram_ple.quant` (canonical name, GGML name, or GGML type ID) to `int8` or `int4`."""
+    if isinstance(raw_quant, str):
+        mapped = NGRAM_PLE_QUANT_MAP.get(raw_quant.strip().lower())
+        if mapped is not None:
+            return mapped
+    elif not isinstance(raw_quant, bool):
+        try:
+            ggml_id = operator.index(raw_quant)
+        except TypeError:
+            pass
+        else:
+            name = NGRAM_PLE_GGML_ID_MAP.get(ggml_id)
+            if name is not None:
+                return NGRAM_PLE_QUANT_MAP[name]
+    supported = ", ".join(sorted(NGRAM_PLE_QUANT_MAP))
+    supported_ids = ", ".join(str(k) for k in sorted(NGRAM_PLE_GGML_ID_MAP))
+    refuse(
+        f"its GGUF metadata has unsupported ngram_ple.quant ({raw_quant!r}); "
+        f"expected one of [{supported}] or GGML type IDs [{supported_ids}]"
+    )
 
 
 def _parse_int(value: Any, field: str, *, min_value: int = 1, max_value: int | None = None) -> int:
@@ -116,7 +163,7 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
 
     # T3009.1: Exclude MTP (nextn) layers from the main layer count (`block_count` includes `nextn_predict_layers`).
     raw_nextn = key("nextn_predict_layers", None)
-    if raw_nextn is not None:
+    if raw_nextn is not None and "mtp_num_hidden_layers" not in cfg:
         nextn = _parse_int(raw_nextn, "nextn_predict_layers", min_value=0, max_value=MAX_NEXTN_LAYERS)
         cfg["mtp_num_hidden_layers"] = nextn
         if nextn > 0:
@@ -261,9 +308,7 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     # Legacy `ngram_ple.*` schema (preserved for backwards compatibility).
     ple_buckets = key("ngram_ple.buckets", None)
     if ple_buckets is not None:
-        raw_quant = key("ngram_ple.quant", "int8")
-        if not isinstance(raw_quant, str) or raw_quant not in VALID_NGRAM_PLE_QUANTS:
-            refuse(f"its GGUF metadata has unsupported ngram_ple.quant ({raw_quant!r})")
+        quant = normalize_ngram_ple_quant(key("ngram_ple.quant", "int8"))
         cfg["ngram_ple"] = {
             "n": _parse_int(key("ngram_ple.n", 3), "ngram_ple.n", min_value=1, max_value=MAX_NGRAM_N),
             "buckets": _parse_int(ple_buckets, "ngram_ple.buckets", min_value=1, max_value=MAX_NGRAM_BUCKETS),
@@ -279,7 +324,7 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
                 min_value=0,
                 max_value=MAX_NGRAM_TARGET_LAYER,
             ),
-            "quant": raw_quant,
+            "quant": quant,
         }
     # T3009.3, T3009.4, T3014: Enable checkpoint weight slots when the GGUF carries HC / shared_gate / indexer / PLE tensors,
     # inferring shapes cleanly even when metadata keys are omitted (aligned with `qwen4_enrich_form_from_source`).

@@ -29,6 +29,7 @@ fn e8m0_scale(e: u32) -> f32 {
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
   if (row >= mx_p.rows) { return; }
+  if (row >= arrayLength(&mx_y)) { return; }
   let blocks_per_row = mx_p.cols / 32u;
   let words_per_row = blocks_per_row * 4u;
   let w_base = row * words_per_row;

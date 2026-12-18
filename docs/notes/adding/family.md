@@ -25,7 +25,7 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
    ```
 
 <!-- BEGIN:FAMILY_CONSTRAINTS -->
-### 対応家族一覧と既知制約（全 29 家族・`schema/families.json` 自動生成）
+### 対応家族一覧と既知制約（全 145 家族・`schema/families.json` 自動生成）
 
 | 家族名 | `model_type` | `arch` | GGUF | 最大コンテキスト制約 | 対応バックエンド | 推奨量子化 | 主な特徴 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -38,24 +38,140 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
 | Qwen3 | `qwen3` | `llama` | `qwen3` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | Qwen3 MoE | `qwen3_moe` | `llama` | `qwen3moe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | Ergo | `ergo` | `llama` | `ergo` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
-| Mixtral | `mixtral` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Mixtral | `mixtral` | `llama` | `mixtral` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | Qwen3.5 | `qwen3_5_text`, `qwen3_5` | `qwen35` | `qwen35` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
 | Qwen3.5 MoE | `qwen3_5_moe_text`, `qwen3_5_moe` | `qwen35` | `qwen35moe` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
 | Qwen4 | `qwen4exp_text`, `qwen4exp`, `qwen4_moe_text`, `qwen4_moe` | `qwen35` | `qwen4exp` | ハイブリッド（linear 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:linear |
 | LFM2 | `lfm2` | `lfm2` | `lfm2` | ハイブリッド（convolution 層 O(1) + KV 可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:convolution |
-| LFM3 | `lfm3` | `lfm3` | — | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | stateful:convolution, local_attention |
+| LFM3 | `lfm3` | `lfm3` | `lfm3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | stateful:convolution, local_attention |
 | Gemma 2 | `gemma2` | `gemma2` | `gemma2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 | Gemma 3 | `gemma3_text`, `gemma3` | `gemma3` | `gemma3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 | Gemma 4 | `gemma4_text`, `gemma4`, `gemma4_unified_text`, `gemma4_unified` | `gemma4` | `gemma4` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 | Spark-X2.5 | `spark2_5` | `spark` | `spark2_5` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 | PLaMo 3 | `plamo3` | `plamo3` | `plamo3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
-| BitNet | `bitnet` | `bitnet` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU (ternary) | i2_s (1.58-bit) | — |
-| Phi-3 | `phi3` | `phi3` | — | RoPE スケーリング可変（longrope） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| BitNet | `bitnet` | `bitnet` | `bitnet` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU (ternary) | i2_s (1.58-bit) | — |
+| Phi-3 | `phi3` | `phi3` | `phi3` | RoPE スケーリング可変（longrope） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | StableLM | `stablelm` | `stablelm` | `stablelm` | RoPE 可変（メモリ上限内） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | GPT-2 | `gpt2` | `gpt2` | `gpt2` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | GPT-NeoX | `gpt_neox` | `neox` | `gptneox` | RoPE 可変（メモリ上限内） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
-| DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | MLA |
-| Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE / Chunked Attention 可変 | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | iRoPE, Chunked Attention, Shared+Routed MoE |
-| RWKV-7 | `rwkv7` | `llama` | `rwkv7` | O(1) 定数状態（KV 不要・無制限） | Python / WASM (O(1) RNN) | Q4_K_M / Q8_0 (GGUF), int8 | O(1) RNN, KV-cache-free |
+| DeepSeek MLA | `deepseek_v2` | `deepseek_v2` | `deepseek2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | MLA |
+| DeepSeek V3 | `deepseek_v3` | `deepseek_v3` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Llama 4 | `llama4_text` | `llama4_text` | `llama4` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| RWKV-7 | `rwkv7` | `rwkv7` | `rwkv7` | O(1) 定数状態（KV 不要・無制限） | Python / WASM (O(1) RNN) | Q4_K_M / Q8_0 (GGUF), int8 | O(1) RNN, KV-cache-free |
 | gpt-oss | `gpt_oss` | `gpt_oss` | `gpt-oss` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Cohere | `cohere` | `cohere` | `command-r` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Cohere2 | `cohere2` | `cohere2` | `cohere2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| GLM-4 | `glm4`, `chatglm` | `glm4` | `glm4` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| GLM-4 MoE | `glm4_moe` | `glm4_moe` | `glm4moe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| EXAONE | `exaone` | `exaone` | `exaone` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| EXAONE 4 | `exaone4` | `exaone4` | `exaone4` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| OLMo | `olmo` | `olmo` | `olmo` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| OLMo 2 | `olmo2` | `olmo2` | `olmo2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| OLMoE | `olmoe` | `olmoe` | `olmoe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Moonlight | `moonlight` | `moonlight` | `moonlight` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Kimi-VL | `kimi_vl` | `kimi_vl` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| ERNIE 4.5 | `ernie4_5` | `ernie4_5` | `ernie4_5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| ERNIE 4.5 MoE | `ernie4_5_moe` | `ernie4_5_moe` | `ernie4_5-moe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Seed-OSS | `seed_oss` | `seed_oss` | `seed_oss` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Hunyuan | `hunyuan` | `hunyuan` | `hunyuan` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| MiniMax | `minimax` | `minimax` | `minimax` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Falcon-H1 | `falcon_h1` | `falcon_h1` | `falcon_h1` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Nemotron-H | `nemotron_h` | `nemotron_h` | `nemotron_h` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Jamba | `jamba` | `jamba` | `jamba` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Bamba | `bamba` | `bamba` | `bamba` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Granite 4.0 Hybrid | `granite_moe_hybrid` | `granite_moe_hybrid` | `granitemoehybrid` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| InternLM2 | `internlm2` | `internlm2` | `internlm2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| InternLM3 | `internlm3` | `internlm3` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Gemma | `gemma` | `gemma` | `gemma` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Falcon | `falcon` | `falcon` | `falcon` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| StarCoder2 | `starcoder2` | `starcoder2` | `starcoder2` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Baichuan | `baichuan` | `baichuan` | `baichuan` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| MPT | `mpt` | `mpt` | `mpt` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| BLOOM | `bloom` | `bloom` | `bloom` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| OPT | `opt` | `opt` | `opt` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Arcee | `arcee` | `arcee` | `arcee` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Apertus | `apertus` | `apertus` | `apertus` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| DBRX | `dbrx` | `dbrx` | `dbrx` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Arctic | `arctic` | `arctic` | `arctic` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Mamba | `mamba` | `mamba` | `mamba` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Mamba-2 | `mamba2` | `mamba2` | `mamba2` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Falcon-Mamba | `falcon_mamba` | `falcon_mamba` | `falcon_mamba` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Zamba | `zamba` | `zamba` | `zamba` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Zamba2 | `zamba2` | `zamba2` | `zamba2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| RecurrentGemma | `recurrent_gemma` | `recurrent_gemma` | `recurrent_gemma` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| RWKV-6 | `rwkv6` | `rwkv6` | `rwkv6` | 固定位置埋め込み上限（外挿不可） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen2-VL | `qwen2_vl` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Qwen2.5-VL | `qwen2_5_vl` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Qwen3-VL | `qwen3_vl` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Llama 3.2 Vision | `mllama` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Pixtral | `pixtral` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Mistral 3 | `mistral3` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| SigLIP | `siglip` | `llama` | `siglip` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| SigLIP 2 | `siglip2` | `llama` | `siglip2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| DINOv2 | `dinov2` | `llama` | `dinov2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| BERT | `bert` | `llama` | `bert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Nomic-BERT | `nomic_bert` | `llama` | `nomic-bert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| ModernBERT | `modernbert` | `llama` | `modernbert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| RoBERTa | `roberta` | `llama` | `roberta` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| XLM-RoBERTa | `xlm_roberta` | `llama` | `xlm-roberta` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| DeBERTa-v2 | `deberta_v2` | `llama` | `deberta-v2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| BGE-M3 | `bge_m3` | `llama` | `bge-m3` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| MPNet | `mpnet` | `llama` | `mpnet` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| DistilBERT | `distilbert` | `llama` | `distilbert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| ALBERT | `albert` | `llama` | `albert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| ELECTRA | `electra` | `llama` | `electra` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| T5 | `t5` | `llama` | `t5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| mT5 | `mt5` | `llama` | `mt5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| UMT5 | `umt5` | `llama` | `umt5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| ByT5 | `byt5` | `llama` | `byt5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| T5Gemma | `t5gemma` | `llama` | `t5gemma` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| BART | `bart` | `llama` | `bart` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| mBART | `mbart` | `llama` | `mbart` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| NLLB | `nllb` | `llama` | `nllb` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| M2M-100 | `m2m_100` | `llama` | `m2m_100` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Marian | `marian` | `llama` | `marian` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen3-Next | `qwen3_next` | `qwen3_next` | `qwen3next` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Kimi K2 | `kimi_k2` | `kimi_k2` | `kimi_k2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| GLM-4.5 | `glm4_5` | `glm4_5` | `glm4_5` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Bailing MoE | `bailing_moe` | `bailing_moe` | `bailingmoe` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Step-3 | `step3` | `step3` | `step3` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| dots.llm1 | `dots1` | `dots1` | `dots1` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Grok | `grok` | `grok` | `grok` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Cohere3 | `cohere3` | `cohere3` | `cohere3` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
+| Kokoro | `kokoro` | `llama` | `kokoro` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Orpheus | `orpheus` | `llama` | `orpheus` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Chatterbox | `chatterbox` | `llama` | `chatterbox` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Bark | `bark` | `llama` | `bark` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| F5-TTS | `f5_tts` | `llama` | `f5_tts` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Phi | `phi` | `phi` | `phi` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Phi-2 | `phi2` | `phi2` | `phi2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| PLaMo 2 | `plamo2` | `plamo2` | `plamo2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| XVERSE | `xverse` | `xverse` | `xverse` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Persimmon | `persimmon` | `persimmon` | `persimmon` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| CodeGen | `codegen` | `codegen` | `codegen` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Granite Hybrid | `granite_hybrid` | `granite_hybrid` | `granitehybrid` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| LLaVA | `llava` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| LLaVA-NeXT | `llava_next` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| InternVL | `internvl` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| SmolVLM | `smolvlm` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Idefics3 | `idefics3` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| PaliGemma | `paligemma` | `gemma` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Gemma 3n | `gemma3n` | `gemma3` | — | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | local_attention |
+| Aya Vision | `aya_vision` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Molmo | `molmo` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Florence-2 | `florence2` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Janus | `janus` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Chameleon | `chameleon` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Emu3 | `emu3` | `llama` | — | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | int8 / float16 (Safetensors) | — |
+| Whisper | `whisper` | `llama` | `whisper` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Wav2Vec2 | `wav2vec2` | `llama` | `wav2vec2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| HuBERT | `hubert` | `llama` | `hubert` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Parakeet | `parakeet` | `llama` | `parakeet` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Voxtral | `voxtral` | `llama` | `voxtral` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Moshi | `moshi` | `llama` | `moshi` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen2.5-Omni | `qwen2_5_omni` | `llama` | `qwen2_5_omni` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Qwen3-Omni | `qwen3_omni` | `llama` | `qwen3_omni` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Yuan 2.0 | `yuan2` | `llama` | `yuan2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| TeleChat | `telechat` | `llama` | `telechat` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| MAP-Neo | `map_neo` | `llama` | `map_neo` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 <!-- END:FAMILY_CONSTRAINTS -->

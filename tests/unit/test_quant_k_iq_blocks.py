@@ -462,7 +462,7 @@ def test_t1558_q8_0_decode_roundtrip_clipping_and_q8_1_refusal():
     assert int(q_im.min()) >= -127 and int(q_im.max()) <= 127
     assert np.all(np.isfinite(s_im))
 
-    # 4. Q8_1 (ggml type 9, activation-only in llama.cpp) is explicitly refused as weight tensor
+    # 4. Q8_1 (ggml type 9) is supported (T3071) while truly unsupported types (e.g. type 24 / I8) are refused
     meta = {
         "general.architecture": "llama",
         "llama.block_count": 1,
@@ -473,8 +473,10 @@ def test_t1558_q8_0_decode_roundtrip_clipping_and_q8_1_refusal():
         "llama.context_length": 128,
         "llama.attention.layer_norm_rms_epsilon": 1e-5,
     }
-    with pytest.raises(ValueError, match="ggml type 9, which is not read"):
-        gguf_model(meta, {"token_embd.weight": {"type": 9, "shape": [8, 32], "offset": 0}}, base=64)
+    q8_1_header, _ = gguf_model(meta, {"token_embd.weight": {"type": 9, "shape": [8, 32], "offset": 0}}, base=64)
+    assert q8_1_header["model.embed_tokens.weight"]["dtype"] == "Q8_1"
+    with pytest.raises(ValueError, match="ggml type 24, which is not read"):
+        gguf_model(meta, {"token_embd.weight": {"type": 24, "shape": [8, 32], "offset": 0}}, base=64)
 
     with pytest.raises(ValueError):
         SOURCES["Q8_0"].read(bytes(33))

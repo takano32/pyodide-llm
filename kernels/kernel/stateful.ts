@@ -1,7 +1,7 @@
 // kernel/stateful.ts (T356): the layers that carry a state from token to token and not a cache of keys and values:
 // Qwen3.5's (gate, convolve, delta_rule) and LFM2's (short_conv).
 
-import { fexp, vexp } from "./math";
+import { fexp, hsum, vexp } from "./math";
 
 // ------------------------------------------------------------------------ Qwen3.5's hybrid attention (T229)
 // The three things of engine/model.py's linear_attention() and of its gated full attention that no kernel of the
@@ -224,6 +224,78 @@ export function rwkv7_wkv(
         yi += sNew * load<f32>(rH + p);
       }
       store<f32>(outH + (<usize>i << 2), yi);
+    }
+  }
+}
+
+// T3140.2.1: One token of Mamba-2 State Space Duality (SSD) selective scan per head:
+//   dA[h] = exp(a[h] * dt[h])
+//   next[h, p, n] = state[h, p, n] * dA[h] + (dt[h] * x[h, p]) * b[g, n]
+//   out[h, p] = sum_n(next[h, p, n] * c[g, n]) + d_skip[h] * x[h, p]
+// where g = h / (n_heads / n_groups). state and next may alias for in-place updates.
+export function mamba2_scan(
+  out: usize,
+  state: usize,
+  next: usize,
+  x: usize,
+  b: usize,
+  c: usize,
+  dt: usize,
+  a: usize,
+  d_skip: usize,
+  n_heads: i32,
+  head_dim: i32,
+  state_size: i32,
+  n_groups: i32,
+): void {
+  if (n_heads <= 0 || head_dim <= 0 || state_size <= 0 || n_groups <= 0) return;
+  const headsPerGroup = n_heads / n_groups;
+  const ss4 = state_size & ~3;
+  const ssBytes: usize = <usize>state_size << 2;
+  const hdBytes: usize = <usize>head_dim << 2;
+  const headStateBytes: usize = <usize>head_dim * ssBytes;
+  for (let h = 0; h < n_heads; h++) {
+    const g = headsPerGroup > 0 ? h / headsPerGroup : 0;
+    const hOff = <usize>h << 2;
+    const dtH = load<f32>(dt + hOff);
+    const dA = fexp(load<f32>(a + hOff) * dtH);
+    const dSkipH = load<f32>(d_skip + hOff);
+    const vDA = f32x4.splat(dA);
+
+    const bG = b + <usize>g * ssBytes;
+    const cG = c + <usize>g * ssBytes;
+    const xH = x + <usize>h * hdBytes;
+    const outH = out + <usize>h * hdBytes;
+    const sFromH = state + <usize>h * headStateBytes;
+    const sToH = next + <usize>h * headStateBytes;
+
+    for (let p = 0; p < head_dim; p++) {
+      const pOff = <usize>p << 2;
+      const xp = load<f32>(xH + pOff);
+      const dx = dtH * xp;
+      const vDx = f32x4.splat(dx);
+      const rowFrom = sFromH + <usize>p * ssBytes;
+      const rowTo = sToH + <usize>p * ssBytes;
+
+      let acc = f32x4.splat(0.0);
+      let n = 0;
+      for (; n < ss4; n += 4) {
+        const off = <usize>n << 2;
+        const sNew = f32x4.add(
+          f32x4.mul(v128.load(rowFrom + off), vDA),
+          f32x4.mul(vDx, v128.load(bG + off)),
+        );
+        v128.store(rowTo + off, sNew);
+        acc = f32x4.add(acc, f32x4.mul(sNew, v128.load(cG + off)));
+      }
+      let yp: f32 = hsum(acc);
+      for (; n < state_size; n++) {
+        const off = <usize>n << 2;
+        const sNew = load<f32>(rowFrom + off) * dA + dx * load<f32>(bG + off);
+        store<f32>(rowTo + off, sNew);
+        yp += sNew * load<f32>(cG + off);
+      }
+      store<f32>(outH + pOff, yp + dSkipH * xp);
     }
   }
 }

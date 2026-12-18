@@ -179,7 +179,7 @@ export async function runMore() {
 }
 
 // ---- the table
-assert.deepEqual(Object.keys(LAYER_KINDS), ["attention", "linear", "convolution"], "the kinds, in the order they are made in (what they take of the memory is in that order)");
+assert.deepEqual(Object.keys(LAYER_KINDS), ["attention", "linear", "convolution", "mamba2", "lightning_attn", "cross_attention"], "the kinds, in the order they are made in (what they take of the memory is in that order)");
 assert.deepEqual([LAYER_KINDS.attention, LAYER_KINDS.linear, LAYER_KINDS.convolution], [attention, linear, convolution]);
 for (const [name, kind] of Object.entries(LAYER_KINDS) as [string, any][]) assert.deepEqual([typeof kind.frame, typeof kind.make], ["function", "function"], name);
 // T568.4: what a kind says of the GPU's side: its matrices and the vectors it hands are among the names of its tensors (a

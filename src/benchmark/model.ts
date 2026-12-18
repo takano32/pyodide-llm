@@ -65,10 +65,10 @@ export async function modelSection(): Promise<Result<"model">> {
       w.onerror = async (event) => resolve({ error: await workerFailed(event) });
     };
     // (the worker answers a request with the message of its own kind: ready an init, paths the page's path, bench the rounds)
-    const request = <Asked extends Extract<ToWorker, { type: keyof Answered }>>(message: Asked) => new Promise<Heard>((resolve) => {
+    const request = <Asked extends Extract<ToWorker, { type: keyof Answered }>>(message: Asked): Promise<Heard> => new Promise<Heard>((resolve) => {
       listen(resolve);
       w.postMessage(message);
-    }) as Promise<Answered[Asked["type"]] | Unanswered>;
+    });
     // ?gpuTest=on (tests only, as on the model page: T148): CI's fallback adapter taken as a GPU, to see the GPU's side
     // T190: the number of threads the model page remembers for this model here (it reads it the same way), else a
     // search from the logical cores that the page path lets end (worker/timing.ts); nothing is remembered from here
@@ -82,15 +82,18 @@ export async function modelSection(): Promise<Result<"model">> {
     // made for the largest of them, and not for a next model as well (that gigabyte took down Windows' WebKit here)
     const loaded = await request({ type: "init", root: new URL(BASE, location.href).href, search: parameters.get("gpuTest") === "on" ? "?gpuTest=on" : "", model: entry, load: 1,
       threads: { remembered, hint: navigator.hardwareConcurrency || 1 }, ahead: rounds.map((round) => round.without) });
-    if ("error" in loaded) return { status: "error", markdown: loaded.error };
+    if (!("type" in loaded)) return { status: "error", markdown: loaded.error };
     pathing = true;
     staged("model", { stage: "the page's path", at: 2, of: stages });
     const paths = await request({ type: "paths", load: 1, prompt, counts: PATH_PROMPTS, sampled: PATH_WRITES });
     pathing = false;
     if (siteUpdated) return { status: "error", markdown: UPDATED };
+    if (!("type" in paths)) return { status: "error", markdown: paths.error };
+    if (paths.type !== "paths") return { status: "error", markdown: `unexpected worker message: ${paths.type}` };
     const answer = await request({ type: "bench", model: entry, load: 1, rounds: asked, prompt, steps: 64 });
-    if ("error" in answer) return { status: "error", markdown: answer.error };
+    if (!("type" in answer)) return { status: "error", markdown: answer.error };
     if (siteUpdated) return { status: "error", markdown: UPDATED };
+    if (answer.type !== "bench") return { status: "error", markdown: `unexpected worker message: ${answer.type}` };
     const made = modelResult(entry.name, answer.pyodide ?? "native", answer.rows, paths);
     measured = made.measured;
     return made.result;

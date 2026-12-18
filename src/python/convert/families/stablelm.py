@@ -1,6 +1,6 @@
 # A StableLM (T616: Japanese StableLM 3B 4E1T, StableLM 2, transformers' model_type "stablelm"): LayerNorm (weight +
-# bias), partial RoPE (default 25% of each head), SwiGLU FFN, optional q/k/v biases (use_qkv_bias) and optional
-# parallel residual (use_parallel_residual).
+# bias), partial RoPE (default 25% of each head), SwiGLU FFN, optional q/k/v biases (use_qkv_bias), optional per-head
+# QK LayerNorm (use_qk_norm / qk_layernorm, T3126), and optional parallel residual (use_parallel_residual).
 from __future__ import annotations
 
 import math
@@ -9,7 +9,7 @@ from typing import Any, Protocol, TypeGuard
 
 from convert.families.family import Family, nothing, refuse, rotary_dim
 from convert.families.gpt2 import layer_norm_agrees
-from convert.families.llama import has_bias
+from convert.families.llama import has_bias, has_qk_norm
 
 
 class _HeadDims(Protocol):
@@ -31,6 +31,16 @@ def _require_mapping(value: Any, name: str) -> Mapping[str, Any]:
     return value
 
 
+def _normalize_qk_norm_flag(cfg: Mapping[str, Any]) -> bool:
+    raw_use_qk = cfg.get("use_qk_norm")
+    raw_qk_ln = cfg.get("qk_layernorm")
+    if raw_use_qk is not None and not isinstance(raw_use_qk, bool):
+        raise ValueError(f"Invalid StableLM use_qk_norm: expected bool, got {raw_use_qk!r}")
+    if raw_qk_ln is not None and not isinstance(raw_qk_ln, bool):
+        raise ValueError(f"Invalid StableLM qk_layernorm: expected bool, got {raw_qk_ln!r}")
+    return bool(raw_use_qk) or bool(raw_qk_ln)
+
+
 def stablelm_sources(
     d: _HeadDims,
     prefix: str,
@@ -46,6 +56,7 @@ def stablelm_sources(
         raise ValueError(f"Invalid rotary dim in StableLM sources: expected non-negative int or None, got {rotary!r}")
 
     layer = "model.layers.{}."
+    norm_turn: tuple[Any, ...] = ("heads", 1, 0, 1, rotary)
     return {
         "token_embedding_table": ("model.embed_tokens.weight", None),
         "rms_att_weight": (layer + "input_layernorm.weight", None),
@@ -57,6 +68,8 @@ def stablelm_sources(
         "bq": (layer + "self_attn.q_proj.bias", ("heads", 1, 0, n_heads, rotary)),
         "bk": (layer + "self_attn.k_proj.bias", ("heads", 1, 0, n_kv_heads, rotary)),
         "bv": (layer + "self_attn.v_proj.bias", None),
+        "q_norm": (layer + "self_attn.q_norm.weight", norm_turn),
+        "k_norm": (layer + "self_attn.k_norm.weight", norm_turn),
         "rms_ffn_weight": (layer + "post_attention_layernorm.weight", None),
         "ln_ffn_bias": (layer + "post_attention_layernorm.bias", None),
         "w1": (layer + "mlp.gate_proj.weight", None),
@@ -79,10 +92,12 @@ def stablelm_names(config: Mapping[str, Any]) -> dict[str, Any]:
     rms_norm_eps = cfg.get("layer_norm_eps", cfg.get("rms_norm_eps", 1e-5))
     if not _is_finite_number(rms_norm_eps) or float(rms_norm_eps) <= 0.0:
         raise ValueError(f"Invalid StableLM layer_norm_eps: expected finite positive number, got {rms_norm_eps!r}")
+    use_qk_norm = _normalize_qk_norm_flag(cfg)
     return {
         **cfg,
         "rotary_pct": rotary_pct,
         "rms_norm_eps": float(rms_norm_eps),
+        "use_qk_norm": use_qk_norm,
         "tie_word_embeddings": bool(cfg.get("tie_word_embeddings", False)),
     }
 
@@ -91,8 +106,7 @@ def stablelm_check(config: Mapping[str, Any]) -> None:
     cfg = _require_mapping(config, "StableLM config")
     if cfg.get("hidden_act", "silu") != "silu":
         refuse(f"its activation is {cfg['hidden_act']}, not silu")
-    if cfg.get("use_qk_norm") or cfg.get("qk_layernorm"):
-        refuse("it has QK LayerNorm, which is not supported")
+    _normalize_qk_norm_flag(cfg)
     if rotary_dim(cfg) < 2:
         refuse("it rotates none of each head")
 
@@ -143,6 +157,7 @@ def stablelm_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) ->
         "rope_theta": float(raw_theta),
         "partial_rotary_factor": partial_rotary_factor,
         "use_parallel_residual": bool(key("use_parallel_residual", False)),
+        "use_qk_norm": "blk.0.attn_q_norm.weight" in tensor_map,
         "layer_norm_eps": float(raw_eps),
         "hidden_act": "silu",
         "tie_word_embeddings": "output.weight" not in tensor_map,
@@ -160,11 +175,16 @@ def stablelm_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[t
             bool(own_cfg.get("use_parallel_residual", False)),
             bool(ref_cfg.get("use_parallel_residual", False)),
         ),
+        (
+            "QK LayerNorm",
+            bool(own_cfg.get("use_qk_norm", False) or own_cfg.get("qk_layernorm", False)),
+            bool(ref_cfg.get("use_qk_norm", False) or ref_cfg.get("qk_layernorm", False)),
+        ),
     ]
 
 
 def _stablelm_found(source: Any) -> dict[str, bool]:
-    return {"bias": bool(has_bias(source))}
+    return {"bias": bool(has_bias(source)), "qk_norm": bool(has_qk_norm(source))}
 
 
 def _stablelm_options(config: Mapping[str, Any]) -> dict[str, bool]:
@@ -198,6 +218,8 @@ STABLELM = Family(
             "attn_k": "self_attn.k_proj",
             "attn_v": "self_attn.v_proj",
             "attn_output": "self_attn.o_proj",
+            "attn_q_norm": "self_attn.q_norm",
+            "attn_k_norm": "self_attn.k_norm",
             "ffn_norm": "post_attention_layernorm",
             "ffn_gate": "mlp.gate_proj",
             "ffn_up": "mlp.up_proj",

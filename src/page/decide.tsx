@@ -1,5 +1,5 @@
 // T795.2, T813.1, T916.2, T954: /decide/ live decision evaluation, schema validator,
-import { mountLocaleToggle } from "./i18n.ts";
+import { mountLocaleToggle, t } from "./i18n.ts";
 // temperature-scaled probability bars, JSONL batch evaluation with progress/cancel, and CSV/JSON export.
 import { computed, signal } from "@preact/signals";
 import { render } from "preact";
@@ -343,9 +343,9 @@ function DecideApp() {
         }}
       >
         <label>
-          Model{" "}
+          {t("decide.model")}{" "}
           <span id="decide-model-status" class="badge badge-valid">
-            {modelLoadState.value === "ready" ? "Ready" : "Idle"}
+            {modelLoadState.value === "ready" ? t("status.ready") : t("decide.idle")}
           </span>
           <select
             id="decide-model"
@@ -360,7 +360,7 @@ function DecideApp() {
           </select>
         </label>
         <label>
-          Head kind
+          {t("decide.headKind")}
           <select
             id="decide-head"
             value={headKind.value}
@@ -377,7 +377,7 @@ function DecideApp() {
           </select>
         </label>
         <label>
-          Temperature: <output id="decide-temperature-value">{temperature.value.toFixed(1)}</output>
+          {t("decide.temperature")} <output id="decide-temperature-value">{temperature.value.toFixed(1)}</output>
           <input
             id="decide-temperature"
             type="range"
@@ -392,7 +392,7 @@ function DecideApp() {
           />
         </label>
         <label>
-          State (plain text or JSON)
+          {t("decide.stateLabel")}
           <textarea
             id="state-input"
             rows={5}
@@ -404,7 +404,7 @@ function DecideApp() {
           />
         </label>
         <label>
-          Questions (JSON array of &#123;"name", "type", "prompt", "options"&#125;)
+          {t("decide.questionsLabel")}
           <textarea
             id="questions-input"
             rows={6}
@@ -424,11 +424,11 @@ function DecideApp() {
               if (submitted.value) evaluateQuestions(Boolean(lastLiveEval.value));
             }}
           />
-          <span>Enforce JSON Schema constrained sampling (Python grammar logit mask)</span>
+          <span>{t("decide.enforceSchema")}</span>
         </label>
         <div class="actions">
-          <button id="evaluate" type="submit">
-            Run decision evaluation
+          <button id="evaluate" type="submit" aria-label={t("decide.title")}>
+            {t("decide.run")}
           </button>
           <button
             id="evaluate-prior"
@@ -437,16 +437,16 @@ function DecideApp() {
               evaluateQuestions(false);
             }}
           >
-            Preview uniform prior
+            {t("decide.previewPrior")}
           </button>
           <a id="open-model" href={openHref.value}>
-            Open model in Chat →
+            {t("decide.openInChat")}
           </a>
         </div>
       </form>
 
       <section id="results" hidden={!submitted.value}>
-        <h2>{live ? "Decision Evaluation Results" : "Schema Preview (Uniform Prior)"}</h2>
+        <h2>{live ? t("decide.resultsHeading") : t("decide.previewHeading")}</h2>
         {live && (
           <div id="decide-metrics" class="status-badges">
             <span id="decide-confidence" class="badge badge-enforced">
@@ -466,13 +466,13 @@ function DecideApp() {
               Constraint: {modeLabel}
             </span>
             <span id="validation-status" class={`badge ${status.valid ? "badge-valid" : "badge-invalid"}`}>
-              Validation: {status.valid ? "Valid JSON Schema" : "Invalid JSON Schema"}
+              Validation: {status.valid ? t("decide.validSchema") : t("decide.invalidSchema")}
             </span>
           </div>
           <p class="status-detail">{status.detail}</p>
           {status.schemaJson && (
             <details class="schema-details">
-              <summary>Compiled JSON Schema</summary>
+              <summary>{t("decide.compiledSchema")}</summary>
               <pre id="generated-schema">{status.schemaJson}</pre>
             </details>
           )}
@@ -509,10 +509,10 @@ function DecideApp() {
       </section>
 
       <section id="jsonl-section">
-        <h2>JSONL Batch Evaluation &amp; Export</h2>
+        <h2>{t("decide.batchHeading")}</h2>
         <div class="actions">
           <label>
-            Upload JSONL
+            {t("decide.uploadJsonl")}
             <input
               id="jsonl-file"
               type="file"
@@ -531,7 +531,7 @@ function DecideApp() {
               batchCancelFlag = true;
             }}
           >
-            Cancel batch
+            {t("decide.cancelBatch")}
           </button>
           <button
             id="export-csv"
@@ -541,7 +541,7 @@ function DecideApp() {
               if (batch) triggerDownload("decide-results.csv", "text/csv;charset=utf-8", formatBatchCsv(batch));
             }}
           >
-            Download CSV
+            {t("decide.downloadCsv")}
           </button>
           <button
             id="export-json"
@@ -551,7 +551,7 @@ function DecideApp() {
               if (batch) triggerDownload("decide-results.json", "application/json;charset=utf-8", formatBatchJson(batch));
             }}
           >
-            Download JSON
+            {t("decide.downloadJson")}
           </button>
         </div>
         <p id="jsonl-progress" class="intro" hidden={!batchRunning.value && !batch}>

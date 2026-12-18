@@ -1,8 +1,9 @@
-/* /decide/ styles extracted from src/pages/decide.astro (T763, T916, T952). */
+/* /decide/ styles extracted from src/pages/decide.astro (T763, T916, T952, T3141.3). */
 @import "./tokens.css";
 
 :root { font-family: system-ui, -apple-system, sans-serif; }
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
 header, main { max-width: 792px; margin-inline: auto; padding: 12px 16px; }
 header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
@@ -11,12 +12,12 @@ a { color: var(--accent); text-decoration: none; }
 .intro { color: var(--muted); font-size: 0.88rem; }
 form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 0.85rem; }
-.toggle-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.88rem; }
+.toggle-row { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; font-size: 0.88rem; }
 .toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); }
-select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; max-width: 100%; min-width: 0; }
+select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 36px; max-width: 100%; min-width: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 button { justify-self: start; background: var(--accent); color: var(--accent-text); border-color: var(--accent); cursor: pointer; }
-.status-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; margin: 10px 0; display: grid; gap: 6px; }
+.status-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; margin: 10px 0; display: grid; gap: 6px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .status-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .badge { font-size: 0.78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
 .badge-enforced, .badge-valid { color: var(--ok); border-color: var(--ok); }
@@ -25,8 +26,8 @@ button { justify-self: start; background: var(--accent); color: var(--accent-tex
 .badge-invalid { color: var(--err); border-color: var(--err); }
 .status-detail { margin: 0; font-size: 0.84rem; color: var(--muted); }
 .schema-details summary { cursor: pointer; font-size: 0.82rem; color: var(--accent); }
-.schema-details pre { margin: 6px 0 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.78rem; overflow-x: auto; }
-.q-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.schema-details pre { margin: 6px 0 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.78rem; max-width: 100%; overflow-x: auto; }
+.q-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .opt-row { display: grid; grid-template-columns: 160px 1fr 56px; gap: 8px; align-items: center; font-size: 0.85rem; margin: 4px 0; }
 .opt-row > * { min-width: 0; }
 .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
@@ -35,18 +36,33 @@ button { justify-self: start; background: var(--accent); color: var(--accent-tex
   .opt-row { grid-template-columns: minmax(0, 110px) 1fr 48px; gap: 6px; }
 }
 
-/* T927: Focus-visible ring & i18n toggle */
+/* T927 / T3141.3: Tokenized focus-visible ring, >=36px tap targets, high-contrast borders, and i18n toggle */
 :focus-visible {
-  outline: 2px solid #4c9aff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .lang-toggle {
   margin-left: auto;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--border, #555);
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: transparent;
   color: inherit;
   cursor: pointer;
   font-size: 0.85em;
+}
+@media (prefers-contrast: more) {
+  select,
+  textarea,
+  button,
+  .badge,
+  .q-card,
+  .status-panel,
+  .lang-toggle {
+    border-width: 2px;
+  }
+  :focus-visible {
+    outline-width: 3px;
+  }
 }

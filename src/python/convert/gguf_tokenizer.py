@@ -20,26 +20,126 @@ VocabResult = tuple[list[Piece], dict[str, Any], bool]
 VocabReader = Callable[[Mapping[str, Any], Sequence[str], KindLookup], VocabResult | None]
 
 GGUF_PRETOKENIZERS: dict[str, str] = {
+    # GPT-2 family (llama.cpp LLAMA_VOCAB_PRE_TYPE_GPT2 / MPT / OLMO / JAIS / TRILLION / GRANITE_DOCLING)
     "gpt-2": "gpt2",
     "gpt2": "gpt2",
-    "smollm": "gpt2-digits",
-    "qwen2": "qwen",
-    "llama-bpe": "llama3",
-    "qwen35": "qwen35",
+    "phi-2": "gpt2",
+    "mpt": "gpt2",
+    "olmo": "gpt2",
+    "jais": "gpt2",
+    "trillion": "gpt2",
+    "granite": "gpt2",
     "granite-docling": "gpt2",
-    "minicpm5": "minicpm5",
-    "lfm2": "llama3",
-    "smaug-bpe": "llama3",
+    "exaone4": "gpt2",
+    "jina-es": "gpt2",
+    "jina-de": "gpt2",
+    "jina-v1-en": "gpt2",
+    "jina-v2-es": "gpt2",
+    "jina-v2-de": "gpt2",
+    "jina-v2-code": "gpt2",
+    "gigachat": "gpt2",
+    "a.x-4.0": "gpt2",
+    "mellum": "gpt2",
+    "modern-bert": "gpt2",
+    "roberta-bpe": "gpt2",
+    # GPT-2 with individual digits (LLAMA_VOCAB_PRE_TYPE_SMOLLM / STARCODER / REFACT / COMMAND_R / CODESHELL / EXAONE)
+    "smollm": "gpt2-digits",
+    "starcoder": "gpt2-digits",
+    "refact": "gpt2-digits",
+    "command-r": "gpt2-digits",
+    "codeshell": "gpt2-digits",
+    "exaone": "gpt2-digits",
+    "minerva-7b": "gpt2-digits",
+    "mellum2": "gpt2-digits",
+    # Qwen2 / StableLM2 / Hunyuan / Grok-2 family
+    "qwen2": "qwen",
     "deepseek-r1-qwen": "qwen",
+    "baichuan": "qwen",
+    "stablelm2": "qwen",
+    "hunyuan": "qwen",
+    "kormo": "qwen",
+    "f2llmv2": "qwen",
+    "domyn-edge": "qwen",
+    "megrez": "qwen",
+    "solar-open": "qwen",
+    "grok-2": "qwen",
+    # Qwen3.5 / Qwen4 family
+    "qwen35": "qwen35",
+    "qwen4": "qwen35",
+    # Llama 3 / ChatGLM4 / DBRX / LFM / Falcon3 family
+    "llama-bpe": "llama3",
+    "llama3": "llama3",
+    "llama-v3": "llama3",
+    "falcon3": "llama3",
+    "falcon-h1": "llama3",
+    "midm-2.0": "llama3",
+    "jina-v5-nano": "llama3",
+    "lfm2": "llama3",
+    "lfm3": "llama3",
+    "smaug-bpe": "llama3",
+    "dbrx": "llama3",
+    "chatglm-bpe": "llama3",
+    "glm4": "llama3",
+    "glm5": "llama3",
+    # DeepSeek families
+    "deepseek-llm": "deepseek-llm",
+    "deepseek-coder": "deepseek-coder",
+    "deepseek-v3": "deepseek-v3",
+    "deepseek3": "deepseek-v3",
+    "hunyuan-dense": "deepseek-v3",
+    "joyai-llm": "deepseek-v3",
+    "hy_v4": "deepseek-v3",
+    # MiniCPM5 / Spark-X2.5
+    "minicpm5": "minicpm5",
     "spark2_5": "spark2_5",
+    # Tekken / Pixtral / Nemotron
     "tekken": "tekken",
+    "pixtral": "tekken",
+    "nemotron": "tekken",
+    "nemotron-3.5-embed": "tekken",
+    # GPT-4o / o200k family
     "gpt-4o": "gpt4o",
     "kanana2": "gpt4o",
+    "llama4": "gpt4o",
+    "talkie": "gpt4o",
+    "inkling2": "gpt4o",
+    "minimax-m2": "gpt4o",
+    # Standalone llama.cpp pre-tokenizer patterns (T3077)
+    "falcon": "falcon",
+    "bloom": "bloom",
+    "poro-chat": "bloom",
+    "gpt3-finnish": "bloom",
+    "viking": "viking",
+    "superbpe": "superbpe",
+    "bailingmoe": "bailingmoe",
+    "bailingmoe2": "bailingmoe",
+    "llada-moe": "bailingmoe",
+    "seed-coder": "seed-coder",
+    "kimi-k2": "kimi-k2",
+    "chameleon": "chameleon",
 }
 
-GGUF_NFC: tuple[str, ...] = ("qwen2", "qwen35", "deepseek-r1-qwen")
+GGUF_NFC: tuple[str, ...] = ("qwen2", "qwen35", "qwen4", "deepseek-r1-qwen", "baichuan")
 
-GGUF_IGNORE_MERGES: tuple[str, ...] = ("llama-bpe", "smaug-bpe", "tekken", "kanana2")
+GGUF_IGNORE_MERGES: tuple[str, ...] = (
+    "llama-bpe",
+    "llama3",
+    "llama-v3",
+    "falcon3",
+    "falcon-h1",
+    "midm-2.0",
+    "jina-v5-nano",
+    "smaug-bpe",
+    "glm4",
+    "glm5",
+    "qwen4",
+    "tekken",
+    "pixtral",
+    "nemotron",
+    "nemotron-3.5-embed",
+    "kanana2",
+    "inkling2",
+)
 
 NORMAL: int = 1
 UNKNOWN: int = 2
@@ -47,6 +147,10 @@ CONTROL: int = 3
 USER_DEFINED: int = 4
 UNUSED: int = 5
 BYTE: int = 6
+UNIGRAM_MODELS: frozenset[str] = frozenset({"t5", "ugm"})
+WORDPIECE_MODELS: frozenset[str] = frozenset({"bert", "wpm"})
+RWKV_MODELS: frozenset[str] = frozenset({"rwkv"})
+PLAMO2_MODELS: frozenset[str] = frozenset({"plamo2"})
 
 
 def _is_int(value: object) -> TypeGuard[int]:
@@ -72,7 +176,8 @@ def gguf_tokenizer(
     vocab_size: int,
 ) -> tuple[bytes, dict[str, Any], dict[str, Any], list[str], list[str]]:
     """tokenizer.bin, the engine's options, the tokenizer_config and the special tokens of a GGUF's vocabulary, of the
-    kinds of GGUF_VOCABULARIES (tokenizer.ggml.model: a byte-level BPE one, gpt2, or a sentencepiece BPE one, llama)."""
+    kinds of GGUF_VOCABULARIES (tokenizer.ggml.model: byte-level BPE gpt2, SentencePiece BPE llama, Unigram t5/ugm,
+    WordPiece bert/wpm, RWKV Trie rwkv, or PLaMo2 Byte-Trie plamo2)."""
     meta = _require_metadata(metadata)
     if not _is_positive_int(vocab_size):
         raise ValueError(f"GGUF tokenizer vocab_size must be a positive integer (got {vocab_size!r}).")
@@ -120,6 +225,24 @@ def gguf_tokenizer(
         "bos_token": special("tokenizer.ggml.bos_token_id"),
         "eos_token": special("tokenizer.ggml.eos_token_id"),
     }
+    if isinstance(model, str) and model in UNIGRAM_MODELS:
+        config["unk_token"] = special("tokenizer.ggml.unknown_token_id")
+        config["pad_token"] = special("tokenizer.ggml.padding_token_id")
+    elif isinstance(model, str) and model in WORDPIECE_MODELS:
+        cls_tok = special("tokenizer.ggml.cls_token_id")
+        sep_tok = special("tokenizer.ggml.sep_token_id")
+        bos_tok = config["bos_token"] or cls_tok
+        eos_tok = config["eos_token"] or sep_tok
+        config["bos_token"] = bos_tok
+        config["eos_token"] = eos_tok
+        config["cls_token"] = cls_tok or bos_tok
+        config["sep_token"] = sep_tok or eos_tok
+        config["unk_token"] = special("tokenizer.ggml.unknown_token_id")
+        config["pad_token"] = special("tokenizer.ggml.padding_token_id")
+        config["mask_token"] = special("tokenizer.ggml.mask_token_id")
+    elif isinstance(model, str) and model in (RWKV_MODELS | PLAMO2_MODELS):
+        config["unk_token"] = special("tokenizer.ggml.unknown_token_id")
+        config["pad_token"] = special("tokenizer.ggml.padding_token_id")
     # the added tokens tokenizer.json does not call special are llama.cpp's user-defined ones (type 4). (A
     # sentencepiece model has none to add: its user-defined pieces are matchable, as its own file's are)
     controls = [text for token_id, text in enumerate(tokens) if token_id < len(kinds) and kinds[token_id] == CONTROL]
@@ -251,4 +374,305 @@ def gguf_sentencepiece(
     return pieces, options, True
 
 
-GGUF_VOCABULARIES: dict[str, VocabReader] = {"gpt2": gguf_bytebpe, "llama": gguf_sentencepiece}
+def gguf_unigram(
+    metadata: Mapping[str, Any],
+    tokens: Sequence[str],
+    kind: KindLookup,
+) -> VocabResult:
+    """(the pieces, the engine's options, True: a space is written U+2581) of a GGUF's SentencePiece Unigram vocabulary
+    (tokenizer.ggml.model in {"t5", "ugm"}: T5, mT5, Gemma v1, XLM-RoBERTa, Rinna, LLM-jp).
+
+    Reads log-probability float scores, token types (NORMAL and USER_DEFINED matchable; CONTROL, UNKNOWN, UNUSED, and
+    BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present), and SentencePiece options
+    (add_space_prefix, remove_extra_whitespaces, unknown_token_id)."""
+    meta = _require_metadata(metadata)
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+        raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
+    if not tokens:
+        raise ValueError("GGUF Unigram tokenizer.ggml.tokens must not be empty.")
+    if not callable(kind):
+        raise ValueError("GGUF token kind lookup must be callable.")
+    pre = meta.get("tokenizer.ggml.pre")
+    if pre is not None and not isinstance(pre, str):
+        raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
+    scores = meta.get("tokenizer.ggml.scores")
+    if not isinstance(scores, (list, tuple)):
+        raise ValueError("GGUF Unigram tokenizer.ggml.scores must be a list of numbers.")
+    if len(scores) != len(tokens):
+        raise ValueError(f"GGUF tokenizer.ggml.scores length ({len(scores)}) does not match tokens ({len(tokens)}).")
+    add_space_prefix = meta.get("tokenizer.ggml.add_space_prefix")
+    if add_space_prefix is not None and not isinstance(add_space_prefix, bool):
+        raise ValueError(
+            f"GGUF tokenizer.ggml.add_space_prefix must be a bool or None (got {type(add_space_prefix).__name__})."
+        )
+    remove_extra_whitespaces = meta.get("tokenizer.ggml.remove_extra_whitespaces")
+    if remove_extra_whitespaces is not None and not isinstance(remove_extra_whitespaces, bool):
+        raise ValueError(
+            "GGUF tokenizer.ggml.remove_extra_whitespaces must be a bool or None "
+            f"(got {type(remove_extra_whitespaces).__name__})."
+        )
+    raw_unk = meta.get("tokenizer.ggml.unknown_token_id")
+    if raw_unk is not None and not _is_int(raw_unk):
+        raise ValueError(
+            f"GGUF tokenizer.ggml.unknown_token_id must be an integer or None (got {type(raw_unk).__name__})."
+        )
+
+    pieces: list[Piece] = []
+    for token_id, text in enumerate(tokens):
+        raw_score = scores[token_id]
+        if not _is_finite_number(raw_score):
+            raise ValueError(f"GGUF tokenizer.ggml.scores[{token_id}] is not a finite number: {raw_score!r}.")
+        pieces.append((text, float(raw_score), kind(token_id) in (NORMAL, USER_DEFINED)))
+
+    types = [kind(token_id) for token_id in range(len(tokens))]
+    has_byte = BYTE in types
+    unknown: int | None = None
+    if not has_byte:
+        if _is_int(raw_unk) and 0 <= raw_unk < len(tokens):
+            unknown = raw_unk
+        elif UNKNOWN in types:
+            unknown = types.index(UNKNOWN)
+
+    options: dict[str, Any] = {
+        "tokenizer_kind": "unigram",
+        **({"collapse": True} if remove_extra_whitespaces is True else {}),
+        **({"unknown": unknown} if unknown is not None else {}),
+        **({"prefixed": "never"} if add_space_prefix is False else {}),
+    }
+    return pieces, options, True
+
+
+def _optional_bool(meta: Mapping[str, Any], key: str) -> bool | None:
+    value = meta.get(key)
+    if value is not None and not isinstance(value, bool):
+        raise ValueError(f"GGUF {key} must be a bool or None (got {type(value).__name__}).")
+    return value
+
+
+def _optional_int(meta: Mapping[str, Any], key: str) -> int | None:
+    value = meta.get(key)
+    if value is not None and not _is_int(value):
+        raise ValueError(f"GGUF {key} must be an integer or None (got {type(value).__name__}).")
+    return value
+
+
+def gguf_wordpiece(
+    metadata: Mapping[str, Any],
+    tokens: Sequence[str],
+    kind: KindLookup,
+) -> VocabResult:
+    """(the pieces, the engine's options, False: a space is no U+2581) of a GGUF's WordPiece vocabulary
+    (tokenizer.ggml.model in {"bert", "wpm"}: BERT, Nomic-BERT, ModernBERT, DistilBERT, E5, MPNet).
+
+    Reads optional float scores (defaulting to 0.0 when absent), token types (NORMAL and USER_DEFINED matchable;
+    CONTROL, UNKNOWN, UNUSED, and BYTE unmatchable), ## continuation pieces, optional NFC/lowercase metadata flags,
+    optional tokenizer.ggml.pre (validated as a string when present), and special token IDs."""
+    meta = _require_metadata(metadata)
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+        raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
+    if not tokens:
+        raise ValueError("GGUF WordPiece tokenizer.ggml.tokens must not be empty.")
+    if not callable(kind):
+        raise ValueError("GGUF token kind lookup must be callable.")
+    pre = meta.get("tokenizer.ggml.pre")
+    if pre is not None and not isinstance(pre, str):
+        raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
+
+    raw_scores = meta.get("tokenizer.ggml.scores")
+    if raw_scores is not None:
+        if not isinstance(raw_scores, (list, tuple)):
+            raise ValueError("GGUF WordPiece tokenizer.ggml.scores must be a list of numbers or None.")
+        if len(raw_scores) != len(tokens):
+            raise ValueError(
+                f"GGUF tokenizer.ggml.scores length ({len(raw_scores)}) does not match tokens ({len(tokens)})."
+            )
+
+    nfc = _optional_bool(meta, "tokenizer.ggml.nfc")
+    do_lower_case = _optional_bool(meta, "tokenizer.ggml.do_lower_case")
+    lowercase = _optional_bool(meta, "tokenizer.ggml.lowercase")
+    if do_lower_case is not None and lowercase is not None and do_lower_case != lowercase:
+        raise ValueError(
+            "GGUF tokenizer.ggml.do_lower_case and tokenizer.ggml.lowercase disagree "
+            f"({do_lower_case!r} vs {lowercase!r})."
+        )
+    resolved_lowercase = lowercase if lowercase is not None else do_lower_case
+
+    raw_unk = _optional_int(meta, "tokenizer.ggml.unknown_token_id")
+    for key in (
+        "tokenizer.ggml.padding_token_id",
+        "tokenizer.ggml.cls_token_id",
+        "tokenizer.ggml.bos_token_id",
+        "tokenizer.ggml.sep_token_id",
+        "tokenizer.ggml.eos_token_id",
+        "tokenizer.ggml.mask_token_id",
+    ):
+        _optional_int(meta, key)
+
+    pieces: list[Piece] = []
+    for token_id, text in enumerate(tokens):
+        if raw_scores is None:
+            score = 0.0
+        else:
+            raw_score = raw_scores[token_id]
+            if not _is_finite_number(raw_score):
+                raise ValueError(f"GGUF tokenizer.ggml.scores[{token_id}] is not a finite number: {raw_score!r}.")
+            score = float(raw_score)
+        pieces.append((text, score, kind(token_id) in (NORMAL, USER_DEFINED)))
+
+    types = [kind(token_id) for token_id in range(len(tokens))]
+    unknown: int | None = None
+    if _is_int(raw_unk) and 0 <= raw_unk < len(tokens):
+        unknown = raw_unk
+    elif UNKNOWN in types:
+        unknown = types.index(UNKNOWN)
+
+    options: dict[str, Any] = {
+        "tokenizer_kind": "wordpiece",
+        "continuing_subword_prefix": "##",
+        "nfc": bool(nfc) if nfc is not None else False,
+        **({"lowercase": resolved_lowercase} if resolved_lowercase is not None else {}),
+        **({"pretokenizer": pre} if pre is not None else {}),
+        **({"unknown": unknown} if unknown is not None else {}),
+    }
+    return pieces, options, False
+
+
+def gguf_rwkv(
+    metadata: Mapping[str, Any],
+    tokens: Sequence[str],
+    kind: KindLookup,
+) -> VocabResult:
+    """(the pieces, the engine's options, False: a space is no U+2581) of a GGUF's RWKV greedy longest-match Trie
+    vocabulary (tokenizer.ggml.model == "rwkv").
+
+    Reads optional float scores (defaulting to 0.0 when absent), token types (NORMAL and USER_DEFINED matchable;
+    CONTROL, UNKNOWN, UNUSED, and BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present),
+    and special token IDs."""
+    meta = _require_metadata(metadata)
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+        raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
+    if not tokens:
+        raise ValueError("GGUF RWKV tokenizer.ggml.tokens must not be empty.")
+    if not callable(kind):
+        raise ValueError("GGUF token kind lookup must be callable.")
+    pre = meta.get("tokenizer.ggml.pre")
+    if pre is not None and not isinstance(pre, str):
+        raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
+
+    raw_scores = meta.get("tokenizer.ggml.scores")
+    if raw_scores is not None:
+        if not isinstance(raw_scores, (list, tuple)):
+            raise ValueError("GGUF RWKV tokenizer.ggml.scores must be a list of numbers or None.")
+        if len(raw_scores) != len(tokens):
+            raise ValueError(
+                f"GGUF tokenizer.ggml.scores length ({len(raw_scores)}) does not match tokens ({len(tokens)})."
+            )
+
+    raw_unk = _optional_int(meta, "tokenizer.ggml.unknown_token_id")
+    for key in (
+        "tokenizer.ggml.padding_token_id",
+        "tokenizer.ggml.bos_token_id",
+        "tokenizer.ggml.eos_token_id",
+    ):
+        _optional_int(meta, key)
+
+    pieces: list[Piece] = []
+    for token_id, text in enumerate(tokens):
+        if raw_scores is None:
+            score = 0.0
+        else:
+            raw_score = raw_scores[token_id]
+            if not _is_finite_number(raw_score):
+                raise ValueError(f"GGUF tokenizer.ggml.scores[{token_id}] is not a finite number: {raw_score!r}.")
+            score = float(raw_score)
+        pieces.append((text, score, kind(token_id) in (NORMAL, USER_DEFINED)))
+
+    types = [kind(token_id) for token_id in range(len(tokens))]
+    has_byte = BYTE in types
+    unknown: int | None = None
+    if not has_byte:
+        if _is_int(raw_unk) and 0 <= raw_unk < len(tokens):
+            unknown = raw_unk
+        elif UNKNOWN in types:
+            unknown = types.index(UNKNOWN)
+
+    options: dict[str, Any] = {
+        "tokenizer_kind": "rwkv",
+        **({"pretokenizer": pre} if pre is not None else {}),
+        **({"unknown": unknown} if unknown is not None else {}),
+    }
+    return pieces, options, False
+
+
+def gguf_plamo2(
+    metadata: Mapping[str, Any],
+    tokens: Sequence[str],
+    kind: KindLookup,
+) -> VocabResult:
+    """(the pieces, the engine's options, False: a space is no U+2581) of a GGUF's PLaMo2 Byte-Trie vocabulary
+    (tokenizer.ggml.model == "plamo2").
+
+    Reads required finite float scores, token types (NORMAL and USER_DEFINED matchable; CONTROL, UNKNOWN, UNUSED,
+    and BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present), and special token IDs.
+    When BYTE fallback tokens are present, unknown option is omitted so byte fallback takes precedence."""
+    meta = _require_metadata(metadata)
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+        raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
+    if not tokens:
+        raise ValueError("GGUF PLaMo2 tokenizer.ggml.tokens must not be empty.")
+    if not callable(kind):
+        raise ValueError("GGUF token kind lookup must be callable.")
+    pre = meta.get("tokenizer.ggml.pre")
+    if pre is not None and not isinstance(pre, str):
+        raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
+
+    raw_scores = meta.get("tokenizer.ggml.scores")
+    if not isinstance(raw_scores, (list, tuple)):
+        raise ValueError("GGUF PLaMo2 tokenizer.ggml.scores must be a list of numbers.")
+    if len(raw_scores) != len(tokens):
+        raise ValueError(
+            f"GGUF tokenizer.ggml.scores length ({len(raw_scores)}) does not match tokens ({len(tokens)})."
+        )
+
+    raw_unk = _optional_int(meta, "tokenizer.ggml.unknown_token_id")
+    for key in (
+        "tokenizer.ggml.padding_token_id",
+        "tokenizer.ggml.bos_token_id",
+        "tokenizer.ggml.eos_token_id",
+    ):
+        _optional_int(meta, key)
+
+    pieces: list[Piece] = []
+    for token_id, text in enumerate(tokens):
+        raw_score = raw_scores[token_id]
+        if not _is_finite_number(raw_score):
+            raise ValueError(f"GGUF tokenizer.ggml.scores[{token_id}] is not a finite number: {raw_score!r}.")
+        pieces.append((text, float(raw_score), kind(token_id) in (NORMAL, USER_DEFINED)))
+
+    types = [kind(token_id) for token_id in range(len(tokens))]
+    has_byte = BYTE in types
+    unknown: int | None = None
+    if not has_byte:
+        if _is_int(raw_unk) and 0 <= raw_unk < len(tokens):
+            unknown = raw_unk
+        elif UNKNOWN in types:
+            unknown = types.index(UNKNOWN)
+
+    options: dict[str, Any] = {
+        "tokenizer_kind": "plamo2",
+        **({"pretokenizer": pre} if pre is not None else {}),
+        **({"unknown": unknown} if unknown is not None else {}),
+    }
+    return pieces, options, False
+
+
+GGUF_VOCABULARIES: dict[str, VocabReader] = {
+    "gpt2": gguf_bytebpe,
+    "llama": gguf_sentencepiece,
+    "t5": gguf_unigram,
+    "ugm": gguf_unigram,
+    "bert": gguf_wordpiece,
+    "wpm": gguf_wordpiece,
+    "rwkv": gguf_rwkv,
+    "plamo2": gguf_plamo2,
+}

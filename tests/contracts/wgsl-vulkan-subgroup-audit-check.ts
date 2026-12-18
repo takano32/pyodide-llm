@@ -3,7 +3,7 @@
 // resilience across variable subgroup sizes (8/16/32/64) and optional timestamp-query handling.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateStatic } from "../../scripts/validate_wgsl.ts";
+import { type ShaderItem, validateStaticBatch } from "./wgsl-validator-bridge.ts";
 import { devicePromptForms, type Made } from "../../src/runtime/shaders/key.ts";
 import { flashShape, flashTile } from "../../src/runtime/shaders/attention.ts";
 import {
@@ -49,12 +49,10 @@ const VULKAN_PROFILES: VulkanProfile[] = [
   },
 ];
 
+const pendingVulkanWgsl: Array<{ item: ShaderItem; maxInvocations: number }> = [];
 let validated = 0;
 function assertValidWgsl(name: string, code: string, maxInvocations = 256) {
-  const errs = validateStatic({ name, kind: "shader", code }).filter((e) =>
-    maxInvocations > 256 ? !e.message.includes("exceeds Metal/WebGPU baseline") && !e.message.includes("exceeds 256") : true,
-  );
-  assert.deepEqual(errs, [], `${name} failed static WGSL validation: ${errs.map((e) => e.message).join("; ")}`);
+  pendingVulkanWgsl.push({ item: { name, kind: "shader", code }, maxInvocations });
   validated++;
 }
 
@@ -162,5 +160,12 @@ assert.ok(
   benchLayer.includes("set.destroy()") && benchLayer.includes("scoped(async (owned)"),
   "timestamps() must clean up GPUQuerySet and resolved buffer via scoped()",
 );
+
+const maxInvByName = new Map(pendingVulkanWgsl.map((entry) => [entry.item.name, entry.maxInvocations]));
+const vulkanErrors = validateStaticBatch(pendingVulkanWgsl.map((entry) => entry.item)).filter((e) => {
+  const maxInv = maxInvByName.get(e.name) ?? 256;
+  return maxInv > 256 ? !e.message.includes("exceeds Metal/WebGPU baseline") && !e.message.includes("exceeds 256") : true;
+});
+assert.deepEqual(vulkanErrors, [], `Vulkan subgroup WGSL validation failed: ${JSON.stringify(vulkanErrors.slice(0, 5))}`);
 
 console.log(`wgsl-vulkan-subgroup-audit-check: ok (${VULKAN_PROFILES.length} Vulkan profiles [Wave64/32/ANV/NVIDIA], ${validated} WGSL validations, timestamp-query safety verified)`);

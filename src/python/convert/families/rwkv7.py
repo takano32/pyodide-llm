@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from convert.families.family import Family, positive, refuse
+from convert.families.gpt2 import GPT2
 from convert.families.llama import LLAMA
 
 Float32Array = NDArray[np.float32]
@@ -20,7 +21,14 @@ MAX_LAYERS: Final[int] = 4096
 
 RWKV7: Final[Family] = LLAMA._replace(
     title="RWKV-7",
+    arch="rwkv7",
+    sources=GPT2.sources,
+    found=GPT2.found,
+    prefix=GPT2.prefix,
     gguf="rwkv7",
+    gguf_names=GPT2.gguf_names,
+    gguf_config=GPT2.gguf_config,
+    gguf_marks=GPT2.gguf_marks,
 )
 
 __all__: Final[tuple[str, ...]] = (

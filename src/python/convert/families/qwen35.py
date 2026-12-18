@@ -221,6 +221,17 @@ def qwen35_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
         "rotary_pct": rotary_pct,
     }
     config.update({name: value for name, value in said.items() if value is not None})
+    # T3059: Exclude MTP (nextn) layers from the main layer count when GGUF metadata declares them.
+    raw_nextn = key("nextn_predict_layers", None)
+    if raw_nextn is not None:
+        if not _is_non_negative_int(raw_nextn) or raw_nextn > 64:
+            refuse(f"nextn_predict_layers must be an integer in [0, 64], got {raw_nextn!r}")
+        config["mtp_num_hidden_layers"] = int(raw_nextn)
+        if raw_nextn > 0:
+            blocks = config.get("num_hidden_layers")
+            if not _is_positive_int(blocks) or blocks <= raw_nextn:
+                refuse(f"its GGUF metadata has block_count ({blocks}) <= nextn_predict_layers ({raw_nextn})")
+            config["num_hidden_layers"] = blocks - int(raw_nextn)
     heads = linear(config)
     if heads["value_heads"] % heads["key_heads"]:
         raise ValueError(

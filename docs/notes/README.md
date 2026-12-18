@@ -13,6 +13,8 @@
 ## CI・テスト・設計リファレンス
 
 - [browser-test-matrix.md](browser-test-matrix.md) — `tests/browser/` 配下のブラウザテスト 3 エンジン（Chromium / Firefox / WebKit）対応マトリクス（T2694）
+- [family-support-matrix.md](family-support-matrix.md) — `FAMILIES` 全 74 ファミリーの `safetensors` / `GGUF` / `LAYOUTS` 対応状況マトリクス（T3123）
+- [new-family-catalog-candidates.md](new-family-catalog-candidates.md) — 新規ファミリー向け非ゲート Hugging Face カタログ候補調査（T3113）
 - [ci-workflows-playbook.md](ci-workflows-playbook.md) — `.github/workflows/` 全 15 ワークフローの一覧・トリガー・障害対応プレイブック（T2696）
 - [ci-optimization-t918.md](ci-optimization-t918.md) — CI ワークフローのボトルネック監査・共通キャッシュ鍵・計測ベースライン（T918）
 - [python-ts-boundary.md](python-ts-boundary.md) — Python / TypeScript・WASM・WGSL 3層境界仕様とゼロ Pyodide 経路の撤去基準（T966.1 / T1415）
@@ -54,3 +56,7 @@
 - [milestones/t2998-live-site-readiness.md](milestones/t2998-live-site-readiness.md)
 - [milestones/t2999-roadmap-t3001.md](milestones/t2999-roadmap-t3001.md)
 - [milestones/t3000-final-certification.md](milestones/t3000-final-certification.md)
+- [milestones/t3146-history-regression-audit.md](milestones/t3146-history-regression-audit.md)
+- [milestones/t3147-quality-gates.md](milestones/t3147-quality-gates.md)
+- [milestones/t3147-audit-summary.md](milestones/t3147-audit-summary.md)
+- [milestones/t3147-final-certification.md](milestones/t3147-final-certification.md)

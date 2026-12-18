@@ -91,7 +91,7 @@
   border: 0;
   border-radius: 0.5rem;
   background: var(--picker-accent-fill);
-  color: #ffffff;
+  color: var(--accent-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -120,7 +120,7 @@
 .picker-delete-btn {
   padding: 0.5rem 0.75rem;
   border-radius: 0.5rem;
-  border: 1px solid color-mix(in srgb, #dc2626 45%, var(--picker-line-strong));
+  border: 1px solid color-mix(in srgb, var(--err) 45%, var(--picker-line-strong));
   background: var(--panel, #f4f4f5);
   color: var(--bad, #dc2626);
   font: inherit;
@@ -132,7 +132,7 @@
 @media (hover: hover) {
   .picker-delete-btn:hover:not(:disabled) {
     border-color: var(--bad, #dc2626);
-    background: color-mix(in srgb, #dc2626 10%, var(--panel, #f4f4f5));
+    background: color-mix(in srgb, var(--err) 10%, var(--panel, #f4f4f5));
   }
 }
 

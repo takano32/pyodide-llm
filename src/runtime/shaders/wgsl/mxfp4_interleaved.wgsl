@@ -38,6 +38,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
   let tok = id.y;
   if (row >= mx_p.rows || tok >= mx_p.tokens) { return; }
+  if (tok * mx_p.rows + row >= arrayLength(&mx_y)) { return; }
 
   let blocks_per_row = mx_p.cols / 32u;
   let row_bytes = blocks_per_row * 17u;

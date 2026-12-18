@@ -269,9 +269,65 @@ SUPERBLOCKS = {name: (ggml, BLOCKS[name].block, reader(BLOCKS[name].block, read)
     ("Q2_K", 10, q2_k), ("Q3_K", 11, q3_k), ("Q4_K", 12, q4_k), ("Q5_K", 13, q5_k), ("Q6_K", 14, q6_k),
     ("IQ2_XXS", 16, iq2_xxs), ("IQ2_XS", 17, iq2_xs), ("IQ3_XXS", 18, iq3_xxs), ("IQ1_S", 19, iq1_s),
     ("IQ3_S", 21, iq3_s), ("IQ2_S", 22, iq2_s), ("IQ4_XS", 23, iq4_xs), ("IQ1_M", 29, iq1_m))}
+# ---- T3071: widened 256-weight superblocks (read to float32 by converter, not kept as raw GPU/WASM blocks)
+def _base3_trits(packed, digits):
+    """Unpack base-3 digits (0, 1, or 2) from bytes (rows, bytes) -> (rows, digits, bytes), matching llama.cpp TQ1_0."""
+    left = packed.astype(np.uint16)
+    out = np.empty((packed.shape[0], digits, packed.shape[1]), dtype=np.uint8)
+    for digit in range(digits):
+        left *= 3
+        out[:, digit] = left >> 8
+        left &= 255
+    return out
+
+
+def tq1_0(b):
+    """54 bytes: qs[48], qh[4], d (float16). 256 ternary weights (-d, 0, +d) packed in base 3:
+    first 32 bytes hold 5 digits each (160 weights: 32*n + m), next 16 bytes hold 5 digits each
+    (80 weights: 160 + 16*n + m), and qh[4] holds 4 digits each (16 weights: 240 + 4*n + m)."""
+    b_arr = np.asarray(b, dtype=np.uint8)
+    if b_arr.ndim != 2 or b_arr.shape[1] != 54:
+        raise ValueError(f"TQ1_0 expects shape (n_blocks, 54), got {b_arr.shape}")
+    n = len(b_arr)
+    d = halves(b_arr[:, 52:54])
+    digits = np.concatenate([
+        _base3_trits(b_arr[:, :32], 5).reshape(n, 160),
+        _base3_trits(b_arr[:, 32:48], 5).reshape(n, 80),
+        _base3_trits(b_arr[:, 48:52], 4).reshape(n, 16),
+    ], axis=1)
+    return (digits.view(np.int8) - np.int8(1)).astype(np.float32) * d
+
+
+def tq2_0(b):
+    """66 bytes: qs[64], d (float16). 256 signed ternary weights (q - 1) * d from 2-bit codes
+    {0: -1, 1: 0, 2: +1} (code 3 -> +2 if present). Laid out in two 32-byte halves: for each half,
+    bits 2*l..2*l+1 of byte m hold weight 32*l + m."""
+    b_arr = np.asarray(b, dtype=np.uint8)
+    if b_arr.ndim != 2 or b_arr.shape[1] != 66:
+        raise ValueError(f"TQ2_0 expects shape (n_blocks, 66), got {b_arr.shape}")
+    n = len(b_arr)
+    d = halves(b_arr[:, 64:66])
+    q = (b_arr[:, :64].reshape(n, 2, 1, 32) >> SHIFTS[2].astype(np.uint8).reshape(1, 1, 4, 1)) & 3
+    return (q.reshape(n, VALUES).astype(np.int8) - np.int8(1)).astype(np.float32) * d
+
+
+def q8_k(b):
+    """292 bytes: float32 d (4B), int8 qs[256] (256B), int16 bsums[16] (32B). Weight is d * qs."""
+    b_arr = np.asarray(b, dtype=np.uint8)
+    if b_arr.ndim != 2 or b_arr.shape[1] != 292:
+        raise ValueError(f"Q8_K expects shape (n_blocks, 292), got {b_arr.shape}")
+    d = np.ascontiguousarray(b_arr[:, 0:4]).view("<f4")
+    qs = b_arr[:, 4:260].view(np.int8).astype(np.float32)
+    return d * qs
+
+
 # T693.2: Q3_K, Q5_K and Q6_K moved into SUPERBLOCKS (and engine/dtypes.py's BLOCKS) now that the kernels and GPU
-# shaders multiply their blocks directly. WIDENED stays empty for callers that union the two tables.
-WIDENED = {}
+# shaders multiply their blocks directly. T3071: Q8_K, TQ1_0, TQ2_0 are read and widened to float32 via WIDENED.
+WIDENED = {name: (ggml, size, reader(size, read)) for name, ggml, size, read in (
+    ("Q8_K", 15, 292, q8_k),
+    ("TQ1_0", 34, 54, tq1_0),
+    ("TQ2_0", 35, 66, tq2_0),
+)}
 
 
 # ------------------------------------------------------------------ T962.2.1: imatrix-weighted quantization
@@ -482,16 +538,6 @@ def quantize_int8_imatrix(
 # ------------------------------------------------------------------ T1134: Q8_K, Q5_K/Q6_K/Q8_K packers & boundary padding
 
 
-def q8_k(b):
-    """292 bytes: float32 d (4B), int8 qs[256] (256B), int16 bsums[16] (32B). Weight is d * qs."""
-    b_arr = np.asarray(b, dtype=np.uint8)
-    if b_arr.ndim != 2 or b_arr.shape[1] != 292:
-        raise ValueError(f"Q8_K expects shape (n_blocks, 292), got {b_arr.shape}")
-    d = np.ascontiguousarray(b_arr[:, 0:4]).view("<f4")
-    qs = b_arr[:, 4:260].view(np.int8).astype(np.float32)
-    return d * qs
-
-
 def pad_superblock_rows(values: np.ndarray, *, block_size: int = VALUES) -> tuple[np.ndarray, int]:
     """Zero-pad the last dimension of `values` to a multiple of `block_size` (default 256)."""
     if block_size <= 0:
@@ -621,3 +667,58 @@ def pack_q8_k(values: np.ndarray) -> np.ndarray:
     out[:, 4:260] = qs.view(np.uint8)
     out[:, 260:292] = np.ascontiguousarray(bsums).view(np.uint8).reshape(n_blocks, 32)
     return out
+
+
+# ------------------------------------------------------------------ T3097: GGML MXFP4 (type 39, 32 weights / 17 bytes)
+
+MXFP4_TYPE_ID = 39
+MXFP4_BLOCK_ELEMENTS = 32
+MXFP4_BLOCK_BYTES = 17
+
+
+def mxfp4(b):
+    """17 bytes: e (uint8 E8M0 shared exponent), qs[16] (packed FP4 E2M1 nibbles).
+
+    Decodes 32 float32 weights per block using the repository's canonical OCP MXFP4
+    decoder (`convert.mxfp4.FP4_E2M1_LUT` and `e8m0_to_float32`):
+    - byte 0: UE8M0 exponent (`0 -> 2**-127`, `1..254 -> 2**(e - 127)`, `255 -> 0.0`)
+    - bytes 1..16: low nibble -> even lane `2*j`, high nibble -> odd lane `2*j + 1`
+    """
+    from convert.mxfp4 import FP4_E2M1_LUT, e8m0_to_float32
+
+    b_arr = np.asarray(b)
+    if b_arr.dtype != np.uint8:
+        raise ValueError(f"MXFP4 expects uint8 blocks, got dtype {b_arr.dtype}")
+    if b_arr.ndim != 2 or b_arr.shape[1] != MXFP4_BLOCK_BYTES:
+        raise ValueError(f"MXFP4 expects shape (n_blocks, {MXFP4_BLOCK_BYTES}), got {b_arr.shape}")
+    if b_arr.shape[0] == 0:
+        return np.empty((0, MXFP4_BLOCK_ELEMENTS), dtype=np.float32)
+
+    scales = e8m0_to_float32(b_arr[:, 0])[:, None]
+    payload = b_arr[:, 1:]
+    codes = np.empty((b_arr.shape[0], MXFP4_BLOCK_ELEMENTS), dtype=np.uint8)
+    codes[:, 0::2] = payload & np.uint8(0x0F)
+    codes[:, 1::2] = (payload >> np.uint8(4)) & np.uint8(0x0F)
+    with np.errstate(over="ignore"):
+        out = FP4_E2M1_LUT[codes] * scales
+    return out.astype(np.float32, copy=False)
+
+
+def read_mxfp4(raw):
+    """Read raw interleaved GGML MXFP4 (type 39) bytes into a 1D float32 array.
+
+    Validates that the buffer length is a multiple of 17 bytes and processes
+    in chunks of `AT_ONCE` blocks to bound peak memory.
+    """
+    raw_u8 = np.frombuffer(raw, dtype=np.uint8)
+    if len(raw_u8) % MXFP4_BLOCK_BYTES != 0:
+        raise ValueError(
+            f"mxfp4: raw byte length {len(raw_u8)} is not a multiple of block size {MXFP4_BLOCK_BYTES}"
+        )
+    if len(raw_u8) == 0:
+        return np.empty((0,), dtype=np.float32)
+    blocks = raw_u8.reshape(-1, MXFP4_BLOCK_BYTES)
+    out = np.empty((len(blocks), MXFP4_BLOCK_ELEMENTS), dtype=np.float32)
+    for start in range(0, len(blocks), AT_ONCE):
+        out[start:start + AT_ONCE] = mxfp4(blocks[start:start + AT_ONCE])
+    return out.reshape(-1)

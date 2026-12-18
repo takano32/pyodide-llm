@@ -78,3 +78,9 @@ All shaders live under `src/runtime/shaders/` and are assembled by `src/runtime/
 
 - **Correctness (`node tests/gpu/gpu-check.ts`)**: Runs 150-token prefill + 8-token decode (including CPU/GPU handoff, stop token, and sampling) across all shader variants (with and without subgroups, ternary/outlier/64-bit split matrices) against NumPy on Chromium SwiftShader and Node Dawn/lavapipe. Includes deliberate-break fault-injection tests to verify on-device self-checks catch regressions.
 - **Hardware profiling (`/benchmark/`)**: Measures device ceilings (f32/f16 GFLOPS, DP4A GOPS, workgroup/buffer bandwidth), per-shader prefill/decode throughput, per-layer breakdown, and GPU sampling latency on real hardware.
+
+## Recent WebGPU Extensions (T3139)
+
+- **Shader validation**: `python3 scripts/validate_wgsl.py` validates 410 generated WGSL shaders and 29 `.wgsl` modules (0 errors).
+- **Expanded GPU eligibility (`gpufit.ts`)**: Stateful layers (Gated DeltaNet, Short Conv, Mamba-2, RWKV-7), `layer_norm` + `gated_ffn`, shared-expert MoE, Qwen4 `ngram_ple`, weighted `sparseAttn`, and `hyper_connections` execute on WebGPU.
+- **Memory & profiling**: Block-32 Q4_0 KV cache (`kv_q4_0_quantize.wgsl` / `kv_q4_0_attn.wgsl`), Dynamic Buffer Offsets + `dispatchWorkgroupsIndirect` for MoE, native `timestamp-query` pass timing (`src/runtime/gpu/timing.ts`), and `subgroup_matrix` prototype (`src/runtime/shaders/subgroup-matrix.ts`).

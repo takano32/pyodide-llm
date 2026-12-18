@@ -10,6 +10,7 @@ import type { Alive, Bandwidth, BandwidthRow, CpuBandwidth, GpuModel, TokenFound
 import { errorMessage } from "../../failure.ts";
 // a kernel of simdkernel_plain.wasm, as it is called here: by addresses and counts
 type Kernel = (...numbers: number[]) => unknown;
+const isKernel = (value: unknown): value is Kernel => typeof value === "function";
 
 // ---- bandwidth: one matrix by every shader of matVecShaders() (T149), timed as the ceilings are (paired: a submission
 // of 2n of it less one of n, so that what a submission costs besides its work drops out, T168). The weights are
@@ -105,7 +106,11 @@ async function cpuBandwidth([rows, n]: Shape): Promise<CpuBandwidth> {
   const bytes = 4096 + n * 8 + rows * 4 + copies * (weights + scales);
   const memory = new WebAssembly.Memory({ initial: Math.ceil(bytes / 65536) + 1 });
   cpuKernel ??= await WebAssembly.compile(await (await built("simdkernel_plain.wasm")).arrayBuffer());
-  const k = (await WebAssembly.instantiate(cpuKernel, { env: { memory } })).exports as { quantize_x: Kernel; mul_mat_vec_q8: Kernel };
+  const { quantize_x, mul_mat_vec_q8 } = (await WebAssembly.instantiate(cpuKernel, { env: { memory } })).exports;
+  if (!isKernel(quantize_x) || !isKernel(mul_mat_vec_q8)) {
+    throw new Error("simdkernel_plain.wasm is missing quantize_x or mul_mat_vec_q8 export");
+  }
+  const k = { quantize_x, mul_mat_vec_q8 };
   const U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer);
   const x = 4096, xq = x + n * 4, xs = xq + n, out = xs + (n / shared.GROUP) * 4 + 64, first = Math.ceil((out + rows * 4) / 64) * 64;
   F.set(floats(n, 2), x / 4);

@@ -176,7 +176,7 @@ def test_qwen4_gguf_config_rejects_bad_gated_residual(field: str, bad_val: Any) 
         ("ngram_ple.target_layer", MAX_NGRAM_TARGET_LAYER + 1),
         ("ngram_ple.quant", "float32"),
         ("ngram_ple.quant", ""),
-        ("ngram_ple.quant", 8),
+        ("ngram_ple.quant", 999),
     ],
 )
 def test_qwen4_gguf_config_rejects_bad_ngram_ple(field: str, bad_val: Any) -> None:

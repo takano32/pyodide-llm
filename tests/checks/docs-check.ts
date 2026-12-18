@@ -14,7 +14,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { MODELS } from "../../src/models.ts";
 import { OTHER_REPOSITORY, anyOf } from "../../src/page/repository.ts";
-const familiesUrl = new URL("../../src/runtime/built/facts/families.ts", import.meta.url).href;
+import { assertBuiltFileExists } from "../lib/built-guard.ts";
+const familiesPath = new URL("../../src/runtime/built/facts/families.ts", import.meta.url);
+assertBuiltFileExists(familiesPath.pathname);
+const familiesUrl = familiesPath.href;
 const { PYTHON_FAMILIES } = (await import(familiesUrl)) as { PYTHON_FAMILIES: readonly string[] };
 
 const text = (name: string) => fs.readFileSync(new URL(`../../${name}`, import.meta.url), "utf8").replace(/\s+/g, " ");

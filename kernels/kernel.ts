@@ -45,3 +45,6 @@ export { reglu2 } from "./kernel/activations";
 export { mul_mat_vec_q8_f32 } from "./kernel/matmul";
 export { sparse_block_mean, sparse_block_scores, gated_residual_mix, ergo_sigmoid_probs } from "./kernel/nextgen";
 export { to_q8_0_kv, from_q8_0_kv, flash_attn_q8_0, flash_attn_sinks, flash_attn_f16_sinks } from "./kernel/attention";
+export { quick_gelu, xielu } from "./kernel/activations";
+export { mamba2_scan } from "./kernel/stateful";
+export { alibi_bias } from "./kernel/attention";

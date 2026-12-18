@@ -250,7 +250,7 @@
       ],
       "renamed_model_types": [],
       "arch": "llama",
-      "gguf": null,
+      "gguf": "mixtral",
       "norm": "rms_norm",
       "activation": "silu",
       "gated_ffn": true,
@@ -382,7 +382,7 @@
       ],
       "renamed_model_types": [],
       "arch": "lfm3",
-      "gguf": null,
+      "gguf": "lfm3",
       "norm": "rms_norm",
       "activation": "silu",
       "gated_ffn": true,
@@ -537,7 +537,7 @@
       ],
       "renamed_model_types": [],
       "arch": "bitnet",
-      "gguf": null,
+      "gguf": "bitnet",
       "norm": "rms_norm",
       "activation": "relu2",
       "gated_ffn": true,
@@ -564,7 +564,7 @@
       ],
       "renamed_model_types": [],
       "arch": "phi3",
-      "gguf": null,
+      "gguf": "phi3",
       "norm": "rms_norm",
       "activation": "silu",
       "gated_ffn": true,
@@ -657,12 +657,39 @@
         "deepseek_v2"
       ],
       "renamed_model_types": [],
-      "arch": "llama",
+      "arch": "deepseek_v2",
       "gguf": "deepseek2",
       "norm": "rms_norm",
       "activation": "silu",
       "gated_ffn": true,
-      "rope": "whole",
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "DeepSeek V3",
+      "primary_model_type": "deepseek_v3",
+      "model_types": [
+        "deepseek_v3"
+      ],
+      "renamed_model_types": [],
+      "arch": "deepseek_v3",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
       "fixed_context": false,
       "free_heads": true,
       "scaled_rope": true,
@@ -684,7 +711,7 @@
         "llama4_text"
       ],
       "renamed_model_types": [],
-      "arch": "llama",
+      "arch": "llama4_text",
       "gguf": "llama4",
       "norm": "rms_norm",
       "activation": "silu",
@@ -699,13 +726,10 @@
         "yarn"
       ],
       "per_layer_rotary": false,
-      "local_attention": false,
+      "local_attention": true,
       "stateful": null,
       "rotatable": true,
-      "classifier": "lm_head.weight",
-      "irope": true,
-      "chunked_attention": true,
-      "moe_shared_expert": true
+      "classifier": "lm_head.weight"
     },
     {
       "title": "RWKV-7",
@@ -714,13 +738,13 @@
         "rwkv7"
       ],
       "renamed_model_types": [],
-      "arch": "llama",
+      "arch": "rwkv7",
       "gguf": "rwkv7",
-      "norm": "rms_norm",
-      "activation": "silu",
-      "gated_ffn": true,
-      "rope": "whole",
-      "fixed_context": false,
+      "norm": "layer_norm",
+      "activation": "relu2",
+      "gated_ffn": false,
+      "rope": null,
+      "fixed_context": true,
       "free_heads": true,
       "scaled_rope": true,
       "rope_scalings": [
@@ -731,10 +755,8 @@
       "per_layer_rotary": false,
       "local_attention": false,
       "stateful": null,
-      "rotatable": true,
-      "classifier": "lm_head.weight",
-      "constant_memory_rnn": true,
-      "kv_cache_free": true
+      "rotatable": false,
+      "classifier": "lm_head.weight"
     },
     {
       "title": "gpt-oss",
@@ -759,6 +781,3154 @@
       ],
       "per_layer_rotary": false,
       "local_attention": true,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Cohere",
+      "primary_model_type": "cohere",
+      "model_types": [
+        "cohere"
+      ],
+      "renamed_model_types": [],
+      "arch": "cohere",
+      "gguf": "command-r",
+      "norm": "layer_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Cohere2",
+      "primary_model_type": "cohere2",
+      "model_types": [
+        "cohere2"
+      ],
+      "renamed_model_types": [],
+      "arch": "cohere2",
+      "gguf": "cohere2",
+      "norm": "layer_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "GLM-4",
+      "primary_model_type": "glm4",
+      "model_types": [
+        "glm4",
+        "chatglm"
+      ],
+      "renamed_model_types": [
+        "chatglm"
+      ],
+      "arch": "glm4",
+      "gguf": "glm4",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "GLM-4 MoE",
+      "primary_model_type": "glm4_moe",
+      "model_types": [
+        "glm4_moe"
+      ],
+      "renamed_model_types": [],
+      "arch": "glm4_moe",
+      "gguf": "glm4moe",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "EXAONE",
+      "primary_model_type": "exaone",
+      "model_types": [
+        "exaone"
+      ],
+      "renamed_model_types": [],
+      "arch": "exaone",
+      "gguf": "exaone",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "EXAONE 4",
+      "primary_model_type": "exaone4",
+      "model_types": [
+        "exaone4"
+      ],
+      "renamed_model_types": [],
+      "arch": "exaone4",
+      "gguf": "exaone4",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "OLMo",
+      "primary_model_type": "olmo",
+      "model_types": [
+        "olmo"
+      ],
+      "renamed_model_types": [],
+      "arch": "olmo",
+      "gguf": "olmo",
+      "norm": "layer_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "OLMo 2",
+      "primary_model_type": "olmo2",
+      "model_types": [
+        "olmo2"
+      ],
+      "renamed_model_types": [],
+      "arch": "olmo2",
+      "gguf": "olmo2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "OLMoE",
+      "primary_model_type": "olmoe",
+      "model_types": [
+        "olmoe"
+      ],
+      "renamed_model_types": [],
+      "arch": "olmoe",
+      "gguf": "olmoe",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Moonlight",
+      "primary_model_type": "moonlight",
+      "model_types": [
+        "moonlight"
+      ],
+      "renamed_model_types": [],
+      "arch": "moonlight",
+      "gguf": "moonlight",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Kimi-VL",
+      "primary_model_type": "kimi_vl",
+      "model_types": [
+        "kimi_vl"
+      ],
+      "renamed_model_types": [
+        "kimi_vl"
+      ],
+      "arch": "kimi_vl",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ERNIE 4.5",
+      "primary_model_type": "ernie4_5",
+      "model_types": [
+        "ernie4_5"
+      ],
+      "renamed_model_types": [],
+      "arch": "ernie4_5",
+      "gguf": "ernie4_5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ERNIE 4.5 MoE",
+      "primary_model_type": "ernie4_5_moe",
+      "model_types": [
+        "ernie4_5_moe"
+      ],
+      "renamed_model_types": [],
+      "arch": "ernie4_5_moe",
+      "gguf": "ernie4_5-moe",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Seed-OSS",
+      "primary_model_type": "seed_oss",
+      "model_types": [
+        "seed_oss"
+      ],
+      "renamed_model_types": [],
+      "arch": "seed_oss",
+      "gguf": "seed_oss",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Hunyuan",
+      "primary_model_type": "hunyuan",
+      "model_types": [
+        "hunyuan"
+      ],
+      "renamed_model_types": [],
+      "arch": "hunyuan",
+      "gguf": "hunyuan",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "MiniMax",
+      "primary_model_type": "minimax",
+      "model_types": [
+        "minimax"
+      ],
+      "renamed_model_types": [],
+      "arch": "minimax",
+      "gguf": "minimax",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Falcon-H1",
+      "primary_model_type": "falcon_h1",
+      "model_types": [
+        "falcon_h1"
+      ],
+      "renamed_model_types": [],
+      "arch": "falcon_h1",
+      "gguf": "falcon_h1",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Nemotron-H",
+      "primary_model_type": "nemotron_h",
+      "model_types": [
+        "nemotron_h"
+      ],
+      "renamed_model_types": [],
+      "arch": "nemotron_h",
+      "gguf": "nemotron_h",
+      "norm": "rms_norm",
+      "activation": "relu2",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Jamba",
+      "primary_model_type": "jamba",
+      "model_types": [
+        "jamba"
+      ],
+      "renamed_model_types": [],
+      "arch": "jamba",
+      "gguf": "jamba",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Bamba",
+      "primary_model_type": "bamba",
+      "model_types": [
+        "bamba"
+      ],
+      "renamed_model_types": [],
+      "arch": "bamba",
+      "gguf": "bamba",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Granite 4.0 Hybrid",
+      "primary_model_type": "granite_moe_hybrid",
+      "model_types": [
+        "granite_moe_hybrid"
+      ],
+      "renamed_model_types": [],
+      "arch": "granite_moe_hybrid",
+      "gguf": "granitemoehybrid",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "InternLM2",
+      "primary_model_type": "internlm2",
+      "model_types": [
+        "internlm2"
+      ],
+      "renamed_model_types": [],
+      "arch": "internlm2",
+      "gguf": "internlm2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "output.weight"
+    },
+    {
+      "title": "InternLM3",
+      "primary_model_type": "internlm3",
+      "model_types": [
+        "internlm3"
+      ],
+      "renamed_model_types": [],
+      "arch": "internlm3",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Gemma",
+      "primary_model_type": "gemma",
+      "model_types": [
+        "gemma"
+      ],
+      "renamed_model_types": [],
+      "arch": "gemma",
+      "gguf": "gemma",
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Falcon",
+      "primary_model_type": "falcon",
+      "model_types": [
+        "falcon"
+      ],
+      "renamed_model_types": [],
+      "arch": "falcon",
+      "gguf": "falcon",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "StarCoder2",
+      "primary_model_type": "starcoder2",
+      "model_types": [
+        "starcoder2"
+      ],
+      "renamed_model_types": [],
+      "arch": "starcoder2",
+      "gguf": "starcoder2",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Baichuan",
+      "primary_model_type": "baichuan",
+      "model_types": [
+        "baichuan"
+      ],
+      "renamed_model_types": [],
+      "arch": "baichuan",
+      "gguf": "baichuan",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "MPT",
+      "primary_model_type": "mpt",
+      "model_types": [
+        "mpt"
+      ],
+      "renamed_model_types": [],
+      "arch": "mpt",
+      "gguf": "mpt",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "BLOOM",
+      "primary_model_type": "bloom",
+      "model_types": [
+        "bloom"
+      ],
+      "renamed_model_types": [],
+      "arch": "bloom",
+      "gguf": "bloom",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "OPT",
+      "primary_model_type": "opt",
+      "model_types": [
+        "opt"
+      ],
+      "renamed_model_types": [],
+      "arch": "opt",
+      "gguf": "opt",
+      "norm": "layer_norm",
+      "activation": "relu",
+      "gated_ffn": false,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Arcee",
+      "primary_model_type": "arcee",
+      "model_types": [
+        "arcee"
+      ],
+      "renamed_model_types": [],
+      "arch": "arcee",
+      "gguf": "arcee",
+      "norm": "rms_norm",
+      "activation": "relu2",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Apertus",
+      "primary_model_type": "apertus",
+      "model_types": [
+        "apertus"
+      ],
+      "renamed_model_types": [],
+      "arch": "apertus",
+      "gguf": "apertus",
+      "norm": "rms_norm",
+      "activation": "xielu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "DBRX",
+      "primary_model_type": "dbrx",
+      "model_types": [
+        "dbrx"
+      ],
+      "renamed_model_types": [],
+      "arch": "dbrx",
+      "gguf": "dbrx",
+      "norm": "layer_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Arctic",
+      "primary_model_type": "arctic",
+      "model_types": [
+        "arctic"
+      ],
+      "renamed_model_types": [],
+      "arch": "arctic",
+      "gguf": "arctic",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Mamba",
+      "primary_model_type": "mamba",
+      "model_types": [
+        "mamba"
+      ],
+      "renamed_model_types": [],
+      "arch": "mamba",
+      "gguf": "mamba",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Mamba-2",
+      "primary_model_type": "mamba2",
+      "model_types": [
+        "mamba2"
+      ],
+      "renamed_model_types": [],
+      "arch": "mamba2",
+      "gguf": "mamba2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Falcon-Mamba",
+      "primary_model_type": "falcon_mamba",
+      "model_types": [
+        "falcon_mamba"
+      ],
+      "renamed_model_types": [],
+      "arch": "falcon_mamba",
+      "gguf": "falcon_mamba",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Zamba",
+      "primary_model_type": "zamba",
+      "model_types": [
+        "zamba"
+      ],
+      "renamed_model_types": [],
+      "arch": "zamba",
+      "gguf": "zamba",
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Zamba2",
+      "primary_model_type": "zamba2",
+      "model_types": [
+        "zamba2"
+      ],
+      "renamed_model_types": [],
+      "arch": "zamba2",
+      "gguf": "zamba2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "RecurrentGemma",
+      "primary_model_type": "recurrent_gemma",
+      "model_types": [
+        "recurrent_gemma"
+      ],
+      "renamed_model_types": [],
+      "arch": "recurrent_gemma",
+      "gguf": "recurrent_gemma",
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "RWKV-6",
+      "primary_model_type": "rwkv6",
+      "model_types": [
+        "rwkv6"
+      ],
+      "renamed_model_types": [],
+      "arch": "rwkv6",
+      "gguf": "rwkv6",
+      "norm": "layer_norm",
+      "activation": "relu2",
+      "gated_ffn": false,
+      "rope": null,
+      "fixed_context": true,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen2-VL",
+      "primary_model_type": "qwen2_vl",
+      "model_types": [
+        "qwen2_vl"
+      ],
+      "renamed_model_types": [
+        "qwen2_vl"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen2.5-VL",
+      "primary_model_type": "qwen2_5_vl",
+      "model_types": [
+        "qwen2_5_vl"
+      ],
+      "renamed_model_types": [
+        "qwen2_5_vl"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen3-VL",
+      "primary_model_type": "qwen3_vl",
+      "model_types": [
+        "qwen3_vl"
+      ],
+      "renamed_model_types": [
+        "qwen3_vl"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Llama 3.2 Vision",
+      "primary_model_type": "mllama",
+      "model_types": [
+        "mllama"
+      ],
+      "renamed_model_types": [
+        "mllama"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Pixtral",
+      "primary_model_type": "pixtral",
+      "model_types": [
+        "pixtral"
+      ],
+      "renamed_model_types": [
+        "pixtral"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Mistral 3",
+      "primary_model_type": "mistral3",
+      "model_types": [
+        "mistral3"
+      ],
+      "renamed_model_types": [
+        "mistral3"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "SigLIP",
+      "primary_model_type": "siglip",
+      "model_types": [
+        "siglip"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "siglip",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "SigLIP 2",
+      "primary_model_type": "siglip2",
+      "model_types": [
+        "siglip2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "siglip2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "DINOv2",
+      "primary_model_type": "dinov2",
+      "model_types": [
+        "dinov2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "dinov2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "BERT",
+      "primary_model_type": "bert",
+      "model_types": [
+        "bert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "bert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Nomic-BERT",
+      "primary_model_type": "nomic_bert",
+      "model_types": [
+        "nomic_bert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "nomic-bert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ModernBERT",
+      "primary_model_type": "modernbert",
+      "model_types": [
+        "modernbert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "modernbert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "RoBERTa",
+      "primary_model_type": "roberta",
+      "model_types": [
+        "roberta"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "roberta",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "XLM-RoBERTa",
+      "primary_model_type": "xlm_roberta",
+      "model_types": [
+        "xlm_roberta"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "xlm-roberta",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "DeBERTa-v2",
+      "primary_model_type": "deberta_v2",
+      "model_types": [
+        "deberta_v2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "deberta-v2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "BGE-M3",
+      "primary_model_type": "bge_m3",
+      "model_types": [
+        "bge_m3"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "bge-m3",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "MPNet",
+      "primary_model_type": "mpnet",
+      "model_types": [
+        "mpnet"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "mpnet",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "DistilBERT",
+      "primary_model_type": "distilbert",
+      "model_types": [
+        "distilbert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "distilbert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ALBERT",
+      "primary_model_type": "albert",
+      "model_types": [
+        "albert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "albert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ELECTRA",
+      "primary_model_type": "electra",
+      "model_types": [
+        "electra"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "electra",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "T5",
+      "primary_model_type": "t5",
+      "model_types": [
+        "t5"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "t5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "mT5",
+      "primary_model_type": "mt5",
+      "model_types": [
+        "mt5"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "mt5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "UMT5",
+      "primary_model_type": "umt5",
+      "model_types": [
+        "umt5"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "umt5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "ByT5",
+      "primary_model_type": "byt5",
+      "model_types": [
+        "byt5"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "byt5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "T5Gemma",
+      "primary_model_type": "t5gemma",
+      "model_types": [
+        "t5gemma"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "t5gemma",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "BART",
+      "primary_model_type": "bart",
+      "model_types": [
+        "bart"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "bart",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "mBART",
+      "primary_model_type": "mbart",
+      "model_types": [
+        "mbart"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "mbart",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "NLLB",
+      "primary_model_type": "nllb",
+      "model_types": [
+        "nllb"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "nllb",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "M2M-100",
+      "primary_model_type": "m2m_100",
+      "model_types": [
+        "m2m_100"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "m2m_100",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Marian",
+      "primary_model_type": "marian",
+      "model_types": [
+        "marian"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "marian",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen3-Next",
+      "primary_model_type": "qwen3_next",
+      "model_types": [
+        "qwen3_next"
+      ],
+      "renamed_model_types": [],
+      "arch": "qwen3_next",
+      "gguf": "qwen3next",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Kimi K2",
+      "primary_model_type": "kimi_k2",
+      "model_types": [
+        "kimi_k2"
+      ],
+      "renamed_model_types": [],
+      "arch": "kimi_k2",
+      "gguf": "kimi_k2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "GLM-4.5",
+      "primary_model_type": "glm4_5",
+      "model_types": [
+        "glm4_5"
+      ],
+      "renamed_model_types": [],
+      "arch": "glm4_5",
+      "gguf": "glm4_5",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Bailing MoE",
+      "primary_model_type": "bailing_moe",
+      "model_types": [
+        "bailing_moe"
+      ],
+      "renamed_model_types": [],
+      "arch": "bailing_moe",
+      "gguf": "bailingmoe",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Step-3",
+      "primary_model_type": "step3",
+      "model_types": [
+        "step3"
+      ],
+      "renamed_model_types": [],
+      "arch": "step3",
+      "gguf": "step3",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "dots.llm1",
+      "primary_model_type": "dots1",
+      "model_types": [
+        "dots1"
+      ],
+      "renamed_model_types": [],
+      "arch": "dots1",
+      "gguf": "dots1",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Grok",
+      "primary_model_type": "grok",
+      "model_types": [
+        "grok"
+      ],
+      "renamed_model_types": [],
+      "arch": "grok",
+      "gguf": "grok",
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Cohere3",
+      "primary_model_type": "cohere3",
+      "model_types": [
+        "cohere3"
+      ],
+      "renamed_model_types": [],
+      "arch": "cohere3",
+      "gguf": "cohere3",
+      "norm": "layer_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Kokoro",
+      "primary_model_type": "kokoro",
+      "model_types": [
+        "kokoro"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "kokoro",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Orpheus",
+      "primary_model_type": "orpheus",
+      "model_types": [
+        "orpheus"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "orpheus",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Chatterbox",
+      "primary_model_type": "chatterbox",
+      "model_types": [
+        "chatterbox"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "chatterbox",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Bark",
+      "primary_model_type": "bark",
+      "model_types": [
+        "bark"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "bark",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "F5-TTS",
+      "primary_model_type": "f5_tts",
+      "model_types": [
+        "f5_tts"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "f5_tts",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Phi",
+      "primary_model_type": "phi",
+      "model_types": [
+        "phi"
+      ],
+      "renamed_model_types": [],
+      "arch": "phi",
+      "gguf": "phi",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Phi-2",
+      "primary_model_type": "phi2",
+      "model_types": [
+        "phi2"
+      ],
+      "renamed_model_types": [],
+      "arch": "phi2",
+      "gguf": "phi2",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "PLaMo 2",
+      "primary_model_type": "plamo2",
+      "model_types": [
+        "plamo2"
+      ],
+      "renamed_model_types": [],
+      "arch": "plamo2",
+      "gguf": "plamo2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "XVERSE",
+      "primary_model_type": "xverse",
+      "model_types": [
+        "xverse"
+      ],
+      "renamed_model_types": [],
+      "arch": "xverse",
+      "gguf": "xverse",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Persimmon",
+      "primary_model_type": "persimmon",
+      "model_types": [
+        "persimmon"
+      ],
+      "renamed_model_types": [],
+      "arch": "persimmon",
+      "gguf": "persimmon",
+      "norm": "layer_norm",
+      "activation": "relu2",
+      "gated_ffn": false,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "CodeGen",
+      "primary_model_type": "codegen",
+      "model_types": [
+        "codegen"
+      ],
+      "renamed_model_types": [],
+      "arch": "codegen",
+      "gguf": "codegen",
+      "norm": "layer_norm",
+      "activation": "gelu",
+      "gated_ffn": false,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Granite Hybrid",
+      "primary_model_type": "granite_hybrid",
+      "model_types": [
+        "granite_hybrid"
+      ],
+      "renamed_model_types": [],
+      "arch": "granite_hybrid",
+      "gguf": "granitehybrid",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "LLaVA",
+      "primary_model_type": "llava",
+      "model_types": [
+        "llava"
+      ],
+      "renamed_model_types": [
+        "llava"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "LLaVA-NeXT",
+      "primary_model_type": "llava_next",
+      "model_types": [
+        "llava_next"
+      ],
+      "renamed_model_types": [
+        "llava_next"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "InternVL",
+      "primary_model_type": "internvl",
+      "model_types": [
+        "internvl"
+      ],
+      "renamed_model_types": [
+        "internvl"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "SmolVLM",
+      "primary_model_type": "smolvlm",
+      "model_types": [
+        "smolvlm"
+      ],
+      "renamed_model_types": [
+        "smolvlm"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Idefics3",
+      "primary_model_type": "idefics3",
+      "model_types": [
+        "idefics3"
+      ],
+      "renamed_model_types": [
+        "idefics3"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "PaliGemma",
+      "primary_model_type": "paligemma",
+      "model_types": [
+        "paligemma"
+      ],
+      "renamed_model_types": [
+        "paligemma"
+      ],
+      "arch": "gemma",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Gemma 3n",
+      "primary_model_type": "gemma3n",
+      "model_types": [
+        "gemma3n"
+      ],
+      "renamed_model_types": [
+        "gemma3n"
+      ],
+      "arch": "gemma3",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "gelu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Aya Vision",
+      "primary_model_type": "aya_vision",
+      "model_types": [
+        "aya_vision"
+      ],
+      "renamed_model_types": [
+        "aya_vision"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Molmo",
+      "primary_model_type": "molmo",
+      "model_types": [
+        "molmo"
+      ],
+      "renamed_model_types": [
+        "molmo"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Florence-2",
+      "primary_model_type": "florence2",
+      "model_types": [
+        "florence2"
+      ],
+      "renamed_model_types": [
+        "florence2"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Janus",
+      "primary_model_type": "janus",
+      "model_types": [
+        "janus"
+      ],
+      "renamed_model_types": [
+        "janus"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Chameleon",
+      "primary_model_type": "chameleon",
+      "model_types": [
+        "chameleon"
+      ],
+      "renamed_model_types": [
+        "chameleon"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Emu3",
+      "primary_model_type": "emu3",
+      "model_types": [
+        "emu3"
+      ],
+      "renamed_model_types": [
+        "emu3"
+      ],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Whisper",
+      "primary_model_type": "whisper",
+      "model_types": [
+        "whisper"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "whisper",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Wav2Vec2",
+      "primary_model_type": "wav2vec2",
+      "model_types": [
+        "wav2vec2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "wav2vec2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "HuBERT",
+      "primary_model_type": "hubert",
+      "model_types": [
+        "hubert"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "hubert",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Parakeet",
+      "primary_model_type": "parakeet",
+      "model_types": [
+        "parakeet"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "parakeet",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Voxtral",
+      "primary_model_type": "voxtral",
+      "model_types": [
+        "voxtral"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "voxtral",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Moshi",
+      "primary_model_type": "moshi",
+      "model_types": [
+        "moshi"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "moshi",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen2.5-Omni",
+      "primary_model_type": "qwen2_5_omni",
+      "model_types": [
+        "qwen2_5_omni"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "qwen2_5_omni",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen3-Omni",
+      "primary_model_type": "qwen3_omni",
+      "model_types": [
+        "qwen3_omni"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "qwen3_omni",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Yuan 2.0",
+      "primary_model_type": "yuan2",
+      "model_types": [
+        "yuan2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "yuan2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "TeleChat",
+      "primary_model_type": "telechat",
+      "model_types": [
+        "telechat"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "telechat",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "MAP-Neo",
+      "primary_model_type": "map_neo",
+      "model_types": [
+        "map_neo"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "map_neo",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
       "stateful": null,
       "rotatable": true,
       "classifier": "lm_head.weight"

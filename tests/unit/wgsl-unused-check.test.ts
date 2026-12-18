@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findUnusedWgslSymbols } from "../../scripts/validate_wgsl.ts";
+import { findUnusedWgslSymbols } from "../contracts/wgsl-validator-bridge.ts";
 
 describe("findUnusedWgslSymbols", () => {
   it("flags unused helper functions while keeping referenced helpers and exempting entry points", () => {

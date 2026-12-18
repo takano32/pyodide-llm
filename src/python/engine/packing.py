@@ -85,7 +85,7 @@ def _check_element_limit(count: int, name: str) -> None:
 
 
 def _as_float32_array(
-    values: ArrayLike,
+    values: ArrayLike | None,
     name: str,
     *,
     non_finite_error: str | None = None,
@@ -119,7 +119,7 @@ def _as_float32_array(
 
 
 def _as_int_array(
-    values: ArrayLike,
+    values: ArrayLike | None,
     name: str,
     *,
     min_val: int,

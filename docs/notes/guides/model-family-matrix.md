@@ -61,5 +61,5 @@
 PYTHONPATH=src:src/python pytest -q tests/unit/test_families.py
 python3 scripts/gen_family_constraints.py --check
 python3 scripts/gen_schema.py --check
-node scripts/validate_wgsl.ts
+python3 scripts/validate_wgsl.py
 ```

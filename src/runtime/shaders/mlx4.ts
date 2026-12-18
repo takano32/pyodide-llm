@@ -37,6 +37,57 @@ function assertFiniteFloat32(buf: Float32Array, minLength: number, name: string)
   }
 }
 
+/** Default group-64 MLX 4-bit affine matrix-vector WGSL shader registered in ENGINE. */
+export const MLX4_MATVEC = `
+struct Params { rows: u32, cols: u32, wordsPerRow: u32, groupsPerRow: u32 }
+@group(0) @binding(0) var<uniform> p: Params;
+@group(0) @binding(1) var<storage, read> w: array<u32>;
+@group(0) @binding(2) var<storage, read> scales: array<f32>;
+@group(0) @binding(3) var<storage, read> biases: array<f32>;
+@group(0) @binding(4) var<storage, read> x: array<f32>;
+@group(0) @binding(5) var<storage, read_write> y: array<f32>;
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let row = gid.x;
+  if (row >= p.rows) { return; }
+  var acc = 0.0;
+  let wBase = row * p.wordsPerRow;
+  let gBase = row * p.groupsPerRow;
+  for (var g: u32 = 0u; g < p.groupsPerRow; g = g + 1u) {
+    let s = scales[gBase + g];
+    let b = biases[gBase + g];
+    let colStart = g * 64u;
+    let wordStart = wBase + g * 8u;
+    var dot = 0.0;
+    var xsum = 0.0;
+    for (var wi: u32 = 0u; wi < 8u; wi = wi + 1u) {
+      let word = w[wordStart + wi];
+      let c0 = colStart + wi * 8u;
+      for (var k: u32 = 0u; k < 8u; k = k + 1u) {
+        let q = f32((word >> (k * 4u)) & 0xFu);
+        let xv = x[c0 + k];
+        dot = dot + q * xv;
+        xsum = xsum + xv;
+      }
+    }
+    acc = acc + dot * s + xsum * b;
+  }
+  y[row] = acc;
+}
+`;
+
+/** Build 16-byte uniform buffer for `MLX4_MATVEC` / `matvecMlx4`. */
+export function mlx4MatvecParams(rows: number, cols: number, group = MLX4_GROUP): Uint32Array<ArrayBuffer> {
+  const gSize = assertMlx4Group(group);
+  const rCount = assertPositiveInt(rows, "rows");
+  const cCount = assertPositiveInt(cols, "cols");
+  if (cCount % gSize !== 0) {
+    throw new Error(`mlx4: cols (${cCount}) must be a multiple of group (${gSize})`);
+  }
+  return new Uint32Array([rCount, cCount, cCount / MLX4_PER_WORD, cCount / gSize]);
+}
+
 /** WGSL compute shader for 4-bit affine matrix-vector multiplication (y[r] = sum_c (q[r,c] * scale + bias) * x[c]). */
 export function matvecMlx4(group = MLX4_GROUP): string {
   const g = assertMlx4Group(group);

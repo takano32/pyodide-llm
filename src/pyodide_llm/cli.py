@@ -14,11 +14,11 @@ import contextlib
 import math
 import sys
 from collections.abc import Callable, Sequence
-from typing import IO
+from typing import IO, Any
 
 from engine.decide import evaluate_decision
 
-from pyodide_llm.api import Model, TranslatorSession, load, load_translator
+from pyodide_llm.api import Model, TranslatorSession, embed, load, load_translator, rerank, seq2seq
 from pyodide_llm.commands import (
     EXIT_NOT_FOUND,
     EXIT_OK,
@@ -153,6 +153,35 @@ def build_parser() -> argparse.ArgumentParser:
         help="Case-insensitive search query matching model id, family, name, or arch",
     )
 
+    # embed
+    p_emb = sub.add_parser("embed", help="Compute local L2-normalized embeddings for text inputs")
+    add_common_flags(p_emb, subparser=True)
+    p_emb.add_argument("--text", "-x", action="append", default=None, help="Text to embed (repeatable; reads stdin if omitted)")
+    p_emb.add_argument("--model", "-m", default=None, help="Optional checkpoint (.bin) for model-backed embeddings")
+    p_emb.add_argument("--tokenizer", "-t", default=None, help="Optional tokenizer (.bin) for --model")
+    p_emb.add_argument("--dim", type=int, default=256, help="Embedding dimension for offline hash fallback (default: 256)")
+    p_emb.add_argument("--no-normalize", action="store_true", help="Disable L2 normalization")
+
+    # rerank
+    p_rr = sub.add_parser("rerank", help="Rerank candidate documents against a query locally")
+    add_common_flags(p_rr, subparser=True)
+    p_rr.add_argument("--query", "-q", required=True, help="Query string")
+    p_rr.add_argument("--doc", "-d", action="append", default=None, help="Candidate document (repeatable; reads stdin lines if omitted)")
+    p_rr.add_argument("--top-k", type=int, default=None, help="Return only the top-k highest-scoring documents")
+    p_rr.add_argument("--model", "-m", default=None, help="Optional checkpoint (.bin) for model-backed embeddings")
+    p_rr.add_argument("--tokenizer", "-t", default=None, help="Optional tokenizer (.bin) for --model")
+    p_rr.add_argument("--dim", type=int, default=256, help="Embedding dimension for cosine fallback (default: 256)")
+
+    # seq2seq
+    p_s2s = sub.add_parser("seq2seq", help="Run local encoder-decoder generation (Marian/T5/BART)")
+    add_common_flags(p_s2s, subparser=True)
+    p_s2s.add_argument("--model", "-m", required=True, help="Path to Marian translation model binary")
+    p_s2s.add_argument("--src-vocab", required=True, help="Source SentencePiece vocabulary file")
+    p_s2s.add_argument("--tgt-vocab", default=None, help="Target vocabulary file (defaults to --src-vocab)")
+    p_s2s.add_argument("--shortlist", default=None, help="Optional lexical shortlist file")
+    p_s2s.add_argument("--text", "-x", default=None, help="Source text (reads stdin if omitted)")
+    p_s2s.add_argument("--max-new-tokens", type=int, default=64, help="Maximum generated tokens (default: 64)")
+
     return parser
 
 
@@ -196,6 +225,117 @@ def _validate_args(args: argparse.Namespace) -> None:
     elif cmd == "mcp":
         if not math.isfinite(args.timeout) or args.timeout <= 0.0:
             raise ValueError("--timeout must be a positive finite number.")
+    elif cmd == "embed":
+        if args.dim <= 0:
+            raise ValueError("--dim must be a positive integer.")
+    elif cmd == "rerank":
+        if args.dim <= 0:
+            raise ValueError("--dim must be a positive integer.")
+        if args.top_k is not None and args.top_k <= 0:
+            raise ValueError("--top-k must be a positive integer.")
+    elif cmd == "seq2seq":
+        if args.max_new_tokens <= 0:
+            raise ValueError("--max-new-tokens must be a positive integer.")
+
+
+
+def _cmd_embed(
+    args: argparse.Namespace,
+    kernel_info: dict[str, Any],
+    *,
+    stdin: IO[str],
+    stdout: IO[str],
+    model_loader: Callable[..., Model],
+) -> int:
+    texts = list(args.text) if args.text else [line.strip() for line in stdin.read().splitlines() if line.strip()]
+    if not texts:
+        raise ValueError("Provide at least one --text or pipe non-empty lines via stdin.")
+    loaded_model: Model | None = None
+    if args.model:
+        model_path, tok_path = resolve_model_paths(args.model, args.tokenizer)
+        loaded_model = model_loader(model_path, tok_path)
+    vectors = embed(texts, model=loaded_model, dim=args.dim, normalize=not args.no_normalize)
+    if args.as_json:
+        _emit_json(
+            {
+                "ok": True,
+                "command": "embed",
+                "backend": kernel_info["backend"],
+                "count": len(vectors),
+                "dim": len(vectors[0]) if vectors else args.dim,
+                "embeddings": vectors,
+            },
+            stdout,
+        )
+    else:
+        for i, vec in enumerate(vectors):
+            stdout.write(f"[{i}] dim={len(vec)} norm={sum(v * v for v in vec) ** 0.5:.4f}\n")
+        stdout.flush()
+    return EXIT_OK
+
+
+def _cmd_rerank(
+    args: argparse.Namespace,
+    kernel_info: dict[str, Any],
+    *,
+    stdin: IO[str],
+    stdout: IO[str],
+    model_loader: Callable[..., Model],
+) -> int:
+    docs = list(args.doc) if args.doc else [line.strip() for line in stdin.read().splitlines() if line.strip()]
+    if not docs:
+        raise ValueError("Provide at least one --doc or pipe candidate lines via stdin.")
+    loaded_model: Model | None = None
+    if args.model:
+        model_path, tok_path = resolve_model_paths(args.model, args.tokenizer)
+        loaded_model = model_loader(model_path, tok_path)
+    ranked = rerank(args.query, docs, model=loaded_model, top_k=args.top_k, dim=args.dim)
+    if args.as_json:
+        _emit_json(
+            {
+                "ok": True,
+                "command": "rerank",
+                "backend": kernel_info["backend"],
+                "count": len(ranked),
+                "results": ranked,
+            },
+            stdout,
+        )
+    else:
+        for item in ranked:
+            stdout.write(f"{item['index']}\t{item['score']:.4f}\t{item['document']}\n")
+        stdout.flush()
+    return EXIT_OK
+
+
+def _cmd_seq2seq(
+    args: argparse.Namespace,
+    kernel_info: dict[str, Any],
+    *,
+    stdin: IO[str],
+    stdout: IO[str],
+    translator_loader: Callable[..., TranslatorSession],
+) -> int:
+    source = args.text if args.text is not None else stdin.read().strip()
+    if not source:
+        raise ValueError("Provide --text or pipe input text via stdin.")
+    tgt_vocab = args.tgt_vocab or args.src_vocab
+    session = translator_loader(args.model, args.src_vocab, tgt_vocab, shortlist=args.shortlist)
+    result = seq2seq(session, source, max_new_tokens=args.max_new_tokens)
+    if args.as_json:
+        _emit_json(
+            {
+                "ok": True,
+                "command": "seq2seq",
+                "backend": kernel_info["backend"],
+                **result,
+            },
+            stdout,
+        )
+    else:
+        stdout.write(f"{result.get('text') or ''}\n")
+        stdout.flush()
+    return EXIT_OK
 
 
 def main(
@@ -234,6 +374,12 @@ def main(
             return _cmd_mcp(args, kernel_info, stdin=in_stream, stdout=out_stream, stderr=err_stream)
         if args.command == "catalog":
             return _cmd_catalog(args, kernel_info, stdout=out_stream)
+        if args.command == "embed":
+            return _cmd_embed(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
+        if args.command == "rerank":
+            return _cmd_rerank(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
+        if args.command == "seq2seq":
+            return _cmd_seq2seq(args, kernel_info, stdin=in_stream, stdout=out_stream, translator_loader=translator_loader)
         raise ValueError(f"Unknown command: {args.command}")
     except FileNotFoundError as exc:
         if args.as_json:

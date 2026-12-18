@@ -16,7 +16,7 @@ import "./first.ts";
 import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountEphemeralStorageBanner } from "./persistence.ts";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
-import { mountLocaleToggle } from "./i18n.ts";
+import { mountLocaleToggle, t } from "./i18n.ts";
 import { mountAudioInputUI } from "./audio.ts";
 import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mountThemeColorSync, mountViewportKeyboardUI } from "./mobile-ui.ts";
 import { select } from "./dom.ts";
@@ -26,6 +26,8 @@ mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 void mountEphemeralStorageBanner(document.querySelector("header"));
 mountLocaleToggle(document.querySelector("header"));
+const clearBtn = document.getElementById("clear");
+if (clearBtn && !clearBtn.getAttribute("aria-label")) clearBtn.setAttribute("aria-label", t("chat.clear"));
 mountAttachSheetUI();
 mountLoadStatsPopover();
 mountChatScrollFollowUI();
@@ -83,6 +85,28 @@ const loadManagementPanels = (): void => {
   void import("./presets.ts").then(({ mountPresetsUI }) => mountPresetsUI());
   void import("./sources-list.ts").then(({ mountSourcesListUI }) => mountSourcesListUI());
   void import("./json-schema-ui.ts").then(({ mountJsonSchemaUI }) => mountJsonSchemaUI());
+  void import("./tool-card.ts").then(({ renderToolCallCard }) => {
+    document.addEventListener("pyodide:tool-call", (ev: Event) => {
+      if (!(ev instanceof CustomEvent) || !ev.detail || typeof ev.detail !== "object") return;
+      const rec = ev.detail;
+      if (typeof rec.call_id !== "string" || typeof rec.name !== "string" || typeof rec.ok !== "boolean") return;
+      const args = rec.arguments && typeof rec.arguments === "object" ? rec.arguments : {};
+      const host = document.getElementById("chat");
+      if (host) {
+        host.append(
+          renderToolCallCard(document, {
+            call_id: rec.call_id,
+            name: rec.name,
+            arguments: args,
+            ok: rec.ok,
+            output: rec.output,
+            error: typeof rec.error === "string" ? rec.error : null,
+          }),
+        );
+      }
+    });
+  });
+  void import("./public-api.ts").then(({ mountMarianTranslationUI }) => mountMarianTranslationUI());
 };
 const settingsEl = document.getElementById("settings");
 const settingsOpenBtn = document.getElementById("settings-open");
@@ -102,6 +126,10 @@ const loadAttachmentPanels = (): void => {
   if (attachmentPanelsLoaded) return;
   attachmentPanelsLoaded = true;
   void import("./rag-panel.ts").then(({ mountRagPanelUI }) => mountRagPanelUI());
+  void import("./asr-panel.ts").then(({ mountAsrPanelUI }) => {
+    const host = document.getElementById("attach-sheet") ?? document.getElementById("settings");
+    if (host) mountAsrPanelUI(host);
+  });
 };
 const attachSheetEl = document.getElementById("attach-sheet");
 const attachOpenBtn = document.getElementById("attach-open");
@@ -118,3 +146,33 @@ if (ragFileEl) {
 if (!attachSheetEl && !attachOpenBtn && !ragFileEl) {
   loadAttachmentPanels();
 }
+
+// T3141.2.1: Idle prewarm policy, non-blocking SWR catalog cache refresh, and chat windowing telemetry.
+void import("./prewarm.ts").then(({ readPrewarmEnv, scheduleWorkerPrewarm }) => {
+  scheduleWorkerPrewarm(() => {
+    document.documentElement.dataset.prewarmState = "ready";
+  }, readPrewarmEnv());
+});
+void import("../models/catalog-cache.ts").then(({ fetchCatalogIndexSWR, scheduleNonBlockingCatalogRefresh }) => {
+  if (typeof fetch === "function") {
+    scheduleNonBlockingCatalogRefresh(() => {
+      void fetchCatalogIndexSWR<{ models: unknown[] }>("catalog/models.json", {
+        fallback: { models: [] },
+        fetchImpl: fetch.bind(globalThis),
+        validate: (v): v is { models: unknown[] } =>
+          typeof v === "object" && v !== null && Array.isArray(Reflect.get(v, "models")),
+      });
+    });
+  }
+});
+void import("./chat-windowing.ts").then(({ computeChatWindow, DEFAULT_WINDOW_CONFIG }) => {
+  const transcript = document.getElementById("chat");
+  if (!transcript) return;
+  const updateWindow = () => {
+    const slice = computeChatWindow(transcript.children.length, 0, DEFAULT_WINDOW_CONFIG);
+    transcript.dataset.windowStart = String(slice.visibleStart);
+    transcript.dataset.windowTotal = String(slice.totalTurns);
+  };
+  updateWindow();
+  document.addEventListener("pyodide:chat-window", updateWindow);
+});

@@ -1,32 +1,24 @@
 """Continuation of test_gguf_check.py (split for T712)."""
 import json
-import math
 
 import gguf_check
 import numpy as np
 import pytest
 from conftest import synthetic_weights
-from llm import rope_frequencies
-from make_hf_fixture import field
 from test_convert import hugging_face, safetensors_file
-from test_gguf import gguf_file, other_gguf, the_other
+from test_gguf import gguf_file
 from test_gguf_check import (
     EPS,
     LFM2,
     LFM2_WRONG,
-    LLAMA3,
     QWEN35,
     QWEN35_WRONG,
     SPARK_WRONG,
     TILED_MODELS,
     TILED_TENSORS,
     TILED_WRONG,
-    llama_cpp_q8_0,
-    model,
     ordinary_model,
-    other_model,
     qwen35_directory,
-    sentencepiece,
     summary,
     wider_model,
 )

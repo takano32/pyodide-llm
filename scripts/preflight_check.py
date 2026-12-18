@@ -7,7 +7,7 @@ and a final summary table:
   2. silent-check     (`npm exec -- node tests/checks/silent-check.ts`)
   3. workflows-check  (`npm exec -- node tests/checks/workflows-check.ts`)
   4. ledger           (`python3 tests/ledger.py --check && python3 scripts/gen_changelog.py --check`)
-  5. validate_wgsl    (`npm exec -- node scripts/validate_wgsl.ts`)
+  5. validate_wgsl    (`python3 scripts/validate_wgsl.py`)
   6. build            (`npm run build`)
   7. dist-check       (`npm exec -- node tests/checks/dist-check.ts`)
 """
@@ -43,7 +43,7 @@ DEFAULT_STEPS: tuple[GateStep, ...] = (
             (sys.executable, "scripts/gen_changelog.py", "--check"),
         ),
     ),
-    GateStep("validate_wgsl", (("npm", "exec", "--", "node", "scripts/validate_wgsl.ts"),)),
+    GateStep("validate_wgsl", ((sys.executable, "scripts/validate_wgsl.py"),)),
     GateStep("build", (("npm", "run", "build"),)),
     GateStep("dist-check", (("npm", "exec", "--", "node", "tests/checks/dist-check.ts"),)),
 )

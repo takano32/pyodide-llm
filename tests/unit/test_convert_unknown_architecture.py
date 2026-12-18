@@ -105,7 +105,7 @@ def test_close_typo_architecture_suggestions(typo_arch: str, expected_model_type
     [
         ("LlamaForCausalLMv2", "llama"),
         ("Qwen3ForCausalLMCustom", "qwen3"),
-        ("Mistral3ForCausalLM", "mistral"),
+        ("Mistral3ForCausalLM", "mistral3"),
         ("Gemma3ForCausalLMExperimental", "gemma3_text"),
         ("Lfm2ForCausalLMFast", "lfm2"),
         ("Qwen2_5ForCausalLM", "qwen2"),
@@ -121,11 +121,11 @@ def test_variant_suffix_architecture_suggestions(variant_arch: str, expected_mod
 @pytest.mark.parametrize(
     "unknown_arch",
     [
-        "BertForMaskedLM",
-        "BertForCausalLM",
+        "QuantumNetForMaskedLM",
+        "HyperSpaceForCausalLM",
         "CompletelyUnknownArchXYZ",
         "FoobarNet",
-        "T5ForConditionalGeneration",
+        "NebulaForConditionalGeneration",
     ],
 )
 def test_completely_unknown_architectures_have_no_false_positive_match(unknown_arch: str) -> None:

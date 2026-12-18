@@ -23,7 +23,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 34px;
+  min-height: 36px;
   max-width: min(36rem, 62vw);
   padding: 0 0.65rem;
   border: 1px solid var(--picker-line-strong);
@@ -120,6 +120,7 @@
   color: var(--text, #18181b);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   line-height: 1.4;
+  box-sizing: border-box;
   overflow: hidden;
 }
 

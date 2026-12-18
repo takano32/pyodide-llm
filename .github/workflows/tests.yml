@@ -126,7 +126,7 @@ jobs:
 
       # T913: naga-cli 31.0.1 is the latest crates.io release (2026-12-05); upstream wgpu#5555/#8202
       # still rejects the `enable subgroups;` header while natively type-checking subgroup builtins,
-      # so validate_wgsl.ts --strict-naga validates the directive statically and checks 100% of shader
+      # so validate_wgsl.py --strict-naga validates the directive statically and checks 100% of shader
       # bodies in naga with 0 skipped.
       - name: Cache naga-cli
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -157,7 +157,7 @@ jobs:
             done
           fi
           echo "$PWD/.tmp/naga/bin" >> "$GITHUB_PATH"
-          NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
+          NAGA_BIN="$PWD/.tmp/naga/bin/naga" python3 scripts/validate_wgsl.py --strict-naga
           echo "STEP_NAGA_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
       - name: Tests (tests/suite.sh light)
@@ -187,6 +187,10 @@ jobs:
         run: |
           python3 kernels/build.py src/runtime/built --check-budget
           node tests/kernels/wasm64-regression-check.ts
+
+      - name: Python archive size budget & purity audit (T3135.1.2)
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        run: python3 scripts/python_archive.py --audit
 
       - name: CHANGELOG.md freshness check (T939)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -517,9 +521,35 @@ jobs:
           for engine in chromium firefox webkit; do node tests/browser/mobile-overflow.ts "$engine" || failed=1; done
           exit "$failed"
 
+  sdk-wheel-smoke:
+    name: SDK wheel smoke & Python 3.14+ families
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-env
+        with:
+          python: '3.14'
+      - name: Build pyodide-llm wheel and run CLI/MCP smoke checks
+        timeout-minutes: 10
+        run: |
+          python3 -m pip install --upgrade pip build
+          python3 -m build --wheel --outdir dist-wheel
+          python3 -m venv .venv-wheel-smoke
+          .venv-wheel-smoke/bin/pip install --no-deps dist-wheel/pyodide_llm-*.whl
+          .venv-wheel-smoke/bin/pip install numpy
+          .venv-wheel-smoke/bin/pyodide-llm --help
+          .venv-wheel-smoke/bin/pyodide-llm embed --json --text "hello world" --dim 32
+          .venv-wheel-smoke/bin/pyodide-llm rerank --json --query "webgpu" --doc "webgpu shaders" --doc "cooking recipes" --top-k 1
+          .venv-wheel-smoke/bin/python -m pyodide_llm.mcp --help
+      - name: Python 3.14+ (PEP 649/765) 152-family compatibility check
+        timeout-minutes: 5
+        run: |
+          python3 -c "import sys; sys.path.insert(0, 'src/python'); from convert.families import FAMILIES; assert len(FAMILIES) >= 150, len(FAMILIES); print(f'Python {sys.version.split()[0]}: {len(FAMILIES)} families OK')"
+
   join:
     name: Tests (join)
-    needs: [tests, full-core, full-families, full-unicode, full-formats, nightly-browsers]
+    needs: [tests, full-core, full-families, full-unicode, full-formats, nightly-browsers, sdk-wheel-smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -532,6 +562,7 @@ jobs:
           RES_FULL_UNICODE: ${{ needs.full-unicode.result }}
           RES_FULL_FORMATS: ${{ needs.full-formats.result }}
           RES_NIGHTLY: ${{ needs.nightly-browsers.result }}
+          RES_SDK_WHEEL: ${{ needs.sdk-wheel-smoke.result }}
         run: |
           {
             echo "## Parallel Tests Fan-In Summary"
@@ -543,9 +574,10 @@ jobs:
             echo "| full-unicode | ${RES_FULL_UNICODE} |"
             echo "| full-formats (4 shards) | ${RES_FULL_FORMATS} |"
             echo "| nightly-browsers | ${RES_NIGHTLY} |"
+            echo "| sdk-wheel-smoke | ${RES_SDK_WHEEL} |"
           } >> "$GITHUB_STEP_SUMMARY"
           failed=0
-          for r in "$RES_TESTS" "$RES_FULL_CORE" "$RES_FULL_FAMILIES" "$RES_FULL_UNICODE" "$RES_FULL_FORMATS" "$RES_NIGHTLY"; do
+          for r in "$RES_TESTS" "$RES_FULL_CORE" "$RES_FULL_FAMILIES" "$RES_FULL_UNICODE" "$RES_FULL_FORMATS" "$RES_NIGHTLY" "$RES_SDK_WHEEL"; do
             if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
               failed=1
             fi

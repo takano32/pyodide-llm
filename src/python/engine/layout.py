@@ -71,6 +71,9 @@ from engine.layouts import (
     PROPORTIONAL as PROPORTIONAL,
 )
 from engine.layouts import (
+    QUICK_GELU as QUICK_GELU,
+)
+from engine.layouts import (
     RELU2 as RELU2,
 )
 from engine.layouts import (
@@ -101,7 +104,16 @@ from engine.layouts import (
     classifier as classifier,
 )
 from engine.layouts import (
+    cohere as cohere,
+)
+from engine.layouts import (
     embedding as embedding,
+)
+from engine.layouts import (
+    exaone4 as exaone4,
+)
+from engine.layouts import (
+    full_qk_norms as full_qk_norms,
 )
 from engine.layouts import (
     gated_ffn as gated_ffn,
@@ -135,6 +147,15 @@ from engine.layouts import (
 )
 from engine.layouts import (
     local_layers as local_layers,
+)
+from engine.layouts import (
+    olmo as olmo,
+)
+from engine.layouts import (
+    olmo2 as olmo2,
+)
+from engine.layouts import (
+    olmoe as olmoe,
 )
 from engine.layouts import (
     qwen35 as qwen35,

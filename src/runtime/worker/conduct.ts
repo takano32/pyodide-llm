@@ -60,23 +60,45 @@ function requestOf(step: ReturnType<Conduct["next"]>): Request {
 //
 // A proxy a request brings (the feed of a stream: the conversion's own) is the loop's to let go of, once the request is
 // answered, or failed, or was of a kind nothing answers (T407): no answerer has to remember it.
+function isConversion(value: unknown): value is Conversion {
+  return value !== null && (typeof value === "object" || typeof value === "function") && "destroy" in value && typeof value.destroy === "function";
+}
+
 export async function answered(steps: Conduct, { answers, missing }: Answerer, signal: AbortSignal) {
   for (let request = requestOf(steps.next()); ;) {
-    const [kind, ...asked] = request;
-    if (kind === "done") {
-      return asked[0] as Conversion;  // (the conversion)
+    if (request[0] === "done") {
+      const conversion = request[1];
+      if (!isConversion(conversion)) throw new Error("The conduct of the conversion ended without a valid conversion proxy.");
+      return conversion;
     }
     let answer: unknown;
     try {
-      if (kind === "missing") {
-        throw missing(...(asked as [Where, string])) ?? new Error(`The conversion needs ${asked[1]}, which is not there.`);
+      switch (request[0]) {
+        case "missing":
+          throw missing(request[1], request[2]) ?? new Error(`The conversion needs ${request[2]}, which is not there.`);
+        case "text":
+          answer = await answers.text(request[1], request[2]);
+          break;
+        case "bytes":
+          answer = await answers.bytes(request[1], request[2]);
+          break;
+        case "range":
+          answer = await answers.range(request[1], request[2], request[3], request[4]);
+          break;
+        case "size":
+          answer = await answers.size(request[1], request[2]);
+          break;
+        case "stream":
+          answer = await answers.stream(request[1], request[2], request[3], request[4], request[5], request[6], request[7]);
+          break;
+        default: {
+          const unknownKind: never = request;
+          throw new Error(`The conduct of the conversion asked for ${String(Array.isArray(unknownKind) ? unknownKind[0] : unknownKind)}, which nothing here answers.`);
+        }
       }
-      if (!Object.hasOwn(answers, kind)) {
-        throw new Error(`The conduct of the conversion asked for ${kind}, which nothing here answers.`);
-      }
-      answer = await (answers as Record<string, (...asked: unknown[]) => unknown>)[kind](...asked);
     } finally {
-      for (const brought of asked) {
+      for (let i = 1; i < request.length; i++) {
+        const brought = request[i];
         if (brought && (typeof brought === "object" || typeof brought === "function") && "destroy" in brought && typeof brought.destroy === "function") brought.destroy();
       }
     }

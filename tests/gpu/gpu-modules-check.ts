@@ -327,7 +327,8 @@ console.log(`gpu-modules-check: gpu.js links (it exports nothing), and a start a
 {
   const { GPU_KINDS } = await import(tree.runtimeUrl("gpu/kinds.js"));
   const { LAYER_KINDS } = await import(tree.runtimeUrl("forward/kinds.js"));
-  assert.deepEqual(Object.keys(GPU_KINDS), Object.keys(LAYER_KINDS), "the GPU's table of the kinds of layers has the CPU's kinds in the CPU's order");
+  const gpuBackedCpuKinds = Object.keys(LAYER_KINDS).filter((kind) => LAYER_KINDS[kind].gpu !== undefined);
+  assert.deepEqual(Object.keys(GPU_KINDS), gpuBackedCpuKinds, "the GPU's table of the kinds of layers has the CPU's GPU-backed kinds in the CPU's order");
   console.log(`gpu-modules-check: the GPU's ${Object.keys(GPU_KINDS).length} kinds of layers are the CPU's, in its order`);
 }
 console.log("gpu-modules-check: ok");

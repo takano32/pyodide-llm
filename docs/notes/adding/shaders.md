@@ -17,9 +17,9 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12／�
 
 ### `naga` / Dawn による WGSL 検証（T1900）
 
-- `.wgsl` を追加・変更したら `python3 scripts/build_wgsl.py`（または `make wgsl`）で `src/runtime/shaders/wgsl-bundle.ts` を同期し、**必ず `scripts/validate_wgsl.ts` で検証する**。
-  - 標準チェック: `node scripts/validate_wgsl.ts`（JSON 出力: `node scripts/validate_wgsl.ts --json`）
-  - 厳格 `naga` チェック: `node scripts/validate_wgsl.ts --strict-naga`
+- `.wgsl` を追加・変更したら `python3 scripts/build_wgsl.py`（または `make wgsl`）で `src/runtime/shaders/wgsl-bundle.ts` を同期し、**必ず `scripts/validate_wgsl.py` で検証する**。
+  - 標準チェック: `python3 scripts/validate_wgsl.py`（JSON 出力: `python3 scripts/validate_wgsl.py --json`）
+  - 厳格 `naga` チェック: `python3 scripts/validate_wgsl.py --strict-naga`
   - 単体ファイル確認（`naga` CLI 導入時）: `naga src/runtime/shaders/wgsl/<name>.wgsl`
   - 契約チェック: `node tests/contracts/shaders-modules-check.ts` / `node tests/contracts/shaders-catalogue-check.ts` / `node tests/contracts/device-key-check.ts` / `node tests/contracts/validate-wgsl-check.ts`
 - Dawn 実機でのコンパイル確認は `device.createShaderModule({ code }).getCompilationInfo()` を使い、警告・エラーが 0 件であることを確かめる。

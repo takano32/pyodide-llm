@@ -39,9 +39,10 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let d = id.x;
   let h = id.y;
   if (h >= q8_p.n_heads || d >= q8_p.head_size) { return; }
+  if (q8_p.head_size == 0u || q8_p.n_kv_heads == 0u) { return; }
 
-  let kv_mul = q8_p.n_heads / q8_p.n_kv_heads;
-  let kvh = h / kv_mul;
+  let kv_mul = max(q8_p.n_heads / q8_p.n_kv_heads, 1u);
+  let kvh = min(h / kv_mul, q8_p.n_kv_heads - 1u);
   let q_base = h * q8_p.head_size;
   let scale_inv = inverseSqrt(f32(q8_p.head_size));
   let head_words = q8_p.head_size >> 2u;

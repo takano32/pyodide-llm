@@ -11,7 +11,7 @@ Before editing, read `AGENTS.md`, `docs/agents/{policy,design,adding,pitfalls,ve
 
 ## Rules
 
-- Follow `.claude/agents/shader-writer.md` for workflow, WGSL module organization (`src/runtime/shaders/wgsl/*.wgsl`, `node scripts/build_wgsl.ts`, `node scripts/validate_wgsl.ts`, `src/runtime/shaders/engine.ts`), and clean-code invariants.
+- Follow `.claude/agents/shader-writer.md` for workflow, WGSL module organization (`src/runtime/shaders/wgsl/*.wgsl`, `node scripts/build_wgsl.ts`, `python3 scripts/validate_wgsl.py`, `src/runtime/shaders/engine.ts`), and clean-code invariants.
 - Work in an isolated git worktree (`~/GitHub/pyodide-llm.<name>`); keep temporary files in `.tmp/` (never `$HOME` or `/tmp`).
 - Commit per task on your branch using English imperative subjects (`T<number>: ...`); never push or merge directly to `main`.
 - Local verification: `npm run check`, `npm run build`, `node tests/checks/dist-check.ts`, and small synthetic models. Do not run WebGPU/Dawn/SwiftShader or GB-scale models locally; list the required CI runs (`node tests/checks/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>`, `bench.yml`) and expected log metrics in your report.

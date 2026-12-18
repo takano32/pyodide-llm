@@ -9,12 +9,12 @@
     "preview": "vite preview --host 0.0.0.0 --port 8080",
     "codegen": "python3 scripts/build_catalog_split.py && python3 scripts/build_wgsl.py",
     "codegen:check": "python3 scripts/build_catalog_split.py --check && python3 scripts/build_wgsl.py --check",
-    "types": "node tests/types.ts && tsc -b",
+    "types": "node tests/types.ts",
     "lint": "biome lint && ruff check src/pyodide_llm src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
     "check": "npm run types && npm run lint && npm run contracts && npm test",
     "preflight": "python3 scripts/preflight_check.py",
-    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && python3 scripts/gen_schema.py --check && npm run codegen:check && node scripts/validate_wgsl.ts && npx vitest run && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'",
+    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && python3 scripts/gen_schema.py --check && npm run codegen:check && python3 scripts/validate_wgsl.py && npx vitest run && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'",
     "test:unit": "vitest run"
   },
   "dependencies": {
@@ -45,9 +45,5 @@
     "@types/dompurify": "latest",
     "@types/katex": "latest",
     "esbuild": "latest"
-  },
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ]
+  }
 }

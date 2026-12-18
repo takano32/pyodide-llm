@@ -38,24 +38,41 @@ line-length = 120
 select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B", "C4", "PERF401", "PIE", "RUF013", "RUF100", "SIM103", "SIM114", "SIM115", "SIM118", "SIM210", "SIM211", "SIM212", "UP"]
 ignore = ["UP047"]
 
-[tool.ruff.lint.per-file-ignores]
-"tests/unit/test_document.py" = ["F811"]
-"tests/unit/test_gguf.py" = ["F401"]
-"tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
-
 [tool.pyright]
 include = ["src/pyodide_llm", "src/python", "scripts", "kernels/build.py", "tests"]
 strict = [
+  "src/python/convert/__init__.py",
+  "src/python/convert/gguf_header.py",
+  "src/python/convert/gguf_split.py",
+  "src/python/convert/grids.py",
+  "src/python/convert/grids_iq1s.py",
   "src/python/convert/lora.py",
+  "src/python/convert/mxfp4.py",
+  "src/python/convert/tokenizer_sp.py",
+  "src/python/convert/version.py",
+  "src/python/engine/__init__.py",
+  "src/python/engine/arch_setup.py",
   "src/python/engine/branches.py",
   "src/python/engine/compare.py",
   "src/python/engine/context_window.py",
   "src/python/engine/diagnostics.py",
+  "src/python/engine/external.py",
+  "src/python/engine/gated_residual.py",
+  "src/python/engine/gpu_plan.py",
+  "src/python/engine/gpu_tape.py",
   "src/python/engine/gpufit.py",
   "src/python/engine/mmproj_budget.py",
+  "src/python/engine/moe_offload.py",
   "src/python/engine/openai_compat.py",
+  "src/python/engine/packing.py",
   "src/python/engine/presets.py",
+  "src/python/engine/proxy.py",
+  "src/python/engine/repetition.py",
   "src/python/engine/sentence_stream.py",
+  "src/python/engine/structured_doc_glossary.py",
+  "src/python/engine/structured_doc_tables.py",
+  "src/python/engine/structured_doc_types.py",
+  "src/python/engine/thermal.py",
   "scripts/gen_changelog.py",
   "scripts/serve_dist.py",
   "kernels/build.py",

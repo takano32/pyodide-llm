@@ -108,10 +108,8 @@ def test_stablelm_check_refusals_and_valid_config() -> None:
     with pytest.raises(ValueError, match="not silu"):
         stablelm_check({**norm, "hidden_act": "gelu"})
 
-    with pytest.raises(ValueError, match="QK LayerNorm"):
-        stablelm_check({**norm, "use_qk_norm": True})
-    with pytest.raises(ValueError, match="QK LayerNorm"):
-        stablelm_check({**norm, "qk_layernorm": True})
+    stablelm_check({**norm, "use_qk_norm": True})
+    stablelm_check({**norm, "qk_layernorm": True})
 
     with pytest.raises(ValueError, match="rotates none"):
         stablelm_check(stablelm_names(_valid_config(rotary_pct=0.0)))

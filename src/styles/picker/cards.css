@@ -139,18 +139,18 @@
 }
 
 .picker-badge[data-level="comfortable"] {
-  border-color: #16a34a;
-  color: var(--ok, #15803d);
+  border-color: var(--ok-border);
+  color: var(--ok);
 }
 
 .picker-badge[data-level="heavy"] {
-  border-color: #d97706;
-  color: var(--warn, #b45309);
+  border-color: var(--warn-border);
+  color: var(--warn);
 }
 
 .picker-badge[data-level="exceeds"] {
-  border-color: #dc2626;
-  color: var(--err, #b91c1c);
+  border-color: var(--err-border);
+  color: var(--err);
 }
 
 /* T920.2 / T952.2.3: WCAG-AA compliant WebGPU maxBufferSize caution badge */
@@ -160,18 +160,9 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .picker-badge[data-level="comfortable"] {
-    border-color: #22c55e;
-  }
-  .picker-badge[data-level="heavy"] {
-    border-color: #f59e0b;
-  }
-  .picker-badge[data-level="exceeds"] {
-    border-color: #ef4444;
-  }
   .picker-badge-current {
-    border-color: #60a5fa;
-    color: #93c5fd;
+    border-color: var(--accent);
+    color: var(--accent);
   }
 }
 

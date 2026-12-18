@@ -36,7 +36,7 @@ fn main(
   let h = wid.y;
   let c_tile = wid.x * 64u;
   let c = c_tile + tid;
-  if (h >= mla_p.n_heads) { return; }
+  if (h >= mla_p.n_heads || mla_p.qk_head_dim == 0u) { return; }
 
   let q_abs_base = h * mla_p.kv_lora_rank;
   let q_rope_base = h * mla_p.qk_rope_head_dim;
@@ -74,7 +74,10 @@ fn main(
     workgroupBarrier();
 
     let score = shared_score;
-    let c_val = select(0.0, mla_kv_cache[slot_base + c], c < mla_p.kv_lora_rank);
+    var c_val = 0.0;
+    if (c < mla_p.kv_lora_rank) {
+      c_val = mla_kv_cache[slot_base + c];
+    }
 
     if (score > max_score) {
       let rescale = select(0.0, exp(max_score - score), max_score > -1.0e37);

@@ -8,15 +8,17 @@ Designed for clean 3-line usage in CPython, Pyodide, and JupyterLite:
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 from engine.decide import evaluate_decision
+from engine.embeddings import extract_model_embedding, hash_embed
 from engine.generation import generate as _engine_generate
 from engine.grammar import JsonSchemaGrammar, SchemaError, VocabIndex, allowed_token_mask
 from engine.marian import read_marian, read_shortlist
 from engine.model import Llama
+from engine.reranker import rerank_by_cosine
 from engine.sampler import NumpySampler, Sampling
 from engine.tokenizer import Tokenizer
 from engine.translation import Translator as _EngineTranslator
@@ -195,6 +197,27 @@ class Model:
             **kwargs,
         )
 
+    def embed(
+        self,
+        texts: str | Sequence[str],
+        *,
+        dim: int = 256,
+        normalize: bool = True,
+    ) -> list[list[float]]:
+        """Compute embeddings for one or more texts using this model (or hash fallback)."""
+        return embed(texts, model=self, dim=dim, normalize=normalize)
+
+    def rerank(
+        self,
+        query: str,
+        documents: Sequence[str],
+        *,
+        top_k: int | None = None,
+        dim: int = 256,
+    ) -> list[dict[str, Any]]:
+        """Rerank candidate documents against query using this model."""
+        return rerank(query, documents, model=self, top_k=top_k, dim=dim)
+
 
 class TranslatorSession:
     """High-level wrapper around engine.translation.Translator."""
@@ -296,6 +319,164 @@ def decide(model: Model | Any, record: dict[str, Any], **kwargs: Any) -> dict[st
     return wrapped.decide(record, **kwargs)
 
 
+def embed(
+    texts: str | Sequence[str],
+    *,
+    model: Model | Any | None = None,
+    dim: int = 256,
+    normalize: bool = True,
+) -> list[list[float]]:
+    """Compute local L2-normalized text embeddings using a model, encoder, or offline hash fallback."""
+    if dim <= 0:
+        raise ValueError("dim must be a positive integer")
+    if isinstance(texts, str):
+        batch = [texts]
+    elif isinstance(texts, Sequence):
+        if not all(isinstance(item, str) for item in texts):
+            raise TypeError("texts must be a string or sequence of strings")
+        batch = list(texts)
+    else:
+        raise TypeError(f"texts must be a string or sequence of strings, got {type(texts).__name__}")
+
+    inner = getattr(model, "inner", model) if model is not None else None
+    tokenizer = getattr(model, "tokenizer", None) if model is not None else None
+    if tokenizer is None and inner is not None:
+        tokenizer = getattr(inner, "tokenizer", None)
+
+    vectors: list[list[float]] = []
+    for item in batch:
+        if (
+            inner is not None
+            and tokenizer is not None
+            and callable(getattr(tokenizer, "encode", None))
+            and (
+                hasattr(inner, "encode_hidden")
+                or hasattr(inner, "hidden_states")
+                or hasattr(inner, "embed_tokens")
+            )
+        ):
+            ids = tokenizer.encode(item)
+            vec = extract_model_embedding(inner, ids, normalize=normalize)
+            vectors.append([float(v) for v in vec.tolist()])
+        elif inner is not None and callable(encode_fn := getattr(inner, "encode", None)) and tokenizer is not None:
+            ids = tokenizer.encode(item)
+            encoded: Any = encode_fn(ids)
+            arr: list[Any] = encoded.tolist() if hasattr(encoded, "tolist") else list(encoded)
+            if arr and isinstance(arr[0], list):
+                vectors.append([float(v) for v in arr[0]])
+            else:
+                vectors.append([float(v) for v in arr])
+        else:
+            vec = hash_embed(item, dim=dim)
+            vectors.append([float(v) for v in vec.tolist()])
+    return vectors
+
+
+def rerank(
+    query: str,
+    documents: Sequence[str],
+    *,
+    model: Model | Any | None = None,
+    top_k: int | None = None,
+    dim: int = 256,
+) -> list[dict[str, Any]]:
+    """Rank candidate documents by relevance to query.
+
+    Uses a CrossEncoderReranker/Qwen3Reranker if passed as `model`, otherwise embeds
+    query and documents via `embed()` and ranks them by cosine similarity.
+    """
+    if not isinstance(query, str):
+        raise TypeError(f"query must be a string, got {type(query).__name__}")
+    if isinstance(documents, (str, bytes, bytearray)) or not isinstance(documents, Sequence):
+        raise TypeError(f"documents must be a sequence of strings, got {type(documents).__name__}")
+    if not all(isinstance(doc, str) for doc in documents):
+        raise TypeError("all documents must be strings")
+    if top_k is not None and top_k <= 0:
+        raise ValueError("top_k must be a positive integer or None")
+    if not documents:
+        return []
+
+    inner = getattr(model, "inner", model) if model is not None else None
+    if inner is not None and callable(getattr(inner, "rerank", None)) and not isinstance(model, Model):
+        ranked = inner.rerank(query, list(documents), top_k=top_k)
+        return [
+            {
+                "index": int(getattr(item, "index", i)),
+                "score": float(getattr(item, "score", 0.0)),
+                "document": str(getattr(item, "text", documents[int(getattr(item, "index", i))])),
+            }
+            for i, item in enumerate(ranked)
+        ]
+
+    import numpy as np
+
+    query_vec = np.asarray(embed(query, model=model, dim=dim, normalize=True)[0], dtype=np.float32)
+    doc_vecs = np.asarray(embed(list(documents), model=model, dim=dim, normalize=True), dtype=np.float32)
+    ranked = rerank_by_cosine(query_vec, doc_vecs, texts=list(documents), top_k=top_k)
+    return [
+        {
+            "index": int(item.index),
+            "score": float(item.score),
+            "document": item.text if item.text is not None else documents[int(item.index)],
+        }
+        for item in ranked
+    ]
+
+
+def seq2seq(
+    model: Any,
+    source: str | Sequence[int],
+    *,
+    max_new_tokens: int = 64,
+    forced_bos_token_id: int | None = None,
+    tokenizer: Any | None = None,
+) -> dict[str, Any]:
+    """Run encoder-decoder (T5, BART, NLLB, Marian) generation locally.
+
+    Accepts either a text string (with a TranslatorSession or a Seq2Seq model + tokenizer)
+    or a sequence of encoder token IDs for `T5Model` / `BartModel`.
+    """
+    if max_new_tokens <= 0:
+        raise ValueError("max_new_tokens must be a positive integer")
+    if model is None:
+        raise ValueError("model must be a Seq2Seq model (T5Model, BartModel, or TranslatorSession)")
+
+    if isinstance(model, TranslatorSession) or callable(getattr(model, "translate", None)):
+        if not isinstance(source, str):
+            raise TypeError("TranslatorSession requires a string source")
+        translated = translate(model, source)
+        return {"text": translated, "token_ids": []}
+
+    inner = getattr(model, "inner", model)
+    tok = tokenizer if tokenizer is not None else getattr(model, "tokenizer", getattr(inner, "tokenizer", None))
+
+    if isinstance(source, str):
+        if tok is None or not callable(getattr(tok, "encode", None)):
+            raise ValueError(
+                "A tokenizer with .encode() is required when passing text to seq2seq(); "
+                "pass token IDs or supply tokenizer=..."
+            )
+        encoder_ids = [int(t) for t in tok.encode(source)]
+    elif isinstance(source, Sequence):
+        encoder_ids = [int(t) for t in source]
+    else:
+        raise TypeError(f"source must be a str or sequence of token IDs, got {type(source).__name__}")
+
+    if not callable(getattr(inner, "greedy_decode", None)):
+        raise TypeError(
+            f"model must implement greedy_decode() or translate(), got {type(inner).__name__}"
+        )
+
+    decode_kwargs: dict[str, Any] = {"max_new_tokens": max_new_tokens}
+    if forced_bos_token_id is not None:
+        decode_kwargs["forced_bos_token_id"] = forced_bos_token_id
+    out_ids = [int(t) for t in inner.greedy_decode(encoder_ids, **decode_kwargs)]
+    decoded_text: str | None = None
+    if tok is not None and callable(getattr(tok, "decode", None)):
+        decoded_text = str(tok.decode(out_ids))
+    return {"token_ids": out_ids, "text": decoded_text}
+
+
 __all__ = [
     "JsonSchemaGrammar",
     "Model",
@@ -306,9 +487,12 @@ __all__ = [
     "VocabIndex",
     "allowed_token_mask",
     "decide",
+    "embed",
     "generate",
     "load",
     "load_translator",
+    "rerank",
+    "seq2seq",
     "stream",
     "translate",
 ]

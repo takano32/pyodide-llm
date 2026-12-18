@@ -10,8 +10,8 @@ import { multiply } from "./forms.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { moePasses, prepareMoe } from "./moe.ts";
 import type { MoeGpuState } from "./moe.ts";
-import { ergoResidualPass, gatedResidualPass, prepareGpuExtensions, sparseAttnPasses } from "./extensions.ts";
-import { mxfp4MatmulPass } from "./mxfp4.ts";
+import { ergoResidualPass, gatedResidualPass, hyperConnectionCombinePass, hyperConnectionMixPass, llama4AttnPass, mamba2StepPass, mlaAttnPass, mlx4MatvecPass, ngramPleStepPass, prepareGpuExtensions, sparseAttnPasses, wkv7StepPass } from "./extensions.ts";
+import { mxfp4InterleavedPass, mxfp4MatmulPass } from "./mxfp4.ts";
 import type { GpuExtensionsState } from "./extensions.ts";
 import { buildBlockCache, keysIn, keysOut, keysBack } from "./block-cache.ts";
 import type { Kept } from "./block-cache.ts";
@@ -369,6 +369,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
           pos: spPos,
           numSelected: Math.min(extensions.sparseAttn.spec.top_blocks, numBlocks),
           selectedBuf: extensions.bindings.sparseAttn.selectedBuf,
+          indexerWeights: extensions.bindings.sparseAttn.indexerWeights,
           autoRoute: extensions.bindings.sparseAttn.autoRoute,
           measuredGpuToCpuRatio: extensions.bindings.sparseAttn.measuredGpuToCpuRatio,
           forceBackend: extensions.bindings.sparseAttn.forceBackend,
@@ -386,6 +387,9 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
       const mw3 = m.weights.matrices.moe_w3?.pieces[0]?.layers[0]?.[0];
       if (moe && !isDenseLayer && mRouter && mw1 && mw2 && mw3) {
         const vecs = m.weights.vectors;
+        const sw1 = m.weights.matrices.moe_shared_w1?.pieces[0]?.layers[0]?.[0];
+        const sw2 = m.weights.matrices.moe_shared_w2?.pieces[0]?.layers[0]?.[0];
+        const sw3 = m.weights.matrices.moe_shared_w3?.pieces[0]?.layers[0]?.[0];
         for (const [pipe, group, dx, dy] of moePasses(m, moe, {
           layer: l, tokens: count, xBuf: m.block.xb, routerBuf: mRouter,
           ...(vecs?.moeRouterBias ? { biasBuf: vecs.moeRouterBias } : {}),
@@ -393,6 +397,8 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
           ...(vecs?.moeB1 ? { b1Buf: vecs.moeB1 } : {}),
           ...(vecs?.moeB2 ? { b2Buf: vecs.moeB2 } : {}),
           ...(vecs?.moeB3 ? { b3Buf: vecs.moeB3 } : {}),
+          ...(sw1 && sw2 && sw3 ? { sharedW1Buf: sw1, sharedW2Buf: sw2, sharedW3Buf: sw3 } : {}),
+          ...(vecs?.moeSharedGate ? { sharedGateBuf: vecs.moeSharedGate } : {}),
           outBuf: x, addResidual: true,
         })) {
           dispatch(pass, pipe, group, dx, dy);
@@ -431,6 +437,60 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         });
         dispatch(pass, pipe, group, dx, dy);
       }
+      if (extensions?.mxfp4 && extensions.bindings?.mxfp4Interleaved) {
+        const [pipe, group, dx, dy] = mxfp4InterleavedPass(m, extensions.mxfp4, {
+          rawBuf: extensions.bindings.mxfp4Interleaved.rawBuf,
+          xBuf: m.block.xb,
+          yBuf: x,
+          rows: extensions.bindings.mxfp4Interleaved.rows,
+          cols: extensions.bindings.mxfp4Interleaved.cols,
+          tokens: count,
+          expert: extensions.bindings.mxfp4Interleaved.expert,
+          baseByteOffset: extensions.bindings.mxfp4Interleaved.baseByteOffset,
+          addResidual: extensions.bindings.mxfp4Interleaved.addResidual ?? true,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.mlx4 && extensions.bindings?.mlx4) {
+        const [pipe, group, dx, dy] = mlx4MatvecPass(m, extensions.mlx4, {
+          wBuf: extensions.bindings.mlx4.wBuf,
+          scalesBuf: extensions.bindings.mlx4.scalesBuf,
+          biasesBuf: extensions.bindings.mlx4.biasesBuf,
+          xBuf: m.block.xb,
+          yBuf: x,
+          rows: extensions.bindings.mlx4.rows,
+          cols: extensions.bindings.mlx4.cols,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.mlaAttn && extensions.bindings?.mlaAttn && plan.kinds[l] === "attention") {
+        const [pipe, group, dx, dy] = mlaAttnPass(m, extensions.mlaAttn, {
+          qAbsBuf: extensions.bindings.mlaAttn.qAbsBuf,
+          qRopeBuf: extensions.bindings.mlaAttn.qRopeBuf,
+          kvCacheBuf: extensions.bindings.mlaAttn.kvCacheBuf,
+          latentOutBuf: extensions.bindings.mlaAttn.latentOutBuf,
+          nHeads: extensions.bindings.mlaAttn.nHeads,
+          kvLoraRank: extensions.bindings.mlaAttn.kvLoraRank,
+          qkRopeHeadDim: extensions.bindings.mlaAttn.qkRopeHeadDim,
+          qkHeadDim: extensions.bindings.mlaAttn.qkHeadDim,
+          pos: pos + count - 1,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.llama4Attn && extensions.bindings?.llama4Attn && plan.kinds[l] === "attention") {
+        const [pipe, group, dx, dy] = llama4AttnPass(m, extensions.llama4Attn, {
+          qBuf: m.block.q,
+          kCacheBuf: extensions.bindings.llama4Attn.kCacheBuf,
+          vCacheBuf: extensions.bindings.llama4Attn.vCacheBuf,
+          outBuf: m.block.xb,
+          pos: pos + count - 1,
+          chunkSize: extensions.bindings.llama4Attn.chunkSize,
+          isNope: extensions.bindings.llama4Attn.isNope,
+          floorScale: extensions.bindings.llama4Attn.floorScale,
+          attnScale: extensions.bindings.llama4Attn.attnScale,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
       if (extensions?.gatedResidual && extensions.bindings?.gatedResidual) {
         const [pipe, group, dx, dy] = gatedResidualPass(m, extensions.gatedResidual, {
           streamsIn: extensions.bindings.gatedResidual.streamsIn,
@@ -448,6 +508,73 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
           normOutBuf: extensions.bindings.ergoResidual.normOutBuf,
           gateBuf: extensions.bindings.ergoResidual.gateBuf,
           useSigmoid: extensions.bindings.ergoResidual.useSigmoid,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.gatedResidual?.hcMixPipe && extensions.gatedResidual.hcCombinePipe && extensions.bindings?.hyperConnections) {
+        const hc = extensions.bindings.hyperConnections;
+        const [mixPipe, mixGroup, mixDx, mixDy] = hyperConnectionMixPass(m, extensions.gatedResidual, {
+          streamsBuf: hc.streamsBuf,
+          hcNormBuf: hc.hcNormBuf,
+          hcDownInjectBuf: hc.hcDownInjectBuf,
+          hcUpBuf: hc.hcUpBuf,
+          hasInject: hc.hasInject,
+          mixedOutBuf: hc.mixedOutBuf,
+          injectOutBuf: hc.injectOutBuf,
+        });
+        dispatch(pass, mixPipe, mixGroup, mixDx, mixDy);
+        const [combPipe, combGroup, combDx, combDy] = hyperConnectionCombinePass(m, extensions.gatedResidual, {
+          streamsInBuf: hc.streamsBuf,
+          sublayerOutBuf: m.block.xb,
+          injectBuf: hc.injectOutBuf,
+          streamsOutBuf: hc.streamsOutBuf,
+        });
+        dispatch(pass, combPipe, combGroup, combDx, combDy);
+      }
+      if (extensions?.ngramPle && extensions.bindings?.ngramPle) {
+        const ple = extensions.bindings.ngramPle;
+        const [pipe, group, dx, dy] = ngramPleStepPass(m, extensions.ngramPle, {
+          hiddenBuf: x,
+          pleEmbBuf: ple.pleEmbBuf,
+          pleKvBuf: ple.pleKvBuf,
+          pleConv1dBuf: ple.pleConv1dBuf,
+          pleNormsBuf: ple.pleNormsBuf,
+          convStateBuf: ple.convStateBuf,
+          outBuf: ple.outBuf,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.mamba2 && extensions.bindings?.mamba2) {
+        const mb = extensions.bindings.mamba2;
+        const [pipe, group, dx, dy] = mamba2StepPass(m, extensions.mamba2, {
+          xBuf: m.block.xb,
+          bBuf: mb.bBuf,
+          cBuf: mb.cBuf,
+          dtBuf: mb.dtBuf,
+          aLogBuf: mb.aLogBuf,
+          skipDBuf: mb.skipDBuf,
+          stateBuf: mb.stateBuf,
+          outBuf: x,
+          nHeads: mb.nHeads,
+          headDim: mb.headDim,
+          stateDim: mb.stateDim,
+          nGroups: mb.nGroups,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.extended?.wkv7Step && extensions.bindings?.rwkv7) {
+        const rw = extensions.bindings.rwkv7;
+        const [pipe, group, dx, dy] = wkv7StepPass(m, extensions.extended.wkv7Step, {
+          stateBuf: rw.stateBuf,
+          wBuf: rw.wBuf,
+          kkBuf: rw.kkBuf,
+          aBuf: rw.aBuf,
+          vBuf: rw.vBuf,
+          kTildeBuf: rw.kTildeBuf,
+          rBuf: rw.rBuf,
+          yBuf: x,
+          nHeads: rw.nHeads,
+          headDim: rw.headDim,
         });
         dispatch(pass, pipe, group, dx, dy);
       }

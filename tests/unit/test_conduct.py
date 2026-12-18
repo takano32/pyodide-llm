@@ -203,7 +203,8 @@ def test_a_conduct_converts_what_the_worker_converts(case, monkeypatch):
     making["dtype"] = making["dtype"] if isinstance(making["dtype"], str) else "int8"
     # (the GGUF the model is opened by: T505.3's repository with safetensors has GGUFs beside them, which nobody asks for)
     weights = next((file for path, file in files.items() if path.endswith(".gguf") and path.endswith(f"/{hf['weights']}")), None)
-    head = 128 if "past the first 512 KiB" in name else 512 * 1024 if not weights or "small head" in name \
+    head = 128 if "past the first 512 KiB" in name else 512 * 1024 if "small head" in name \
+        else 1024 if not weights \
         else gguf_base(weights) // 8 if "3 MiB" in name else gguf_base(weights) // 40
     monkeypatch.setattr(conducting, "HEAD", head)
     monkeypatch.setattr(conducting, "GGUF_HEAD", 4 * head)
@@ -349,7 +350,7 @@ def test_a_folder_is_asked_by_names_alone_and_never_for_a_size(monkeypatch):
     assert [request[:3] for request in told] == [("text", "weights", "config.json"), ("range", "weights", "model.safetensors"),
         ("text", "weights", "tokenizer_config.json"), ("text", "weights", "chat_template.jinja"), *[("bytes", "weights", name) for name in TOKENIZERS],
         ("stream", "weights", "model.safetensors")]
-    assert folder.asked == ["text config.json", "range model.safetensors bytes=0-524287", "bytes spiece.model", "stream model.safetensors bytes=308-3146035"]
+    assert folder.asked == ["text config.json", "range model.safetensors bytes=0-524287", "bytes spiece.model", "stream model.safetensors bytes=524288-3146035"]
 
 
 def test_a_folder_finds_a_file_whatever_the_case_of_its_name_and_the_first_of_two():
@@ -449,12 +450,10 @@ def test_the_requests_of_made_up_repositories_are_sound(monkeypatch):
         if conversion is not None:
             # every byte the streams name went to the converter, and before them what came with the head of a GGUF
             # (T374.3: from where its tensors begin to where its one stream does): they are the bytes of its tensors
-            ahead = streams[0][3] - conversion.base if hf["weights"].endswith(".gguf") else 0
-            if hf["weights"].endswith(".gguf"):
-                # (the stand-in's head ends where its tensors begin: the stream begins where the last piece of the
-                # head ends, or the file)
-                assert streams[0][3] == min([request[4] for request in told if request[0] == "range"][-1], streams[0][4]), said
-            assert 0 <= ahead and ahead + streamed == (streams[0][6] - conversion.base if ahead else streamed), said
+            ahead = streams[0][3] - conversion.base if len(streams) == 1 else streams[0][5]
+            if len(streams) == 1:
+                assert streams[0][3] == max(conversion.base, min([request[4] for request in told if request[0] == "range"][-1], streams[0][4])), said
+            assert 0 <= ahead and ahead + streamed == (streams[0][6] - conversion.base if len(streams) == 1 else streams[0][6]), said
             assert stand_in.handed[-1].startswith(f"fed {ahead + streamed} bytes in ") and stand_in.handed[-1].endswith("; finish()"), said
             came += bool(ahead)
             assert "NOT" not in stand_in.handed[-1], said
@@ -493,10 +492,10 @@ def test_the_requests_of_one_safetensors_file(monkeypatch):
                     ("range", "weights", "model.safetensors", 0, 512 * 1024),
                     ("text", "weights", "tokenizer_config.json"),
                     ("bytes", "weights", "tokenizer.json"),
-                    # before and total: the header counts as arrived, of the whole file
-                    ("stream", "weights", "model.safetensors", 308, 1308, 308, 1308)]
-    assert last[0] == "done" and last[1].feeds == 3
-    assert stand_in.handed[-1] == "fed 1000 bytes in 3 pieces; finish()"
+                    # T419/T3137.2.2: the 1308-byte file arrived whole with the 512 KiB head, so nothing is re-fetched
+                    ("stream", "weights", "model.safetensors", 1308, 1308, 1308, 1308)]
+    assert last[0] == "done" and last[1].feeds == 1
+    assert stand_in.handed[-1] == "fed 1000 bytes in 1 pieces; finish()"
 
 
 def test_a_conduct_ends_after_done_and_after_missing(monkeypatch):
@@ -529,6 +528,7 @@ def test_the_parts_go_to_the_converter_as_they_were_answered(monkeypatch):
     steps = conduct(HF)
     hub, request = Hub(repository(), HF), next(steps)
     request = answering(hub, steps, request, ("stream",))
+    fed.clear()
     parts = [bytearray(b"a"), memoryview(b"bc"), b"", b"def"]
     for count, part in enumerate(parts, 1):
         # (the answerer feeds: the share converted comes back to it, and nothing of the conduct runs for a part)

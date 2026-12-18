@@ -27,6 +27,18 @@ import math
 
 import numpy as np
 
+from engine.classic_ops import (  # noqa: F401
+    DEFAULT_ALIBI_BIAS_MAX,
+    DEFAULT_XIELU_ALPHA_N,
+    DEFAULT_XIELU_ALPHA_P,
+    DEFAULT_XIELU_BETA,
+    DEFAULT_XIELU_EPS,
+    alibi_bias,
+    alibi_slopes,
+    quick_gelu,
+    relu2,
+    xielu,
+)
 from engine.layout import linear_widths
 from engine.proxy import plain
 
@@ -53,10 +65,22 @@ def head_norm(x, weight, eps=RMS_EPS):
     return (weight * heads / np.sqrt((heads * heads).mean(axis=1, keepdims=True) + np.float32(eps))).reshape(-1)
 
 
-def layernorm(x, weight, bias):
-    """GPT-2 normalizes by the mean and the variance, and adds a bias."""
+def head_layernorm(x, weight, eps=RMS_EPS):
+    """T3063: Cohere per-head LayerNorm without bias (heads one after another), all with the same weight of one head's size."""
+    heads = x.reshape(-1, weight.size)
+    centred = heads - heads.mean(axis=1, keepdims=True)
+    return (weight * centred / np.sqrt((centred * centred).mean(axis=1, keepdims=True) + np.float32(eps))).reshape(-1)
+
+
+def layernorm(x, weight=None, bias=None, eps=RMS_EPS):
+    """GPT-2/NeoX/StableLM/Cohere/OLMo LayerNorm: normalize by mean and variance, optional weight and bias."""
     centred = x - x.mean()
-    return weight * (centred / np.sqrt(centred.dot(centred) / x.size + 1e-5)) + bias
+    normed = centred / np.sqrt(centred.dot(centred) / x.size + np.float32(eps))
+    if weight is not None:
+        normed = weight * normed
+    if bias is not None:
+        normed = normed + bias
+    return normed
 
 
 def gelu(x):
@@ -143,13 +167,6 @@ def gpt_oss_swiglu(gate, up, limit=7.0, alpha=GPT_OSS_SWIGLU_ALPHA):
     u = np.clip(np.asarray(up, dtype=np.float32), -lim, lim)
     sig = np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-alp * g, np.float32(-80.0), np.float32(80.0))))
     return ((u + np.float32(1.0)) * g * sig).astype(np.float32, copy=False)
-
-
-def relu2(x):
-    """T283: the square of the ReLU (transformers' "relu2", a BitNet b1.58's gate), as the kernel computes it: max(x,
-    0) times itself."""
-    positive = np.maximum(x, np.float32(0.0))
-    return positive * positive
 
 
 def softplus(x):

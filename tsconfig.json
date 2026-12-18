@@ -1,10 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "./packages/contracts" },
-    { "path": "./packages/kernels" },
-    { "path": "./packages/models" },
-    { "path": "./packages/runtime" },
-    { "path": "./apps/web" }
-  ]
+  "references": []
 }

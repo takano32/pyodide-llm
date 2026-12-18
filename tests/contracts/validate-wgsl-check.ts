@@ -12,20 +12,19 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  auditAll,
   checkSubgroupsExtension,
-  collectAllShaders,
   detectNaga,
   stripComments,
   stripValidSubgroupsEnable,
   validateStatic,
   validateWithNaga,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 
 // 1. All repository shaders + .wgsl modules pass static validation
-const items = collectAllShaders();
-assert.ok(items.length >= 370, `expected >= 370 WGSL items, got ${items.length}`);
-const staticErrors = items.flatMap((item) => validateStatic(item));
-assert.equal(staticErrors.length, 0, `unexpected static errors: ${JSON.stringify(staticErrors.slice(0, 5))}`);
+const audit = auditAll("validateStatic");
+assert.ok(audit.total >= 370, `expected >= 370 WGSL items, got ${audit.total}`);
+assert.equal(audit.errors.length, 0, `unexpected static errors: ${JSON.stringify(audit.errors.slice(0, 5))}`);
 
 const validSubgroupsShader = `enable subgroups;
 
@@ -198,7 +197,7 @@ if (realNaga) {
   ]);
   assert.equal(realBad.skipped, 0, "real naga must skip 0 shaders on failure too");
   assert.equal(realBad.errors.length, 1, "real naga must reject type-mismatched subgroupAdd");
-  console.log(`validate-wgsl-check: ok (${items.length} WGSL items, ${negativeCases.length} negative cases, real ${realNaga.version} verified)`);
+  console.log(`validate-wgsl-check: ok (${audit.total} WGSL items, ${negativeCases.length} negative cases, real ${realNaga.version} verified)`);
 } else {
-  console.log(`validate-wgsl-check: ok (${items.length} WGSL items, ${negativeCases.length} negative cases, naga stub verified)`);
+  console.log(`validate-wgsl-check: ok (${audit.total} WGSL items, ${negativeCases.length} negative cases, naga stub verified)`);
 }

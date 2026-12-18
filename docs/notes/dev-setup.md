@@ -13,7 +13,7 @@ export PATH="$PWD/.tmp/node26/bin:$PWD/.venv/bin:$PATH"
 - **git / gh**: `gh auth login` 済み、SSH push は keychain（鍵切れ時は `. ~/.keychain/*-sh`）。
 - **Node 26（`.nvmrc`: `26`、`package.json`: `engines.node >=26`）**:
   - ディストリの `nodejs`/`npm` が 26 以上ならそのまま使用する。古い場合は `nvm install` またはリポジトリ配下の `.tmp/node26/bin` を `PATH` 先頭へ通す。
-  - Node 26 の組み込み TypeScript 実行を使うため、`node tests/smoke.ts` や `node scripts/validate_wgsl.ts` は事前ビルドなしで直接実行できる。
+  - Node 26 の組み込み TypeScript 実行を使うため、`node tests/smoke.ts` や `python3 scripts/validate_wgsl.py` は事前ビルドなしで直接実行できる。
 - **Python 3.12〜3.14**:
   - `pyproject.toml` のパッケージ下限は `requires-python = ">=3.11"`（`ruff` の対象版も `py311`）、`pyright` の基準は `pythonVersion = "3.12"`、CI（`.github/actions/setup/action.yml`・`.github/workflows/tests.yml`・`deploy.yml`）は **Python 3.14** で検証しているため、ローカル開発機は **Python 3.12〜3.14** を推奨する。
   - テスト・検証用パッケージ: `numpy`, `pytest`, `pytest-cov`, `tokenizers`, `regex`, `sentencepiece`, `jinja2`, `setuptools`, `ruff`, `pyright`。
@@ -23,9 +23,9 @@ export PATH="$PWD/.tmp/node26/bin:$PWD/.venv/bin:$PATH"
   - CI（`.github/workflows/tests.yml`）では `naga-cli 31.0.1` を `.tmp/naga` に導入してキャッシュしている。Rust / `cargo` がある環境でローカル導入する場合も `$HOME` へは入れず、リポジトリ配下 `.tmp/naga` へ入れる（Rust ツールチェーンが古い場合は事前に `rustup update stable --no-self-update` を実行する）。
   ```sh
   cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga
-  NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
+  NAGA_BIN="$PWD/.tmp/naga/bin/naga" python3 scripts/validate_wgsl.py --strict-naga
   ```
-  - 上流 `wgpu` / `naga-cli 31.0.1` は `enable subgroups;` 宣言行を未対応として拒否する仕様（`gfx-rs/wgpu#5555`・`#8202`）だが、宣言行を除いた本体では subgroup 組み込み関数を通常通り型検証できる。`scripts/validate_wgsl.ts --strict-naga` は `enable subgroups;` 構文を静的検証した上で全シェーダ本体を `naga` へ通し、スキップ件数 0 件を厳格検証する。
+  - 上流 `wgpu` / `naga-cli 31.0.1` は `enable subgroups;` 宣言行を未対応として拒否する仕様（`gfx-rs/wgpu#5555`・`#8202`）だが、宣言行を除いた本体では subgroup 組み込み関数を通常通り型検証できる。`scripts/validate_wgsl.py --strict-naga` は `enable subgroups;` 構文を静的検証した上で全シェーダ本体を `naga` へ通し、スキップ件数 0 件を厳格検証する。
 
 ## 2. Python `.venv` セットアップ（Python 3.12〜3.14）
 

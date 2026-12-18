@@ -3,22 +3,16 @@
 // generated WGSL shaders and .wgsl modules, plus positive/negative regression cases.
 import assert from "node:assert/strict";
 import {
-  collectAllShaders,
-  stripComments,
+  auditAll,
   checkUniformStd140Alignment,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 
 // 1. All repository shaders and .wgsl modules must pass with 0 errors
-const all = collectAllShaders();
-assert.ok(all.length >= 370, `expected >= 370 WGSL items, got ${all.length}`);
-let checkedModules = 0;
-let checkedShaders = 0;
-for (const item of all) {
-  const errs = checkUniformStd140Alignment(stripComments(item.code), item.kind);
-  assert.deepEqual(errs, [], `${item.name} failed std140 check: ${errs.join("; ")}`);
-  if (item.kind === "module") checkedModules++;
-  else checkedShaders++;
-}
+const std140Audit = auditAll("checkUniformStd140Alignment");
+assert.ok(std140Audit.total >= 370, `expected >= 370 WGSL items, got ${std140Audit.total}`);
+assert.deepEqual(std140Audit.errors, [], `std140 check failed: ${JSON.stringify(std140Audit.errors.slice(0, 5))}`);
+const checkedModules = std140Audit.modules;
+const checkedShaders = std140Audit.shaders;
 assert.ok(checkedModules >= 24, `expected >= 24 .wgsl modules, got ${checkedModules}`);
 assert.ok(checkedShaders >= 350, `expected >= 350 generated shaders, got ${checkedShaders}`);
 

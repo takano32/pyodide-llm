@@ -25,6 +25,7 @@ export type Moe = {
   experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean;
   router?: "softmax" | "sigmoid"; routed_scaling_factor?: number; expert_norm?: boolean; dense_layers?: number[];
   router_bias?: boolean; expert_bias?: boolean; swiglu_limit?: number; swiglu_alpha?: number; shared_gate?: boolean;
+  n_group?: number; topk_group?: number; selection_bias?: boolean;
 };
 
 /** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */
@@ -41,7 +42,7 @@ export type NgramPle = {
 };
 
 /** Supported model architecture identifier matching keys of `layout.py`'s `LAYOUTS`. */
-export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm" | "gpt_oss";
+export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm" | "lfm3" | "gpt_oss" | "cohere" | "glm4" | "exaone4" | "olmo" | "olmo2" | "olmoe" | "cohere2" | "glm4_moe" | "exaone" | "deepseek_v2" | "deepseek_v3" | "llama4_text" | "rwkv7" | "internlm2" | "internlm3" | "falcon_h1" | "nemotron_h" | "jamba" | "bamba" | "granite_moe_hybrid" | "moonlight" | "kimi_vl" | "ernie4_5" | "ernie4_5_moe" | "seed_oss" | "hunyuan" | "minimax" | "gemma" | "falcon" | "starcoder2" | "baichuan" | "mpt" | "bloom" | "opt" | "arcee" | "apertus" | "dbrx" | "arctic";
 
 /** Subset of `Form` carrying stateful-layer parameters (`linear`, `convolution`, and GGUF `tiled` head ordering). */
 export type Stateful = Partial<Pick<Form, "linear" | "convolution" | "tiled">>;
@@ -81,4 +82,6 @@ export type Form = {
   ngram_ple: NgramPle | null;
   // T3007.1: learned per-head attention sinks (f32 [n_heads] per attending layer)
   attn_sinks: boolean;
+  // T3062: optional Post-Attention and Post-MLP RMSNorms (GLM-4)
+  post_norm: boolean;
 };

@@ -592,7 +592,7 @@ def test_the_numpy_forward_alone_computes_the_reference():
 # (T639.1: the second copy of the options a Llama hands its Tokenizer, by the Llama's name and the Tokenizer's)
 READING = {"tokenizer_kind": "kind", "nfkc": "nfkc", "nfc": "nfc", "pretokenizer": "pretokenizer",
            "ignore_merges": "ignore_merges", "collapse": "collapse", "unknown": "unknown", "lowercase": "lowercase",
-           "prefixed": "prefixed", "spaced": "spaced", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped"}
+           "prefixed": "prefixed", "spaced": "spaced", "max_input_chars_per_word": "max_input_chars_per_word", "continuing_subword_prefix": "continuing_subword_prefix", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped"}
 
 
 def test_every_setting_of_the_tokenizer_reaches_it():
@@ -618,5 +618,5 @@ def test_every_option_is_of_one_table():
     from engine.layout import FORM
     from engine.model import OPTIONS, OWN, PLANNED
     from engine.tokenizer import SETTINGS
-    assert len(OPTIONS) == len(set(OPTIONS)) == len(FORM) + len(SETTINGS) + len(PLANNED) + len(OWN) == 49
+    assert len(OPTIONS) == len(set(OPTIONS)) == len(FORM) + len(SETTINGS) + len(PLANNED) + len(OWN) == 54
     assert set(READING) == set(SETTINGS)

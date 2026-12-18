@@ -54,7 +54,7 @@
 .picker-shelf-chip[data-selected="true"] {
   background: var(--picker-accent-fill);
   border-color: var(--picker-accent-fill);
-  color: #ffffff;
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -126,13 +126,13 @@
 .picker-chip[data-active="true"] {
   background: var(--picker-accent-fill);
   border-color: var(--picker-accent-fill);
-  color: #ffffff;
+  color: var(--accent-text);
   border-style: solid;
 }
 
 .picker-chip[aria-pressed="true"] .picker-chip-count,
 .picker-chip[data-active="true"] .picker-chip-count {
-  color: #ffffff;
+  color: var(--accent-text);
 }
 
 .picker-clear-btn {

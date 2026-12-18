@@ -196,7 +196,7 @@ def gpt2_check(config: Mapping[str, Any]) -> None:
     # gelu_fast (T126: rinna/japanese-gpt-1b) is gelu_new's tanh approximation written another way
     cfg = _require_mapping(config, "config")
     activation = cfg.get("activation_function", "gelu_new")
-    if activation not in _VALID_GPT2_ACTS:
+    if not isinstance(activation, str) or activation not in _VALID_GPT2_ACTS:
         refuse(f"its activation is {activation}, and only GELU is supported")
     heads = cfg.get("num_attention_heads")
     if not _is_positive_int(heads):
@@ -209,7 +209,7 @@ def gpt2_check(config: Mapping[str, Any]) -> None:
 def neox_check(config: Mapping[str, Any]) -> None:
     cfg = _require_mapping(config, "config")
     activation = cfg.get("hidden_act", "gelu")
-    if activation not in _VALID_NEOX_ACTS:
+    if not isinstance(activation, str) or activation not in _VALID_NEOX_ACTS:
         refuse(f"its activation is {activation}, and only GELU is supported")
     heads = cfg.get("num_attention_heads")
     if not _is_positive_int(heads):

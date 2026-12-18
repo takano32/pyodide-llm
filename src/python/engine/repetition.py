@@ -51,7 +51,7 @@ TokenSequence = Sequence[int] | np.ndarray[Any, Any]
 def _require_int(value: object, *, field: str, min_value: int = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
         raise ValueError(f"{field}: expected integer, got {type(value).__name__}")
-    parsed = int(value)
+    parsed = int(value.item()) if isinstance(value, np.integer) else int(value)
     if parsed < min_value:
         raise ValueError(f"{field}: value {parsed} is below minimum {min_value}")
     return parsed
@@ -62,11 +62,11 @@ def _as_token_array(tokens: TokenSequence, *, field: str) -> np.ndarray[Any, np.
         raise TypeError(f"{field}: expected a 1-D integer token sequence, got {type(tokens).__name__}")
     if isinstance(tokens, np.ndarray):
         arr = tokens
-    elif isinstance(tokens, Sequence):
+    elif isinstance(tokens, Sequence):  # pyright: ignore[reportUnnecessaryIsInstance]
         if len(tokens) > MAX_TOKENS_LEN:
             raise ValueError(f"{field}: length {len(tokens)} exceeds MAX_TOKENS_LEN ({MAX_TOKENS_LEN})")
         for idx, item in enumerate(tokens):
-            if isinstance(item, bool) or not isinstance(item, (int, np.integer)):
+            if isinstance(item, bool) or not isinstance(item, (int, np.integer)):  # pyright: ignore[reportUnnecessaryIsInstance]
                 raise ValueError(f"{field}[{idx}]: expected integer token ID, got {type(item).__name__}")
         arr = np.asarray(tokens, dtype=np.int64)
     else:

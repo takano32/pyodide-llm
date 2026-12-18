@@ -88,3 +88,9 @@ Activations entering each matrix product are quantized per group of 32.
 
 - `node tests/eval/perplexity.ts` — perplexity comparison across activation/weight modes.
 - `python3 tests/eval/gguf_check.py` — tensor-by-tensor GGUF fidelity check against safetensors originals.
+
+## Extended Quantization & Mixed-Precision Profiles (T3137.2)
+
+- **bitsandbytes 8-bit (`LLM.int8()`)**: Supported in `src/python/convert/quant_formats.py` (`dequantize_bnb_8bit`).
+- **AWQ / GPTQ 2/3/4/8-bit**: Generalized pack/unpack/dequantization in `src/python/convert/awq_gptq.py` and `src/python/convert/readers.py`.
+- **Automatic mixed-precision profiles**: Standardized in `src/python/convert/imatrix.py` (`balanced`, `quality`, `compact`, `uniform_int8`, `uniform_int6`) connecting `scripts/calc_imatrix.py` and `scripts/quantize.py`.

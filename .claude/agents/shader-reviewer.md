@@ -21,4 +21,4 @@ Before reviewing, read `AGENTS.md`, `docs/agents/{policy,design,findings,pitfall
 - Report to the owner in short Japanese with few commas.
 - Do not modify `main`, commit to `main`, or push. Use a dedicated worktree (`~/GitHub/pyodide-llm.<name>`) for checks and remove it afterward.
 - Keep work files in `.tmp/` (never `$HOME` or `/tmp`).
-- Local checks: `npm run check` (includes `node scripts/build_wgsl.ts --check` and `node scripts/validate_wgsl.ts`), `npm run build`, `node tests/checks/dist-check.ts`. Do not run Dawn/SwiftShader/WebGPU or GB-scale models locally; list required CI runs (`node tests/checks/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>`, `bench.yml`) and expected log outputs in your report.
+- Local checks: `npm run check` (includes `node scripts/build_wgsl.ts --check` and `python3 scripts/validate_wgsl.py`), `npm run build`, `node tests/checks/dist-check.ts`. Do not run Dawn/SwiftShader/WebGPU or GB-scale models locally; list required CI runs (`node tests/checks/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>`, `bench.yml`) and expected log outputs in your report.

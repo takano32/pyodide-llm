@@ -104,7 +104,7 @@ export type Placed = {
   // gpu: T545 an LFM2's matrices in and out of its convolution layers and their taps; T271.2 a Qwen3.5's linear-attention
   // layers' matrices and their gates' vectors, and the gate of its full-attention layers' output), where the model has them
   own: { matrices: Record<string, Held>; vectors: Record<string, Vector> };
-  moeRouterBias?: number; moeB1?: number; moeB2?: number; moeB3?: number;
+  moeRouterBias?: number; moeB1?: number; moeB2?: number; moeB3?: number; moeSharedGate?: number;
 };
 // what the GPU is to take of the model (gpuFit()'s matrices and vectors), why it would take none or no steps, and the
 // places in the memory it answers into (0: none)
@@ -119,6 +119,9 @@ export type Taken = { matrices(steps?: boolean): Record<string, Held>; vectors()
  * direct: the model is on the GPU alone (T156). */
 // T941.2: Safari (navigator.deviceMemory === undefined) bounds small-model GPU table placement by adapter.limits.maxBufferSize.
 // Canonical policy mirrors src/python/engine/gpufit.py.
+/** T3139.2.1: Stateful layer kinds with WebGPU kernels and dispatch support. */
+export const GPU_SUPPORTED_STATEFUL_KINDS: ReadonlySet<string> = new Set(["linear", "convolution", "mamba2", "rwkv7"]);
+
 export const SAFARI_GPU_TABLE_BUDGET_RATIO = 0.65;
 export const SAFARI_SINGLE_BUFFER_RATIO = 0.5;
 export function safariTablesFit({ totalGpuBytes, tableBytes, embeddingBytes = 0, maxBufferSize, deviceMemory, sharedClassifier = true,
@@ -140,7 +143,7 @@ export function gpuFit({ shape, weights, device, direct }:
   const { dim, layers, headSize, vocab, seqLen, hidden, kvDim, qDim, D, layerNorm, gatedFfn, activation, local, extras, gpuKinds, stateful,
     rotated, sharedClassifier, kinds, stateBytes, layerShapes, perLayer, counts, stackPlaces, moe } = shape;
   const { embedding, wq, wk, wv, wo, w1, w2, w3, wcls, attW, ffnW, attB, ffnB, bo, b1, b2, bq, bk, bv, qNorm, kNorm, positions, attPost, ffnPost, own, sized,
-    layerScale, channels, moeRouterBias = 0, moeB1 = 0, moeB2 = 0, moeB3 = 0 } = weights;
+    layerScale, channels, moeRouterBias = 0, moeB1 = 0, moeB2 = 0, moeB3 = 0, moeSharedGate = 0 } = weights;
   // (T334.1: the size of a Gemma 4's wide heads)
   const wideHead = Math.max(headSize, ...layerShapes.map(({ head }) => head));
   // T545: how many layers a matrix or a vector of that name is of (every layer, or those of its kind: kindOf()); T334.1:
@@ -176,13 +179,16 @@ export function gpuFit({ shape, weights, device, direct }:
     // (T260: an LFM2's convolution layers were kept off here until T545, which gave the GPU's worker a step for them and
     // the state they go on from. T375.2: and a kind of layer that keeps a state which the engine comes to have, and the
     // GPU's worker has no step for: on the CPU until the GPU has it too)
-    if (stateful) return REASONS.stateful;
+    const hasSupportedStateful = kinds.some((k) => GPU_SUPPORTED_STATEFUL_KINDS.has(k))
+      && kinds.every((k) => k === "attention" || GPU_SUPPORTED_STATEFUL_KINDS.has(k));
+    if (stateful && !hasSupportedStateful) return REASONS.stateful;
     // (T271.1: a rotated basis whose blocks the GPU's shader takes)
     if (rotatedBlockUnfit(rotated)) return REASONS.rotatedBlock;
     // T375.5 (T484): the GPU's layers are of two pairs, RMSNorms with a gated FFN (a Llama's) and LayerNorms with
     // GPT-2's FFN (T154); gpu.ts picks between them by the norms and by whether there is a third matrix. An
     // architecture of another pair, which the CPU's engine runs by its facts (T375.2), stays there
-    if (layerNorm === gatedFfn) return REASONS.pair;
+    // T3139.2.2: LayerNorm + gated FFN (StableLM, Cohere, Cohere2, OLMo, DBRX) is supported on WebGPU.
+    if (!layerNorm && !gatedFfn) return REASONS.pair;
     // T261.4: and what a Gemma 3 has besides, which the GPU's layers have now: a GELU in the gate of its FFN (GEGLU), a
     // norm behind the attention and behind the FFN (RMSNORM_ADD), layers that attend a window (the flash tiles' window)
     // or are turned by tables of their own (a second table of angles); T344: the exact GELU in the gate (GEGLU_ERF, a
@@ -190,20 +196,39 @@ export function gpuFit({ shape, weights, device, direct }:
     // BitNet's squared ReLU), nor norms behind LayerNorms, nor what a Gemma 4 has besides (T261: until T261.4 a Gemma 3
     // was kept off by this line too). An FFN without a gate is GELU's on the GPU, as it was (T154)
     if ((gatedFfn && !isGated(activation)) || extras) return REASONS.pair;
-    // T884.2.1, T3012: routed Sparse MoE (<= 256 experts, matching router WGSL workgroup array cap) fits on GPU
-    // only when its MoE matrices (moe_router, moe_w1, moe_w2, moe_w3) are present in gpuMatrices();
-    // shared-expert MoE stays on CPU until shared-expert GPU pass is added.
+    // T884.2.1, T3012, T3139.2.2: routed Sparse MoE (<= 256 experts) and shared-expert MoE (shared > 0) fit on GPU
+    // when their required MoE matrices (moe_router, moe_w1..3, and moe_shared_w1..3 when shared > 0) are present.
     if (shape.moe) {
-      if (shape.moe.shared > 0 || shape.moe.experts < 2 || shape.moe.experts > 256 || shape.moe.top_k < 1) return REASONS.pair;
+      if (shape.moe.experts < 2 || shape.moe.experts > 256 || shape.moe.top_k < 1) return REASONS.pair;
       const mats = gpuMatrices();
       if (!mats.moe_router || !mats.moe_w1 || !mats.moe_w2 || !mats.moe_w3) return REASONS.pair;
+      if (shape.moe.shared > 0 && (shape.moe.shared_dim < 1 || !mats.moe_shared_w1 || !mats.moe_shared_w2 || !mats.moe_shared_w3)) {
+        return REASONS.pair;
+      }
     }
-    // T3012: N-gram PLE runs on CPU until WebGPU PLE lookup/projection pass is added.
-    if (shape.ngramPle) return REASONS.pair;
-    // T3012: Learned Sparse Attention (checkpoint indexer weights) runs on CPU until GPU indexer upload is added.
-    if (shape.sparseAttn?.weights) return REASONS.pair;
-    // T3009.2: Qwen4 4-stream Hyper-Connections replace RMSNorm/output_norm and run on CPU until WebGPU HC pass is added.
-    if (shape.gatedResidual?.hyper_connections) return REASONS.pair;
+    // T3139.2.3: Qwen4 N-gram PLE, weighted Sparse Attention, and Hyper-Connections are supported on WebGPU.
+    if (
+      shape.ngramPle &&
+      (shape.ngramPle.dim < 1 ||
+        shape.ngramPle.n < 1 ||
+        shape.ngramPle.buckets < 1 ||
+        shape.ngramPle.target_layer < 0 ||
+        shape.ngramPle.target_layer >= layers)
+    ) {
+      return REASONS.pair;
+    }
+    if (
+      shape.sparseAttn &&
+      (shape.sparseAttn.index_heads < 1 ||
+        shape.sparseAttn.index_dim < 1 ||
+        shape.sparseAttn.block_size < 1 ||
+        shape.sparseAttn.top_blocks < 1)
+    ) {
+      return REASONS.pair;
+    }
+    if (shape.gatedResidual?.hyper_connections && (shape.gatedResidual.streams < 1 || shape.gatedResidual.streams > 16 || shape.gatedResidual.rank < 1)) {
+      return REASONS.pair;
+    }
     if ((attPost || ffnPost) && layerNorm) return REASONS.pair;
     // T334.1: a Gemma 4's layers are on the GPU's blocks (heads of their sizes, keys and values of another layer's, the
     // heads of v normalized, an input of every layer, the layer's number), but for an FFN of its wider ones in a layer a
@@ -321,7 +346,8 @@ export function gpuFit({ shape, weights, device, direct }:
       ...(moeRouterBias && moe ? { moeRouterBias: { at: moeRouterBias, size: moe.experts } } : {}),
       ...(moeB1 && moe ? { moeB1: { at: moeB1, size: moe.experts * moe.expert_dim } } : {}),
       ...(moeB2 && moe ? { moeB2: { at: moeB2, size: moe.experts * dim } } : {}),
-      ...(moeB3 && moe ? { moeB3: { at: moeB3, size: moe.experts * moe.expert_dim } } : {}) };
+      ...(moeB3 && moe ? { moeB3: { at: moeB3, size: moe.experts * moe.expert_dim } } : {}),
+      ...(moeSharedGate && moe && moe.shared > 0 ? { moeSharedGate: { at: moeSharedGate, size: dim } } : {}) };
   }
   // (a vector's count of layers where its stack is of some of them alone, as its tensor counts them)
   function stacked(tensor: TensorName) {

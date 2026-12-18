@@ -84,6 +84,36 @@ def rows_of(values, step, head_size):
     return values[start:stop]
 
 
+def group_qkv_of(values, step, head_size):
+    """InternLM2's grouped interleaved wqkv holds [n_kv_heads, n_rep + 2, head_dim, hidden] (or 1D bias
+    [n_kv_heads, n_rep + 2, head_dim]). Extract q (slots :n_rep), k (slot n_rep), or v (slot n_rep + 1)."""
+    kind, n_heads, n_kv_heads = step[1], int(step[2]), int(step[3])
+    if n_heads <= 0 or n_kv_heads <= 0 or n_heads % n_kv_heads != 0:
+        raise ValueError(f"Invalid grouped QKV head counts: n_heads={n_heads}, n_kv_heads={n_kv_heads}.")
+    n_rep = n_heads // n_kv_heads
+    group = n_rep + 2
+    if values.shape[0] % (n_kv_heads * group) != 0:
+        raise ValueError(f"{values.shape[0]} rows are not {n_kv_heads} KV groups of ({n_rep} + 2) heads.")
+    hd = values.shape[0] // (n_kv_heads * group)
+    reshaped = values.reshape(n_kv_heads, group, hd, *values.shape[1:])
+    if kind == "q":
+        return reshaped[:, :n_rep].reshape(n_heads * hd, *values.shape[1:])
+    if kind == "k":
+        return reshaped[:, n_rep].reshape(n_kv_heads * hd, *values.shape[1:])
+    if kind == "v":
+        return reshaped[:, n_rep + 1].reshape(n_kv_heads * hd, *values.shape[1:])
+    raise ValueError(f"Unknown grouped QKV part {kind!r}; expected 'q', 'k', or 'v'.")
+
+
+def group_qkv_source_shape(shape, step):
+    kind, n_heads, n_kv_heads = step[1], int(step[2]), int(step[3])
+    n_rep = n_heads // n_kv_heads
+    group = n_rep + 2
+    out_heads = n_heads if kind == "q" else n_kv_heads
+    hd = int(shape[0]) // out_heads
+    return (n_kv_heads * group * hd, *shape[1:])
+
+
 def same_shape(shape, step):
     return tuple(shape)
 
@@ -122,6 +152,8 @@ TRANSFORMS = {
     # (T649.4: a run of whole rows, the values as they are: a PLaMo 3's q, k and v of its qkv_proj, or the gate and the
     # up of its gate_up_proj, stay in a GGUF's blocks)
     "rows": Transform(rows_of, lambda shape, step: (int(step[3]), *shape[1:]), moves_rows=True),
+    # T3066: InternLM2's grouped interleaved wqkv [n_kv_heads, n_rep + 2, head_dim, hidden]
+    "group_qkv": Transform(group_qkv_of, group_qkv_source_shape, moves_rows=True),
     # T253: a Granite's q by its family's scale(), in float32 whatever the tensor was stored as
     "scale": Transform(lambda values, step, head_size: np.asarray(values, dtype=np.float32) * np.float32(step[1]),
                        same_shape, piecewise=True),

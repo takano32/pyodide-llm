@@ -381,3 +381,27 @@ export function flash_attn_q8_0(
     }
   }
 }
+
+// T3140.2.1: Add Press et al. (2021) ALiBi linear position bias in place to attention score rows:
+//   scores[h * count + t] += slopes[h] * (t - q_pos)  for h in [h0, h1), t in [0, count).
+// SIMD128 4-wide loop paired with bit-identical scalar tail.
+export function alibi_bias(scores: usize, slopes: usize, q_pos: i32, count: i32, h0: i32, h1: i32): void {
+  if (count <= 0 || h1 <= h0) return;
+  const count4 = count & ~3;
+  const ramp = f32x4(0.0, 1.0, 2.0, 3.0);
+  for (let h = h0; h < h1; h++) {
+    const slope = load<f32>(slopes + (<usize>h << 2));
+    const vSlope = f32x4.splat(slope);
+    const row = scores + (<usize>(h * count) << 2);
+    let t = 0;
+    for (; t < count4; t += 4) {
+      const off = <usize>t << 2;
+      const dist = f32x4.add(f32x4.splat(<f32>(t - q_pos)), ramp);
+      v128.store(row + off, f32x4.add(v128.load(row + off), f32x4.mul(vSlope, dist)));
+    }
+    for (; t < count; t++) {
+      const off = <usize>t << 2;
+      store<f32>(row + off, load<f32>(row + off) + slope * <f32>(t - q_pos));
+    }
+  }
+}

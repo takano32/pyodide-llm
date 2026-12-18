@@ -3,7 +3,8 @@
 // what the engine hands a kind of layer (kinds.ts's Core) and is the function a token's path calls for layer l: count
 // tokens from at.xb (the norm of the stream) through the FFN, added to the stream (at.x). A module of src/runtime/forward.ts.
 import { KIND, packingOf } from "../jobs.ts";
-import { ergoRouteCpu } from "./ergo.ts";
+import { reglu2InPlace, relu2InPlace, xieluGatedInPlace, xieluInPlace } from "./classic-ops.ts";
+import { routeMoeLogitsCpu } from "./moe-router.ts";
 import type { Core, Held } from "./kinds.ts";
 
 export type Ffn = (l: number, count: number) => void;
@@ -39,10 +40,15 @@ export function gptOssSwigluInPlace(
  * for that (rms_ffn_post_weight: a Gemma's), and what w2 reads where it has the norm for that (T283: rms_ffn_sub_weight,
  * a BitNet's, whose gate is the square of a ReLU). T331: a layer's FFN may be twice as wide, its matrices in stacks of their
  * own (the plan's facts of the layer: double, and its place among those, ffn) */
-export function gatedFfn({ plan, eps, k, floats, matrix, at, S, matmuls }: Core): Ffn {
+export function gatedFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, extensions }: Core): Ffn {
   const { dim, hidden_dim: inside } = plan, { x, xb, xb2, hb, hb2 } = at, D = dim * 4;
-  if (!Object.hasOwn(GATES, plan.activation)) throw new Error(`This engine has no gated FFN whose activation is ${JSON.stringify(plan.activation)}.`);
-  const gate = k[GATES[plan.activation]], post = floats("rms_ffn_post_weight");
+  const classic = extensions?.classic ?? null;
+  const act: string = classic?.activation ?? plan.activation;
+  const useXielu = act === "xielu";
+  const useCpuRelu2 = classic?.activation === "relu2";
+  const gate = useXielu || useCpuRelu2 ? null : isGateAct(plan.activation) ? k[GATES[plan.activation]] : null;
+  if (!useXielu && !useCpuRelu2 && !gate) throw new Error(`This engine has no gated FFN whose activation is ${JSON.stringify(plan.activation)}.`);
+  const post = classic?.postNorm ? 0 : floats("rms_ffn_post_weight");
   // T283: the norm of what w2 reads (a BitNet's: hidden_dim weights a layer; 0: none)
   const sub = floats("rms_ffn_sub_weight"), HD = inside * 4;
   // every layer's matrices, its place in their stacks and its width, chosen here once
@@ -56,7 +62,11 @@ export function gatedFfn({ plan, eps, k, floats, matrix, at, S, matmuls }: Core)
   return (l, count) => {
     const { m: [w1, w2, w3], at: a, hidden } = layers[l];
     matmuls(xb, count, [[w1, hb, S, a], [w3, hb2, S, a]]);
-    for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, hidden);
+    for (let t = 0; t < count; t++) {
+      if (useXielu) xieluGatedInPlace(room.F, (hb + t * S) / 4, (hb2 + t * S) / 4, hidden, classic?.xielu ?? null);
+      else if (useCpuRelu2) reglu2InPlace(room.F, (hb + t * S) / 4, (hb2 + t * S) / 4, hidden);
+      else gate?.(hb + t * S, hb + t * S, hb2 + t * S, hidden);
+    }
     if (sub) for (let t = 0; t < count; t++) k.rms_norm(hb + t * S, hb + t * S, sub + l * HD, hidden, eps);
     matmuls(hb, count, [[w2, xb2, S, a]]);
     for (let t = 0; t < count; t++) {
@@ -67,18 +77,34 @@ export function gatedFfn({ plan, eps, k, floats, matrix, at, S, matmuls }: Core)
 }
 // the kernel of a gated FFN's gate, by the activation's name (engine/layout.py's SILU, GELU, GELU_ERF and RELU2)
 const GATES = { silu: "swiglu", gelu: "geglu", gelu_erf: "geglu_erf", relu2: "reglu2" } as const;
+function isGateAct(act: string): act is keyof typeof GATES {
+  return Object.hasOwn(GATES, act);
+}
 /** GPT-2's and GPT-NeoX's: w2(gelu(w1 x + b1)) + b2 */
-export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn {
+export function plainFfn({ plan, k, room, floats, matrix, at, S, matmuls, extensions }: Core): Ffn {
   const { dim, hidden_dim: hidden } = plan, { x, xb, xb2, hb } = at, D = dim * 4, HD = hidden * 4;
-  if (plan.activation !== "gelu") throw new Error(`This engine has no FFN without a gate whose activation is ${JSON.stringify(plan.activation)}.`);
+  const classic = extensions?.classic ?? null;
+  const act: string = classic?.activation ?? plan.activation;
+  if (act !== "gelu" && act !== "relu" && act !== "relu2" && act !== "xielu") throw new Error(`This engine has no FFN without a gate whose activation is ${JSON.stringify(act)}.`);
   const w1 = matrix("w1"), w2 = matrix("w2"), b1 = floats("b1"), b2 = floats("b2");
   return (l, count) => {
     matmuls(xb, count, [[w1, hb, S, l]]);
-    for (let t = 0; t < count; t++) k.gelu(hb + t * S, hb + t * S, b1 + l * HD, hidden);
+    for (let t = 0; t < count; t++) {
+      if (act === "gelu") {
+        k.gelu(hb + t * S, hb + t * S, b1 + l * HD, hidden);
+      } else {
+        if (b1) k.add(hb + t * S, b1 + l * HD, hidden);
+        if (act === "relu") {
+          const base = (hb + t * S) / 4;
+          for (let i = 0; i < hidden; i++) if (room.F[base + i] < 0) room.F[base + i] = 0;
+        } else if (act === "relu2") relu2InPlace(room.F, (hb + t * S) / 4, hidden);
+        else xieluInPlace(room.F, (hb + t * S) / 4, hidden, classic?.xielu ?? null);
+      }
+    }
     matmuls(hb, count, [[w2, xb2, S, l]]);
     for (let t = 0; t < count; t++) {
       k.add(x + t * S, xb2 + t * S, dim);
-      k.add(x + t * S, b2 + l * D, dim);
+      if (b2) k.add(x + t * S, b2 + l * D, dim);
     }
   };
 }
@@ -87,13 +113,29 @@ export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn
 export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, extensions }: Core): Ffn {
   const moe = plan.moe;
   if (!moe) throw new Error("moeFfn requires plan.moe.");
-  if (!Object.hasOwn(GATES, plan.activation)) throw new Error(`This engine has no MoE FFN whose activation is ${JSON.stringify(plan.activation)}.`);
-  const gate = k[GATES[plan.activation]];
+  const classic = extensions?.classic ?? null;
+  const act: string = classic?.activation ?? plan.activation;
+  const useXielu = act === "xielu";
+  const useCpuRelu2 = classic?.activation === "relu2" || (act === "relu2" && typeof k?.reglu2 !== "function");
+  const gate = useXielu || useCpuRelu2 ? null : isGateAct(act) ? k[GATES[act]] : null;
+  if (!useXielu && !useCpuRelu2 && !gate) throw new Error(`This engine has no MoE FFN whose activation is ${JSON.stringify(act)}.`);
+  const xieluParams = classic?.xielu ?? null;
+  const applyGate = (gateByte: number, upByte: number, len: number): void => {
+    if (useXielu) xieluGatedInPlace(room.F, gateByte / 4, upByte / 4, len, xieluParams);
+    else if (useCpuRelu2) reglu2InPlace(room.F, gateByte / 4, upByte / 4, len);
+    else gate?.(gateByte, gateByte, upByte, len);
+  };
   const { dim } = plan, { x, xb, xb2, hb, hb2, moeLogits, moeOut } = at, D = dim * 4;
-  const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK, router: routerKind = "softmax", routed_scaling_factor: scalingFactor = 1 } = moe;
+  const {
+    experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK,
+    router: routerKind = "softmax", routed_scaling_factor: scalingFactor = 1,
+    n_group: nGroup, topk_group: topkGroup, selection_bias: selectionBiasFlag = false,
+  } = moe;
+  const hasGroupRouting = nGroup !== undefined || topkGroup !== undefined;
   const swigluLimit = moe.swiglu_limit ?? 0;
   const swigluAlpha = moe.swiglu_alpha ?? GPT_OSS_SWIGLU_ALPHA;
-  const router = floats("moe_router"), routerBiasTensor = floats("moe_router_bias"), post = floats("rms_ffn_post_weight");
+  const router = floats("moe_router"), routerBiasTensor = floats("moe_router_bias");
+  const post = classic?.postNorm ? 0 : floats("rms_ffn_post_weight");
   const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
   const b1Tensor = floats("moe_b1"), b2Tensor = floats("moe_b2"), b3Tensor = floats("moe_b3");
   const expertCache = extensions?.expertCache ?? null;
@@ -143,7 +185,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
     // T873.3.1: Ergo dense_layers dispatch to dense gated FFN when dense weights exist
     if (denseSet.has(l) && denseW1 && denseW2 && denseW3) {
       matmuls(xb, count, [[denseW1, hb, S, l], [denseW3, hb2, S, l]]);
-      for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, plan.hidden_dim);
+      for (let t = 0; t < count; t++) applyGate(hb + t * S, hb2 + t * S, plan.hidden_dim);
       matmuls(hb, count, [[denseW2, xb2, S, l]]);
       for (let t = 0; t < count; t++) {
         if (post) k.rms_norm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
@@ -165,16 +207,22 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
       k.mul_mat_vec_f32(logitsT, xbT, routerAt, dim, 0, experts);
 
       const logitsOff = logitsT / 4;
-      if (routerBiasTensor) {
+      if (routerBiasTensor && !selectionBiasFlag) {
         const rbOff = routerBiasTensor / 4 + l * experts;
         for (let e = 0; e < experts; e++) F[logitsOff + e] += F[rbOff + e];
       }
-      if (routerKind === "sigmoid" || routerBias) {
-        const routed = ergoRouteCpu(F.subarray(logitsOff, logitsOff + experts), topK, {
-          router: routerKind,
-          bias: routerBias,
+      const selectionBiasVec = routerBias ?? (selectionBiasFlag && routerBiasTensor
+        ? F.subarray(routerBiasTensor / 4 + l * experts, routerBiasTensor / 4 + (l + 1) * experts)
+        : null);
+      if (routerKind === "sigmoid" || selectionBiasVec !== null || hasGroupRouting || selectionBiasFlag) {
+        const routed = routeMoeLogitsCpu(F.subarray(logitsOff, logitsOff + experts), topK, {
+          routerAct: routerKind,
+          routerBias: selectionBiasVec,
+          selectionBias: selectionBiasVec !== null || selectionBiasFlag,
           normTopK,
-          scalingFactor,
+          routedScalingFactor: scalingFactor,
+          nGroup: nGroup ?? null,
+          topkGroup: topkGroup ?? null,
         });
         pickedIdx.set(routed.indices);
         pickedW.set(routed.weights);
@@ -243,7 +291,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
           if (eb1At) k.add(hb, eb1At, expertDim);
           if (eb3At) k.add(hb2, eb3At, expertDim);
           if (swigluLimit > 0) gptOssSwigluInPlace(F, hb / 4, hb2 / 4, expertDim, swigluLimit, swigluAlpha);
-          else gate(hb, hb, hb2, expertDim);
+          else applyGate(hb, hb2, expertDim);
           matmuls(hb, 1, [[m2, xb2, S, 0]]);
           if (eb2At) k.add(xb2, eb2At, dim);
         } else if (w1 && w2 && w3) {
@@ -255,7 +303,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
           if (eb1At) k.add(hb, eb1At, expertDim);
           if (eb3At) k.add(hb2, eb3At, expertDim);
           if (swigluLimit > 0) gptOssSwigluInPlace(F, hb / 4, hb2 / 4, expertDim, swigluLimit, swigluAlpha);
-          else gate(hb, hb, hb2, expertDim);
+          else applyGate(hb, hb2, expertDim);
           matmuls(hb, 1, [[m2, xb2, S, s2]]);
           if (eb2At) k.add(xb2, eb2At, dim);
         }
@@ -278,7 +326,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
     // 2. Optional shared expert (batched over all count tokens, with optional sigmoid gate ffn_gate_inp_shexp)
     if (shared > 0 && sharedW1 && sharedW2 && sharedW3) {
       matmuls(xb, count, [[sharedW1, hb, S, l], [sharedW3, hb2, S, l]]);
-      for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, sharedDim);
+      for (let t = 0; t < count; t++) applyGate(hb + t * S, hb2 + t * S, sharedDim);
       matmuls(hb, count, [[sharedW2, xb2, S, l]]);
       if (sharedGate) {
         const sgOff = sharedGate / 4 + l * dim;

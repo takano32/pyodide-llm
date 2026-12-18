@@ -50,6 +50,39 @@ def language_model(config):
     return {**text, "model_type": "gemma4_text"} if isinstance(text, dict) else config
 
 
+def _normalize_bidir_raw(value):
+    """Idempotently normalize ``use_bidirectional_attention`` while leaving invalid values for ``gemma4_check()``."""
+    if value is None or value is False:
+        return False
+    if value is True:
+        return "all"
+    return value
+
+
+def normalize_bidirectional_attention(value):
+    """Normalize and validate Gemma 4's ``use_bidirectional_attention`` flag (T3134).
+
+    - ``None`` / ``False`` -> ``False`` (causal text attention)
+    - ``"vision"`` -> ``"vision"`` (bidirectional image-token spans for VLM paths)
+    - ``True`` / ``"all"`` -> ``"all"`` (bidirectional span metadata preserved; causal text backbone)
+    Any other value (including integers ``0`` / ``1``) is refused.
+    """
+    normalized = _normalize_bidir_raw(value)
+    if normalized is False:
+        return False
+    if isinstance(normalized, str) and normalized in ("vision", "all"):
+        return normalized
+    refuse(f"its use_bidirectional_attention value ({value!r}) is invalid")
+
+
+def bidirectional_attention_span(config):
+    """Return bidirectional attention span metadata for VLM paths, or ``None`` for causal-only text."""
+    mode = normalize_bidirectional_attention(gemma4_config(config).get("use_bidirectional_attention"))
+    if mode is False:
+        return None
+    return {"mode": mode, "text_backbone": "causal", "image_tokens": True}
+
+
 def gemma4_config(config):
     """A Gemma 4's config.json by the names the rest of the converter reads, as transformers' Gemma4TextConfig reads
     it: the kinds of the layers listed (every sixth a full-attention one where none are, and the last one always), the
@@ -77,7 +110,8 @@ def gemma4_config(config):
             "global_head_dim": config.get("global_head_dim") or WIDE_HEAD,
             "hidden_size_per_layer_input": config.get("hidden_size_per_layer_input", 256),
             "num_kv_shared_layers": config.get("num_kv_shared_layers") or 0,
-            "use_double_wide_mlp": bool(config.get("use_double_wide_mlp"))}
+            "use_double_wide_mlp": bool(config.get("use_double_wide_mlp")),
+            "use_bidirectional_attention": _normalize_bidir_raw(config.get("use_bidirectional_attention"))}
 
 
 def full_layers(config):
@@ -158,20 +192,41 @@ def gemma4_check(config):
         refuse(f"its activation is {config['hidden_activation']}, not gelu_pytorch_tanh")
     if config.get("attention_bias"):
         refuse("its layers have biases")
-    if config.get("use_bidirectional_attention") not in (None, False, "vision"):
-        refuse("it attends in both directions")
+    # T3134: allow causal text-backbone extraction while preserving bidirectional span metadata for VLM paths.
+    normalize_bidirectional_attention(config.get("use_bidirectional_attention"))
+    # T3130: generalized validation replaces hardcoded E2B/E4B-only refusals with general shape/consistency checks.
     if config.get("enable_moe_block"):
-        refuse("its layers are not the ones of a Gemma 4 E2B or E4B")
+        num_experts = config.get("num_experts")
+        if num_experts is not None and (
+            not isinstance(num_experts, int) or isinstance(num_experts, bool) or num_experts <= 0
+        ):
+            refuse("its MoE configuration is inconsistent")
+        top_k = config.get("top_k_experts")
+        if top_k is not None and (
+            not isinstance(top_k, int)
+            or isinstance(top_k, bool)
+            or top_k <= 0
+            or (num_experts is not None and top_k > num_experts)
+        ):
+            refuse("its MoE configuration is inconsistent")
+        moe_inter = config.get("moe_intermediate_size")
+        if moe_inter is not None and (
+            not isinstance(moe_inter, int) or isinstance(moe_inter, bool) or moe_inter <= 0
+        ):
+            refuse("its MoE configuration is inconsistent")
     global_kv = config.get("num_global_key_value_heads")
     if global_kv is not None and (not isinstance(global_kv, int) or isinstance(global_kv, bool) or global_kv <= 0
                                   or config["num_attention_heads"] % global_kv):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     local_check(config, lambda c: positive(c.get("rope_proportion")) and c["rope_proportion"] <= 1 and rotary(c) >= 2)
-    _size, wide_size = config["head_dim"], config["global_head_dim"]
-    if not isinstance(wide_size, int) or isinstance(wide_size, bool) or wide_size <= 0 or wide_size % 2:
-        refuse("its attention heads do not divide the hidden size the way llama2.c expects")
+    head_size, wide_size = config["head_dim"], config["global_head_dim"]
+    for dim in (head_size, wide_size):
+        if not isinstance(dim, int) or isinstance(dim, bool) or dim <= 0 or dim % 2:
+            refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     layers, full, said = config["num_hidden_layers"], full_layers(config), shared(config)
-    if not 0 <= config["num_kv_shared_layers"] < layers or (said and None in said["from"]):
+    kv_shared = config["num_kv_shared_layers"]
+    if (not isinstance(kv_shared, int) or isinstance(kv_shared, bool)
+            or not 0 <= kv_shared < layers or (said and None in said["from"])):
         refuse("its layers read the keys and values of layers it has not")
     # (a stack of one layer is read as no stack: the converter has no file of it, as no LFM2 of one such layer; T330:
     # the layers that compute their keys and values are stacks of each size too)
@@ -181,7 +236,10 @@ def gemma4_check(config):
     doubled = double(config)
     if doubled and 1 in (len(doubled), layers - len(doubled)):
         refuse("it has fewer than two layers of each width of its FFN")
-    if config["hidden_size_per_layer_input"] and (not PAGE_READS_EMBEDDINGS or config.get(
+    ple = config["hidden_size_per_layer_input"]
+    if not isinstance(ple, int) or isinstance(ple, bool) or ple < 0:
+        refuse("it has an embedding for every layer")
+    if ple and (not PAGE_READS_EMBEDDINGS or config.get(
             "vocab_size_per_layer_input", config["vocab_size"]) != config["vocab_size"]):
         refuse("it has an embedding for every layer")
 

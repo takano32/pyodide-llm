@@ -15,7 +15,7 @@ const a5_erf: f32 = 1.061405429;
 const SQRT_2_INV: f32 = 0.7071067811865476;
 
 fn silu(v: f32) -> f32 {
-  return v / (1.0 + exp(-v));
+  return v / (1.0 + exp(clamp(-v, -88.0, 88.0)));
 }
 
 fn gelu_tanh(v: f32) -> f32 {
@@ -33,7 +33,7 @@ fn gelu_erf(a: f32) -> f32 {
 }
 
 fn softcap(logit: f32, cap: f32) -> f32 {
-  if ((bitcast<u32>(logit) & 0x7f800000u) == 0x7f800000u) {
+  if ((bitcast<u32>(logit) & 0x7f800000u) == 0x7f800000u || cap <= 0.0) {
     return logit;
   }
   return cap * tanh(clamp(logit / cap, -9.010913, 9.010913));

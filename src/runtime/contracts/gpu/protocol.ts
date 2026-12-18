@@ -1,4 +1,4 @@
-import type { GatedResidual, Moe, SparseAttn } from "../form.ts";
+import type { GatedResidual, Moe, NgramPle, SparseAttn } from "../form.ts";
 // contracts/gpu/protocol.ts (T368.2): what forward.ts and the model's GPU worker say to one another. Types alone:
 // nothing of this file is in what a browser gets (it is read with `import type`).
 //
@@ -67,6 +67,8 @@ export type Vectors = {
   moeB1?: Vector;
   moeB2?: Vector;
   moeB3?: Vector;
+  // T3139.2.2: optional shared-expert sigmoid gate vector ([dim] f32 per layer)
+  moeSharedGate?: Vector;
   // T3007.1: learned per-head attention sinks ([n_heads] f32 per attending layer)
   attnSinks?: Vector;
 };
@@ -189,6 +191,7 @@ export type Started = KindNumbers & {
   moe?: Moe | null;
   sparseAttn?: SparseAttn | null;
   gatedResidual?: GatedResidual | null;
+  ngramPle?: NgramPle | null;
 };
 
 /** Pre-download GPU-only plan sent with `{ type: "open" }` so buffers can be allocated before checkpoint weights stream in. */

@@ -64,7 +64,7 @@ from engine.proxy import plain
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
         "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None,
-        "attn_sinks": False}
+        "attn_sinks": False, "post_norm": False}
 
 
 def form_of(options=None):

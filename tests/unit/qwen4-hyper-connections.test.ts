@@ -3,6 +3,7 @@
 // engine loop Hyper-Connections forward (single + batched + hiddenOut + output_hc collapse),
 // and numerical Python-vs-TS parity.
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Moe } from "../../src/runtime/contracts/form.ts";
@@ -209,7 +210,7 @@ comb = hyper_connection_combine(s, sub, inj)
 print(json.dumps({"mixed": mixed.tolist(), "inject": inj.tolist(), "combined": comb.reshape(-1).tolist()}))
 `;
     const pyOut = JSON.parse(
-      execFileSync(process.env.PYTHON ?? ".venv/bin/python", ["-c", pyCode], {
+      execFileSync(process.env.PYTHON ?? (fs.existsSync(".venv/bin/python") ? ".venv/bin/python" : "python3"), ["-c", pyCode], {
         cwd: path.resolve("."),
         input: JSON.stringify({
           S: numStreams,
@@ -374,7 +375,7 @@ out = shared_routed_moe_forward(
 print(json.dumps(out.tolist()))
 `;
     const pyOut: number[] = JSON.parse(
-      execFileSync(process.env.PYTHON ?? ".venv/bin/python", ["-c", pyCode], {
+      execFileSync(process.env.PYTHON ?? (fs.existsSync(".venv/bin/python") ? ".venv/bin/python" : "python3"), ["-c", pyCode], {
         cwd: path.resolve("."),
         input: JSON.stringify({ x: xVec, router: routerW, w1, w2, w3, sw1, sw2, sw3, sgate }),
         encoding: "utf8",

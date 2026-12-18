@@ -26,6 +26,8 @@ HEAD: int = 256
 SCORES_CAP: float = 50.0
 LOGITS_CAP: float = 30.0
 MAX_LAYERS: int = 4096
+# Tanh-approximate GELU spellings that map to engine/layers.py's gelu().
+_GELU_TANH_ACTS: tuple[str, ...] = ("gelu_pytorch_tanh", "gelu_new", "gelu_fast")
 
 
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
@@ -79,12 +81,18 @@ def gemma2_check(config: Mapping[str, Any]) -> None:
     """T612: what transformers' Gemma2 computes and the engine has not (another activation, biases), caps that are no
     numbers, a scale of the scores that is none, and a config.json that does not say its layers."""
     cfg = _require_mapping(config)
-    activation = cfg.get("hidden_activation", "gelu_pytorch_tanh")
-    if not isinstance(activation, str) or activation != "gelu_pytorch_tanh":
+    if "hidden_activation" in cfg:
+        activation = cfg["hidden_activation"]
+    elif "hidden_act" in cfg:
+        activation = cfg["hidden_act"]
+    else:
+        activation = "gelu_pytorch_tanh"
+    if not isinstance(activation, str) or activation not in _GELU_TANH_ACTS:
         refuse(f"its activation is {activation}, not gelu_pytorch_tanh")
-    bias = cfg.get("attention_bias")
-    if bias is not None and (not isinstance(bias, bool) or bias):
-        refuse("its layers have biases")
+    for bias_key in ("attention_bias", "mlp_bias"):
+        bias = cfg.get(bias_key)
+        if bias is not None and (not isinstance(bias, bool) or bias):
+            refuse("its layers have biases")
     head_dim = cfg.get("head_dim")
     if head_dim is not None and (not _is_non_bool_int(head_dim) or head_dim <= 0):
         refuse("its config.json has no usable head_dim")

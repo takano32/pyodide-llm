@@ -2,7 +2,7 @@
 // (rms_norm, norm), the feed-forward's activations (gelu, swiglu, geglu), the residual's add, and the rotated basis of
 // the matrices that are stored rotated (rotate, unrotate).
 
-import { hsum, fexp, vexp } from "./math";
+import { hsum, fexp, vexp, fsoftplus } from "./math";
 
 // eps: the model's (config.json's rms_norm_eps): Qwen3's 1e-6 against 1e-5 moved its perplexity by 0.12% (T124)
 export function rms_norm(out: usize, x: usize, w: usize, n: i32, eps: f32): void {
@@ -217,5 +217,58 @@ export function unrotate(out: usize, z: usize, signs: usize, n: i32, block: i32)
   for (j = 0; j < n; j++) {
     const o = <usize>j << 2;
     store<u32>(out + o, load<u32>(out + o) ^ (load<u32>(signs + o) & 0x80000000));
+  }
+}
+
+// T3140.2.1: QuickGELU activation (CLIP/ViT vision encoders): x * sigmoid(1.702 * x) = x / (1 + exp(-1.702 * x)).
+// Four at a time and one at a time are bit-identical across the float32 domain.
+export function quick_gelu(out: usize, x: usize, n: i32): void {
+  const one = f32x4.splat(1.0);
+  const negK = f32x4.splat(-1.702);
+  let j = 0;
+  for (; j + 4 <= n; j += 4) {
+    const o = <usize>j << 2;
+    const v = v128.load(x + o);
+    v128.store(out + o, f32x4.div(v, f32x4.add(one, vexp(f32x4.mul(negK, v)))));
+  }
+  for (; j < n; j++) {
+    const o = <usize>j << 2;
+    const v = load<f32>(x + o);
+    store<f32>(out + o, v / (<f32>1.0 + fexp(<f32>-1.702 * v)));
+  }
+}
+
+// T3140.2.1: xIELU activation (Apertus):
+//   x > 0:  softplus(alpha_p) * x^2 + beta * x
+//   x <= 0: softplus(alpha_n) * (exp(min(x, eps)) - 1 - x) + beta * x
+// SIMD128 4-wide loop paired with scalar tail.
+export function xielu(out: usize, x: usize, n: i32, alpha_p: f32, alpha_n: f32, beta: f32, eps: f32): void {
+  const ap = fsoftplus(alpha_p);
+  const an = fsoftplus(alpha_n);
+  const vAp = f32x4.splat(ap);
+  const vAn = f32x4.splat(an);
+  const vBeta = f32x4.splat(beta);
+  const vEps = f32x4.splat(eps);
+  const zero = f32x4.splat(0.0);
+  const one = f32x4.splat(1.0);
+  let j = 0;
+  for (; j + 4 <= n; j += 4) {
+    const o = <usize>j << 2;
+    const v = v128.load(x + o);
+    const bx = f32x4.mul(vBeta, v);
+    const pos = f32x4.add(f32x4.mul(f32x4.mul(vAp, v), v), bx);
+    const clipped = f32x4.min(v, vEps);
+    const neg = f32x4.add(f32x4.mul(vAn, f32x4.sub(f32x4.sub(vexp(clipped), one), v)), bx);
+    v128.store(out + o, v128.bitselect(pos, neg, f32x4.gt(v, zero)));
+  }
+  for (; j < n; j++) {
+    const o = <usize>j << 2;
+    const v = load<f32>(x + o);
+    if (v > <f32>0.0) {
+      store<f32>(out + o, ap * v * v + beta * v);
+    } else {
+      const clipped = min<f32>(v, eps);
+      store<f32>(out + o, an * (fexp(clipped) - <f32>1.0 - v) + beta * v);
+    }
   }
 }

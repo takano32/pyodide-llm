@@ -50,6 +50,8 @@ import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
 import { videoGenerate, visionGenerate } from "./worker/vision.ts";
 import { KV_SNAPSHOT_FOLDER } from "./worker/kv-snapshot.ts";
+import { CAPABILITY_RPC_COMMANDS } from "./worker/capability-rpc.ts";
+import { registerWorkerRpcDefaults } from "./worker/rpc-helpers.ts";
 import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Status, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
 
@@ -290,4 +292,6 @@ async function receive(data: ToWorker) {
   }
 }
 void KV_SNAPSHOT_FOLDER;
+void CAPABILITY_RPC_COMMANDS;
+registerWorkerRpcDefaults({ pyodide: () => pyodide, targetModel: () => llama });
 self.onmessage ??= ({ data }: MessageEvent<ToWorker>) => receive(data);

@@ -2,17 +2,22 @@
 # two ternary types and ggml's Q1_0 of signs (T286.1), llama.cpp's K- and i-quantized types that convert/superblocks.py reads, T362, and its older types of
 # blocks of 32, T505.1), one entry for each (SOURCES), to float32. A new one is a reader here and its entry (T359): the GGUF's type id, the size of its
 # blocks and its reader on the kernels come from the entry (a refusal names no type: T501).
-from collections.abc import Callable
+import re
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 import numpy as np
 from engine.kernels import kernel_wideners
 from engine.packing import TERNARY_VALUES
 
-from convert.awq_gptq import dequantize_awq_4bit, dequantize_gptq_4bit
+from convert.awq_gptq import SUPPORTED_BITS as AWQ_GPTQ_SUPPORTED_BITS
+from convert.awq_gptq import dequantize_awq, dequantize_gptq
 from convert.fp8 import decode_fp8_e4m3, dequantize_fp8_e4m3
 from convert.grids import IQ4NL
 from convert.mxfp4 import dequantize_mxfp4_interleaved
+from convert.quant_formats import dequantize_extended_tensor, detect_extended_quantization_config
 from convert.superblocks import SUPERBLOCKS, VALUES, WIDENED
 
 
@@ -159,6 +164,11 @@ def iq4_nl(b):
     return half_at(b, 0) * IQ4NL[fours(b[:, 2:])]
 
 
+def q8_1(b):
+    """36 bytes: d (float16), s (float16, d * sum(qs)), qs[32] (int8). A weight is d * qs."""
+    return half_at(b, 0) * np.ascontiguousarray(b[:, 4:]).view(np.int8).astype(np.float32)
+
+
 def float32(raw):
     return np.frombuffer(raw, dtype=np.float32)
 
@@ -170,6 +180,16 @@ def float16(raw):
 def bytes_of(raw):
     """T283: a safetensors' U8, bytes as they are (a BitNet's packed matrices, which the plan unpacks: "planes")."""
     return np.frombuffer(raw, dtype=np.uint8)
+
+
+def int8_of(raw):
+    """T3137.2.3: a safetensors' I8 (e.g. bitsandbytes LLM.int8() weights)."""
+    return np.frombuffer(raw, dtype=np.int8)
+
+
+def int32_of(raw):
+    """T3137.2.3: a safetensors' I32 (e.g. AWQ/GPTQ packed qweight/qzeros/g_idx)."""
+    return np.frombuffer(raw, dtype=np.int32)
 
 
 class Source(NamedTuple):
@@ -209,6 +229,7 @@ SOURCES = {source.name: source for source in (
     Source("Q4_1", 3, 32, 20, of_32(20, q4_1)),
     Source("Q5_0", 6, 32, 22, of_32(22, q5_0)),
     Source("Q5_1", 7, 32, 24, of_32(24, q5_1)),
+    Source("Q8_1", 9, 32, 36, of_32(36, q8_1)),
     Source("IQ4_NL", 20, 32, 18, of_32(18, iq4_nl)),
     # T845.3: OCP MXFP4 (ggml type 39: 1-byte E8M0 shared exponent + 16-byte FP4 E2M1 nibbles)
     Source("MXFP4", 39, 32, 17, dequantize_mxfp4_interleaved),
@@ -216,6 +237,8 @@ SOURCES = {source.name: source for source in (
     # T956.1: OCP FP8 E4M3FN safetensors weights
     Source("F8_E4M3", None, 1, 1, decode_fp8_e4m3),
     Source("U8", None, 1, 1, bytes_of),
+    Source("I8", None, 1, 1, int8_of),
+    Source("I32", None, 1, 4, int32_of),
 )}
 # a GGUF's type id -> the name
 GGUF_TENSORS = {source.ggml: name for name, source in SOURCES.items() if source.ggml is not None}
@@ -330,19 +353,22 @@ def detect_quantization_config(config: dict) -> dict | None:
         return {"method": "fp8", "fmt": "e4m3", "block_size": block_size}
     if method in ("awq", "gptq"):
         bits = qcfg.get("bits", 4)
-        if isinstance(bits, bool) or bits != 4:
-            raise ValueError(f"Unsupported {method.upper()} bit width {bits!r}; only 4-bit is supported.")
+        if isinstance(bits, bool) or not isinstance(bits, int) or bits not in AWQ_GPTQ_SUPPORTED_BITS:
+            raise ValueError(
+                f"Unsupported {method.upper()} bit width {bits!r}; supported bit widths are {AWQ_GPTQ_SUPPORTED_BITS}."
+            )
         group_size = qcfg.get("group_size", 128)
         if isinstance(group_size, bool) or not isinstance(group_size, int) or group_size <= 0:
             raise ValueError(f"Invalid {method.upper()} group_size: {group_size!r}.")
+        zero_point = bool(qcfg.get("zero_point", not qcfg.get("sym", False)))
         return {
             "method": method,
-            "bits": 4,
+            "bits": int(bits),
             "group_size": group_size,
             "desc_act": bool(qcfg.get("desc_act", False)),
-            "zero_point": bool(qcfg.get("zero_point", True)),
+            "zero_point": zero_point,
         }
-    return None
+    return detect_extended_quantization_config(qcfg)
 
 
 def dequantize_quantized_tensor(prefix: str, tensors: dict[str, np.ndarray], quant_info: dict) -> np.ndarray:
@@ -357,23 +383,27 @@ def dequantize_quantized_tensor(prefix: str, tensors: dict[str, np.ndarray], qua
             raise ValueError(f"Missing FP8 weight_scale_inv tensor {s_key!r}.")
         return dequantize_fp8_e4m3(tensors[w_key], tensors[s_key], block_size=quant_info.get("block_size", (128, 128)))
     if method == "awq":
-        return dequantize_awq_4bit(
+        sym = bool(quant_info.get("sym", not quant_info.get("zero_point", True)))
+        return dequantize_awq(
             tensors.get(f"{prefix}.qweight"),
             tensors.get(f"{prefix}.qzeros"),
             tensors.get(f"{prefix}.scales"),
             group_size=int(quant_info.get("group_size", 128)),
             bits=int(quant_info.get("bits", 4)),
+            sym=sym,
         )
     if method == "gptq":
-        return dequantize_gptq_4bit(
+        sym = bool(quant_info.get("sym", not quant_info.get("zero_point", True)))
+        return dequantize_gptq(
             tensors.get(f"{prefix}.qweight"),
             tensors.get(f"{prefix}.qzeros"),
             tensors.get(f"{prefix}.scales"),
             group_size=int(quant_info.get("group_size", 128)),
             g_idx=tensors.get(f"{prefix}.g_idx") if quant_info.get("desc_act") else None,
             bits=int(quant_info.get("bits", 4)),
+            sym=sym,
         )
-    raise ValueError(f"Unsupported quantization method {method!r}.")
+    return dequantize_extended_tensor(prefix, tensors, quant_info)
 
 
 def diagnose_http_range_error(
@@ -391,11 +421,17 @@ def diagnose_http_range_error(
             "message": f"HTTP Range リクエストが拒否されました (HTTP {status}: {target})。",
             "suggestion": "モデルファイルをローカルにダウンロードしてフォルダ読込（ドラッグ＆ドロップ）を利用するか、HTTP 206 Partial Content 対応の Hugging Face ミラーへ切り替えてください。",
         }
-    if status == 200 and ("content-range" in lower or "range" in lower):
+    if status == 200 and any(tok in lower for tok in ("content-range", "range", "content-length")):
         return {
             "kind": "range_unsupported",
             "message": f"サーバが HTTP 206 ではなく全量応答 (HTTP 200) を返しました ({target})。",
             "suggestion": "帯域消費を避けるため、ローカルフォルダ読込または Range 対応ミラーの利用を推奨します。",
+        }
+    if status == 206 and any(tok in lower for tok in ("content-range", "range", "mismatch", "wrong")):
+        return {
+            "kind": "range_unsupported",
+            "message": f"HTTP 206 応答の Content-Range が不正または要求範囲と一致しません ({target}: {error_text})。",
+            "suggestion": "Range 対応ミラーへ切り替えるか、モデルファイルをローカルに保存して読み込んでください。",
         }
     if any(tok in lower for tok in ("cors", "access-control", "failed to fetch", "networkerror", "load failed", "content-length")):
         return {
@@ -408,3 +444,220 @@ def diagnose_http_range_error(
         "message": f"リモート重みの取得に失敗しました ({target}: status={status}, {error_text or 'network error'})。",
         "suggestion": "ネットワーク接続を確認して再試行するか、ローカルに保存したモデルフォルダから読み込んでください。",
     }
+
+
+DEFAULT_MAX_FALLBACK_BYTES = 64 * 1024 * 1024
+_CONTENT_RANGE_RE = re.compile(r"^bytes\s+(\d+)-(\d+)/(\d+|\*)$", re.IGNORECASE)
+
+
+class HttpRangeError(RuntimeError):
+    """Structured error raised when an HTTP Range request fails or hits a fallback guard (T3129)."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int | None = None,
+        url: str = "",
+        diagnosis: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status = status
+        self.url = url
+        self.diagnosis = diagnosis or diagnose_http_range_error(status, message, url=url)
+
+
+def parse_content_range(header_value: str | None) -> tuple[int, int, int | None] | None:
+    """Parse an HTTP Content-Range header ('bytes start-end/total' or 'bytes start-end/*')."""
+    if not header_value:
+        return None
+    match = _CONTENT_RANGE_RE.match(header_value.strip())
+    if not match:
+        return None
+    start = int(match.group(1))
+    end = int(match.group(2))
+    total_raw = match.group(3)
+    total = None if total_raw == "*" else int(total_raw)
+    if start < 0 or end < start:
+        return None
+    if total is not None and end >= total:
+        return None
+    return start, end, total
+
+
+def _parse_content_length(header_value: str | None) -> int | None:
+    if not header_value:
+        return None
+    try:
+        value = int(header_value.strip())
+    except ValueError:
+        return None
+    return value if value >= 0 else None
+
+
+def _stream_fallback_range(
+    resp: object,
+    *,
+    url: str,
+    start: int,
+    end: int,
+    max_bytes: int,
+    chunk_size: int = 65536,
+) -> bytes:
+    """Stream an HTTP 200 response with a strict memory-cap guard to extract [start, end]."""
+    expected_len = end - start + 1
+    headers = getattr(resp, "headers", {})
+    content_length = _parse_content_length(headers.get("Content-Length"))
+    if content_length is not None and content_length > max_bytes:
+        msg = (
+            f"HTTP 200 fallback response Content-Length ({content_length} bytes) "
+            f"exceeds memory cap ({max_bytes} bytes) ({url})."
+        )
+        raise HttpRangeError(
+            msg,
+            status=200,
+            url=url,
+            diagnosis={
+                "kind": "memory_cap",
+                "message": msg,
+                "suggestion": "帯域とメモリ保護のため全量フォールバックを中止しました。Range 対応ミラーまたはローカルフォルダ読込を利用してください。",
+            },
+        )
+
+    buf = bytearray()
+    seen = 0
+    read_step = max(1, min(chunk_size, max_bytes))
+    while len(buf) < expected_len:
+        chunk = resp.read(read_step)  # type: ignore[attr-defined]
+        if not chunk:
+            break
+        chunk_start = seen
+        chunk_end = seen + len(chunk) - 1
+        seen += len(chunk)
+
+        if chunk_end >= start and chunk_start <= end:
+            lo = max(start, chunk_start) - chunk_start
+            hi = min(end, chunk_end) - chunk_start + 1
+            buf.extend(chunk[lo:hi])
+
+        if len(buf) >= expected_len:
+            break
+        if seen > max_bytes:
+            msg = (
+                f"HTTP 200 streaming fallback exceeded memory cap ({max_bytes} bytes) "
+                f"before reaching byte {end} ({url})."
+            )
+            raise HttpRangeError(
+                msg,
+                status=200,
+                url=url,
+                diagnosis={
+                    "kind": "memory_cap",
+                    "message": msg,
+                    "suggestion": "Content-Length 未設定の全量応答が上限を超えたため中断しました。Range 対応ミラーまたはローカルフォルダ読込を利用してください。",
+                },
+            )
+
+    if len(buf) < expected_len:
+        detail = f"truncated HTTP 200 streaming fallback: got {len(buf)} of {expected_len} requested bytes"
+        diag = diagnose_http_range_error(200, f"missing Content-Range; {detail}", url=url)
+        raise HttpRangeError(detail, status=200, url=url, diagnosis=diag)
+    return bytes(buf)
+
+
+def fetch_http_range(
+    url: str,
+    start: int,
+    end: int,
+    *,
+    allow_streaming_fallback: bool = False,
+    max_bytes: int = DEFAULT_MAX_FALLBACK_BYTES,
+    timeout: float = 10.0,
+    mirror_urls: Sequence[str] = (),
+    chunk_size: int = 65536,
+) -> bytes:
+    """Fetch inclusive byte range [start, end] with explicit Range validation, mirror failover, and memory-cap guards (T3129)."""
+    if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+        raise ValueError(f"start must be a non-negative int, got {start!r}")
+    if isinstance(end, bool) or not isinstance(end, int) or end < start:
+        raise ValueError(f"end must be an int >= start ({start}), got {end!r}")
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+        raise ValueError(f"max_bytes must be a positive int, got {max_bytes!r}")
+
+    expected_len = end - start + 1
+    if expected_len > max_bytes:
+        raise ValueError(f"Requested range length {expected_len} exceeds max_bytes {max_bytes}.")
+
+    candidates = [url, *mirror_urls]
+    for idx, current_url in enumerate(candidates):
+        has_more_mirrors = idx + 1 < len(candidates)
+        req = urllib.request.Request(current_url, headers={"Range": f"bytes={start}-{end}"})
+        try:
+            resp = urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            reason = str(exc.reason or exc)
+            exc.close()
+            diag = diagnose_http_range_error(exc.code, reason, url=current_url)
+            if diag["kind"] == "range_unsupported" and has_more_mirrors:
+                continue
+            raise HttpRangeError(diag["message"], status=exc.code, url=current_url, diagnosis=diag) from exc
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
+            diag = diagnose_http_range_error(None, str(exc), url=current_url)
+            raise HttpRangeError(diag["message"], status=None, url=current_url, diagnosis=diag) from exc
+
+        with resp:
+            status = getattr(resp, "status", None)
+            if status is None:
+                status = resp.getcode()
+            headers = resp.headers
+
+            if status == 206:
+                content_range = headers.get("Content-Range")
+                parsed = parse_content_range(content_range)
+                if parsed is None or parsed[0] != start or parsed[1] != end:
+                    detail = f"wrong Content-Range {content_range!r} (expected bytes {start}-{end})"
+                    diag = diagnose_http_range_error(206, detail, url=current_url)
+                    if has_more_mirrors:
+                        continue
+                    raise HttpRangeError(diag["message"], status=206, url=current_url, diagnosis=diag)
+
+                buf = bytearray()
+                read_step = max(1, min(chunk_size, expected_len + 1))
+                while len(buf) <= expected_len:
+                    chunk = resp.read(read_step)
+                    if not chunk:
+                        break
+                    buf.extend(chunk)
+                    if len(buf) > expected_len:
+                        detail = f"HTTP 206 response exceeded declared range length ({expected_len} bytes)"
+                        diag = diagnose_http_range_error(206, f"range mismatch: {detail}", url=current_url)
+                        raise HttpRangeError(diag["message"], status=206, url=current_url, diagnosis=diag)
+                if len(buf) < expected_len:
+                    detail = f"truncated HTTP 206 Range response: got {len(buf)} of {expected_len} bytes"
+                    diag = diagnose_http_range_error(206, detail, url=current_url)
+                    raise HttpRangeError(diag["message"], status=206, url=current_url, diagnosis=diag)
+                return bytes(buf)
+
+            if status == 200:
+                if has_more_mirrors:
+                    continue
+                if not allow_streaming_fallback:
+                    missing_cl = _parse_content_length(headers.get("Content-Length")) is None
+                    detail = "missing Content-Range header on HTTP 200"
+                    if missing_cl:
+                        detail += "; missing Content-Length"
+                    diag = diagnose_http_range_error(200, detail, url=current_url)
+                    raise HttpRangeError(diag["message"], status=200, url=current_url, diagnosis=diag)
+                return _stream_fallback_range(
+                    resp,
+                    url=current_url,
+                    start=start,
+                    end=end,
+                    max_bytes=max_bytes,
+                    chunk_size=chunk_size,
+                )
+
+            diag = diagnose_http_range_error(status, f"unexpected HTTP status {status}", url=current_url)
+            raise HttpRangeError(diag["message"], status=status, url=current_url, diagnosis=diag)
+
+    raise AssertionError("unreachable")

@@ -24284,3 +24284,195 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T3053](T3053.md)
 - [x] [T3054](T3054.md)
 - [x] [T3055](T3055.md)
+- [x] [T3056](T3056.md)
+- [x] [T3057](T3057.md)
+- [x] [T3058](T3058.md)
+- [x] [T3059](T3059.md)
+- [x] [T3060](T3060.md)
+- [x] [T3061](T3061.md)
+- [x] [T3062](T3062.md)
+- [x] [T3063](T3063.md)
+- [x] [T3064](T3064.md)
+- [x] [T3065](T3065.md)
+- [x] [T3066](T3066.md)
+- [x] [T3067](T3067.md)
+- [x] [T3068](T3068.md)
+- [x] [T3069](T3069.md)
+- [x] [T3070](T3070.md)
+- [x] [T3071](T3071.md)
+- [x] [T3072](T3072.md)
+- [x] [T3073](T3073.md)
+- [x] [T3074](T3074.md)
+- [x] [T3075](T3075.md)
+- [x] [T3076](T3076.md)
+- [x] [T3077](T3077.md)
+- [x] [T3078](T3078.md)
+- [x] [T3079](T3079.md)
+- [x] [T3080](T3080.md)
+- [x] [T3081](T3081.md)
+- [x] [T3082](T3082.md)
+- [x] [T3083](T3083.md)
+- [x] [T3084](T3084.md)
+- [x] [T3085](T3085.md)
+- [x] [T3086](T3086.md)
+- [x] [T3087](T3087.md)
+- [x] [T3088](T3088.md)
+- [x] [T3089](T3089.md)
+- [x] [T3090](T3090.md)
+- [x] [T3091](T3091.md)
+- [x] [T3092](T3092.md)
+- [x] [T3093](T3093.md)
+- [x] [T3094](T3094.md)
+- [x] [T3095](T3095.md)
+- [x] [T3096](T3096.md)
+- [x] [T3097](T3097.md)
+- [x] [T3098](T3098.md)
+- [x] [T3099](T3099.md)
+- [x] [T3100](T3100.md)
+- [x] [T3101](T3101.md)
+- [x] [T3102](T3102.md)
+- [x] [T3103](T3103.md)
+- [x] [T3104](T3104.md)
+- [x] [T3105](T3105.md)
+- [x] [T3106](T3106.md)
+- [x] [T3107](T3107.md)
+- [x] [T3108](T3108.md)
+- [x] [T3109](T3109.md)
+- [x] [T3110](T3110.md)
+- [x] [T3111](T3111.md)
+- [x] [T3112](T3112.md)
+- [x] [T3113](T3113.md)
+- [x] [T3114](T3114.md)
+- [x] [T3115](T3115.md)
+- [x] [T3116](T3116.md)
+- [x] [T3117](T3117.md)
+- [x] [T3118](T3118.md)
+- [x] [T3119](T3119.md)
+- [x] [T3120](T3120.md)
+- [x] [T3121](T3121.md)
+- [x] [T3122](T3122.md)
+- [x] [T3123](T3123.md)
+- [x] [T3124](T3124.md)
+- [x] [T3125](T3125.md)
+- [x] [T3126](T3126.md)
+- [x] [T3127](T3127.md)
+- [x] [T3128](T3128.md)
+- [x] [T3129](T3129.md)
+- [x] [T3130](T3130.md)
+- [x] [T3131](T3131.md)
+- [x] [T3132](T3132.md)
+- [x] [T3133](T3133.md)
+- [x] [T3134](T3134.md)
+- [x] [T3135](T3135.md) [最優先][CI][品質] 現行 CI 失敗ゲート即時修復・孤立テスト統合および全 1,606 自動テスト安定化
+  - [x] [T3135.1](T3135.md) [最優先][CI] 現行失敗ゲート 3 件の即時修復 — 2026-12-18
+    - [x] [T3135.1.1](T3135.md) [最優先][Lint] `src/python/engine/layout.py` ruff `I001` 違反解消・`pyproject.toml` `per-file-ignores` 3 件整理および `npm run lint` 即時グリーン化 — 2026-12-18
+    - [x] [T3135.1.2](T3135.md) [最優先][ビルド] `python_archive.py --audit` 予算超過解消（`engine.zip`・`converter.zip`・`core.zip`）と `tests.yml` ゲート組込み — 2026-12-18
+    - [x] [T3135.1.3](T3135.md) [高][スキーマ] `schema/families.json`・`schema/packings.json` 等全 6 スキーマの 152 ファミリー・53 レイアウト同期と `gen_schema.py --check` 通過化 — 2026-12-18
+  - [x] [T3135.2](T3135.md) [最優先][テスト] 孤立 `*-check.ts` 131 本の `tests/suite/` 統合と再孤立防止ゲート — 2026-12-18
+    - [x] [T3135.2.1](T3135.md) [最優先][テスト] 孤立 `tests/contracts/*-check.ts`（55 本）の単独実行修復と `tests/suite/` 登録 — 2026-12-18
+    - [x] [T3135.2.2](T3135.md) [高][テスト] 孤立 `tests/runtime/*-check.ts`（24 本）・`tests/worker/*-check.ts`（2 本）・`tests/gpu/*-check.ts`（24 本）の修復と登録 — 2026-12-18
+    - [x] [T3135.2.3](T3135.md) [高][テスト] 孤立 `tests/kernels/*-check.ts`（23 本）・`tests/bench/*-check.ts`（2 本）・`wasm64-pointer-lint-check.ts` 統合と新規孤立防止ゲート新設 — 2026-12-18
+  - [x] [T3135.3](T3135.md) [高][テスト] `vitest` ハング解消と全 1,606 自動テスト（Python 529 + TS 1,077）の品質・並列安定化
+    - [x] [T3135.3.1](T3135.md) [高][テスト] `npx vitest run` タイムアウト（>60s）原因特定と Node 26 安定終了化 — 2026-12-18
+    - [x] [T3135.3.2](T3135.md) [中][テスト] Python テスト全 529 本の skip/xfail 解消・重複整理および未テスト 2 モジュール整備
+    - [x] [T3135.3.3](T3135.md) [中][テスト] TS テスト全 1,077 本の非フレーク化・未テスト 3 本整備および偽 WebGPU / 実 Pyodide / クロスブラウザ E2E 拡充
+- [x] [T3136](T3136.md) [最優先][Python正本化][整理] 非ホットパスロジックの Python 単一正本化と Python/TS 境界整理
+  - [x] [T3136.1](T3136.md) [最優先][スクリプト] `scripts/` 残存 TS 3 本と補助スクリプト全 33 本の Python 正本化・保守監査
+    - [x] [T3136.1.1](T3136.md) [最優先][スクリプト] `scripts/` 残存 TS 3 本（`validate_wgsl.ts`・`export_catalog.ts`・`update_catalog_entry.ts`）の Python 単一正本化と撤去 — 2026-12-18
+    - [x] [T3136.1.2](T3136.md) [低][スクリプト] 補助スクリプト全 33 本の冪等性・終了コード・現行構成整合監査
+  - [x] [T3136.2](T3136.md) [最優先][UI] ベンチマーク表・非同期 UI パネルの Python zip 集約
+    - [x] [T3136.2.1](T3136.md) [最優先][ベンチマーク] `src/benchmark/tables/*`（24 本）のビルド時 Python 静的 JSON 化と `src/runtime/benchmark/*`（13 本）の `benchmark.zip` 集約
+    - [x] [T3136.2.2](T3136.md) [最優先][UI] 非同期 UI パネル制御・整形 11 本の `ui.zip` 集約（DOM 接着のみ TS 残留）
+  - [x] [T3136.3](T3136.md) [高][境界] Worker RPC・OPFS 計画・ロード時配置計画の Python 計画 JSON 化と境界同期
+    - [x] [T3136.3.1](T3136.md) [高][Worker] Worker RPC 調整・OPFS ストレージ計画（`src/runtime/worker/*`・`src/runtime/kept/*`）の Python 正本化
+    - [x] [T3136.3.2](T3136.md) [中][推論] ロード時メモリ/GPU 配置計画（`src/runtime/forward/{memory,gpuside,alone,gpufit}.ts` 等）の Python 計画 JSON 化
+    - [x] [T3136.3.3](T3136.md) [中][整理] `docs/notes/python-ts-boundary.md` 最新実測同期とモノレポ旧スタブ（`apps/`・`packages/`）撤去確認
+- [x] [T3137](T3137.md) [高][変換][アーキテクチャ] モデル変換器・`FAMILIES`（152 族）・`LAYOUTS`（53 種）の網羅整合と量子化リーダ拡張
+  - [x] [T3137.1](T3137.md) [高][変換] `model_type` 正規化・既存 32 新規 `LAYOUTS` 切替・未定義 `LAYOUTS`（102 族）拡張
+    - [x] [T3137.1.1](T3137.md) [高][変換] `config.json` の `model_type` 正規化漏れ解消（`xlm-roberta`・`deberta-v2`・`glm`・`internvl_chat`）と 32 新規 `LAYOUTS` への `Family.arch` 切替 — 2026-12-18
+    - [x] [T3137.1.2](T3137.md) [高][変換] `engine/layouts.py` 拡張 4・5・6（純 SSM/再帰 7 族・フロンティア次世代 8 族・クラシック補完 7 族）の実装
+    - [x] [T3137.1.3](T3137.md) [中][変換] 残余 `LAYOUTS` 未定義ファミリーの整理と独自構造 3 族（`yuan2`・`telechat`・`map_neo`）専用変換実装
+  - [x] [T3137.2](T3137.md) [高][GGUF] 分割 GGUF 本配線・33 未直結ファミリー GGUF 整備・高度量子化リーダ対応
+    - [x] [T3137.2.1](T3137.md) [高][GGUF] `convert/gguf_split.py`（`T3098`）の `conduct.py`・`gguf.py`・`worker/convert.ts` 本配線による分割 GGUF 対応 — 2026-12-18
+    - [x] [T3137.2.2](T3137.md) [中][GGUF] `fam.gguf` 委譲/未設定 33 ファミリーの GGUF 対応整備と Safetensors 先頭 0.5 MiB 再取得回避（`T419` 残）
+    - [x] [T3137.2.3](T3137.md) [中][量子化] bitsandbytes 8-bit（`LLM.int8()`）・AWQ/GPTQ 2/3/8-bit 読込対応と `calc_imatrix.py` 自動混合精度標準化
+- [x] [T3138](T3138.md) [高][推論][Python] 未配線 Python 推論モジュール 5 本の本配線と次世代ランタイム抽象化
+  - [x] [T3138.1](T3138.md) [高][推論] テキスト系未配線モジュール 3 本の `modelsetup.py`・`modelforward.py` 本配線 — 2026-12-18
+    - [x] [T3138.1.1](T3138.md) [高][推論] `engine/mla.py`（DeepSeek-V2/V3/R1/Moonlight MLA）の `modelsetup.py`・`modelforward.py` 本配線 — 2026-12-18
+    - [x] [T3138.1.2](T3138.md) [高][推論] `engine/llama4.py`（Llama 4 iRoPE・chunked local attention・温度スケーリング）の本配線 — 2026-12-18
+    - [x] [T3138.1.3](T3138.md) [高][推論] `engine/rwkv7.py`（RWKV-7 Goose O(1) 再帰状態・WKV7）の本配線 — 2026-12-18
+  - [x] [T3138.2](T3138.md) [高][マルチモーダル] VLM / 音声の未配線モジュール 2 本本配線とプロジェクタ抽象化 — 2026-12-18
+    - [x] [T3138.2.1](T3138.md) [高][VLM] `engine/image_tiling.py`（AnyRes・Qwen2-VL smart resize）の本配線と `mmproj_vision.py` `_project()` `abc.ABC` 化 — 2026-12-18
+    - [x] [T3138.2.2](T3138.md) [高][音声] `engine/audio_codecs.py`（RVQ・Mimi / EnCodec / SNAC）の `audio_projectors.py`・`worker_rpc.py` 本配線 — 2026-12-18
+  - [x] [T3138.3](T3138.md) [高][推論] ハイブリッド線形アテンション / SSM 統一抽象化・MoE オフロード・投機/高速化
+    - [x] [T3138.3.1](T3138.md) [高][アーキテクチャ] ハイブリッド線形アテンション / SSM 統一ランタイム抽象化（Mamba-2・Gated DeltaNet・RWKV-7・LFM3）
+    - [x] [T3138.3.2](T3138.md) [高][省メモリ] 大規模疎 MoE + MLA の OPFS ストリーミングオフロード＆活性エキスパート先読み（prefetch）基盤
+    - [x] [T3138.3.3](T3138.md) [中][性能] 自己投機デコーディング（EAGLE/Medusa 型）・位置 0 KV/畳み込みキャッシュ再評価（`T314`）・`quick_gelu` 対応（`T3132`）
+- [x] [T3139](T3139.md) [高][WebGPU][WGSL] WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化
+  - [x] [T3139.1](T3139.md) [高][WebGPU] 未接続 WGSL / TS シェーダ群の `src/runtime/gpu/` 本配線 — 2026-12-18
+    - [x] [T3139.1.1](T3139.md) [高][WebGPU] `extended-shaders.ts`（7 カーネル）・`lazy-extensions.ts`・`shaders/mlx4.ts` の `gpu/model.ts`・`gpu/plan.ts`・`gpu/moe.ts` 本配線 — 2026-12-18
+    - [x] [T3139.1.2](T3139.md) [高][WebGPU] 未接続 WGSL 6 本（`mla_attn*`・`llama4_attn`・`kv_q8_0_attn`・`subgroup_fallback`・`mxfp4_*`）のディスパッチ本配線 — 2026-12-18
+  - [x] [T3139.2](T3139.md) [高][WebGPU] `gpufit.ts` 残存フォールバック制約 4 系統の解除
+    - [x] [T3139.2.1](T3139.md) [高][WebGPU] 状態保持層（Gated DeltaNet・Short Conv・Mamba-2・RWKV-7）WebGPU 実行対応と `REASONS.stateful` 解除
+    - [x] [T3139.2.2](T3139.md) [高][WebGPU] `layer_norm` + `gated_ffn`（`gpufit.ts:185`）および共有エキスパート付き MoE（`gpufit.ts:197`）WebGPU 対応
+    - [x] [T3139.2.3](T3139.md) [中][WebGPU] Qwen4 `ngram_ple`・重み付き `sparseAttn`・`hyper_connections`（`gpufit.ts:202-206`）WebGPU 対応
+  - [x] [T3139.3](T3139.md) [高][WebGPU] Q4 KV キャッシュ・Indirect MoE・`timestamp-query`・Cooperative Matrices および全 26 WGSL 厳格監査
+    - [x] [T3139.3.1](T3139.md) [高][省メモリ] Q4 KV キャッシュ（4-bit 量子化）および Dynamic Buffer Offsets / MoE `dispatchWorkgroupsIndirect` 統合
+    - [x] [T3139.3.2](T3139.md) [高][計測] WebGPU `timestamp-query` ネイティブ計測統合と Cooperative Matrices（`subgroup_matrix`）プロトタイプ
+    - [x] [T3139.3.3](T3139.md) [中][WGSL] 全 26 `.wgsl` シェーダの Naga 厳格検証・境界ガード・数値精度・クロスブラウザ互換監査
+- [x] [T3140](T3140.md) [高][CPU][WASM] CPU/TS フォワード・WASM SIMD 全 34 カーネル整備および JSPI 再評価
+  - [x] [T3140.1](T3140.md) [高][推論] `src/runtime/forward/` 未対応層・活性化の CPU ディスパッチと Python パリティ — 2026-12-18
+    - [x] [T3140.1.1](T3140.md) [高][推論] `mamba2`・`lightning_attn`・`cross_attention` 層種別（`T3114`）の CPU 実行ディスパッチと Python パリティ検証 — 2026-12-18
+    - [x] [T3140.1.2](T3140.md) [中][推論] `src/runtime/forward/ffn.ts` の `moeFfn` への `relu2`・`xielu` 活性化対応追加（`T3115` 残） — 2026-12-18
+  - [x] [T3140.2](T3140.md) [中][WASM] WASM SIMD 新規カーネル追加・全 34 `kernels/*` 品質監査および JSPI 再評価
+    - [x] [T3140.2.1](T3140.md) [中][WASM] `kernels/kernel/` への `xielu`・`quick_gelu`・Mamba-2 selective scan・ALiBi WASM SIMD カーネル追加
+    - [x] [T3140.2.2](T3140.md) [中][WASM] 全 34 `kernels/*` ファイルのビルド再現性・SIMD 端数境界・メモリ整列・数値一致監査
+    - [x] [T3140.2.3](T3140.md) [低][ランタイム] `src/runtime/jspi.ts`（JSPI、`T102`/`T701`）の主要ブラウザ最新対応状況再評価と統合判断
+- [x] [T3141](T3141.md) [高][Worker][UI] 未接続 Worker RPC・UI 部品統合および CSS / i18n / PWA 品質整備
+  - [x] [T3141.1](T3141.md) [高][Worker] Worker E2E 実行経路 4 系統の本配線
+    - [x] [T3141.1.1](T3141.md) [高][Worker] LoRA アダプタ（`convert/lora.py`）と投機的デコーディング（`engine/speculative.py`）の `src/runtime/worker/` 本配線
+    - [x] [T3141.1.2](T3141.md) [中][Worker] `embed`/`rerank`（`T3092`）・`seq2seq`（`T3085`）・`audio_projectors`（`T3086`）・オフライン ASR（Whisper/Moonshine）の Worker RPC 本配線
+  - [x] [T3141.2](T3141.md) [高][UI] 未接続 UI 部品・キャッシュ・翻訳・機能バッジ・OpenAI クライアント統合
+    - [x] [T3141.2.1](T3141.md) [高][UI] `catalog-cache.ts`・`prewarm.ts`・`chat-windowing.ts`・`asr-panel.ts`・`tool-card.ts` の `src/page/main.ts` 統合
+    - [x] [T3141.2.2](T3141.md) [中][UI] オフライン翻訳（`engine/marian.py`）UI 導線・`support_report.py` 機能バッジ・`openai-client.ts` 公開エントリ整備
+  - [x] [T3141.3](T3141.md) [低][UI] 全 18 CSS・i18n・全 6 公開 PWA アセット横断監査
+    - [x] [T3141.3.1](T3141.md) [低][CSS] `src/styles/**/*.css` 全 18 ファイルの狭小モバイル幅・ダーク/高コントラスト・`tokens.css` 変数統一監査
+    - [x] [T3141.3.2](T3141.md) [低][i18n] `locales/{en,ja}.ts` 未参照キー 29 件の棚卸しと `src/page/decide.tsx` ハードコード英語ラベルの多言語化
+    - [x] [T3141.3.3](T3141.md) [中][PWA] `public/*` 全 6 アセット（`manifest.webmanifest` アイコン/ショートカット・`coi.js`・CSP・オフライン起動）整合監査
+- [x] [T3142](T3142.md) [高][カタログ][モデル] 新規ファミリー代表モデル登録および `catalog/models.json` 全 2,121 モデル品質保証
+  - [x] [T3142.1](T3142.md) [高][カタログ] `T3113` 検証済み代表モデル登録・未登録 129 族整理・BOS/LENIENT 解消
+    - [x] [T3142.1.1](T3142.md) [高][カタログ] `T3113` Tier 1 検証済み新規ファミリー代表モデル 9 件の `catalog/models.json` 本登録と `format_check.py` 突合
+    - [x] [T3142.1.2](T3142.md) [中][カタログ] `T3113` Tier 2 VLM/中型 MoE と Tier 3 非自己回帰モデル群（`task` スキーマ拡張含む）のカタログ登録
+    - [x] [T3142.1.3](T3142.md) [低][カタログ] カタログ未掲載 129 `FAMILIES` 候補棚卸し・`hf-japanese-gpt-neox-3.6b` BOS 実測（`T3090`）・`LENIENT` 5 項目整理（`T131`〜`T602`）
+  - [x] [T3142.2](T3142.md) [中][カタログ] 全 25 アーキテクチャ群・全 2,121 モデルの自動一括品質検証
+    - [x] [T3142.2.1](T3142.md) [中][カタログ] 全 25 アーキテクチャ群（`llama` 545 〜 `bitnet` 1）のテンプレート・BOS・OPFS 予算・ライセンス横断監査
+    - [x] [T3142.2.2](T3142.md) [低][カタログ] 全 2,121 モデル個別エントリの配布元到達性・ヘッダ/レイアウト整合・最小スモーク自動定期検証整備
+- [x] [T3143](T3143.md) [中][型安全][API] Python 全 1,622 公開 API・`pyright` strict 拡大および TS 公開 API 型安全監査
+  - [x] [T3143.1](T3143.md) [中][Python] `pyright` strict 残余 175 ファイル段階適用と全 1,622 Python 公開シンボル監査
+    - [x] [T3143.1.1](T3143.md) [中][Python] `src/python/engine/`・`src/python/convert/` コア群の `pyright` strict 段階適用
+    - [x] [T3143.1.2](T3143.md) [低][Python] `src/python/` 残余モジュールおよび全 1,622 Python 公開シンボル（`def`/`class`）の境界入力・型注釈・単体監査
+  - [x] [T3143.2](T3143.md) [中][TS] TS 型キャスト削減・未監査 27 TS ファイルおよび主要公開 TS シンボル監査
+    - [x] [T3143.2.1](T3143.md) [低][TS] `tests/types.ts` `CAST_MOST=10` の段階削減と未監査 TS 27 モジュールの境界・例外監査
+    - [x] [T3143.2.2](T3143.md) [低][TS] `src/{runtime,worker,models,page}/` 主要公開 TS シンボル（699 件）の非同期境界・AbortSignal・契約監査
+- [x] [T3145](T3145.md) [中][ドキュメント][鮮度] 全ドキュメント（`README.md`・`docs/` 全 69 本・15 ガイド）最新化とリンク自動検査
+  - [x] [T3145.1](T3145.md) [中][ドキュメント] トップレベル・主要技術文書・ガイド群の 152 ファミリー / 2,121 モデル同期
+    - [x] [T3145.1.1](T3145.md) [中][ドキュメント] `README.md`・`docs/architecture.md`・`docs/{quantization,webgpu,performance}.md` 等 `docs/*.md` 全 10 本最新化
+    - [x] [T3145.1.2](T3145.md) [中][ドキュメント] `docs/notes/guides/` 主要 4 ガイド・`docs/notes/learned/*.md`・`docs/notes/adding/*.md`（全 15 ガイド）同期
+  - [x] [T3145.2](T3145.md) [低][ドキュメント] `docs/agents/*.md`（10 本）・`docs/notes/**/*.md`（49 本）全件鮮度監査とリンク自動検査強化
+    - [x] [T3145.2.1](T3145.md) [低][ドキュメント] `docs/notes/guides/contributing-task-ledger.md` 壊れリンク修正と全 `docs/` パス実在自動検査強化
+    - [x] [T3145.2.2](T3145.md) [低][ドキュメント] `docs/agents/*.md`（10 本）・`docs/notes/**/*.md`（残余全件）のコマンド・パス・数値最新化
+- [x] [T3146](T3146.md) [高][履歴][回帰] 全変更履歴（6,660 コミット・全 3,105 過去タスク）の系統別回帰・残存負債監査
+  - [x] [T3146.1](T3146.md) [高][履歴] リバート・暫定対応コミット 6 件および非タスク番号 / マージコミット監査
+    - [x] [T3146.1.1](T3146.md) [高][履歴] 過去リバート・暫定対応コミット 6 件の恒久解消確認と再発防止テスト固定
+    - [x] [T3146.1.2](T3146.md) [低][履歴] 非タスク番号コミット 450 件・全マージコミット 350 件の統合競合跡・非退行監査
+  - [x] [T3146.2](T3146.md) [低][履歴] 全 3,105 過去タスク（`T1`〜`T3134`）および 5,795 実装コミットの時代別回帰棚卸し
+    - [x] [T3146.2.1](T3146.md) [低][履歴] 初期基盤期 `T1`〜`T899`（874 タスク）の残存暫定対応・現行構成境界回帰監査
+    - [x] [T3146.2.2](T3146.md) [低][履歴] 拡張期 `T900`〜`T2821`（1,753 実質タスク + 193 監査タスク）の非退行・残課題回帰監査
+    - [x] [T3146.2.3](T3146.md) [低][履歴] 最新モデル拡張期 `T2822`〜`T3134`（285 タスク）および全 5,795 実装コミット差分の非退行監査
+- [x] [T3147](T3147.md) [終盤][マイルストーン][認定] 全基盤・全テスト・全カタログ・全履歴総合マイルストーン最終認定
+  - [x] [T3147.1](T3147.md) [終盤][検証] 全自動テスト（1,606 本）・全定量ゲート・全カタログ（2,121 モデル）横断通過認定
+    - [x] [T3147.1.1](T3147.md) [終盤][テスト] `pytest`（529 本）・`vitest`・`tests/suite.sh full`（全 1,077 TS テスト含む）連続 2 回 0 失敗認定
+    - [x] [T3147.1.2](T3147.md) [終盤][品質] `ruff`・`biome`・`pyright` strict・`validate_wgsl.ts --strict-naga`・`python_archive.py --audit`・`verify_catalog.py` 全定量ゲート認定
+  - [x] [T3147.2](T3147.md) [終盤][認定] 全履歴・全公開 API・全実機最終認定および次期ロードマップ策定
+    - [x] [T3147.2.1](T3147.md) [終盤][履歴] 全 6,660 コミット・全 3,105 過去タスク・全公開 API・全 2,121 モデル監査レポート統合
+    - [x] [T3147.2.2](T3147.md) [終盤][認定] `docs/notes/milestones/t3147-final-certification.md` 作成・`ledger.py --check`・`gen_changelog.py --check` 最終通過確認

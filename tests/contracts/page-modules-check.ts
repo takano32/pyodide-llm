@@ -178,7 +178,7 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
     reached.add(name);
   })(ENTRY);
   // T799.2: lazy on-demand modules not statically imported from the page entry
-  const LAZY = new Set(["src/page/markdown-enhance.ts", "src/page/shiki-langs.ts", "src/page/asr-panel.ts", "src/page/decide-runtime.ts", "src/page/embed-bridge.ts", "src/page/embed-element.ts", "src/page/openai-client.ts", "src/page/thermal-badge.ts", "src/page/tool-card.ts", "src/page/chat-windowing.ts", "src/page/prewarm.ts"]);
+  const LAZY = new Set(["src/page/markdown-enhance.ts", "src/page/shiki-langs.ts", "src/page/asr-panel.ts", "src/page/decide-runtime.ts", "src/page/embed-bridge.ts", "src/page/embed-element.ts", "src/page/openai-client.ts", "src/page/thermal-badge.ts", "src/page/tool-card.ts", "src/page/chat-windowing.ts", "src/page/prewarm.ts", "src/page/public-api.ts"]);
   assert.deepEqual([...files.keys()].filter((name) => !reached.has(name) && !LAZY.has(name)), [], `files of ${FOLDER}/ that the page's script never imports`);
   console.log(`page-modules-check: the imports go round nowhere; in the order they run: ${[...reached].map((name) => path.posix.basename(name)).join(", ")}`);
 

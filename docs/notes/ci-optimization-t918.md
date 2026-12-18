@@ -35,10 +35,10 @@
 - On a cache miss, both workflows emit a GitHub Actions notice (`::notice::<workflow> models-v3 cache miss (cold run: ${total}s)`) and record `models=${models_hit}, kernels=${kernels_hit}, naga=${naga_hit}` inside `$GITHUB_STEP_SUMMARY` so cold vs. warm regressions are immediately separable.
 - Local `src/runtime/built` artifact size (WASM kernels + `engine.zip` + `converter.zip`) measures **1.6 MiB**, keeping kernel cache restore latency sub-second.
 
-### `naga-cli` (`31.0.1`) & `scripts/validate_wgsl.ts` Optimization
+### `naga-cli` (`31.0.1`) & `scripts/validate_wgsl.py` Optimization
 - `.github/workflows/tests.yml` caches `.tmp/naga` under `naga-cli-${{ runner.os }}-31.0.1`, probes binary health with `.tmp/naga/bin/naga --version`, and wraps `cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga` in a 3-attempt backoff retry loop so transient crates.io hiccups do not fail the job.
 - `validate_wgsl.ts --strict-naga` validates 100% of generated WGSL shader bodies and static `.wgsl` modules with `0 skipped`.
-- Local structural validation measurement (`node scripts/validate_wgsl.ts`): **0.57 s** across **355 generated shaders + 25 `.wgsl` modules** (`0 errors, 0 skipped`).
+- Local structural validation measurement (`python3 scripts/validate_wgsl.py`): **0.57 s** across **355 generated shaders + 25 `.wgsl` modules** (`0 errors, 0 skipped`).
 
 | Component | Cache Key / Scope | Cold Cost | Warm / Local Measured | Verification Coverage |
 |---|---|---|---|---|
@@ -57,6 +57,6 @@
 
 ## 6. 照合メモ（T2919）
 
-- 現行ワークフロー（`.github/workflows/` 全 15 ファイル）と `.github/actions/setup/action.yml`・`scripts/prune_ci_caches.py`・`scripts/validate_wgsl.ts` を照合済み。
+- 現行ワークフロー（`.github/workflows/` 全 15 ファイル）と `.github/actions/setup/action.yml`・`scripts/prune_ci_caches.py`・`scripts/validate_wgsl.py` を照合済み。
 - `15/15` ワークフローの `GITHUB_STEP_SUMMARY` 出力、`actions/setup-python@v7`・`actions/setup-node@v7`・`actions/cache@v4`、各キャッシュキー（`kernels-` / `models-v3-` / `naga-cli-` / `playwright-chromium-`）、`validate_wgsl.ts`（355 generated shaders + 25 `.wgsl` modules）がいずれも現行実装と一致。
 - ワークフロー整合チェック: `node tests/checks/workflows-check.ts` および `python3 scripts/ci/check_workflows.py`（`npm run contracts` にも含まれる）。

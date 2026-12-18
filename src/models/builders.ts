@@ -26,12 +26,22 @@ import { int8Bytes } from "./memory.ts";
 // (?: undefined), so that either is read by the same names. generation: steps and temperature, which every entry says
 // (the page's settings start from them)
 export type Generation = Sampled & { steps: number; temperature: number };
+export type ModelTask =
+  | "text-generation"
+  | "vision"
+  | "audio"
+  | "embedding"
+  | "reranking"
+  | "seq2seq"
+  | "translation"
+  | "tts";
 type Shared = {
   group?: "site" | "original" | "hf";
   id: string;
   name: string;
   family?: string;
   architecture?: string;
+  task?: ModelTask;
   params_b?: number;
   context_length?: number;
   note: string;

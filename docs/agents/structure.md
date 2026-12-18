@@ -36,6 +36,6 @@
 | `tests/browser/`・`tests/gpu/`・`tests/page/`・`tests/reference/`・`tests/unchanged/` | ブラウザ E2E・WebGPU・大型モデルページ・参照一致・`origin/main` 不変検証 |
 | `tests/lib/`・`tests/make/`・`tests/fakes/`・`tests/fixtures/`・`tests/scripts/` | 試験共通ヘルパ・合成モデル生成・偽物実装・固定データ・補助スクリプト |
 | `tests/suite.sh`・`tests/smoke.ts`・`tests/types.ts`・`tests/ledger.py` | スイート実行・スモーク試験・型ラチェット検査・タスク台帳管理 |
-| `scripts/` | コード生成・検証補助（`build_catalog_split.py`, `build_wgsl.py`, `validate_wgsl.ts`, `gen_schema.py`, `python_facts.py`, `python_archive.py`, `verify_catalog.py`, `check_hf_links.py`） |
+| `scripts/` | コード生成・検証補助（`build_catalog_split.py`, `build_wgsl.py`, `validate_wgsl.py`, `gen_schema.py`, `python_facts.py`, `python_archive.py`, `verify_catalog.py`, `check_hf_links.py`） |
 | `biome.json`・`vitest.config.ts`・`pyproject.toml`・`tsconfig.*.json` | Biome・Vitest・`ruff`/`pyright`/`pytest`・TypeScript（`page`/`worker`/`sw`/`tests`）設定 |
 | `.github/workflows/` | `deploy.yml`・`tests.yml`・`gpu-prompt.yml`・`models.yml`・`browsers.yml`・`bench.yml` 等 |

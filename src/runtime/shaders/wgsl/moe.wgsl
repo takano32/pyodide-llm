@@ -29,6 +29,7 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
   let tid = lid.x;
   let n_exp = min(moe_rp.experts, 256u);
   if (token >= moe_rp.tokens || n_exp == 0u) { return; }
+  if (moe_rp.dim == 0u) { return; }
   let x_base = token * moe_rp.x_stride;
   let r_base = moe_rp.layer_offset;
   let bias_base = r_base / moe_rp.dim;

@@ -13,9 +13,13 @@ MAX_MROPE_TOKENS: Final[int] = 1_048_576
 __all__ = [
     "MAX_MROPE_TOKENS",
     "MAX_VIDEO_FRAMES",
+    "build_mrope_contract",
+    "concat_mrope_positions",
     "encode_video",
     "mrope_positions",
     "sample_video_frames",
+    "sample_video_frames_by_fps",
+    "validate_mrope_pos_ids",
 ]
 
 
@@ -181,3 +185,132 @@ def encode_video(
             f"Encoded token count ({embeddings.shape[0]}) does not match mRoPE positions ({pos_ids.shape[1]})"
         )
     return embeddings, pos_ids
+
+
+def _require_positive_float(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a positive number, got {type(value).__name__}")
+    val = float(value)
+    if not np.isfinite(val) or val <= 0.0:
+        raise ValueError(f"{name} must be finite and > 0, got {value!r}")
+    return val
+
+
+def sample_video_frames_by_fps(
+    frames: Sequence[np.ndarray],
+    *,
+    source_fps: float,
+    target_fps: float,
+    max_frames: int = 8,
+    pad_even: bool = True,
+) -> list[np.ndarray]:
+    """Sample frames from a sequence at ``target_fps`` (from ``source_fps``) capped at ``max_frames``."""
+    if isinstance(frames, (str, bytes, bytearray)) or not isinstance(frames, Sequence):
+        raise TypeError(f"frames must be a sequence of image arrays, got {type(frames).__name__}")
+    if not frames:
+        raise ValueError("Expected at least one video frame")
+    src_fps = _require_positive_float(source_fps, "source_fps")
+    tgt_fps = _require_positive_float(target_fps, "target_fps")
+    limit = _require_int(max_frames, "max_frames", min_value=1, max_value=MAX_VIDEO_FRAMES)
+    if not isinstance(pad_even, bool):
+        raise TypeError(f"pad_even must be bool, got {type(pad_even).__name__}")
+
+    validated = [_validate_frame(frame, idx) for idx, frame in enumerate(frames)]
+    n = len(validated)
+    if n == 1:
+        desired = 1
+    else:
+        duration_sec = (n - 1) / src_fps
+        desired = max(1, min(n, int(round(duration_sec * tgt_fps)) + 1))
+    capped = min(desired, limit)
+
+    if n > capped:
+        indices = np.linspace(0, n - 1, capped, dtype=np.int64)
+        sampled = [validated[int(i)] for i in indices]
+    else:
+        sampled = validated
+    if pad_even and len(sampled) % 2 == 1:
+        sampled.append(sampled[-1])
+    return sampled
+
+
+def validate_mrope_pos_ids(
+    pos_ids: Any,
+    *,
+    expected_tokens: int | None = None,
+    require_monotonic_t: bool = True,
+) -> np.ndarray:
+    """Validate 3D mRoPE position IDs of shape (3, N) and return contiguous int64 array."""
+    arr = np.asarray(pos_ids)
+    if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.integer):
+        raise TypeError(f"mrope_pos_ids must have integer dtype, got {arr.dtype}")
+    if arr.ndim != 2 or arr.shape[0] != 3 or arr.shape[1] == 0:
+        raise ValueError(f"mrope_pos_ids must have shape (3, N) with N >= 1, got {arr.shape}")
+    if arr.shape[1] > MAX_MROPE_TOKENS:
+        raise ValueError(
+            f"mrope_pos_ids token count {arr.shape[1]} exceeds MAX_MROPE_TOKENS ({MAX_MROPE_TOKENS})"
+        )
+    if expected_tokens is not None:
+        exp = _require_int(expected_tokens, "expected_tokens", min_value=1)
+        if arr.shape[1] != exp:
+            raise ValueError(
+                f"mrope_pos_ids token count {arr.shape[1]} does not match expected_tokens ({exp})"
+            )
+    out = np.ascontiguousarray(arr, dtype=np.int64)
+    if int(out.min()) < 0:
+        raise ValueError(f"mrope_pos_ids values must be >= 0, got min={int(out.min())}")
+    if require_monotonic_t and out.shape[1] > 1 and not bool(np.all(np.diff(out[0]) >= 0)):
+        raise ValueError("mrope_pos_ids temporal axis (row 0) must be non-decreasing")
+    return out
+
+
+def concat_mrope_positions(
+    segments: Sequence[np.ndarray],
+    *,
+    start_pos: int = 0,
+) -> np.ndarray:
+    """Concatenate multiple (3, N_i) mRoPE arrays with sequential non-overlapping position offsets."""
+    if isinstance(segments, (str, bytes, bytearray)) or not isinstance(segments, Sequence):
+        raise TypeError(f"segments must be a sequence of (3, N) arrays, got {type(segments).__name__}")
+    if not segments:
+        raise ValueError("Expected at least one mRoPE segment")
+    cursor = _require_int(start_pos, "start_pos", min_value=0)
+
+    shifted_segments: list[np.ndarray] = []
+    total_tokens = 0
+    for idx, seg in enumerate(segments):
+        validated = validate_mrope_pos_ids(seg, require_monotonic_t=True)
+        total_tokens += int(validated.shape[1])
+        if total_tokens > MAX_MROPE_TOKENS:
+            raise ValueError(
+                f"Concatenated mRoPE token count {total_tokens} exceeds MAX_MROPE_TOKENS ({MAX_MROPE_TOKENS}) at segment {idx}"
+            )
+        base = int(validated.min())
+        shifted = (validated - base) + cursor
+        shifted_segments.append(shifted)
+        cursor = int(shifted.max()) + 1
+    return np.ascontiguousarray(np.concatenate(shifted_segments, axis=1), dtype=np.int64)
+
+
+def build_mrope_contract(
+    pos_ids: Any,
+    *,
+    expected_tokens: int | None = None,
+    start_pos: int = 0,
+) -> dict[str, Any]:
+    """Validate and serialize mRoPE position IDs into a JSON/TS-ready contract payload."""
+    sp = _require_int(start_pos, "start_pos", min_value=0)
+    validated = validate_mrope_pos_ids(pos_ids, expected_tokens=expected_tokens, require_monotonic_t=True)
+    shifted = validated + sp if sp > 0 else validated
+    n_tokens = int(shifted.shape[1])
+    return {
+        "schema_version": 1,
+        "shape": [3, n_tokens],
+        "dtype": "int64",
+        "num_tokens": n_tokens,
+        "start_pos": int(shifted[0, 0]),
+        "max_pos": int(shifted.max()),
+        "t": shifted[0].tolist(),
+        "h": shifted[1].tolist(),
+        "w": shifted[2].tolist(),
+    }

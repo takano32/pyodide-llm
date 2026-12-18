@@ -7,7 +7,8 @@ import io
 import re
 from collections.abc import Sequence
 
-from engine.structured_doc_types import _GLOSSARY_HEADERS, _make_token
+from engine.structured_doc_types import GLOSSARY_HEADERS as _GLOSSARY_HEADERS
+from engine.structured_doc_types import make_token as _make_token
 
 # ---------------------------------------------------------------------------
 # Glossary parsing, pre-replacement, and prompt injection (T955.1.4)

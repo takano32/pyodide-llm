@@ -38,7 +38,10 @@ from convert.gguf import (
     gguf_model,
     gguf_read,
     gguf_weights,
+    merge_split_gguf_headers,
+    parse_split_filename,
     rope_freqs_values,
+    validate_split_filenames,
 )
 from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes, resolve_mlx_quant_params
 from convert.readers import MAX_SAFETENSORS_HEADER_BYTES, check_safetensors_header_size
@@ -273,8 +276,8 @@ def whole(data):
     return joined(b"", data)
 
 
-def safetensors_head(name, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES):
-    """(the JSON header of a safetensors file, where its tensors begin, the size of the file)."""
+def _safetensors_head_with_data(name, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES):
+    """T419/T3137.2.2: (JSON header, tensor base, file size, prefetched head bytes) without discarding tail bytes."""
     data, size = yield from beginning("weights", name, HEAD)
     data = whole(data)
     length = int.from_bytes(data[:8], "little") if len(data) >= 8 else -1
@@ -285,7 +288,13 @@ def safetensors_head(name, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYT
     base = 8 + length
     if len(data) < min(base, size):
         data = joined(data, (yield from needed(("range", "weights", name, len(data), base)))[0])
-    return data[8:base].decode("utf-8", "replace"), base, size
+    return data[8:base].decode("utf-8", "replace"), base, size, data
+
+
+def safetensors_head(name, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES):
+    """(the JSON header of a safetensors file, where its tensors begin, the size of the file)."""
+    header, base, size, _ = yield from _safetensors_head_with_data(name, max_header_bytes=max_header_bytes)
+    return header, base, size
 
 
 def gguf_head(name, read):
@@ -312,24 +321,55 @@ def weights_after_head(name, header, base, data, size, conversion=None):
 
 
 def gguf_shards(names, config=None, make=None):
-    """T841.2: read headers of all split GGUF shards, merge their tensor tables with cumulative data offsets."""
-    shards = []
-    for shard_name in names:
-        parsed, data, size = yield from gguf_head(shard_name, gguf_read)
-        shards.append((shard_name, parsed, data, size))
-    metadata_0, _tensors_0, base_0 = shards[0][1]
-    data_0, size_0 = shards[0][2], shards[0][3]
-    merged_tensors = {}
-    cursor = 0
-    for _shard_name, (_meta, tensors, shard_base), _data, shard_size in shards:
-        for tname, info in tensors.items():
-            merged_tensors[tname] = {**info, "offset": info["offset"] + cursor}
-        cursor += max(0, shard_size - shard_base)
+    """T841.2/T3137.2.1: validate, order, and read all split GGUF shard headers via gguf_split, merging tensor tables with cumulative data offsets."""
+    shard_names = [str(name) for name in names]
+    if not shard_names:
+        raise ValueError("Split GGUF shard filename list must not be empty.")
+    parsed_names = [parse_split_filename(name) for name in shard_names]
+    if any(p is not None for p in parsed_names):
+        if not all(p is not None for p in parsed_names):
+            bad = [name for name, p in zip(shard_names, parsed_names, strict=True) if p is None]
+            raise ValueError(f"Mixed split and non-split GGUF filenames: {', '.join(bad)}.")
+        ordered_names = validate_split_filenames(shard_names, require_order=False)
+    else:
+        ordered_names = shard_names
 
+    raw_shards = []
+    for shard_name in ordered_names:
+        parsed, data, size = yield from gguf_head(shard_name, gguf_read)
+        raw_shards.append((shard_name, parsed, data, size))
+
+    merged = merge_split_gguf_headers(
+        [parsed for _, parsed, _, _ in raw_shards],
+        filenames=[shard_name for shard_name, _, _, _ in raw_shards],
+        require_order=False,
+    )
+    by_name = {shard_name: (data, size) for shard_name, _, data, size in raw_shards}
+    shard_offsets: list[int] = []
+    ordered_io: list[tuple[str, int, bytearray, int]] = []
+    cursor = 0
+    for shard in merged.shards:
+        assert shard.filename is not None
+        data, size = by_name[shard.filename]
+        shard_offsets.append(cursor)
+        ordered_io.append((shard.filename, shard.data_base, data, size))
+        cursor += max(0, size - shard.data_base)
+
+    merged_tensors = {
+        tname: {
+            "type": entry.type,
+            "shape": list(entry.shape),
+            "offset": entry.local_offset + shard_offsets[entry.shard_index],
+        }
+        for tname, entry in merged.tensors.items()
+    }
+
+    name_0, base_0, data_0, size_0 = ordered_io[0]
+    metadata_0 = merged.metadata
     held_0 = min(len(data_0), size_0)
     at_0 = max(held_0, base_0)
-    streams = [(names[0], at_0, max(at_0, size_0))]
-    for shard_name, (_meta, _tensors, shard_base), _data, shard_size in shards[1:]:
+    streams = [(name_0, at_0, max(at_0, size_0))]
+    for shard_name, shard_base, _data, shard_size in ordered_io[1:]:
         streams.append((shard_name, shard_base, max(shard_base, shard_size)))
     ahead = memoryview(data_0)[base_0:held_0]
     total_bytes = len(ahead) + sum(end - begin for _, begin, end in streams)
@@ -366,7 +406,7 @@ def gguf_with_vocabulary(hf, config, make):
 
 def one_file(hf, config, make):
     try:
-        header, base, size = yield from safetensors_head(hf["weights"])
+        header, base, size, data = yield from _safetensors_head_with_data(hf["weights"])
     except (Lost, ValueError) as error:
         raise Another(error) from None
     try:
@@ -382,17 +422,31 @@ def one_file(hf, config, make):
         plain_base = 8 + n
         plain_header = plain[8:plain_base].decode("utf-8")
         return Weights(plain_header, plain_base, [], 0, len(plain) - plain_base, ahead=plain[plain_base:])
-    return Weights(header, base, [(hf["weights"], base, size)], base, size)
+    return weights_after_head(hf["weights"], header, base, data, size)
 
 
 def several(files):
-    """T105: the shards' headers joined into the header of one file made of their data one after another."""
+    """T105/T419/T3137.2.2: the shards' headers joined into one virtual file, reusing prefetched head bytes."""
     heads = []
     for name in files:
-        heads.append((yield from safetensors_head(name)))  # noqa: PERF401
+        heads.append((yield from _safetensors_head_with_data(name)))  # noqa: PERF401
     header, lengths = joined_shards([head[0] for head in heads])
-    streams = [(name, base, base + int(length)) for name, (_, base, _), length in zip(files, heads, lengths, strict=False)]
-    return Weights(header, 0, streams, 0, sum(end - begin for _, begin, end in streams))
+    streams = []
+    shard_aheads: list[bytes | bytearray | memoryview] = []
+    total = 0
+    for name, (_, base, size, data), length in zip(files, heads, lengths, strict=False):
+        data_end = base + int(length)
+        held = min(len(data), size, data_end)
+        at = max(held, base)
+        end = max(at, data_end)
+        shard_ahead = memoryview(data)[base:held] if held > base else b""
+        shard_aheads.append(shard_ahead)
+        streams.append((name, at, end))
+        total += len(shard_ahead) + (end - at)
+    first_ahead = shard_aheads[0] if shard_aheads else b""
+    rest_aheads = (b"", *shard_aheads[1:]) if len(shard_aheads) > 1 else ()
+    total_ahead = sum(len(a) for a in shard_aheads)
+    return Weights(header, 0, streams, total_ahead, total, None, first_ahead, rest_aheads)
 
 
 def indexed(hf, config, make):
@@ -402,8 +456,8 @@ def indexed(hf, config, make):
     if not files:
         raise Another(None)
     if len(files) == 1:
-        header, base, size = yield from safetensors_head(files[0])
-        return Weights(header, base, [(files[0], base, size)], base, size)
+        header, base, size, data = yield from _safetensors_head_with_data(files[0])
+        return weights_after_head(files[0], header, base, data, size)
     return (yield from several(files))
 
 
@@ -448,8 +502,8 @@ def tokenized(hf, weights, config, make):
     raise err
 
 
-def opened(hf, make):
-    """(the conversion of a model, fed what is in hand of its tensors; the streams to feed it next; before and total)."""
+def _open_weights(hf, make):
+    """Internal open returning (conversion, ahead, streams, stream_aheads, before, total)."""
     rows = [row for row in SOURCES if row.takes(hf)]
     config = None if rows[0].alone else (yield from needed(("text", place_of(hf), hf.get("config") or "config.json")))
     config = overridden(config, (vocabulary_of(hf) or {}).get("overrides"))
@@ -464,7 +518,12 @@ def opened(hf, make):
         assert reason is not None
         raise reason
     conversion = weights.conversion or (yield from tokenized(hf, weights, config, make))
-    ahead, streams, before = weights.ahead, weights.streams, weights.before
+    ahead = weights.ahead
+    streams = list(weights.streams)
+    raw_stream_aheads = list(weights.stream_aheads)
+    if len(raw_stream_aheads) < len(streams):
+        raw_stream_aheads.extend([b""] * (len(streams) - len(raw_stream_aheads)))
+    before = weights.before
     resume = make.get("resume")
     if resume is not None:
         to_skip = max(0, int(resume["begin"]) - weights.base)
@@ -472,10 +531,15 @@ def opened(hf, make):
             cut_ahead = min(to_skip, len(ahead))
             ahead = ahead[cut_ahead:]
             to_skip -= cut_ahead
-        trimmed = []
-        for name, begin, end in streams:
+        trimmed_streams = []
+        trimmed_aheads = []
+        for (name, begin, end), shard_ahead in zip(streams, raw_stream_aheads, strict=False):
+            if to_skip > 0 and len(shard_ahead) > 0:
+                cut_shard = min(to_skip, len(shard_ahead))
+                shard_ahead = shard_ahead[cut_shard:]
+                to_skip -= cut_shard
             length = end - begin
-            if to_skip >= length:
+            if to_skip >= length and len(shard_ahead) == 0:
                 to_skip -= length
                 before += length
                 continue
@@ -483,11 +547,22 @@ def opened(hf, make):
                 begin += to_skip
                 before += to_skip
                 to_skip = 0
-            trimmed.append((name, begin, end))
-        streams = trimmed
+            trimmed_streams.append((name, begin, end))
+            trimmed_aheads.append(shard_ahead)
+        streams = trimmed_streams
+        raw_stream_aheads = trimmed_aheads
+    return conversion, ahead, streams, raw_stream_aheads, before, weights.total
+
+
+def opened(hf, make):
+    """(the conversion of a model, fed what is in hand of its tensors; the streams to feed it next; before and total)."""
+    conversion, ahead, streams, _stream_aheads, before, total = yield from _open_weights(hf, make)
     for at in range(0, len(ahead), AHEAD):
         conversion.feed(ahead[at:at + AHEAD])
-    return conversion, streams, before, weights.total
+    return conversion, streams, before, total
+
+
+_DEFAULT_OPENED = opened
 
 
 def conduct(hf, **make):
@@ -509,8 +584,16 @@ def conduct(hf, **make):
         if on_state is not None and state_interval_s and state_interval_s > 0
         else None
     )
+    # T419/T3137.2.2: seed ETA baseline before head fetch so prefetched bytes account for transfer time.
+    if eta_smoother is not None and opened is _DEFAULT_OPENED:
+        eta_smoother.update(0.0, 1.0)
     try:
-        conversion, streams, before, total = yield from opened(hf, make)
+        if opened is _DEFAULT_OPENED:
+            conversion, ahead, streams, stream_aheads, before, total = yield from _open_weights(hf, make)
+        else:
+            conversion, streams, before, total = yield from opened(hf, make)
+            ahead = b""
+            stream_aheads = []
     except Lost as lost:
         yield ("missing", *lost.args)
         return
@@ -531,7 +614,16 @@ def conduct(hf, **make):
 
     has_callbacks = on_state is not None or on_progress is not None or on_eta is not None
     feed_fn = feed_with_callbacks if has_callbacks else conversion.feed
-    for name, begin, end in streams:
+    for at in range(0, len(ahead), AHEAD):
+        feed_fn(ahead[at:at + AHEAD])
+    ahead = b""
+    for idx, (name, begin, end) in enumerate(streams):
+        shard_ahead = stream_aheads[idx] if idx < len(stream_aheads) else b""
+        if shard_ahead:
+            for at in range(0, len(shard_ahead), AHEAD):
+                feed_fn(shard_ahead[at:at + AHEAD])
+            stream_aheads[idx] = b""
+        shard_ahead = b""
         yield ("stream", "weights", name, begin, end, before, total, feed_fn)
         before += end - begin
     conversion.finish()

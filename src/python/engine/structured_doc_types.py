@@ -69,8 +69,8 @@ class Segment:
     text: str
     prefix: str = ""
     suffix: str = ""
-    placeholders: dict[str, str] = field(default_factory=dict)
-    meta: dict[str, Any] = field(default_factory=dict)
+    placeholders: dict[str, str] = field(default_factory=lambda: dict[str, str]())
+    meta: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
 
 
 @dataclass
@@ -79,7 +79,7 @@ class StructuredDocument:
 
     format: str
     segments: list[Segment]
-    meta: dict[str, Any] = field(default_factory=dict)
+    meta: dict[str, Any] = field(default_factory=lambda: dict[str, Any]())
 
     @property
     def translatable_segments(self) -> list[Segment]:
@@ -168,3 +168,5 @@ def restore_placeholders(text: str, mapping: Mapping[str, str]) -> str:
         result = flexible.sub(lambda _m, orig=original: orig, result)
     return result
 
+GLOSSARY_HEADERS = _GLOSSARY_HEADERS
+make_token = _make_token

@@ -11,6 +11,7 @@ import { growMemory, PAGE, align, frameArrays, frameBytes } from "./memory.ts";
 import { LAYER_KINDS } from "./kinds.ts";
 import { kindsHad, sizesOfPlan } from "./sizes.ts";
 import { keyValueCache } from "./cache.ts";
+import { layerNormCpu } from "./classic-ops.ts";
 import { gatedFfn, moeFfn, plainFfn } from "./ffn.ts";
 import { createCheckpointNgramPle } from "./ngram-ple.ts";
 import { perLayer } from "./perlayer.ts";
@@ -34,7 +35,7 @@ import type { Derived } from "../contracts/plan.ts";
 // T334.1: the norms of the heads whose stacks are of some of the layers alone (a Gemma 4's narrow and wide ones), whose
 // layers the GPU's plan counts as it counts a stack of matrices
 import { STALLED_MS } from "./engine-types.ts";
-export type { Compiled, Blocks, Trying, Made, ErgoWeights, ForwardExtensions, GatedResidualWeights, SparseAttnHook } from "./engine-types.ts";
+export type { Compiled, Blocks, Trying, Made, ErgoWeights, ForwardExtensions, GatedResidualWeights, SparseAttnHook, Mamba2ExtensionConfig, Mamba2LayerWeights, LightningAttnExtensionConfig, LightningAttnLayerWeights, CrossAttentionExtensionConfig, CrossAttentionLayerWeights } from "./engine-types.ts";
 import type { Made } from "./engine-types.ts";
 
 export function createForward({ memory, base, size, kernels, plan, spawn, gpu, gpuRoom, deviceMemory, maxBufferSize, gpuRemembered, gpuForce = {},
@@ -176,7 +177,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const eps = plan.rms_norm_eps ?? 1e-5;  // the epsilon of every RMSNorm (T124: Qwen3's is 1e-6)
   // T331: the number every layer ends by multiplying the stream by (0: the model has none), and the cap of the logits
   // (softcap * tanh(logits / softcap); 0: none)
-  const layerScale = floats("layer_scale"), softcap = plan.softcap;
+  const layerScale = floats("layer_scale"), softcap = plan.softcap, logitScale = plan.logit_scale ?? 1;
   const cosTable = floats("freq_cis_real"), sinTable = floats("freq_cis_imag");
   const positions = floats("positions");  // GPT-2's learned table of positions (0: the model has none)
   const embedding = T.token_embedding_table;
@@ -185,9 +186,18 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const embedRow = embedder();
   // T375.3: the norm of a layer's input, of the FFN's and the last one, chosen once: LayerNorms (GPT-2, GPT-NeoX; b:
   // their biases) or RMSNorms
+  const nonParametricLn = Boolean(extensions?.classic?.nonParametricLayerNorm);
   const norm: (out: number, input: number, w: number, b: number) => void = layerNorm
-    ? (out, input, w, b) => { k.norm(out, input, w, b, dim); }
-    : (out, input, w) => { k.rms_norm(out, input, w, dim, eps); };
+    ? (out, input, w, b) => {
+        if (nonParametricLn || !w || !b) {
+          layerNormCpu(room.F, out / 4, room.F, input / 4, dim, eps, w && !nonParametricLn ? room.F : null, w / 4, b && !nonParametricLn ? room.F : null, b / 4);
+        } else {
+          k.norm(out, input, w, b, dim);
+        }
+      }
+    : nonParametricLn
+      ? (out, input) => { layerNormCpu(room.F, out / 4, room.F, input / 4, dim, eps); }
+      : (out, input, w) => { k.rms_norm(out, input, w, dim, eps); };
 
   const runRows = runner(k, relaxed);
 
@@ -320,8 +330,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const createdLoop = createEngineLoop({
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct: Boolean(direct),
-    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
-    layerScale, softcap, channels, columns, picked, ownKinds: Boolean(plan.own_kinds),
+    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, ffnPost, bo, ffnW, ffnB, finalW, finalB,
+    layerScale, softcap, logitScale, channels, columns, picked, ownKinds: Boolean(plan.own_kinds),
     notHere: () => onGpu.notHere(),
     gatedResidual: plan.gated_residual ?? null,
     residualStreams: at.residualStreams ?? 0,

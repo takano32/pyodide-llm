@@ -5,7 +5,7 @@
 // WGSL static validation (std140, aliasing, Metal/mobile limits), feature gating,
 // and numerical parity across f32, f16, and DP4A paths on non-multiple dimensions.
 import assert from "node:assert/strict";
-import { validateStatic } from "../../scripts/validate_wgsl.ts";
+import { type ShaderItem, validateStaticBatch } from "./wgsl-validator-bridge.ts";
 import { devicePromptForms, type Features, type Made } from "../../src/runtime/shaders/key.ts";
 import { quantizedLikeCpu, tiledOff, type Own } from "../../src/runtime/shaders/prompt.ts";
 import {
@@ -49,11 +49,11 @@ const MALI_PROFILES: { name: string; limits: Made["limits"]; subgroupMin: number
   },
 ];
 
+const pendingWgsl: ShaderItem[] = [];
 let checkedShaders = 0;
 
 function assertWgslValid(name: string, code: string) {
-  const errs = validateStatic({ name, kind: "shader", code });
-  assert.deepEqual(errs, [], `${name} failed static WGSL validation: ${errs.map((e) => e.message).join("; ")}`);
+  pendingWgsl.push({ name, kind: "shader", code });
   checkedShaders++;
 }
 
@@ -356,5 +356,8 @@ for (let t = 0; t < promptCfg.tokens; t++) {
 }
 const promptErr = promptAttentionOff(promptRef, promptData, promptCfg);
 assert.ok(promptErr < 1e-5, `promptAttentionOff parity error too high: ${promptErr}`);
+
+const batchErrors = validateStaticBatch(pendingWgsl);
+assert.deepEqual(batchErrors, [], `Mali matrix static WGSL validation failed: ${JSON.stringify(batchErrors.slice(0, 5))}`);
 
 console.log(`wgsl-mali-matrix-audit-check: ok (${featureMatrix.length} feature combos x ${MALI_PROFILES.length} Mali profiles, ${checkedShaders} WGSL validations, f32/f16/dp4a & attention parity verified)`);

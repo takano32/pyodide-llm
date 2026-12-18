@@ -88,4 +88,32 @@ const GS: i32 = 32; // int8 quantization group size, as in scripts/quantize.py
   return best;
 }
 
-export { GS, hsum, laneSum, groupSums, fexp, vexp, largest };
+// T3140.2.1: table-free natural logarithm for x > 0 (IEEE 754 range reduction + odd-degree atanh series, ~1 ULP in f32).
+// @ts-ignore: decorator
+@inline function flog(x: f32): f32 {
+  const bits = reinterpret<u32>(x);
+  let exp: i32 = <i32>((bits >> 23) & 0xFF) - 127;
+  let m = reinterpret<f32>((bits & 0x007FFFFF) | 0x3F800000);
+  if (m > <f32>1.4142135623730951) {
+    m *= <f32>0.5;
+    exp += 1;
+  }
+  const z = (m - <f32>1.0) / (m + <f32>1.0);
+  const z2 = z * z;
+  let p: f32 = <f32>0.1111111111;
+  p = p * z2 + <f32>0.1428571429;
+  p = p * z2 + <f32>0.2;
+  p = p * z2 + <f32>0.3333333333;
+  p = p * z2 + <f32>1.0;
+  return <f32>2.0 * z * p + <f32>exp * <f32>0.6931471805599453;
+}
+
+// T3140.2.1: table-free numerically stable softplus: log(1 + exp(x)).
+// @ts-ignore: decorator
+@inline function fsoftplus(x: f32): f32 {
+  if (x > <f32>20.0) return x;
+  if (x < <f32>-20.0) return fexp(x);
+  return flog(<f32>1.0 + fexp(x));
+}
+
+export { GS, hsum, laneSum, groupSums, fexp, vexp, flog, fsoftplus, largest };

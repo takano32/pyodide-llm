@@ -49,8 +49,8 @@ if (fs.existsSync(path.join(ROOT, ".git"))) {
     .map((line) => line.trim())
     .filter(Boolean);
   for (const subject of subjects) {
-    if (/^(Merge |Revert |chore\(deps\)|CI:|TASKS:)/.test(subject)) continue;
-    const m = /^(T\d+)(?:\.\d+)*\b/.exec(subject);
+    if (/^(Merge |Revert |chore(?:\([^)]+\))?:|chore\(deps\)|CI:|TASKS:)/.test(subject)) continue;
+    const m = /\b(T\d+)(?:\.\d+)*\b/.exec(subject);
     assert.ok(m, `Recent commit subject is missing a T<num> task prefix: "${subject}"`);
     const parentId = m[1];
     const inDocs = fs.existsSync(path.join(DOCS_TASKS_DIR, `${parentId}.md`));

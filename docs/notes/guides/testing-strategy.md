@@ -28,7 +28,7 @@
   1. ローカル: 対象カーネルの `node tests/kernels/*-check.ts` と `python3 kernels/build.py src/runtime/built --check-budget`
   2. CI: `tests.yml` `full=true`（必要に応じて `runner=ubuntu-24.04-arm`）＋ デプロイ後に `browsers.yml`（ブラウザ別 WASM JIT 挙動確認）
 - **WGSL シェーダ・WebGPU ランタイム変更**:
-  1. ローカル: `node scripts/validate_wgsl.ts`（`naga` があれば `--strict-naga`）＋ `bash tests/suite.sh modules-gpu`
+  1. ローカル: `python3 scripts/validate_wgsl.py`（`naga` があれば `--strict-naga`）＋ `bash tests/suite.sh modules-gpu`
   2. CI: `gpu-prompt.yml`（通常は既定の `light`、シェーダ網羅時は `full=true`、実モデル確認は `engines=dawn real=<model-id>`）
 - **新規モデル追加・カタログ更新**:
   1. ローカル: `node tests/contracts/models-check.ts` + `python3 scripts/verify_catalog.py` + `npm run codegen:check`
@@ -161,6 +161,6 @@ node tests/checks/ci.ts run quant-quality.yml --ref <branch>
 | **静的・契約・単体** | `npm run preflight`・`npm run check`・`pytest tests/unit`・`vitest run`・`bash tests/suite.sh modules*` | `tests.yml` でのフル再検証、`naga-cli --strict-naga`、カバレッジ下限（75%） |
 | **量子化品質** | `tests/unit/test_quant_quality.py`・`tests/eval/quant_quality.py --check` | PR ごとの自動ゲート（`quant-quality.yml`） |
 | **モデル生成・WASM 統合・スレッド** | 変更箇所に絞った単体カーネルチェック（`tests/kernels/*-check.ts`） | `tests.yml`（`light` / `full`）での `make models`・`smoke.ts`・`forward-check.ts`・`threads-check.ts`・`EVERY_CODE_POINT=1` |
-| **WebGPU / 実ブラウザ** | `validate_wgsl.ts`・`gpu-check-dry-check.ts`・`dawn-wgsl-smoke-check.ts --static-only` | `gpu-prompt.yml`（SwiftShader / Dawn lavapipe）、`browsers.yml`（5 OS × 各ブラウザ・HF 大容量モデル 18 バケット） |
+| **WebGPU / 実ブラウザ** | `validate_wgsl.py`・`gpu-check-dry-check.ts`・`dawn-wgsl-smoke-check.ts --static-only` | `gpu-prompt.yml`（SwiftShader / Dawn lavapipe）、`browsers.yml`（5 OS × 各ブラウザ・HF 大容量モデル 18 バケット） |
 
 > **CI 監視の統一ツール**: ワークフローの起動と待機は `node tests/checks/ci.ts` を使う（`run`・`wait <id>`・`nightly`・`deploy`）。ID ベースで状態変化と失敗抜粋を `.tmp/ci/` に記録し、タイムアウト付きで安全に終了する。

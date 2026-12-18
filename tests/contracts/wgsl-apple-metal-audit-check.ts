@@ -4,21 +4,15 @@
 // no 64-bit scalar types, Apple Safari promptForms fallback availability, and negative cases.
 import assert from "node:assert/strict";
 import {
-  collectAllShaders,
-  stripComments,
+  auditAll,
   checkAppleMetalLimits,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 import { promptForms } from "../../src/runtime/shaders/prompt.ts";
 
 // 1. All generated shaders must satisfy Apple Metal / Safari 256-invocation baseline
-const all = collectAllShaders();
-const shaders = all.filter((item) => item.kind === "shader");
-assert.ok(shaders.length >= 350, `expected >= 350 shaders, got ${shaders.length}`);
-
-for (const item of shaders) {
-  const errs = checkAppleMetalLimits(stripComments(item.code), 256);
-  assert.deepEqual(errs, [], `${item.name} failed Apple Metal audit: ${errs.join("; ")}`);
-}
+const metalAudit = auditAll("checkAppleMetalLimits", { maxInvocations: 256 });
+assert.ok(metalAudit.shaders >= 350, `expected >= 350 shaders, got ${metalAudit.shaders}`);
+assert.deepEqual(metalAudit.errors, [], `Apple Metal audit failed: ${JSON.stringify(metalAudit.errors.slice(0, 5))}`);
 
 // 2. Apple Safari / Metal baseline device profile (16KiB shared mem, 256 invocations, f16=true, subgroups=false, dp4a=false)
 const safariForms = promptForms({
@@ -61,4 +55,4 @@ assert.ok(
   "must reject u64",
 );
 
-console.log(`wgsl-apple-metal-audit-check: ok (${shaders.length} shaders <= 256 invocations, ${runnableSafari.length} runnable Safari/Metal forms, 5 negative cases)`);
+console.log(`wgsl-apple-metal-audit-check: ok (${metalAudit.shaders} shaders <= 256 invocations, ${runnableSafari.length} runnable Safari/Metal forms, 5 negative cases)`);

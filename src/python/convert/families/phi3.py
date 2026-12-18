@@ -5,19 +5,23 @@
 # of 5.16.1, the form), so its layout is the Llama's with that (engine/layout.py's "phi3"). transformers masks a
 # sliding window of the last sliding_window positions where config.json says one (Phi-3 mini 4k's 2047): a context no
 # longer than the window attends the very same positions, so the context is cut to it, as a Mistral v0.1's is.
+# T3057: GGUF mapping supports both native general.architecture="phi3" (fused attn_qkv and fused ffn_up or unfused
+# variants) and llama-exported Phi-4 GGUFs (e.g. unsloth/phi-4-GGUF) paired with HF model_type="phi3" config.json.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Final, TypeGuard
 
 import numpy as np
 
-from convert.families.family import Family, positive, refuse, rotary_dim
-from convert.families.llama import check
+from convert.families.family import Family, nothing, positive, refuse, rotary_dim
+from convert.families.llama import GGUF_NAMES, check, gguf_config
 
 TransformStep = tuple[Any, ...]
 SourceSpec = tuple[str, TransformStep | tuple[TransformStep, ...] | None]
+
+_UNFUSED_PREFIX: Final[str] = "unfused:"
 
 
 def _is_positive_int(value: Any) -> TypeGuard[int]:
@@ -154,10 +158,37 @@ def phi3_check(config: Mapping[str, Any]) -> None:
             refuse("its longrope RoPE scaling names no attention factor or no original context")
 
 
+def phi3_prefix(source: Any) -> str:
+    """T3057: Detect unfused QKV (`self_attn.{q,k,v}_proj`) or unfused FFN (`mlp.{gate,up}_proj`) tensors in a
+    Phi-3/Phi-4 source (such as a llama-exported Phi-4 GGUF or an unfused phi3 GGUF)."""
+    if source is None:
+        return ""
+    parts: list[str] = []
+    if (
+        "model.layers.0.self_attn.q_proj.weight" in source
+        and "model.layers.0.self_attn.qkv_proj.weight" not in source
+    ):
+        parts.append("qkv")
+    if (
+        "model.layers.0.mlp.gate_proj.weight" in source
+        and "model.layers.0.mlp.gate_up_proj.weight" not in source
+    ):
+        parts.append("ffn")
+    return f"{_UNFUSED_PREFIX}{','.join(parts)}" if parts else ""
+
+
+def _unwrap_phi3_prefix(prefix: str) -> tuple[bool, bool]:
+    if not prefix.startswith(_UNFUSED_PREFIX):
+        return False, False
+    tags = set(prefix[len(_UNFUSED_PREFIX) :].split(","))
+    return "qkv" in tags, "ffn" in tags
+
+
 def phi3_sources(d: Any, prefix: str, rotary: int) -> dict[str, SourceSpec]:
-    """By transformers' names (Phi3ForCausalLM's). q, k and v are cut out of qkv_proj, and the first rotary rows of
-    each head of q and k interleaved (as a Qwen3.5's, where RoPE turns part of a head; ("heads", 1, …) of the whole head
-    is the Llama's "permute"); the gate and the up of gate_up_proj."""
+    """By transformers' names (Phi3ForCausalLM's). q, k and v are cut out of qkv_proj (or read directly from
+    unfused q_proj/k_proj/v_proj when prefix marks unfused QKV), and the first rotary rows of each head of q and k
+    interleaved (as a Qwen3.5's, where RoPE turns part of a head; ("heads", 1, …) of the whole head is the Llama's
+    "permute"); the gate and the up of gate_up_proj (or unfused gate_proj/up_proj when prefix marks unfused FFN)."""
     if not isinstance(prefix, str):
         raise TypeError(f"Phi-3 prefix must be a str, got {type(prefix).__name__}.")
     if not _is_non_negative_int(rotary) or rotary % 2 != 0:
@@ -177,26 +208,101 @@ def phi3_sources(d: Any, prefix: str, rotary: int) -> dict[str, SourceSpec]:
     if rotary > head_dim:
         raise ValueError(f"Phi-3 rotary dimension ({rotary}) cannot exceed head_dim ({head_dim}).")
 
+    unfused_qkv, unfused_ffn = _unwrap_phi3_prefix(prefix)
     layer = "model.layers.{}."
     rows, keys, ffn = d.q_dim + 2 * d.kv_dim, d.q_dim + d.kv_dim, d.hidden_dim
 
     def of(name: str, transform: TransformStep | tuple[TransformStep, ...] | None = None) -> SourceSpec:
         return (layer + name + ".weight", transform)
 
+    qkv_sources: dict[str, SourceSpec] = (
+        {
+            "wq": of("self_attn.q_proj", ("heads", 1, 0, d.n_heads, rotary)),
+            "wk": of("self_attn.k_proj", ("heads", 1, 0, d.n_kv_heads, rotary)),
+            "wv": of("self_attn.v_proj"),
+        }
+        if unfused_qkv
+        else {
+            "wq": of("self_attn.qkv_proj", (("rows", 0, d.q_dim, rows), ("heads", 1, 0, d.n_heads, rotary))),
+            "wk": of("self_attn.qkv_proj", (("rows", d.q_dim, keys, rows), ("heads", 1, 0, d.n_kv_heads, rotary))),
+            "wv": of("self_attn.qkv_proj", ("rows", keys, rows, rows)),
+        }
+    )
+    ffn_sources: dict[str, SourceSpec] = (
+        {
+            "w1": of("mlp.gate_proj"),
+            "w3": of("mlp.up_proj"),
+        }
+        if unfused_ffn
+        else {
+            "w1": of("mlp.gate_up_proj", ("rows", 0, ffn, 2 * ffn)),
+            "w3": of("mlp.gate_up_proj", ("rows", ffn, 2 * ffn, 2 * ffn)),
+        }
+    )
+
     return {
         "token_embedding_table": ("model.embed_tokens.weight", None),
         "rms_att_weight": of("input_layernorm"),
-        "wq": of("self_attn.qkv_proj", (("rows", 0, d.q_dim, rows), ("heads", 1, 0, d.n_heads, rotary))),
-        "wk": of("self_attn.qkv_proj", (("rows", d.q_dim, keys, rows), ("heads", 1, 0, d.n_kv_heads, rotary))),
-        "wv": of("self_attn.qkv_proj", ("rows", keys, rows, rows)),
+        **qkv_sources,
         "wo": of("self_attn.o_proj"),
         "rms_ffn_weight": of("post_attention_layernorm"),
-        "w1": of("mlp.gate_up_proj", ("rows", 0, ffn, 2 * ffn)),
+        "w1": ffn_sources["w1"],
         "w2": of("mlp.down_proj"),
-        "w3": of("mlp.gate_up_proj", ("rows", ffn, 2 * ffn, 2 * ffn)),
+        "w3": ffn_sources["w3"],
         "rms_final_weight": ("model.norm.weight", None),
         "wcls": ("lm_head.weight", None),
     }
+
+
+def phi3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
+    """T3057: config.json of a Phi-3/Phi-4 as its GGUF metadata describes it (llama.cpp's Phi3Model):
+    Llama's base keys plus partial_rotary_factor (from rope.dimension_count), sliding_window
+    (attention.sliding_window), and original_max_position_embeddings (rope.scaling.original_context_length)."""
+    if not callable(key):
+        raise TypeError(f"Phi-3 GGUF key accessor must be callable, got {type(key).__name__}.")
+    if not isinstance(tensors, Mapping):
+        raise TypeError(f"Phi-3 GGUF tensors must be a mapping, got {type(tensors).__name__}.")
+
+    config: dict[str, Any] = gguf_config(key, tensors)
+    dim = config.get("hidden_size")
+    heads = config.get("num_attention_heads")
+    key_len = config.get("head_dim")
+    eff_head_dim: int | None = None
+    if _is_positive_int(key_len):
+        eff_head_dim = key_len
+    elif _is_positive_int(dim) and _is_positive_int(heads) and dim % heads == 0:
+        eff_head_dim = dim // heads
+
+    rope_dims = key("rope.dimension_count")
+    if rope_dims is not None and eff_head_dim is not None:
+        if not _is_positive_int(rope_dims) or rope_dims > eff_head_dim:
+            refuse(f"its GGUF rope.dimension_count ({rope_dims!r}) is not in (0, {eff_head_dim}]")
+        factor = rope_dims / eff_head_dim
+        config["partial_rotary_factor"] = factor
+        config["rotary_pct"] = factor
+
+    window = key("attention.sliding_window")
+    if _is_positive_int(window):
+        config["sliding_window"] = window
+
+    orig_ctx = key("rope.scaling.original_context_length")
+    if _is_positive_int(orig_ctx):
+        config["original_max_position_embeddings"] = orig_ctx
+
+    return config
+
+
+def phi3_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[tuple[str, Any, Any]]:
+    """T3057: What a Phi-3/Phi-4 GGUF (native phi3 or llama-exported Phi-4) and config.json must agree on
+    besides shared dimensions/layers/heads: the number of rotated dimensions per head."""
+    own_cfg = _require_mapping(own)
+    ref_cfg = _require_mapping(config)
+    try:
+        own_rot = rotary_dim(own_cfg)
+        ref_rot = rotary_dim(ref_cfg)
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return []
+    return [("number of rotated values of a head", own_rot, ref_rot)]
 
 
 def validate_phi3_layer_tensors(
@@ -238,7 +344,17 @@ def validate_phi3_layer_tensors(
             raise ValueError(f"Phi-3 tensor {name} contains non-finite values.")
 
 
-# (no GGUF: llama.cpp's phi3 keeps qkv and the gate and up as one tensor each, and longrope as tensors of its own)
+# T3057: llama.cpp's phi3 stores qkv_proj as attn_qkv (in HF non-interleaved NEOX RoPE order, not turned) and
+# gate_up_proj as ffn_up (or unfused ffn_gate + ffn_up, handled in gguf_mapping.py).
+PHI3_GGUF_LAYER: Final[dict[str, str]] = {
+    "attn_norm": "input_layernorm",
+    "attn_qkv": "self_attn.qkv_proj",
+    "attn_output": "self_attn.o_proj",
+    "ffn_norm": "post_attention_layernorm",
+    "ffn_up": "mlp.gate_up_proj",
+    "ffn_down": "mlp.down_proj",
+}
+
 PHI3: Final[Family] = Family(
     "Phi-3",
     "phi3",
@@ -246,6 +362,12 @@ PHI3: Final[Family] = Family(
     phi3_check,
     before=phi3_config,
     after=phi3_windowed,
+    prefix=phi3_prefix,
     scaled=True,
     scalings=("longrope",),
+    gguf="phi3",
+    gguf_names=(GGUF_NAMES, "model.layers.{}.", PHI3_GGUF_LAYER),
+    gguf_config=phi3_gguf_config,
+    gguf_marks=nothing,
+    agrees=phi3_agrees,
 )

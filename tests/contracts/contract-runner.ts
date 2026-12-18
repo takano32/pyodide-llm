@@ -55,7 +55,7 @@ export const GPU_KERNEL_CONTRACT_SCRIPTS: readonly string[] = [
   "tests/kernels/kernel-registry-check.ts",
   "tests/bench/bench-modules-check.ts",
   "tests/bench/nextgen-check.ts",
-  "scripts/validate_wgsl.ts",
+  "scripts/validate_wgsl.py",
   "tests/contracts/validate-wgsl-check.ts",
   "scripts/build_wgsl.py",
   "tests/runtime/extensions-dispatch-check.ts",

@@ -98,6 +98,7 @@ def llama4_gguf_config(key: Any, tensors: Mapping[str, Any]) -> dict[str, Any]:
 
 LLAMA4 = LLAMA._replace(
     title="Llama 4",
+    arch="llama4_text",
     sources=llama4_sources,
     check=llama4_check,
     after=llama4_defaults,

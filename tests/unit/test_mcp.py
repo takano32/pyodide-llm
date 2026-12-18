@@ -403,7 +403,7 @@ def test_python_m_pyodide_llm_mcp_live_subprocess_and_cli_integration(monkeypatc
         timeout_sec=10.0,
     ) as client:
         tools = client.list_tools()
-        assert {t["name"] for t in tools} == {"generate", "translate", "embed", "decide"}
+        assert {t["name"] for t in tools} == {"generate", "translate", "embed", "decide", "rerank", "seq2seq"}
 
         emb = client.call_tool("embed", {"text": "MCP end-to-end", "dim": 16})
         assert emb["structuredContent"]["dim"] == 16

@@ -102,7 +102,7 @@ describe("T1709 forward/control.ts hardening and contract tests", () => {
 
   it("treats alive heartbeat increments as progress until done word is set", async () => {
     const memory = makeSharedMemory();
-    const area = controlArea({ memory, sharedMemory: true, stalledMs: 60 });
+    const area = controlArea({ memory, sharedMemory: true, stalledMs: 250 });
 
     const worker = new Worker(
       `

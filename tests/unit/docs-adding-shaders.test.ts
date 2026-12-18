@@ -9,7 +9,7 @@ const DOC_TEXT = readFileSync(DOC_PATH, "utf-8");
 
 describe("docs/notes/adding/shaders.md (T1900 shader authoring rules)", () => {
   it("documents naga and Dawn WGSL validation commands", () => {
-    expect(DOC_TEXT).toContain("scripts/validate_wgsl.ts");
+    expect(DOC_TEXT).toContain("scripts/validate_wgsl.py");
     expect(DOC_TEXT).toContain("--strict-naga");
     expect(DOC_TEXT).toContain("naga");
     expect(DOC_TEXT).toContain("getCompilationInfo()");

@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 
-def _as_finite_f32(raw: ArrayLike, label: str, *, ndim: int) -> Float32Array:
+def _as_finite_f32(raw: ArrayLike | None, label: str, *, ndim: int) -> Float32Array:
     if raw is None or isinstance(raw, (str, bytes, bytearray, Mapping)):
         raise TypeError(f"{label} must be a numeric array, got {type(raw).__name__}")
     arr = np.asarray(raw)

@@ -41,7 +41,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
     score *= scale;
     let next_max = max(m_max, score);
-    let corr = exp(m_max - next_max);
+    let corr = select(0.0, exp(m_max - next_max), m_max > -1.0e37);
     let w = exp(score - next_max);
     acc = acc * corr + w * va_v[k_base + d];
     l_sum = l_sum * corr + w;

@@ -84,6 +84,8 @@ class Settings(NamedTuple):
     local_tables: Any = None
     softcap: float = 0.0
     score_softcap: float = 0.0
+    logit_scale: float = 1.0
+    clip_qkv: float = 0.0
     activations: str = "7"
 
 
@@ -235,6 +237,9 @@ def forward_plan(dims, dtype, read, settings=None, **said):
             # T612: the attention's scores are capped too (score_softcap * tanh(scores / score_softcap), after the root
             # of a head's size; 0: as they are)
             "score_softcap": float(settings.score_softcap or 0.0),
+            "logit_scale": float(1.0 if settings.logit_scale is None else settings.logit_scale),
+            # T3064: OLMo 1 / OLMoE optional QKV clamping [-clip_qkv, clip_qkv] (0: disabled)
+            "clip_qkv": float(settings.clip_qkv or 0.0),
             "moe": dims.moe,
             "sparse_attn": dims.sparse_attn,
             "gated_residual": dims.gated_residual,

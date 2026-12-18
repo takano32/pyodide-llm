@@ -11,12 +11,22 @@ from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Final, NamedTuple, TypeGuard
 from urllib.parse import urlsplit
 
+from convert.gguf_split import (
+    MAX_GGUF_SPLIT_COUNT,
+    expected_split_filenames,
+    parse_split_filename,
+    validate_split_filenames,
+)
+from convert.gguf_split import (
+    SPLIT_GGUF_RE as SPLIT_GGUF_RE,
+)
+
 # The tokenizers of a model that names none, in the order they are tried: the first that is there and that the
 # converter can read.
 TOKENIZERS: Final[tuple[str, ...]] = ("tokenizer.json", "tokenizer.model", "spiece.model")
 
 # Upper bound for split GGUF shard expansion to prevent memory exhaustion on malformed filenames.
-MAX_GGUF_SHARDS: Final[int] = 1024
+MAX_GGUF_SHARDS: Final[int] = MAX_GGUF_SPLIT_COUNT
 
 ALLOWED_URL_SCHEMES: Final[frozenset[str]] = frozenset({"http", "https"})
 
@@ -153,6 +163,7 @@ class Weights(NamedTuple):
     total: int
     conversion: Any = None
     ahead: bytes | bytearray | memoryview = b""
+    stream_aheads: tuple[bytes | bytearray | memoryview, ...] = ()
 
 
 class Source(NamedTuple):
@@ -269,11 +280,8 @@ def is_gguf(hf: Mapping[str, Any] | None) -> bool:
     return _is_gguf_filename(w)
 
 
-SPLIT_GGUF_RE: Final[re.Pattern[str]] = re.compile(r"^(.+)-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
-
-
 def split_gguf_names(name: str | os.PathLike[str] | Sequence[str | os.PathLike[str]] | None) -> list[str] | None:
-    """T841.2/T878.1: return ordered shard filenames for explicit list weights: [...] or *-00001-of-0000N.gguf (N >= 2)."""
+    """T841.2/T878.1/T3137.2.1: return ordered shard filenames for explicit list weights: [...] or *-00001-of-0000N.gguf (N >= 2)."""
     if isinstance(name, (list, tuple)):
         items: list[str] = []
         for item in name:
@@ -281,17 +289,30 @@ def split_gguf_names(name: str | os.PathLike[str] | Sequence[str | os.PathLike[s
             if coerced is None or not coerced.strip() or _has_control_chars(coerced):
                 return None
             items.append(coerced)
-        return items if len(items) >= 2 else None
+        if len(items) == 1:
+            return split_gguf_names(items[0])
+        if len(items) < 2:
+            return None
+        try:
+            parsed_items = [parse_split_filename(item) for item in items]
+        except ValueError:
+            return items
+        if all(parsed is not None for parsed in parsed_items):
+            try:
+                return validate_split_filenames(items, require_order=False)
+            except ValueError:
+                return items
+        return items
     coerced_name = _coerce_path_str(name)
     if coerced_name is None or _has_control_chars(coerced_name):
         return None
-    m = SPLIT_GGUF_RE.match(coerced_name)
-    if not m:
+    try:
+        parsed = parse_split_filename(coerced_name)
+    except ValueError:
         return None
-    prefix, part, total_s = m.group(1), int(m.group(2)), int(m.group(3))
-    if not prefix.strip() or total_s < 2 or total_s > MAX_GGUF_SHARDS or part < 1 or part > total_s:
+    if parsed is None or parsed.split_count < 2:
         return None
-    return [f"{prefix}-{i:05d}-of-{total_s:05d}.gguf" for i in range(1, total_s + 1)]
+    return expected_split_filenames(coerced_name)
 
 
 def shards_of(index: str | bytes | bytearray | None) -> list[str]:

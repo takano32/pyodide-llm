@@ -88,3 +88,9 @@ print(result["parsed"], result["valid"])
 - **`ModuleNotFoundError: No module named 'numpy'` in Pyodide**: Load `numpy` first (`await pyodide.loadPackage("numpy")` or include `"numpy"` in `micropip.install(...)`).
 - **Memory limits in 32-bit Pyodide WASM**: Keep in-memory checkpoints under ~500 MB per notebook kernel when running pure NumPy in Pyodide; for multi-GB models, use the main WebGPU/WASM web runtime at `https://takano32.github.io/pyodide-llm/`.
 - **`SchemaError` in `decide()`**: Verify every property defines a valid JSON Schema `type`, non-empty `enum`, or `anyOf`, or pass `fallback_unconstrained=True` to receive an explicit fallback payload instead of raising.
+
+## Embeddings, Reranking, and Seq2Seq APIs (T3144.1)
+
+- `pyodide_llm.embed(texts, *, model=None, dim=256, normalize=True)` — local L2-normalized embeddings (model-backed or offline hash fallback).
+- `pyodide_llm.rerank(query, documents, *, model=None, top_k=None, dim=256)` — cross-encoder or cosine reranking.
+- `pyodide_llm.seq2seq(model, source, *, max_new_tokens=64, forced_bos_token_id=None)` — local encoder-decoder generation for T5/BART/Marian.

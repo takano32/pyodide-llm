@@ -41,7 +41,7 @@ WebGPU パイプライン（`src/runtime/gpu/`）・シェーダ（`src/runtime/
 
 ```bash
 python3 scripts/build_wgsl.py --check
-node scripts/validate_wgsl.ts
+python3 scripts/validate_wgsl.py
 node tests/contracts/shaders-catalogue-check.ts
 node tests/contracts/device-key-check.ts
 node tests/kernels/kernel-registry-check.ts

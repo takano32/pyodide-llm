@@ -16,7 +16,8 @@ from typing import Any, Final
 import numpy as np
 
 from convert.families.family import Family, refuse
-from convert.families.llama import llama_sources
+from convert.families.llama import GGUF_LAYER, GGUF_NAMES, gguf_turned, llama_sources
+from convert.families.llama import gguf_config as llama_gguf_config
 
 # the matrices a BitNet holds packed, by their rows in the layout and their names in the original
 PACKED: Final[dict[str, str]] = {
@@ -35,6 +36,12 @@ LAYER_NORMS: Final[tuple[str, ...]] = (
     "self_attn.attn_sub_norm.weight",
     "mlp.ffn_sub_norm.weight",
 )
+
+GGUF_BITNET_LAYER: Final[dict[str, str]] = {
+    **GGUF_LAYER,
+    "attn_sub_norm": "self_attn.attn_sub_norm",
+    "ffn_sub_norm": "mlp.ffn_sub_norm",
+}
 
 PACKED_VALUES_PER_BYTE: Final[int] = 4
 
@@ -289,6 +296,21 @@ def bitnet_kinds(config: Mapping[str, Any]) -> dict[str, str]:
     return dict.fromkeys(PACKED, "ternary")
 
 
+def bitnet_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
+    """T3061: Read BitNet b1.58 GGUF metadata into normalized HF config keys (relu2 + offline ternary)."""
+    if not callable(key):
+        refuse("its GGUF metadata reader is not callable")
+    config = dict(llama_gguf_config(key, tensors))
+    config["hidden_act"] = "relu2"
+    config["quantization_config"] = {
+        "quant_method": "bitnet",
+        "linear_class": "autobitlinear",
+        "quantization_mode": "offline",
+        "use_rms_norm": False,
+    }
+    return config
+
+
 BITNET: Final[Family] = Family(
     "BitNet",
     "bitnet",
@@ -297,4 +319,8 @@ BITNET: Final[Family] = Family(
     free_heads=True,
     scaled=True,
     form={"kinds": bitnet_kinds},
+    gguf="bitnet",
+    gguf_names=(GGUF_NAMES, "model.layers.{}.", GGUF_BITNET_LAYER),
+    gguf_config=bitnet_gguf_config,
+    gguf_marks=gguf_turned,
 )

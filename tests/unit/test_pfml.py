@@ -17,13 +17,17 @@ WORDS = [(word, -1.0 - i / 10) for i, word in enumerate(
      "zh", "-", "hans", "(", "easy", ")", "e", "l", "n", "j", "t", "o", "i", "s", "g", "m", "<", "|"])]
 
 
-@pytest.fixture(scope="module")
-def made():
+def build_pfml_tokenizer():
     rows = [[text, 0.0, "UNKNOWN" if "unk" in text else "CONTROL"] for text in CONTROLS + MARKS]
     rows += [[f"<0x{byte:02X}>", 0.0, "BYTE"] for byte in range(256)]
     rows += [[text, score, "NORMAL"] for text, score in NORMAL + WORDS]
     tokenizer, vocabulary = tokenizer_of(rows)
     return tokenizer, tuple(vocabulary.specials)
+
+
+@pytest.fixture(scope="module")
+def made():
+    return build_pfml_tokenizer()
 
 
 def text_of(pieces):

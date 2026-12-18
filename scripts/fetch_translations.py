@@ -357,5 +357,8 @@ def main(root: Path, selected_pairs: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(f"Usage: {_USAGE}")
+        raise SystemExit(0)
     folder, pairs = parse_cli_args(sys.argv[1:])
     main(folder, pairs)

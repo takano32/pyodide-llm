@@ -10,43 +10,115 @@ import numpy as np
 import pytest
 from conftest import synthetic_weights
 from gguf_helpers import (
-    BONSAI_ENTRIES,
-    BONSAI_SIZES,
-    CONV1D,
-    EPS,
-    GPT2_NAMES,
-    LAYER,
-    LLAMA3,
-    NAMES,
-    NEOX_NAMES,
-    QWEN35,
-    QWEN35_LAYER,
-    QWEN35_NAMES,
-    QWEN35_SHAPES,
-    QWEN35_VALUE_HEADS,
-    QWEN35_WHOLE,
-    TILED_SHAPES,
-    TURNED,
-    YARN,
-    bonsai_gguf,
-    fed,
-    file_without_it,
-    gguf_file,
-    gguf_name,
-    listed_options,
-    llama3_table,
-    metadata_value,
-    other_gguf,
-    pq2_0_blocks,
-    q8_0_blocks,
-    qwen3_gguf,
-    qwen35_gguf,
-    safetensors_conversion,
-    sentencepiece,
-    the_other,
-    tiled_places,
-    turn,
-    with_original,
+    BONSAI_ENTRIES as BONSAI_ENTRIES,
+)
+from gguf_helpers import (
+    BONSAI_SIZES as BONSAI_SIZES,
+)
+from gguf_helpers import (
+    CONV1D as CONV1D,
+)
+from gguf_helpers import (
+    EPS as EPS,
+)
+from gguf_helpers import (
+    GPT2_NAMES as GPT2_NAMES,
+)
+from gguf_helpers import (
+    LAYER as LAYER,
+)
+from gguf_helpers import (
+    LLAMA3 as LLAMA3,
+)
+from gguf_helpers import (
+    NAMES as NAMES,
+)
+from gguf_helpers import (
+    NEOX_NAMES as NEOX_NAMES,
+)
+from gguf_helpers import (
+    QWEN35 as QWEN35,
+)
+from gguf_helpers import (
+    QWEN35_LAYER as QWEN35_LAYER,
+)
+from gguf_helpers import (
+    QWEN35_NAMES as QWEN35_NAMES,
+)
+from gguf_helpers import (
+    QWEN35_SHAPES as QWEN35_SHAPES,
+)
+from gguf_helpers import (
+    QWEN35_VALUE_HEADS as QWEN35_VALUE_HEADS,
+)
+from gguf_helpers import (
+    QWEN35_WHOLE as QWEN35_WHOLE,
+)
+from gguf_helpers import (
+    TILED_SHAPES as TILED_SHAPES,
+)
+from gguf_helpers import (
+    TURNED as TURNED,
+)
+from gguf_helpers import (
+    YARN as YARN,
+)
+from gguf_helpers import (
+    bonsai_gguf as bonsai_gguf,
+)
+from gguf_helpers import (
+    fed as fed,
+)
+from gguf_helpers import (
+    file_without_it as file_without_it,
+)
+from gguf_helpers import (
+    gguf_file as gguf_file,
+)
+from gguf_helpers import (
+    gguf_name as gguf_name,
+)
+from gguf_helpers import (
+    listed_options as listed_options,
+)
+from gguf_helpers import (
+    llama3_table as llama3_table,
+)
+from gguf_helpers import (
+    metadata_value as metadata_value,
+)
+from gguf_helpers import (
+    other_gguf as other_gguf,
+)
+from gguf_helpers import (
+    pq2_0_blocks as pq2_0_blocks,
+)
+from gguf_helpers import (
+    q8_0_blocks as q8_0_blocks,
+)
+from gguf_helpers import (
+    qwen3_gguf as qwen3_gguf,
+)
+from gguf_helpers import (
+    qwen35_gguf as qwen35_gguf,
+)
+from gguf_helpers import (
+    safetensors_conversion as safetensors_conversion,
+)
+from gguf_helpers import (
+    sentencepiece as sentencepiece,
+)
+from gguf_helpers import (
+    the_other as the_other,
+)
+from gguf_helpers import (
+    tiled_places as tiled_places,
+)
+from gguf_helpers import (
+    turn as turn,
+)
+from gguf_helpers import (
+    with_original as with_original,
 )
 from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
 from llm import Llama, rope_frequencies
@@ -108,7 +180,7 @@ def test_a_short_head_asks_for_more_and_other_files_are_refused():
     # u64 offset in the tensor infos. T230's review: a type 42 file must be refused (T501: as a type that is not read),
     # not read as a type 8 or 142 of the same block size
     at = file.index(b"token_embd.weight") + len(b"token_embd.weight") + 4 + 16
-    for kind in (34, 42):
+    for kind in (24, 42):
         other = bytearray(file)
         other[at:at + 4] = struct.pack("<I", kind)
         with pytest.raises(ValueError, match=rf"^token_embd\.weight is stored as ggml type {kind}, which is not read\.$"):

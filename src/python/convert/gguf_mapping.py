@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from convert.config import normalize
@@ -14,6 +14,13 @@ from convert.gguf_header import BufferLike, gguf_read
 from convert.gguf_validate import NO_TABLE, attn_factor_taken, gguf_agrees, gguf_rotated, llama3_scaling
 from convert.readers import GGUF_TENSORS, SOURCES
 from convert.sources import ROTATED
+
+# T3097: Deprecated llama.cpp repacked ARM NEON / AVX2 GGML tensor type IDs removed from GGUF.
+REPACKED_GGML_TYPES: dict[int, str] = {
+    31: "Q4_0_4_4",
+    32: "Q4_0_4_8",
+    33: "Q4_0_8_8",
+}
 
 # T640.3: what a mark of a family's gguf_marks() puts in a tensor's entry of the header, of the GGUF's own entry (info).
 MARKS: dict[str, Callable[[dict[str, Any], dict[str, Any], Any], Any]] = {
@@ -31,6 +38,22 @@ def gguf_own(name: str, names: Mapping[str, str]) -> str:
     """A GGUF tensor's name as a family's gguf_marks() says it: the whole name outside the layers (in gguf_names), all of
     it after "blk.<layer>." in one."""
     return name if name in names else ".".join(name.split(".")[2:])
+
+
+def _normalize_fused_2d_shape(name: str, shape: Sequence[int]) -> list[int]:
+    """T3059: Normalize a fused linear-attention tensor shape to 2D by squeezing leading unit axes.
+
+    Some llama.cpp converters emit GGML's 4D/3D shape with leading singleton axes
+    (e.g. `[1, 1, 8192, 1024]` or `[1, 8192, 1024]`). Only leading axes of size 1 before the final
+    two matrix dimensions are squeezed; tensors with fewer than 2 dimensions or any non-unit leading
+    axis are rejected.
+    """
+    dims = list(shape)
+    if len(dims) >= 2 and all(
+        isinstance(dim, int) and not isinstance(dim, bool) and dim == 1 for dim in dims[:-2]
+    ):
+        return dims[-2:]
+    raise ValueError(f"{name} has shape {dims}, expected a 2D matrix for fused linear-attention split.")
 
 
 def _fused_linear_attn_splits(
@@ -84,7 +107,14 @@ def gguf_model(
     gguf_cfg = family.gguf_config
     if gguf_cfg is None:
         raise ValueError(f"This GGUF holds a {arch}, which has no GGUF config reader.")
-    key = lambda name, default=None: metadata.get(f"{arch}.{name}", metadata.get(f"{canonical}.{name}", default))
+    arch_norm = arch.strip().lower() if isinstance(arch, str) else ""
+
+    def key(name: str, default: Any = None) -> Any:
+        if f"{arch}.{name}" in metadata:
+            return metadata[f"{arch}.{name}"]
+        if arch_norm and arch_norm != arch and f"{arch_norm}.{name}" in metadata:
+            return metadata[f"{arch_norm}.{name}"]
+        return metadata.get(f"{canonical}.{name}", default)
     config: dict[str, Any] = {
         "model_type": model_type,
         **gguf_cfg(key, tensors),
@@ -122,6 +152,22 @@ def gguf_model(
             if scaling:
                 config["rope_scaling"] = scaling
     names, layer, layers = family.gguf_names
+    if canonical == "phi3":
+        has_unfused_qkv = any(t.endswith(".attn_q.weight") for t in tensors) and not any(
+            t.endswith(".attn_qkv.weight") for t in tensors
+        )
+        has_unfused_ffn = any(t.endswith(".ffn_gate.weight") for t in tensors)
+        if has_unfused_qkv or has_unfused_ffn:
+            layers = dict(layers)
+            if has_unfused_qkv:
+                layers.update({
+                    "attn_q": "self_attn.q_proj",
+                    "attn_k": "self_attn.k_proj",
+                    "attn_v": "self_attn.v_proj",
+                })
+            if has_unfused_ffn:
+                layers["ffn_gate"] = "mlp.gate_proj"
+                layers["ffn_up"] = "mlp.up_proj"
     marks = family.gguf_marks(config)
     if arch == "gptneox" and metadata.get("_gguf_version") == 2:
         marks = {}
@@ -130,15 +176,20 @@ def gguf_model(
     for name, info in tensors.items():
         if not include_mtp and is_mtp_tensor(name, num_hidden_layers=mtp_cutoff):
             continue
+        if info["type"] in REPACKED_GGML_TYPES:
+            repack_name = REPACKED_GGML_TYPES[info["type"]]
+            raise ValueError(
+                f"{name} is stored as ggml type {info['type']} ({repack_name}), "
+                f"which is a repacked ARM/AVX layout that is not read. "
+                f"Re-quantize or convert from the standard Q4_0 GGUF instead."
+            )
         if info["type"] not in GGUF_TENSORS:
             raise ValueError(f"{name} is stored as ggml type {info['type']}, which is not read.")
         parts = name.split(".")
         splits = _fused_linear_attn_splits(parts, layers, layer, config)
         if splits is not None:
             dtype = GGUF_TENSORS[info["type"]]
-            shape = info["shape"]
-            if len(shape) != 2:
-                raise ValueError(f"{name} has shape {shape}, expected a 2D matrix for fused linear-attention split.")
+            shape = _normalize_fused_2d_shape(name, info["shape"])
             if shape[-1] % SOURCES[dtype].values:
                 raise ValueError(
                     f"{name} is {dtype} with rows of {shape[-1]}, which is not a multiple of "

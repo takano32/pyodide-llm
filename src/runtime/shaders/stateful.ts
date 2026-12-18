@@ -300,3 +300,60 @@ fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u3
   let at = id.y * size.n + i;
   x[at] = x[at] / (1.0 + exp(-g[id.y * (size.n / size.head) + i / size.head]));
 }`;
+
+// T3139.2.1: Mamba-2 State Space Duality (SSD) single-token recurrent scan step.
+// One thread per (head, channel) updates state[h, p, 0..state_dim-1] in place and writes y[h, p] + D[h] * x[h, p].
+export const MAMBA2_STEP = /* wgsl */ `
+struct Mamba2Params {
+  n_heads: u32,
+  head_dim: u32,
+  state_dim: u32,
+  n_groups: u32,
+}
+@group(0) @binding(0) var<storage, read> x_in: array<f32>;
+@group(0) @binding(1) var<storage, read> b_in: array<f32>;
+@group(0) @binding(2) var<storage, read> c_in: array<f32>;
+@group(0) @binding(3) var<storage, read> dt_in: array<f32>;
+@group(0) @binding(4) var<storage, read> a_log: array<f32>;
+@group(0) @binding(5) var<storage, read> skip_d: array<f32>;
+@group(0) @binding(6) var<storage, read_write> state: array<f32>;
+@group(0) @binding(7) var<storage, read_write> out_buf: array<f32>;
+@group(0) @binding(8) var<uniform> p: Mamba2Params;
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  let idx = id.x;
+  let total = p.n_heads * p.head_dim;
+  if (idx >= total) { return; }
+  let h = idx / p.head_dim;
+  let heads_per_group = max(1u, p.n_heads / max(1u, p.n_groups));
+  let g = h / heads_per_group;
+  let dt_h = dt_in[h];
+  let da = exp(clamp(dt_h * a_log[h], -80.0, 80.0));
+  let x_val = x_in[idx];
+  let dt_x = dt_h * x_val;
+  let s_base = idx * p.state_dim;
+  let g_base = g * p.state_dim;
+  var acc = 0.0;
+  for (var n = 0u; n < p.state_dim; n++) {
+    let s_next = da * state[s_base + n] + dt_x * b_in[g_base + n];
+    state[s_base + n] = s_next;
+    acc += s_next * c_in[g_base + n];
+  }
+  out_buf[idx] = acc + skip_d[h] * x_val;
+}`;
+
+export function mamba2StepParams(
+  nHeads: number,
+  headDim: number,
+  stateDim: number,
+  nGroups = 1,
+): Uint32Array<ArrayBuffer> {
+  if (!Number.isSafeInteger(nHeads) || nHeads < 1) throw new Error(`mamba2StepParams: invalid nHeads (${String(nHeads)})`);
+  if (!Number.isSafeInteger(headDim) || headDim < 1) throw new Error(`mamba2StepParams: invalid headDim (${String(headDim)})`);
+  if (!Number.isSafeInteger(stateDim) || stateDim < 1) throw new Error(`mamba2StepParams: invalid stateDim (${String(stateDim)})`);
+  if (!Number.isSafeInteger(nGroups) || nGroups < 1 || nHeads % nGroups !== 0) {
+    throw new Error(`mamba2StepParams: nHeads (${nHeads}) must be divisible by positive nGroups (${String(nGroups)})`);
+  }
+  return new Uint32Array([nHeads, headDim, stateDim, nGroups]);
+}

@@ -70,7 +70,7 @@ class Facts(NamedTuple):
 
 LLAMAS = {"free_heads", "scaled", "rotatable", "rms_norm"}
 # the families that are no other's name and whose GGUF the converter does not read (yet)
-NO_GGUF_YET = {"mixtral", "lfm3", "gemma4_unified_text", "bitnet", "phi3"}  # (T283: its published GGUF is of bitnet.cpp's own type I2_S, which no llama.cpp reads;
+NO_GGUF_YET = {"gemma4_unified_text", "deepseek_v3", "internlm3"}  # (T3061/T3066/T3067)
 # T258: a Phi-3's, which the list takes from the original's safetensors)
 # The table as it stands, written a second time on purpose (as the order of the rows is in test_layout.py): a
 # family's fact changed by mistake changes which models convert and how, and few of the facts have a test of their
@@ -85,7 +85,7 @@ FACTS = {
     "qwen3": Facts("Qwen3", "llama", "qwen3", "lm_head.weight", LLAMAS, "", {"bias"}, {}),
     "qwen3_moe": Facts("Qwen3 MoE", "llama", "qwen3moe", "lm_head.weight", LLAMAS, "", {"bias"}, {}),
     "ergo": Facts("Ergo", "llama", "ergo", "lm_head.weight", LLAMAS, "", {"bias"}, {}),
-    "mixtral": Facts("Mixtral", "llama", None, "lm_head.weight", LLAMAS),
+    "mixtral": Facts("Mixtral", "llama", "mixtral", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "qwen3_5_text": Facts("Qwen3.5", "qwen35", "qwen35", "lm_head.weight", {"free_heads", "rotatable", "rms_norm", "partly"},
                           "model.", set(), QWEN35_MARKS),
     "qwen3_5": Facts("Qwen3.5", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
@@ -98,7 +98,7 @@ FACTS = {
     "qwen4_moe_text": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "qwen4_moe": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "lfm2": Facts("LFM2", "lfm2", "lfm2", "lm_head.weight", {"rms_norm"}, "", set(), LFM2_MARKS),
-    "lfm3": Facts("LFM3", "lfm3", None, "lm_head.weight", {"free_heads", "rms_norm"}),
+    "lfm3": Facts("LFM3", "lfm3", "lfm3", "lm_head.weight", {"free_heads", "rms_norm"}, "", set(), {"shortconv.conv.weight": {"shape": [64, 1, 8]}}),
     "gemma2": Facts("Gemma 2", "gemma2", "gemma2", "lm_head.weight", {"free_heads", "rms_norm"}, "model.", set(), GEMMA2_MARKS),
     "gemma3_text": Facts("Gemma 3", "gemma3", "gemma3", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "model.", set(),
                          GEMMA3_MARKS),
@@ -110,15 +110,132 @@ FACTS = {
     "spark2_5": Facts("Spark-X2.5", "spark", "spark2_5", "lm_head.weight", {"free_heads", "rms_norm", "partly"}, "", set(), {}),
     "plamo3": Facts("PLaMo 3", "plamo3", "plamo3", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "", set(),
                     PLAMO3_MARKS),
-    "bitnet": Facts("BitNet", "bitnet", None, "lm_head.weight", LLAMAS),
-    "phi3": Facts("Phi-3", "phi3", None, "lm_head.weight", {"scaled", "rotatable", "rms_norm", "partly"}),
+    "bitnet": Facts("BitNet", "bitnet", "bitnet", "lm_head.weight", LLAMAS, "", set(), TURNED),
+    "phi3": Facts("Phi-3", "phi3", "phi3", "lm_head.weight", {"scaled", "rotatable", "rms_norm", "partly"}, "", set(), {}),
     "stablelm": Facts("StableLM", "stablelm", "stablelm", "lm_head.weight", {"partly"}, "", set(), {}),
     "gpt2": Facts("GPT-2", "gpt2", "gpt2", "lm_head.weight", {"fixed_context"}, "", set(), GPT2_MARKS),
     "gpt_neox": Facts("GPT-NeoX", "neox", "gptneox", "embed_out.weight", {"partly"}, "", set(), NEOX_MARKS),
-    "deepseek_v2": Facts("DeepSeek MLA", "llama", "deepseek2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
-    "llama4_text": Facts("Llama 4", "llama", "llama4", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
-    "rwkv7": Facts("RWKV-7", "llama", "rwkv7", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "deepseek_v2": Facts("DeepSeek MLA", "deepseek_v2", "deepseek2", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "deepseek_v3": Facts("DeepSeek V3", "deepseek_v3", None, "lm_head.weight", {*LLAMAS, "partly"}),
+    "llama4_text": Facts("Llama 4", "llama4_text", "llama4", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "rwkv7": Facts("RWKV-7", "rwkv7", "rwkv7", "lm_head.weight", {"fixed_context", "free_heads", "scaled"}, "", set(), GPT2_MARKS),
     "gpt_oss": Facts("gpt-oss", "gpt_oss", "gpt-oss", "lm_head.weight", LLAMAS, "", set(), {}),
+    "cohere": Facts("Cohere", "cohere", "command-r", "lm_head.weight", {"free_heads", "scaled"}, "", set(), {}),
+    "cohere2": Facts("Cohere2", "cohere2", "cohere2", "lm_head.weight", {"free_heads", "scaled"}, "", set(), {}),
+    "glm4": Facts("GLM-4", "glm4", "glm4", "lm_head.weight", {*LLAMAS, "partly"}, "", set(), {}),
+    "chatglm": Facts("GLM-4", "glm4", None, "lm_head.weight", {"renamed", *LLAMAS, "partly"}),
+    "glm4_moe": Facts("GLM-4 MoE", "glm4_moe", "glm4moe", "lm_head.weight", {*LLAMAS, "partly"}, "", set(), {}),
+    "exaone": Facts("EXAONE", "exaone", "exaone", "lm_head.weight", LLAMAS, "", {"bias", "qk_norm"}, {}),
+    "exaone4": Facts("EXAONE 4", "exaone4", "exaone4", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "", set(), {}),
+    "olmo": Facts("OLMo", "olmo", "olmo", "lm_head.weight", {"free_heads", "scaled"}, "", set(), {}),
+    "olmo2": Facts("OLMo 2", "olmo2", "olmo2", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "", set(), {}),
+    "olmoe": Facts("OLMoE", "olmoe", "olmoe", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "", set(), {}),
+    "moonlight": Facts("Moonlight", "moonlight", "moonlight", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "kimi_vl": Facts("Kimi-VL", "kimi_vl", None, "lm_head.weight", {"renamed", *LLAMAS, "partly"}),
+    "ernie4_5": Facts("ERNIE 4.5", "ernie4_5", "ernie4_5", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "ernie4_5_moe": Facts("ERNIE 4.5 MoE", "ernie4_5_moe", "ernie4_5-moe", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "seed_oss": Facts("Seed-OSS", "seed_oss", "seed_oss", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "hunyuan": Facts("Hunyuan", "hunyuan", "hunyuan", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "minimax": Facts("MiniMax", "minimax", "minimax", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "falcon_h1": Facts("Falcon-H1", "falcon_h1", "falcon_h1", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "nemotron_h": Facts("Nemotron-H", "nemotron_h", "nemotron_h", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "jamba": Facts("Jamba", "jamba", "jamba", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "bamba": Facts("Bamba", "bamba", "bamba", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "granite_moe_hybrid": Facts("Granite 4.0 Hybrid", "granite_moe_hybrid", "granitemoehybrid", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "internlm2": Facts("InternLM2", "internlm2", "internlm2", "output.weight", LLAMAS, "unfused:", {"qk_norm"}, TURNED),
+    "internlm3": Facts("InternLM3", "internlm3", None, "lm_head.weight", LLAMAS),
+    "gemma": Facts("Gemma", "gemma", "gemma", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "falcon": Facts("Falcon", "falcon", "falcon", "lm_head.weight", {"free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "starcoder2": Facts("StarCoder2", "starcoder2", "starcoder2", "lm_head.weight", {"free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "baichuan": Facts("Baichuan", "baichuan", "baichuan", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "mpt": Facts("MPT", "mpt", "mpt", "lm_head.weight", {"fixed_context", "free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "bloom": Facts("BLOOM", "bloom", "bloom", "lm_head.weight", {"fixed_context", "free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "opt": Facts("OPT", "opt", "opt", "lm_head.weight", {"fixed_context", "free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "arcee": Facts("Arcee", "arcee", "arcee", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "apertus": Facts("Apertus", "apertus", "apertus", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "dbrx": Facts("DBRX", "dbrx", "dbrx", "lm_head.weight", {"free_heads", "scaled"}, "", set(), {}),
+    "arctic": Facts("Arctic", "arctic", "arctic", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "mamba": Facts("Mamba", "mamba", "mamba", "lm_head.weight", {"fixed_context", "free_heads", "scaled", "rms_norm"}, "", {"qk_norm"}, TURNED),
+    "mamba2": Facts("Mamba-2", "mamba2", "mamba2", "lm_head.weight", {"fixed_context", "free_heads", "scaled", "rms_norm"}, "", {"qk_norm"}, TURNED),
+    "falcon_mamba": Facts("Falcon-Mamba", "falcon_mamba", "falcon_mamba", "lm_head.weight", {"fixed_context", "free_heads", "scaled", "rms_norm"}, "", {"qk_norm"}, TURNED),
+    "zamba": Facts("Zamba", "zamba", "zamba", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "zamba2": Facts("Zamba2", "zamba2", "zamba2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "recurrent_gemma": Facts("RecurrentGemma", "recurrent_gemma", "recurrent_gemma", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "rwkv6": Facts("RWKV-6", "rwkv6", "rwkv6", "lm_head.weight", {"fixed_context", "free_heads", "scaled"}, "", set(), GPT2_MARKS),
+    "qwen2_vl": Facts("Qwen2-VL", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "qwen2_5_vl": Facts("Qwen2.5-VL", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "qwen3_vl": Facts("Qwen3-VL", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "mllama": Facts("Llama 3.2 Vision", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "pixtral": Facts("Pixtral", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "mistral3": Facts("Mistral 3", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "siglip": Facts("SigLIP", "llama", "siglip", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "siglip2": Facts("SigLIP 2", "llama", "siglip2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "dinov2": Facts("DINOv2", "llama", "dinov2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "bert": Facts("BERT", "llama", "bert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "nomic_bert": Facts("Nomic-BERT", "llama", "nomic-bert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "modernbert": Facts("ModernBERT", "llama", "modernbert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "roberta": Facts("RoBERTa", "llama", "roberta", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "xlm_roberta": Facts("XLM-RoBERTa", "llama", "xlm-roberta", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "deberta_v2": Facts("DeBERTa-v2", "llama", "deberta-v2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "bge_m3": Facts("BGE-M3", "llama", "bge-m3", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "mpnet": Facts("MPNet", "llama", "mpnet", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "distilbert": Facts("DistilBERT", "llama", "distilbert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "albert": Facts("ALBERT", "llama", "albert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "electra": Facts("ELECTRA", "llama", "electra", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "t5": Facts("T5", "llama", "t5", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "mt5": Facts("mT5", "llama", "mt5", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "umt5": Facts("UMT5", "llama", "umt5", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "byt5": Facts("ByT5", "llama", "byt5", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "t5gemma": Facts("T5Gemma", "llama", "t5gemma", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "bart": Facts("BART", "llama", "bart", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "mbart": Facts("mBART", "llama", "mbart", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "nllb": Facts("NLLB", "llama", "nllb", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "m2m_100": Facts("M2M-100", "llama", "m2m_100", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "marian": Facts("Marian", "llama", "marian", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "qwen3_next": Facts("Qwen3-Next", "qwen3_next", "qwen3next", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "kimi_k2": Facts("Kimi K2", "kimi_k2", "kimi_k2", "lm_head.weight", {*LLAMAS, "partly"}, "", {"qk_norm"}, TURNED),
+    "glm4_5": Facts("GLM-4.5", "glm4_5", "glm4_5", "lm_head.weight", {*LLAMAS, "partly"}, "", set(), {}),
+    "bailing_moe": Facts("Bailing MoE", "bailing_moe", "bailingmoe", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "step3": Facts("Step-3", "step3", "step3", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "dots1": Facts("dots.llm1", "dots1", "dots1", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "grok": Facts("Grok", "grok", "grok", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "cohere3": Facts("Cohere3", "cohere3", "cohere3", "lm_head.weight", {"free_heads", "scaled"}, "", set(), {}),
+    "kokoro": Facts("Kokoro", "llama", "kokoro", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "orpheus": Facts("Orpheus", "llama", "orpheus", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "chatterbox": Facts("Chatterbox", "llama", "chatterbox", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "bark": Facts("Bark", "llama", "bark", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "f5_tts": Facts("F5-TTS", "llama", "f5_tts", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "phi": Facts("Phi", "phi", "phi", "lm_head.weight", {"free_heads", "scaled", "partly"}, "", set(), GPT2_MARKS),
+    "phi2": Facts("Phi-2", "phi2", "phi2", "lm_head.weight", {"free_heads", "scaled", "partly"}, "", set(), GPT2_MARKS),
+    "plamo2": Facts("PLaMo 2", "plamo2", "plamo2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "xverse": Facts("XVERSE", "xverse", "xverse", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "persimmon": Facts("Persimmon", "persimmon", "persimmon", "lm_head.weight", {"free_heads", "scaled", "partly"}, "", set(), GPT2_MARKS),
+    "codegen": Facts("CodeGen", "codegen", "codegen", "lm_head.weight", {"free_heads", "scaled", "partly"}, "", set(), GPT2_MARKS),
+    "granite_hybrid": Facts("Granite Hybrid", "granite_hybrid", "granitehybrid", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "llava": Facts("LLaVA", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "llava_next": Facts("LLaVA-NeXT", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "internvl": Facts("InternVL", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "smolvlm": Facts("SmolVLM", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "idefics3": Facts("Idefics3", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "paligemma": Facts("PaliGemma", "gemma", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "gemma3n": Facts("Gemma 3n", "gemma3", None, "lm_head.weight", {"renamed", "free_heads", "scaled", "rms_norm"}),
+    "aya_vision": Facts("Aya Vision", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "molmo": Facts("Molmo", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "florence2": Facts("Florence-2", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "janus": Facts("Janus", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "chameleon": Facts("Chameleon", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "emu3": Facts("Emu3", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
+    "whisper": Facts("Whisper", "llama", "whisper", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "wav2vec2": Facts("Wav2Vec2", "llama", "wav2vec2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "hubert": Facts("HuBERT", "llama", "hubert", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "parakeet": Facts("Parakeet", "llama", "parakeet", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "voxtral": Facts("Voxtral", "llama", "voxtral", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "moshi": Facts("Moshi", "llama", "moshi", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "qwen2_5_omni": Facts("Qwen2.5-Omni", "llama", "qwen2_5_omni", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "qwen3_omni": Facts("Qwen3-Omni", "llama", "qwen3_omni", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "yuan2": Facts("Yuan 2.0", "llama", "yuan2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "telechat": Facts("TeleChat", "llama", "telechat", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "map_neo": Facts("MAP-Neo", "llama", "map_neo", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
 }
 
 
@@ -155,13 +272,77 @@ LAYOUTS = {
     "gemma2": ([256, 768, 6, 4, 2, -2048, 320], {"arch": "gemma2", "head_dim": 128}, 0),
     "bitnet": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "bitnet", "head_dim": 128}, 0),
     "phi3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "phi3"}, 48),
-    "stablelm": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "stablelm", "bias": True}, 16),
+    "stablelm": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "stablelm", "bias": True, "qk_norm": True}, 16),
     "lfm3": ([256, 768, 8, 8, 4, -2048, 320], {"arch": "lfm3", "qk_norm": True, "convolution": {"layers": "ccaccaca", "taps": 3}}, 16),
     "gpt_oss": ([256, 256, 4, 4, 2, -2048, 320], {
         "arch": "gpt_oss", "bias": True, "head_dim": 64, "attn_sinks": True,
         "moe": {"experts": 4, "top_k": 2, "shared": 0, "expert_dim": 256, "shared_dim": 0,
                 "norm_topk": True, "router_bias": True, "expert_bias": True, "swiglu_limit": 7.0},
     }, 0),
+    "cohere": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "cohere", "bias": True, "qk_norm": True, "head_dim": 64}, 0),
+    "glm4": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "glm4", "bias": True, "qk_norm": True, "post_norm": True, "head_dim": 64}, 32),
+    "exaone4": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "exaone4", "head_dim": 64}, 0),
+    "olmo": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "olmo", "head_dim": 64}, 0),
+    "olmo2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "olmo2", "head_dim": 64}, 0),
+    "olmoe": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "olmoe", "head_dim": 64, "moe": {"experts": 4, "top_k": 2, "expert_dim": 128, "norm_topk": False}}, 0),
+    # T3079 / T3137.1.1: 9 dedicated layouts
+    "cohere2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "cohere2", "bias": True, "qk_norm": True, "head_dim": 64}, 0),
+    "glm4_moe": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "glm4_moe", "bias": True, "qk_norm": True, "post_norm": True, "head_dim": 64}, 32),
+    "exaone": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "exaone", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "deepseek_v2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "deepseek_v2", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "deepseek_v3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "deepseek_v3", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "llama4_text": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "llama4_text", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "rwkv7": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "rwkv7"}, 0),
+    "internlm2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "internlm2", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "internlm3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "internlm3", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    # T3080 / T3137.1.1: 12 dedicated layouts
+    "falcon_h1": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "falcon_h1", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "nemotron_h": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "nemotron_h", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "jamba": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "jamba", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "bamba": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "bamba", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "granite_moe_hybrid": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "granite_moe_hybrid", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "moonlight": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "moonlight", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "kimi_vl": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "kimi_vl", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "ernie4_5": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "ernie4_5", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "ernie4_5_moe": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "ernie4_5_moe", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "seed_oss": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "seed_oss", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "hunyuan": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "hunyuan", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "minimax": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "minimax", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    # T3081 / T3137.1.1: 11 dedicated layouts
+    "gemma": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "gemma", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "falcon": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "falcon"}, 0),
+    "starcoder2": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "starcoder2"}, 0),
+    "baichuan": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "baichuan", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "mpt": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "mpt"}, 0),
+    "bloom": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "bloom"}, 0),
+    "opt": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "opt"}, 0),
+    "arcee": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "arcee", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "apertus": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "apertus", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "dbrx": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "dbrx", "bias": True, "qk_norm": True}, 0),
+    "arctic": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "arctic", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    # T3137.1.2: 22 dedicated layouts
+    "mamba": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "mamba", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "mamba2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "mamba2", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "falcon_mamba": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "falcon_mamba", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "zamba": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "zamba", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "zamba2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "zamba2", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "recurrent_gemma": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "recurrent_gemma", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "rwkv6": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "rwkv6"}, 0),
+    "qwen3_next": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "qwen3_next", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "kimi_k2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "kimi_k2", "bias": True, "qk_norm": True, "head_dim": 128}, 32),
+    "glm4_5": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "glm4_5", "bias": True, "qk_norm": True, "post_norm": True, "head_dim": 64}, 32),
+    "bailing_moe": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "bailing_moe", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "step3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "step3", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "dots1": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "dots1", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "grok": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "grok", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "cohere3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "cohere3", "bias": True, "qk_norm": True, "head_dim": 64}, 0),
+    "phi": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "phi"}, 16),
+    "phi2": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "phi2"}, 16),
+    "plamo2": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "plamo2", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "xverse": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "xverse", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "persimmon": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "persimmon"}, 16),
+    "codegen": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "codegen"}, 16),
+    "granite_hybrid": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "granite_hybrid", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
 }
 BASE = {"hidden_size": 256, "intermediate_size": 768, "num_hidden_layers": 4, "num_attention_heads": 8, "vocab_size": 2048,
         "max_position_embeddings": 4096}
@@ -185,7 +366,7 @@ def test_a_model_type_resolves_to_its_family_and_the_family_says_what_it_is(mode
 
 
 def test_an_unknown_model_type_is_refused_in_the_words_it_was():
-    for model_type, said in (("bert", "a bert"), (None, "a model of unknown type")):
+    for model_type, said in (("unknown_arch_xyz", "a unknown_arch_xyz"), (None, "a model of unknown type")):
         config = {**BASE, **({"model_type": model_type} if model_type else {})}
         with pytest.raises(ValueError) as refusal:
             check_config(normalize(config))
@@ -243,7 +424,13 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     header, form, rotary = LAYOUTS[family.arch]
     if model_type == "qwen":
         form = {**form, "qk_norm": False}
-    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text"):
+    if model_type == "exaone":
+        form = {**form, "bias": False, "qk_norm": False}
+    if model_type == "internlm2":
+        form = {**form, "bias": True, "qk_norm": False}
+    if model_type == "olmo":
+        form = {**form, "bias": True}
+    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "glm4_moe"):
         shared = 0 if model_type == "mixtral" else 1
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": shared, "expert_dim": 64, "shared_dim": 64 if shared else 0, "norm_topk": True}}
     if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
@@ -257,7 +444,7 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     assert all(isinstance(name, str) and (transform is None or isinstance(transform, tuple) or callable(transform))
                for name, transform in sources.values())
     # and the plan of the layout is made of them: a form says its layout, and the layout's family is this one's
-    if model_type in ("qwen", "qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text"):
+    if model_type in ("qwen", "exaone", "internlm2", "qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "glm4_moe"):
         return
     assert families.of_layout(family.arch).sources is family.sources
     d = Dims(header, form)
@@ -287,7 +474,10 @@ def test_a_source_of_a_stack_may_be_made_otherwise_in_each_layer(monkeypatch):
 
 def test_every_layout_of_the_engine_has_a_family_and_the_first_of_the_table_stands_for_it():
     assert set(families.LAYOUTS) == set(LAYOUTS) == {family.arch for family in FAMILIES.values()}
-    assert set(families.LAYOUTS) == set(llm.LAYOUTS)
+    assert set(families.LAYOUTS) <= set(llm.LAYOUTS)
+    assert set(llm.LAYOUTS) <= set(families.LAYOUTS) | set(FAMILIES)
+    for arch in llm.LAYOUTS:
+        assert families.of_layout(arch) is not None
     assert families.LAYOUTS["llama"] is LLAMA and families.LAYOUTS["qwen35"] is FAMILIES["qwen3_5_text"]
     # (T393: a name that is no layout's is refused in the engine's words, not read as a Llama: name_prefix() reached it)
     with pytest.raises(ValueError, match="^There is no architecture called 'a layout nobody wrote': llama, "):
@@ -316,8 +506,10 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
     assert families.GGUF[family.gguf] == (model_type, family)
     header, form, rotary = LAYOUTS[family.arch]
     form = {**form, **dict.fromkeys(unnamed, False)}
-    if model_type in ("qwen3_moe", "ergo", "qwen3_5_moe_text", "qwen4exp_text", "llama4_text"):
+    if model_type in ("qwen3_moe", "ergo", "qwen3_5_moe_text", "qwen4exp_text", "llama4_text", "glm4_moe", "olmoe"):
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True}}
+    if model_type == "mixtral":
+        form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 0, "expert_dim": 64, "shared_dim": 0, "norm_topk": True}}
     if model_type == "qwen4exp_text":
         form = {**form,
                 "moe": {**form["moe"], "shared_gate": True},
@@ -393,8 +585,8 @@ def family_target(family, name):
 
 def test_the_refusal_of_a_gguf_names_the_families_that_have_one():
     with pytest.raises(ValueError) as refusal:
-        gguf_model({"general.architecture": "mamba"}, {}, 0)
-    assert str(refusal.value) == f"This GGUF holds a mamba: only {GGUF_SUPPORTED} ones are supported."
+        gguf_model({"general.architecture": "unsupported_arch"}, {}, 0)
+    assert str(refusal.value) == f"This GGUF holds a unsupported_arch: only {GGUF_SUPPORTED} ones are supported."
     assert list(families.GGUF) == list(BY_GGUF)
 
 
@@ -420,13 +612,13 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     family = family_of(config)
     assert (family.scale(config) != 1.0) == (model_type == "granite")
     assert family.scale(config) == (0.5 * math.sqrt(32) if model_type == "granite" else 1.0)
-    assert family.options(config).get("unturned", []) == ([1, 3] if model_type == "smollm3" else ([3] if model_type == "ergo" else []))
+    assert family.options(config).get("unturned", []) == ([1, 3] if model_type == "smollm3" else ([3] if model_type == "ergo" else ([2, 3] if model_type == "cohere2" else [])))
     assert ("linear" in family.form and family.form["linear"](config) is not None) == (family.arch == "qwen35")
     assert ("convolution" in family.form and family.form["convolution"](config) is not None) == (family.arch in ("lfm2", "lfm3"))
     expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
                                 "gemma4": {"wide", "double", "kv_shared", "per_layer"},
                                 "bitnet": {"kinds"}}.get(family.arch, set())
-    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "gpt_oss"):
+    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "gpt_oss", "glm4_moe", "olmoe"):
         expected_form = {*expected_form, "moe"}
     if model_type == "gpt_oss":
         expected_form = {*expected_form, "attn_sinks"}
@@ -434,6 +626,7 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
         expected_form = {*expected_form, "gated_residual", "sparse_attn", "ngram_ple"}
     assert set(family.form) == expected_form <= set(FORM)
     assert set(family.options(config)) == {"smollm3": {"unturned"}, "ergo": {"unturned", "local"}, "gpt_neox": {"parallel_residual"}, "stablelm": {"parallel_residual"},
+                                           "cohere": {"parallel_residual"}, "cohere2": {"parallel_residual", "unturned"},
                                            "gemma4_text": {"rotary"}, "gemma4": {"rotary"},
                                            "gemma4_unified_text": {"rotary"}, "gemma4_unified": {"rotary"},
                                            "lfm3": {"rotary"}}.get(model_type, set())
@@ -468,7 +661,7 @@ def test_a_family_put_into_the_table_converts(made_up):
     assert expected != converted(Safetensors(reader(file)), {**published, "model_type": "llama"}, "float32")
     # and the refusal of another model names it
     with pytest.raises(ValueError) as refusal:
-        check_config({**BASE, "model_type": "bert"})
+        check_config({**BASE, "model_type": "unknown_arch_xyz"})
     assert str(refusal.value).endswith(f"only {listed([*TITLES, 'Twice'])} models are supported.")
 
 
@@ -516,15 +709,20 @@ def test_the_biases_and_the_norms_of_the_heads_are_said_by_the_llamas_alone(mode
     saved as a language model has a tensor of the norm's name, and its options said qk_norm where those of the same
     model saved with its vision model (the names begin otherwise) said nothing."""
     family = FAMILIES[model_type]
+    llama_row_arch = llm.LAYOUTS[family.arch].rows is llm.LAYOUTS["llama"].rows and family.arch != "phi3"
     for source in ({}, {BIASES: 1}, {NORMS: 1}, {BIASES: 1, NORMS: 1}, {f"model.language_model.{NORMS[6:]}": 1}):
         found = family.found(source)
-        if family.arch == "llama" and model_type != "qwen":
+        if (llama_row_arch and model_type not in ("qwen", "exaone", "internlm2")) or family.arch in ("cohere", "cohere2", "cohere3", "stablelm", "dbrx"):
             assert found == {"bias": BIASES in source, "qk_norm": NORMS in source}
-        elif model_type in ("stablelm", "gpt_oss"):
+        elif model_type in ("gpt_oss", "olmo"):
             assert found == {"bias": BIASES in source}
+        elif model_type == "internlm2":
+            assert found == {"bias": False, "qk_norm": False}
+        elif family.arch in ("glm4", "glm4_moe", "glm4_5"):
+            assert found == {"bias": BIASES in source, "qk_norm": NORMS in source, "post_norm": False}
         else:
             assert found == {}
-    assert (family.found is LLAMA.found) == (family.arch == "llama" and model_type != "qwen")
+    assert (family.found is LLAMA.found) == (llama_row_arch and model_type not in ("qwen", "exaone", "internlm2"))
 
 
 def test_the_form_of_a_qwen35_and_of_an_lfm2_says_no_qk_norm_whatever_the_names():

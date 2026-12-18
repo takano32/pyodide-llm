@@ -47,14 +47,14 @@ describe("page/decide.tsx static audit (T2021)", () => {
     }
 
     // i18n toggle mounted into header
-    expect(DECIDE_TSX).toContain('import { mountLocaleToggle } from "./i18n.ts";');
+    expect(DECIDE_TSX).toContain('import { mountLocaleToggle, t } from "./i18n.ts";');
     expect(DECIDE_TSX).toContain('mountLocaleToggle(document.querySelector("header"));');
 
     // Semantic a11y controls: form, labels, output, details/summary, explicit button types
     expect(DECIDE_TSX).toContain('<form\n        id="decide-form"');
     expect(DECIDE_TSX).toContain('<label class="toggle-row" for="enforce-schema">');
     expect(DECIDE_TSX).toContain('<output id="decide-temperature-value">');
-    expect(DECIDE_TSX).toContain("<summary>Compiled JSON Schema</summary>");
+    expect(DECIDE_TSX).toContain('<summary>{t("decide.compiledSchema")}</summary>');
     expect(DECIDE_TSX).toContain('type="submit"');
     expect(DECIDE_TSX).toContain('type="button"');
   });

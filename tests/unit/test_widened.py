@@ -155,7 +155,7 @@ def test_a_reader_reads_what_the_form_of_its_block_says_one_weight_at_a_time(nam
 
 def test_the_types_are_the_tables_and_a_gguf_says_them_by_ggmls_numbers():
     """T693.2: Q3_K, Q5_K and Q6_K are now kept as blocks (in BLOCKS and SUPERBLOCKS); the 32-weight types stay widened."""
-    assert not WIDENED
+    assert set(WIDENED) == {"Q8_K", "TQ1_0", "TQ2_0"}
     for name, (_, ggml, values, size, _, _) in SLOW.items():
         source = SOURCES[name]
         assert (source.ggml, source.values, source.size, source.kernel) == (ggml, values, size, None)
@@ -165,7 +165,7 @@ def test_the_types_are_the_tables_and_a_gguf_says_them_by_ggmls_numbers():
         else:
             assert name not in BLOCKS and name not in KINDS
             assert not stays({"dtype": name}, None)
-    assert set(BLOCKS) - {"MXFP4"} == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256}
+    assert set(BLOCKS) - {"MXFP4"} == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256} - set(WIDENED)
 
 
 def test_what_is_read_of_blocks_made_the_same_everywhere_is_the_fixtures():

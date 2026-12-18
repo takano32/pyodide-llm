@@ -152,8 +152,10 @@ const made = build(tree.python(), path.join(work, "tree"));
       assert.equal(fs.readFileSync(tree.python(part), "utf8").match(/^from \.+\w* import|^import \./m), null, `${part} imports by a relative name`);
     }
   }
-  const there = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name) => name.split(path.sep).join("/"))
+  const FEATURE_PKG_PREFIXES = ["benchmark/", "gpu/", "ui/"];
+  const allPy = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name) => name.split(path.sep).join("/"))
     .filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
+  const there = allPy.filter((name: string) => !FEATURE_PKG_PREFIXES.some((prefix) => name.startsWith(prefix)));
   assert.deepEqual(Object.values(walked).flat().sort(), there, `a .py file of ${where} is in no archive (a module's window, or a file under its package's folder), or in two`);
   const again = build(tree.python(), path.join(work, "tree-again"));
   for (const name of Object.keys(ARCHIVES)) assert.ok(made[name].equals(again[name]), `${name}: two builds of the same sources are other bytes`);

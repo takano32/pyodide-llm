@@ -668,13 +668,15 @@ def test_t1353_bpe_unigram_bytebpe_added_special_tokens_never_split():
     sp_ids = tok_sp.encode(prompt, specials=specials)
     assert sp_ids[0] == 5 and 7 in sp_ids and 8 in sp_ids and sp_ids[-1] == 6
 
-    # 4. WordPiece tokenizer.json is explicitly rejected rather than silently mis-splitting specials
+    # 4. T3117: WordPiece tokenizer.json protects special added_tokens as non-matchable
     wp_json = {
-        "model": {"type": "WordPiece", "vocab": {"[UNK]": 0, "[CLS]": 1, "hi": 2}},
+        "model": {"type": "WordPiece", "unk_token": "[UNK]", "vocab": {"[UNK]": 0, "[CLS]": 1, "hi": 2}},
         "added_tokens": [{"id": 1, "content": "[CLS]", "special": True}],
     }
-    with pytest.raises(ValueError, match="WordPiece"):
-        list(tokenizer_json_pieces(wp_json))
+    wp_pieces = list(tokenizer_json_pieces(wp_json))
+    assert wp_pieces[0][2] is False and wp_pieces[1][2] is False and wp_pieces[2][2] is True
+    tok_wp = Tokenizer(tokenizer_bin(wp_pieces, len(wp_pieces), spaces=False), len(wp_pieces), kind="wordpiece", pretokenizer="bert", unknown=0)
+    assert tok_wp.encode("[CLS] hi", specials=("[CLS]",)) == [1, 2]
 
 
 def test_t1353_gguf_tokenizer_protects_control_special_tokens():

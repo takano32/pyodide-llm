@@ -207,6 +207,13 @@ def build_catalog_split(
 
 def main(argv: list[str] | None = None) -> None:
     args = argv if argv is not None else sys.argv[1:]
+    if any(a in ("-h", "--help") for a in args):
+        print("Usage: python3 scripts/build_catalog_split.py [--check] [--help]")
+        return
+    unknown = [a for a in args if a not in ("--check",)]
+    if unknown:
+        print(f"ERROR: unknown option(s): {' '.join(unknown)}", file=sys.stderr)
+        raise SystemExit(2)
     check_only = "--check" in args
     stats = build_catalog_split(check_only=check_only)
     pct_full = stats["indexBytes"] / stats["catalogBytes"] * 100

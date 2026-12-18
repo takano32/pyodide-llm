@@ -247,26 +247,15 @@ CARDS_SPIECE = {"hf-japanese-large-lm-1.7b-instruction-sft", "hf-japanese-large-
 BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftext|>",
               "hf-japanese-large-lm-1.7b": "</s>", "hf-japanese-large-lm-3.6b": "<s>",
               "hf-plamo-3-nict-2b-base": "<|plamo:bos|>", "hf-plamo-3-nict-8b-base": "<|plamo:bos|>"}
-# T3000 / T3053: catalog entries whose GGUF/config conversion is intentionally refused by the converter today
-# (multimodal LFM2.5/LFM3 VL/Audio/Omni repos whose original config.json uses lfm2_vl or omits top-level model_type)
-_LFM_MM_MISMATCH = "This GGUF does not belong with the original's config.json"
-_LFM3_GGUF = "This GGUF holds a lfm3"
-UNCONVERTIBLE: dict[str, str] = {
-    **dict.fromkeys((
-        "hf-lfm2.5-vl-450m", "hf-lfm2.5-vl-450m-q4",
-        "hf-lfm2.5-vl-1.6b", "hf-lfm2.5-vl-1.6b-q4",
-        "hf-lfm2.5-vl-3b", "hf-lfm2.5-vl-3b-q4",
-        "hf-lfm2.5-audio-1.5b", "hf-lfm2.5-audio-1.5b-q4",
-        "hf-lfm2.5-audio-1.5b-jp", "hf-lfm2.5-audio-1.5b-jp-q4",
-        "hf-phi-4",
-    ), _LFM_MM_MISMATCH),
-    **dict.fromkeys((
-        "hf-lfm3-1.7b-q4", "hf-lfm3-1.7b-q8",
-        "hf-lfm3-vl-2b", "hf-lfm3-vl-2b-q4",
-        "hf-lfm3-audio-2b", "hf-lfm3-audio-2b-q4",
-        "hf-lfm3-omni-2b", "hf-lfm3-omni-2b-q4",
-    ), _LFM3_GGUF),
-}
+# T3000 / T3053 / T3058 / T3090: catalog entries whose GGUF/config conversion is intentionally refused by the converter today.
+# (All 16 LFM2.5/LFM3 VL/Audio/Omni entries were resolved in T3058 via multimodal text-config unwrap;
+# hf-phi-4 was resolved in T3057 via COMPATIBLE_GGUF_ARCHITECTURES ("llama", "phi3") and removed in T3090.)
+UNCONVERTIBLE: dict[str, str] = {}
+# T3142: canonical catalog task values; non-chat tasks skip chat-template comparison unless templated or pfml.
+VALID_TASKS: frozenset[str] = frozenset(
+    {"text-generation", "vision", "audio", "embedding", "reranking", "seq2seq", "translation", "tts"}
+)
+NON_CHAT_TASKS: frozenset[str] = frozenset({"embedding", "reranking", "seq2seq", "translation", "audio", "tts"})
 # The reference of a GGUF that has its own vocabulary: the original at the revision the list had before the GGUF
 # (T136's first stage; T144). A GGUF with the original's vocabulary (hf.vocabulary, T136's second stage) says its own.
 ORIGINALS = {"Qwen/Qwen2.5-0.5B-Instruct": "7ae557604adf67be50417f59c2c2f167def9a775",
@@ -612,8 +601,18 @@ def lenient(model_id):
                  if model_id == key or key.endswith("-") and model_id.startswith(key)), None)
 
 
+def is_chat_task(entry):
+    """T3142: whether an entry targets a chat/text-generation task (or declares explicit template/pfml)."""
+    task = entry.get("task")
+    if task is not None and task not in VALID_TASKS:
+        raise ValueError(f"{entry.get('id', '<unknown>')}.task: unsupported task {task!r}")
+    return not (task in NON_CHAT_TASKS and not entry.get("template") and not entry.get("pfml"))
+
+
 def has_curated_format(entry):
     """T3053: whether an entry declares a catalog-level format/BOS or is tracked in format_check's curated tables."""
+    if not is_chat_task(entry):
+        return False
     mid = entry["id"]
     return bool(
         entry.get("template")

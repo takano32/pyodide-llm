@@ -23,6 +23,7 @@
 // output value by value then gates every value of a head by the same one.
 // T283: what wo reads may be normalized first (a BitNet b1.58's rms_att_sub_weight, of the attention's width).
 import { BATCH, KIND } from "../jobs.ts";
+import { alibiAttentionCpu, clipQkvInPlace, resolveAlibiSlopes } from "./classic-ops.ts";
 import { aggregateKeyBlocksCpu, createCheckpointSparseIndexer, selectSparseBlocksCpu, sparseAttentionCpu } from "./sparse-attn.ts";
 import type { Core, Kind, Layers, Product } from "./kinds.ts";
 import type { Footprint } from "./memory.ts";
@@ -124,6 +125,8 @@ export const attention: Kind = {
     // float32; T612: with the scores capped, a Gemma 2's, the cap its ninth argument)
     const attnSinks = floats("attn_sinks");
     const cap = plan.score_softcap;
+    const clipQkv = extensions?.classic?.clipQkv ?? plan.clip_qkv ?? 0;
+    const alibiSlopesVec = resolveAlibiSlopes(extensions?.classic?.alibi, heads);
     const scores = attnSinks ? (cache.half ? KIND.attention_f16_sinks : KIND.attention_sinks)
       : cap ? (cache.half ? KIND.attention_f16_capped : KIND.attention_capped) : cache.half ? KIND.attention_f16 : KIND.attention;
     return {
@@ -159,6 +162,13 @@ export const attention: Kind = {
           if (bq) k.add(qt, bq + a * QF, qDim);
           if (bk && own) k.add(kt, bk + a * KF, kvDim);
           if (bv && own) k.add(vt, bv + a * KF, kvDim);
+          if (clipQkv > 0) {
+            clipQkvInPlace(room.F, qt / 4, qDim, clipQkv);
+            if (own) {
+              clipQkvInPlace(room.F, kt / 4, kvWidth, clipQkv);
+              clipQkvInPlace(room.F, vt / 4, kvWidth, clipQkv);
+            }
+          }
           if (qNorm) {
             for (let h = 0; h < heads; h++) k.rms_norm(qt + h * HS, qt + h * HS, qNorm + stack * HS, headSize, eps);
             if (own) for (let h = 0; h < kvHeads; h++) k.rms_norm(kt + h * HS, kt + h * HS, kNorm + kept * HS, headSize, eps);
@@ -260,6 +270,32 @@ export const attention: Kind = {
                 blockSize: sa.block_size,
               });
               F.set(spOut, (xb + t * S) / 4);
+            }
+          } else if (alibiSlopesVec && !cache.half) {
+            const F = room.F;
+            const sinksAt = attnSinks ? (attnSinks + a * heads * 4) / 4 : 0;
+            for (let t = 0; t < count; t++) {
+              const pos = pos0 + t;
+              const from = window ? Math.max(0, pos + 1 - window) : 0;
+              alibiAttentionCpu({
+                out: F,
+                outOff: (xb + t * S) / 4,
+                q: F,
+                qOff: (q + t * S) / 4,
+                keys: F,
+                values: F,
+                keyOffOf: (p) => (keys + slotOf(p)) / 4,
+                valOffOf: (p) => (values + slotOf(p)) / 4,
+                from,
+                pos,
+                nHeads: heads,
+                nKvHeads: kvHeads,
+                headSize,
+                slopes: alibiSlopesVec,
+                scoreSoftcap: cap,
+                attnSinks: attnSinks ? F : null,
+                attnSinksOff: sinksAt,
+              });
             }
           } else {
             const jobs = [];

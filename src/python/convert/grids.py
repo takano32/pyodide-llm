@@ -29,6 +29,8 @@
 #   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 #   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 #   SOFTWARE.
+from typing import Any
+
 import numpy as np
 
 # the values of IQ4_XS, by the four bits of a weight (kvalues_iq4nl)
@@ -41,7 +43,7 @@ LEVELS = {"IQ2XXS": (8, 25, 43), "IQ2XS": (8, 25, 43), "IQ2S": (8, 25, 43),
 GROUP = {"IQ2XXS": 8, "IQ2XS": 8, "IQ2S": 8, "IQ3XXS": 4, "IQ3S": 4, "IQ1S": 8}
 
 
-def grid(name):
+def grid(name: str) -> np.ndarray[Any, Any]:
     """The grid called name as (entries, the values of an entry) of int8: IQ2XXS 256 x 8, IQ2XS 512 x 8, IQ2S 1024 x 8,
     IQ3XXS 256 x 4, IQ3S 512 x 4, and IQ1S 2048 x 8, which IQ1_M reads as well."""
     digits = np.frombuffer(DIGITS[name].encode(), dtype=np.uint8) - np.uint8(48)
@@ -222,18 +224,19 @@ _IQ3S = (
     "31470247054722572457206713670077"
 )
 
-from convert.grids_iq1s import _IQ1S
+from convert.grids_iq1s import IQ1S_DIGITS as _IQ1S
 
 DIGITS = {"IQ2XXS": _IQ2XXS, "IQ2XS": _IQ2XS, "IQ2S": _IQ2S, "IQ3XXS": _IQ3XXS, "IQ3S": _IQ3S, "IQ1S": _IQ1S}
 
 
-def codebooks():
+def codebooks() -> tuple[bytes, dict[str, int]]:
     """The codebooks as a checkpoint with rows of llama.cpp's blocks carries them (T363: the row "codebooks" of
     engine/layout.py, engine/dtypes.py's CODEBOOKS bytes), where the kernels read them: the grids one after the other,
     in DIGITS' order, an entry after the other and a value a byte (int8), then IQ4NL's 16 values. -> (the bytes, {a
     grid's name, or "IQ4NL": where it begins})."""
     tables = {**{name: grid(name) for name in DIGITS}, "IQ4NL": IQ4NL}
-    places, at = {}, 0
+    places: dict[str, int] = {}
+    at = 0
     for name, table in tables.items():
         places[name], at = at, at + table.size
     return b"".join(table.tobytes() for table in tables.values()), places

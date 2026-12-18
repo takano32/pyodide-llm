@@ -286,12 +286,32 @@ def named_tokens(config):
     return {name: config_token(config, name) for name in names}
 
 
-def scope_of(specials, messages, generation):
+def scope_of(
+    specials,
+    messages,
+    generation,
+    *,
+    tools=None,
+    enable_thinking=None,
+    reasoning_effort=None,
+    documents=None,
+):
     """The names a template is rendered with, as transformers' apply_chat_template passes them."""
-    return {"messages": messages, "add_generation_prompt": generation,
-            "bos_token": specials.get("bos_token", ""), "eos_token": specials.get("eos_token", ""),
-            **{name: token for name, token in specials.items() if token and name not in ("bos_token", "eos_token")},
-            "tools": None, "tools_json": None, "documents": None}
+    scope = {
+        "messages": messages,
+        "add_generation_prompt": generation,
+        "bos_token": specials.get("bos_token", ""),
+        "eos_token": specials.get("eos_token", ""),
+        **{name: token for name, token in specials.items() if token and name not in ("bos_token", "eos_token")},
+        "tools": tools,
+        "tools_json": None,
+        "documents": documents,
+    }
+    if enable_thinking is not None:
+        scope["enable_thinking"] = bool(enable_thinking)
+    if reasoning_effort is not None:
+        scope["reasoning_effort"] = reasoning_effort
+    return scope
 
 
 def answer_end(template, specials, mark="\x00prompt\x00", answer="\x00answer\x00"):
@@ -358,7 +378,18 @@ def _fold_system_into_user(messages, system_text):
     return [{"role": "user", "content": system_text}, *folded]
 
 
-def render_messages_safe(template, specials, messages, system_prompt="", add_generation_prompt=True):
+def render_messages_safe(
+    template,
+    specials,
+    messages,
+    system_prompt="",
+    add_generation_prompt=True,
+    *,
+    tools=None,
+    enable_thinking=None,
+    reasoning_effort=None,
+    documents=None,
+):
     """T1371: Render a chat template safely with optional custom system prompt.
 
     - Empty / whitespace-only system prompts are omitted cleanly without injecting a blank system turn.
@@ -387,20 +418,26 @@ def render_messages_safe(template, specials, messages, system_prompt="", add_gen
         sys_parts.insert(0, custom)
     merged_system = "\n\n".join(sys_parts)
 
+    kwargs = {
+        "tools": tools,
+        "enable_thinking": enable_thinking,
+        "reasoning_effort": reasoning_effort,
+        "documents": documents,
+    }
     if not merged_system:
-        text = rendered(template, scope_of(specials, non_system, add_generation_prompt))
+        text = rendered(template, scope_of(specials, non_system, add_generation_prompt, **kwargs))
         return text, "omitted_empty"
 
     with_system = [{"role": "system", "content": merged_system}, *non_system]
     try:
-        native = rendered(template, scope_of(specials, with_system, add_generation_prompt))
+        native = rendered(template, scope_of(specials, with_system, add_generation_prompt, **kwargs))
         if merged_system in native:
             return native, "native"
     except jinja2.exceptions.TemplateError:
         pass
 
     folded = _fold_system_into_user(non_system, merged_system)
-    fallback_text = rendered(template, scope_of(specials, folded, add_generation_prompt))
+    fallback_text = rendered(template, scope_of(specials, folded, add_generation_prompt, **kwargs))
     return fallback_text, "folded_into_user"
 
 
@@ -425,6 +462,26 @@ MULTIMODAL_PLACEHOLDERS = {
         "image": "<|image|>",
         "audio": "<|audio|>",
         "video": "<|video|>",
+    },
+    "vlm": {
+        "image": "<image>",
+        "audio": "<audio>",
+        "video": "<video>",
+    },
+    "audio": {
+        "image": "<image>",
+        "audio": "<audio>",
+        "video": "<video>",
+    },
+    "glm4v": {
+        "image": "<|begin_of_image|><|image|><|end_of_image|>",
+        "audio": "<|audio|>",
+        "video": "<|begin_of_video|><|video|><|end_of_video|>",
+    },
+    "internvl": {
+        "image": "<image>",
+        "audio": "<audio>",
+        "video": "<video>",
     },
 }
 

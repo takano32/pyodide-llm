@@ -34,6 +34,7 @@ fn main(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_id) lid: vec
   let tid = lid.x;
   let n_exp = min(em_p.experts, 256u);
   if (token >= em_p.tokens || n_exp == 0u) { return; }
+  if (em_p.dim == 0u) { return; }
   let x_base = token * em_p.x_stride;
   let r_base = em_p.layer_offset;
   let bias_base = r_base / em_p.dim;

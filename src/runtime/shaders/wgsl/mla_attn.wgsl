@@ -26,6 +26,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = id.x;
   let h = id.y;
   if (h >= mla_p.n_heads || c >= mla_p.kv_lora_rank) { return; }
+  if (mla_p.qk_head_dim == 0u) { return; }
 
   let q_abs_base = h * mla_p.kv_lora_rank;
   let q_rope_base = h * mla_p.qk_rope_head_dim;

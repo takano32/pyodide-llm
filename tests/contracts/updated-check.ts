@@ -296,6 +296,8 @@ const LATER: Record<string, [string, string][]> = {
     ['import("../shaders/sparse-attn.ts"))', "quiet: T1025 lazy sparse/MLA shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
     ['import("../shaders/stateful.ts"))', "quiet: T1025 lazy stateful/RWKV shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
     ['import("../shaders/mxfp4.ts"))', "quiet: T1025 lazy MXFP4 shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("./extended-shaders.ts"))', "quiet: T3139 lazy extended shader bundle returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/mlx4.ts"))', "quiet: T3139 lazy MLX4 shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
   ],
   "src/runtime/benchmark/gpu/matvec.ts": [
     ['built("simdkernel_plain.wasm")).arrayBuffer());', "said"],
@@ -328,7 +330,13 @@ const LATER: Record<string, [string, string][]> = {
     ['import("./presets.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./sources-list.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./json-schema-ui.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./tool-card.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./public-api.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./rag-panel.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./asr-panel.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./prewarm.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("../models/catalog-cache.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./chat-windowing.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
   ],
   "src/page/receiver.ts": [
     ['new Worker(new URL("../runtime/worker.ts", import.meta.url)', "said"],

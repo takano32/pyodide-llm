@@ -167,6 +167,8 @@ export const ArchSchema = picklist([
   "phi3",
   "stablelm",
   "gpt_oss",
+  "glm4",
+  "exaone4",
 ] as const);
 
 const LinearSchema = strictObj({
@@ -217,6 +219,7 @@ export const OptionsSchema = looseObj({
   kv_shared: opt(nullable(KvSharedSchema)),
   per_layer: opt(num()),
   attn_sinks: opt(bool()),
+  post_norm: opt(bool()),
 });
 
 export const KeptHeadSchema = strictObj({

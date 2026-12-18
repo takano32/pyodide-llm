@@ -1,4 +1,4 @@
-"""T317, T1541: MLX 4-bit affine (group_size=64) weight reader and HF tensor adapter.
+"""T317, T1541, T3111: MLX 4-bit/8-bit affine weight reader and HF tensor adapter.
 
 Supports Apple MLX quantized safetensors checkpoints (e.g. mlx-community/clef-flash-4bit):
 - Packed uint32 weights with LSB-first nibbles: q[i] = (word >> (bits * i)) & ((1 << bits) - 1)
@@ -53,6 +53,20 @@ def _validate_quant_params(bits: object, group_size: object, *, require_packing_
     if require_packing_multiple and group_size % per_word != 0:
         raise ValueError(f"group_size ({group_size}) must be a multiple of {per_word} for {bits}-bit packing")
     return bits, group_size
+
+
+def _as_finite_f32_array(value: object, *, name: str) -> np.ndarray:
+    if value is None:
+        raise ValueError(f"{name} must not be None")
+    raw = np.asarray(value)
+    if raw.dtype == np.bool_ or not (np.issubdtype(raw.dtype, np.floating) or np.issubdtype(raw.dtype, np.integer)):
+        raise ValueError(f"{name} must have a real numeric dtype, got {raw.dtype}")
+    arr = raw.astype(np.float32, copy=False)
+    if arr.size == 0:
+        raise ValueError(f"{name} must not be empty")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f"{name} must contain only finite values")
+    return arr
 
 
 def _read_safetensors_array(raw: memoryview, info: Mapping[str, Any]) -> np.ndarray:
@@ -116,15 +130,18 @@ def dequantize_mlx_affine(
     bits, group_size = _validate_quant_params(bits, group_size, require_packing_multiple=False)
     per_word = 32 // bits
     mask = np.uint32((1 << bits) - 1)
-    w = np.asarray(weight_u32, dtype=np.uint32)
+    if weight_u32 is None:
+        raise ValueError("weight_u32 must not be None")
+    raw_w = np.asarray(weight_u32)
+    if not np.issubdtype(raw_w.dtype, np.integer):
+        raise ValueError(f"weight_u32 must have an integer dtype, got {raw_w.dtype}")
+    w = raw_w.astype(np.uint32, copy=False)
     if w.ndim < 1:
         raise ValueError("weight_u32 must have at least 1 dimension")
-    s = np.asarray(scales, dtype=np.float32)
-    b = np.asarray(biases, dtype=np.float32)
-    if not np.all(np.isfinite(s)):
-        raise ValueError("scales must contain only finite values")
-    if not np.all(np.isfinite(b)):
-        raise ValueError("biases must contain only finite values")
+    if w.size == 0 or w.shape[-1] == 0:
+        raise ValueError("Cannot MLX-dequantize an empty tensor")
+    s = _as_finite_f32_array(scales, name="scales")
+    b = _as_finite_f32_array(biases, name="biases")
 
     shifts = np.arange(per_word, dtype=np.uint32) * np.uint32(bits)
     # Unpack LSB-first along last dimension: (..., packed_cols, per_word) -> (..., cols)
@@ -140,7 +157,10 @@ def dequantize_mlx_affine(
     if b.shape != expected_sb_shape:
         raise ValueError(f"biases shape {b.shape} does not match expected {expected_sb_shape} for group_size={group_size}")
     grouped = flat.reshape(*w.shape[:-1], cols // group_size, group_size)
-    return (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
+    out = (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
+    if not np.all(np.isfinite(out)):
+        raise ValueError("MLX dequantized weights contain non-finite values (NaN/Inf)")
+    return out
 
 
 def quantize_mlx_affine(
@@ -168,6 +188,8 @@ def quantize_mlx_affine(
     maxs = grouped.max(axis=-1)
     spans = maxs - mins
     raw_scales = (spans / np.float32(qmax)).astype(np.float32)
+    if not np.all(np.isfinite(spans)) or not np.all(np.isfinite(raw_scales)):
+        raise ValueError("Cannot MLX-quantize weights: non-finite scale range overflow")
     scales = np.where(raw_scales > 0, raw_scales, np.float32(1.0))
     biases = mins.astype(np.float32)
     q = np.clip(np.round((grouped - biases[..., None]) / scales[..., None]), 0, qmax).astype(np.uint32)

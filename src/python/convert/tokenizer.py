@@ -1,5 +1,5 @@
-# The tokenizer's conversion: tokenizer.json (Unigram, byte-level BPE, a sentencepiece BPE model written out) and
-# sentencepiece models to tokenizer.bin and the options the engine needs.
+# The tokenizer's conversion: tokenizer.json (Unigram, byte-level BPE, a sentencepiece BPE model written out, WordPiece,
+# WordLevel) and sentencepiece models to tokenizer.bin and the options the engine needs.
 import json
 import struct
 
@@ -71,14 +71,85 @@ def tokenizer_kind_of(tokenizer):
     return "BPE" if "merges" in model else "Unigram"
 
 
+def _validate_dict_vocab(tokenizer, kind):
+    """Validate a dict-backed tokenizer.json vocabulary (WordPiece / WordLevel) and return (texts, unk_token, unk_id)."""
+    model = tokenizer["model"]
+    vocab = model.get("vocab")
+    if not isinstance(vocab, dict) or not vocab:
+        raise ValueError(f"This {kind} tokenizer.json has a missing or empty vocab.")
+    texts = {}
+    for token_text, token_id in vocab.items():
+        if not isinstance(token_text, str) or isinstance(token_id, bool) or not isinstance(token_id, int) or token_id < 0:
+            raise ValueError(f"This {kind} tokenizer.json has an invalid vocab entry: {token_text!r}: {token_id!r}.")
+        if token_id in texts:
+            raise ValueError(f"This {kind} tokenizer.json maps duplicate id {token_id} to both {texts[token_id]!r} and {token_text!r}.")
+        texts[token_id] = token_text
+    added_ids = {}
+    for token in tokenizer.get("added_tokens", []):
+        if isinstance(token.get("id"), int) and not isinstance(token.get("id"), bool) and isinstance(token.get("content"), str):
+            texts.setdefault(token["id"], token["content"])
+            added_ids.setdefault(token["content"], token["id"])
+    unk_token = model.get("unk_token")
+    unk_id = None
+    if unk_token is not None:
+        if not isinstance(unk_token, str) or not unk_token:
+            raise ValueError(f"This {kind} tokenizer.json has an invalid unk_token: {unk_token!r}.")
+        if unk_token in vocab:
+            unk_id = vocab[unk_token]
+        elif unk_token in added_ids:
+            unk_id = added_ids[unk_token]
+        else:
+            raise ValueError(f"This {kind} tokenizer.json names unk_token {unk_token!r} which is not in vocab.")
+    return texts, unk_token, unk_id
+
+
+def _validate_wordpiece_params(model):
+    """Validate optional WordPiece parameters and return (continuing_subword_prefix, max_input_chars_per_word)."""
+    prefix = model.get("continuing_subword_prefix", "##")
+    if not isinstance(prefix, str):
+        raise ValueError(f"This WordPiece tokenizer.json has an invalid continuing_subword_prefix: {prefix!r}.")
+    max_chars = model.get("max_input_chars_per_word", 100)
+    if isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars <= 0:
+        raise ValueError(f"This WordPiece tokenizer.json has an invalid max_input_chars_per_word: {max_chars!r}.")
+    return prefix, max_chars
+
+
+def _dict_vocab_pieces(tokenizer, kind):
+    texts, unk_token, _ = _validate_dict_vocab(tokenizer, kind)
+    special = {token["content"] for token in tokenizer.get("added_tokens", []) if token.get("special")}
+    for id in range(max(texts) + 1):
+        text = texts.get(id)
+        if text is None:
+            raise ValueError(f"This tokenizer.json has no piece with id {id}.")
+        matchable = text not in special and text != unk_token
+        yield text, 0.0 if matchable else UNMATCHABLE, matchable
+
+
+def tokenizer_json_wordpiece_pieces(tokenizer):
+    """T3117: WordPiece (BERT, E5, MPNet) vocabulary pieces from tokenizer.json."""
+    _validate_wordpiece_params(tokenizer["model"])
+    yield from _dict_vocab_pieces(tokenizer, "WordPiece")
+
+
+def tokenizer_json_wordlevel_pieces(tokenizer):
+    """T3117: WordLevel vocabulary pieces from tokenizer.json."""
+    yield from _dict_vocab_pieces(tokenizer, "WordLevel")
+
+
 def tokenizer_json_pieces(tokenizer):
     kind = tokenizer_kind_of(tokenizer)
     if kind == "BPE":
         yield from tokenizer_json_bpe_pieces(tokenizer)
         return
+    if kind == "WordPiece":
+        yield from tokenizer_json_wordpiece_pieces(tokenizer)
+        return
+    if kind == "WordLevel":
+        yield from tokenizer_json_wordlevel_pieces(tokenizer)
+        return
     if kind != "Unigram":
-        raise ValueError(f"This tokenizer.json is a {kind} model: only Unigram and byte-level BPE ones are "
-                         f"supported (or a sentencepiece tokenizer.model).")
+        raise ValueError(f"This tokenizer.json is a {kind} model: only Unigram, byte-level BPE, WordPiece, and "
+                         f"WordLevel ones are supported (or a sentencepiece tokenizer.model).")
     special = {token["content"] for token in tokenizer["added_tokens"] if token["special"]}
     for id, (text, score) in enumerate(tokenizer["model"]["vocab"]):
         is_byte = len(text) == 6 and text.startswith("<0x") and text.endswith(">")
@@ -119,15 +190,56 @@ def tokenizer_json_bpe_pieces(tokenizer):
         yield text, ranks.get(text, UNMATCHABLE), text in ranks and text not in special
 
 
+def _is_lowercased(normalizer):
+    """Return True if the normalizer applies Lowercase or BertNormalizer(lowercase=True)."""
+    steps = [normalizer or {}]
+    while steps:
+        step = steps.pop()
+        if not isinstance(step, dict):
+            continue
+        steps += step.get("normalizers") or []
+        if step.get("type") == "Lowercase":
+            return True
+        if step.get("type") == "BertNormalizer" and step.get("lowercase") is True:
+            return True
+    return False
+
+
 def tokenizer_json_options(tokenizer):
     """What the engine has to know about this tokenizer: Llama(tokenizer_kind=, nfkc=, nfc=, pretokenizer=). A
     "Precompiled" normalizer is sentencepiece's own map, which goes into tokenizer.bin (tokenizer_json_charsmap)."""
-    normalizers = json.dumps(tokenizer.get("normalizer") or {})
+    normalizer = tokenizer.get("normalizer") or {}
+    normalizers = json.dumps(normalizer)
     nfkc = '"NFKC"' in normalizers
+    nfc = '"NFC"' in normalizers
     # T400: a Lowercase normalizer lowers the text before the model reads it (the engine lowers it before anything
-    # else, as T265's do_lower_case of a sentencepiece model)
-    lowered = {"lowercase": True} if '"Lowercase"' in normalizers else {}
-    if tokenizer_kind_of(tokenizer) != "BPE":
+    # else, as T265's do_lower_case of a sentencepiece model). T3117: also honor BertNormalizer(lowercase=True).
+    lowered = {"lowercase": True} if _is_lowercased(normalizer) else {}
+    kind = tokenizer_kind_of(tokenizer)
+    if kind == "WordPiece":
+        _, _, unk_id = _validate_dict_vocab(tokenizer, "WordPiece")
+        prefix, max_chars = _validate_wordpiece_params(tokenizer["model"])
+        return {
+            "tokenizer_kind": "wordpiece",
+            "nfkc": nfkc,
+            "nfc": nfc,
+            "pretokenizer": word_pretokenizer_name(tokenizer.get("pre_tokenizer"), default="bert"),
+            **lowered,
+            **({"unknown": unk_id} if unk_id is not None else {}),
+            **({"continuing_subword_prefix": prefix} if prefix != "##" else {}),
+            **({"max_input_chars_per_word": max_chars} if max_chars != 100 else {}),
+        }
+    if kind == "WordLevel":
+        _, _, unk_id = _validate_dict_vocab(tokenizer, "WordLevel")
+        return {
+            "tokenizer_kind": "wordlevel",
+            "nfkc": nfkc,
+            "nfc": nfc,
+            "pretokenizer": word_pretokenizer_name(tokenizer.get("pre_tokenizer"), default="whitespace"),
+            **lowered,
+            **({"unknown": unk_id} if unk_id is not None else {}),
+        }
+    if kind != "BPE":
         # T635: where the spaces are written as "▁" and nothing puts one before the first text either (a Metaspace
         # that never prepends, a normalizer that only writes the spaces as "▁"), the engine puts it nowhere: "never"
         spaced = metaspaced(tokenizer)
@@ -136,9 +248,12 @@ def tokenizer_json_options(tokenizer):
                 **({"spaced": True} if spaced else {})}
     if written_out(tokenizer):
         return written_out_options(tokenizer)
-    return {"tokenizer_kind": "bytebpe", "nfkc": nfkc, "nfc": '"NFC"' in normalizers,
-            "pretokenizer": pretokenizer_name(tokenizer.get("pre_tokenizer")),
-            "ignore_merges": bool(tokenizer["model"].get("ignore_merges")), **lowered}
+    pre_spec = tokenizer.get("pre_tokenizer")
+    add_prefix = bytelevel_add_prefix_space(pre_spec)
+    return {"tokenizer_kind": "bytebpe", "nfkc": nfkc, "nfc": nfc,
+            "pretokenizer": pretokenizer_name(pre_spec),
+            "ignore_merges": bool(tokenizer["model"].get("ignore_merges")),
+            **({"spaced": True} if add_prefix else {}), **lowered}
 
 
 # T257: a sentencepiece BPE model written out as a tokenizer.json (a Gemma's, CAT-Translate 7B's, a Llama 2's): a "BPE"
@@ -383,6 +498,30 @@ def isolating(step, name):
     return (step.get("behavior"), bool(step.get("invert"))) in (("Isolated", False),) + ((("Removed", True),) if name in WHOLE else ())
 
 
+def word_pretokenizer_name(spec, default="bert"):
+    """T3117: map WordPiece / WordLevel pre_tokenizer configs to engine pretokenizer names."""
+    if not spec:
+        return default
+    steps = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
+    kinds = [step.get("type") for step in steps]
+    allowed = {"BertPreTokenizer", "Whitespace", "WhitespaceSplit", "Punctuation"}
+    if not kinds or not all(kind in allowed for kind in kinds):
+        raise ValueError(f"This tokenizer.json splits text in a way the engine does not know: {kinds}")
+    if "BertPreTokenizer" in kinds or "Punctuation" in kinds:
+        return "bert"
+    return "whitespace"
+
+
+def bytelevel_add_prefix_space(spec):
+    """T3117: return True if a standalone ByteLevel pre_tokenizer enables add_prefix_space."""
+    if not spec:
+        return False
+    steps = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
+    if any(step.get("type") == "Split" for step in steps):
+        return False
+    return any(step.get("type") == "ByteLevel" and bool(step.get("add_prefix_space")) for step in steps)
+
+
 def pretokenizer_name(spec):
     steps = spec.get("pretokenizers", [spec]) if spec else []
     kinds = [step["type"] for step in steps]
@@ -405,14 +544,12 @@ def pretokenizer_name(spec):
         return PRETOKENIZERS[patterns[0]]
     if "ByteLevel" not in kinds or not all(kind in ("ByteLevel", "Digits") for kind in kinds):
         raise ValueError(f"This tokenizer.json splits text in a way the engine does not know: {kinds}")
-    if not all(step.get("use_regex", True) for step in steps if step["type"] == "ByteLevel"):
-        raise ValueError("This tokenizer.json has a ByteLevel pre-tokenizer without its regex, which the engine "
-                         "does not know.")
-    if any(step["type"] == "ByteLevel" and step.get("add_prefix_space") for step in steps):
-        raise ValueError("This tokenizer.json adds a space in front of the text, which the engine does not do.")
     digits = [step for step in steps if step["type"] == "Digits"]
     if digits and not all(step.get("individual_digits") for step in digits):
         raise ValueError("This tokenizer.json groups digits in a way the engine does not know.")
+    use_regex = all(step.get("use_regex", True) for step in steps if step["type"] == "ByteLevel")
+    if not use_regex:
+        return "none" if not digits else "gpt2-digits"
     return "gpt2-digits" if digits else "gpt2"
 
 

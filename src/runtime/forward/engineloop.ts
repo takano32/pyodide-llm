@@ -66,6 +66,7 @@ export type EngineLoopInput = {
   attW: number;
   attB: number;
   attPost: number;
+  ffnPost?: number;
   bo: number;
   ffnW: number;
   ffnB: number;
@@ -73,6 +74,7 @@ export type EngineLoopInput = {
   finalB: number;
   layerScale: number;
   softcap: number;
+  logitScale?: number;
   channels: number[];
   columns: number;
   picked: number;
@@ -89,8 +91,8 @@ export function createEngineLoop(p: EngineLoopInput) {
   const {
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct,
-    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
-    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, hyperConnections = null, checkpointPle = null, extensions,
+    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, ffnPost = 0, bo, ffnW, ffnB, finalW, finalB,
+    layerScale, softcap, logitScale = 1, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, hyperConnections = null, checkpointPle = null, extensions,
   } = p;
 
   let unrounding = false;
@@ -255,6 +257,9 @@ export function createEngineLoop(p: EngineLoopInput) {
     const grSpec = gatedResidual ?? null;
     const grW = extensions?.gatedResidual ?? null;
     const ergo = extensions?.ergo ?? null;
+    const classic = extensions?.classic ?? null;
+    const postNorm = Boolean(classic?.postNorm);
+    const nonParametricLn = Boolean(classic?.nonParametricLayerNorm);
     const hc = hyperConnections;
     const useHyperConnections = Boolean(hc && residualStreams);
     const useGatedResidual = Boolean(grSpec && !useHyperConnections && grW && residualStreams);
@@ -320,7 +325,8 @@ export function createEngineLoop(p: EngineLoopInput) {
         }
       }
       for (let t = 0; t < count; t++) {
-        norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);
+        if (!postNorm && (attW || nonParametricLn)) norm(xb + t * S, x + t * S, attW ? attW + l * D : 0, attB ? attB + l * D : 0);
+        else F.copyWithin((xb + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);
         if (parallel) F.copyWithin((before + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);
       }
       steps[l](count, pos0);
@@ -340,15 +346,29 @@ export function createEngineLoop(p: EngineLoopInput) {
           );
           F.set(updated, xOff);
         } else {
-          if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
+          if (attPost && !postNorm) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
           k.add(x + t * S, xb2 + t * S, dim);
         }
       }
       for (let t = 0; t < count; t++) {
         if (bo) k.add(x + t * S, bo + l * D, dim);
-        norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
+        if (postNorm) {
+          const postAttW = attPost ? attPost + l * D : attW ? attW + l * D : 0;
+          if (postAttW || nonParametricLn) norm(x + t * S, x + t * S, postAttW, attB ? attB + l * D : 0);
+          F.copyWithin((xb + t * S) / 4, ((parallel ? before : x) + t * S) / 4, ((parallel ? before : x) + t * S) / 4 + dim);
+        } else if (ffnW || nonParametricLn) {
+          norm(xb + t * S, (parallel ? before : x) + t * S, ffnW ? ffnW + l * D : 0, ffnB ? ffnB + l * D : 0);
+        } else {
+          F.copyWithin((xb + t * S) / 4, ((parallel ? before : x) + t * S) / 4, ((parallel ? before : x) + t * S) / 4 + dim);
+        }
       }
       ffn(l, count);
+      if (postNorm) {
+        const postFfnW = ffnPost ? ffnPost + l * D : ffnW ? ffnW + l * D : 0;
+        if (postFfnW || nonParametricLn) {
+          for (let t = 0; t < count; t++) norm(x + t * S, x + t * S, postFfnW, ffnB ? ffnB + l * D : 0);
+        }
+      }
       // T885.2.2: Prefetch next layer's hot experts into ExpertLruCache while stepping through layers
       if (extensions?.expertCache && l + 1 < stop) {
         const hot = extensions.expertCache.hotExperts(l + 1);
@@ -432,6 +452,10 @@ export function createEngineLoop(p: EngineLoopInput) {
     });
     (ownKinds ? matmulsByKind : matmulsAlike)(xb, 1, [[wcls, logits, 0, 0]]);
     if (channels.length) k.add_columns(logits, columns, picked, channels.length, vocab);
+    if (logitScale !== 1) {
+      const s = Math.fround(logitScale);
+      for (let i = logits / 4, end = i + vocab; i < end; i++) F[i] = Math.fround(F[i] * s);
+    }
     if (softcap) {
       for (let i = logits / 4, end = i + vocab; i < end; i++) F[i] = Math.fround(softcap * Math.fround(Math.tanh(Math.fround(F[i] / softcap))));
     }

@@ -1,5 +1,6 @@
 // shaders/attentionvec.ts (T706): decode token flash_attn_vec shaders split from shaders/attention.ts.
 import { STEP } from "./common.ts";
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; sinks?: boolean; none?: string };
 export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; sinks?: boolean; none?: string };
@@ -39,6 +40,9 @@ import { HALVES } from "./attention.ts";
 // the same sum), and nwg goes up to FLASH_VEC_LANES (this project's, as flashTile's LANES: llama.cpp's vec path needs
 // subgroups).
 export const FLASH_VEC_KV_TILE = 32, FLASH_VEC_LANES = 32;
+/** Workgroup-memory subgroup fallback helper module (`wgsl/subgroup_fallback.wgsl`). */
+export const SUBGROUP_FALLBACK = WGSL_MODULES.subgroup_fallback;
+const SUBGROUP_FALLBACK_BODY = SUBGROUP_FALLBACK.slice(SUBGROUP_FALLBACK.indexOf("var<workgroup>"));
 export const flashVecShape = ({ headSize, subgroups, sinks, threads, subgroupMin = 4, subgroupMax = 128 }: Pick<FlashVecShape, "headSize" | "subgroups" | "sinks"> & { threads: number } & Subgroups): FlashVecShape => {
   const least = subgroups ? subgroupMin : FLASH_VEC_LANES, wgSize = subgroups ? subgroupMax : FLASH_VEC_LANES;
   const lowest = headSize & -headSize, dSplit = Math.min(least, 4, Math.max(lowest / 4, 1));
@@ -72,31 +76,7 @@ fn shuffle_down4(value: vec4<f32>, delta: u32) -> vec4<f32> { return subgroupShu
 fn shuffle(value: f32, source: u32) -> f32 { return subgroupShuffle(value, source); }
 fn lanes_max(value: f32) -> f32 { return subgroupMax(value); }
 fn lanes_add(value: f32) -> f32 { return subgroupAdd(value); }
-fn lanes_add4(value: vec4<f32>) -> vec4<f32> { return subgroupAdd(value); }` : /* wgsl */ `
-const LANES: u32 = ${wgSize}u;
-var<workgroup> lanes: array<vec4<f32>, LANES>;
-var<private> lane: u32;
-fn exchange(value: vec4<f32>, source: u32) -> vec4<f32> {
-  lanes[lane] = value;
-  workgroupBarrier();
-  let got = lanes[min(source, LANES - 1u)];
-  workgroupBarrier();
-  return got;
-}
-fn shuffle_down(value: f32, delta: u32) -> f32 { return exchange(vec4<f32>(value), lane + delta).x; }
-fn shuffle_down4(value: vec4<f32>, delta: u32) -> vec4<f32> { return exchange(value, lane + delta); }
-fn shuffle(value: f32, source: u32) -> f32 { return exchange(vec4<f32>(value), source).x; }
-fn lanes_max(value: f32) -> f32 {
-  var v = value;
-  for (var delta = LANES / 2u; delta > 0u; delta >>= 1u) { v = max(v, exchange(vec4<f32>(v), lane ^ delta).x); }
-  return v;
-}
-fn lanes_add4(value: vec4<f32>) -> vec4<f32> {
-  var v = value;
-  for (var delta = LANES / 2u; delta > 0u; delta >>= 1u) { v += exchange(v, lane ^ delta); }
-  return v;
-}
-fn lanes_add(value: f32) -> f32 { return lanes_add4(vec4<f32>(value)).x; }`);
+fn lanes_add4(value: vec4<f32>) -> vec4<f32> { return subgroupAdd(value); }` : `\nconst LANES: u32 = ${wgSize}u;\n${SUBGROUP_FALLBACK_BODY}`);
 const FLASH_VEC_PARAMS = /* wgsl */ `struct Params { heads: u32, kvHeads: u32, scale: f32, nwg: u32, stats: u32, window: u32, softcap: f32, sinkOffset: u32 }`;
 const flashVecHead = (subgroups: boolean) => (subgroups ? "diagnostic(off, subgroup_uniformity);\nenable subgroups;\nrequires subgroup_id;\n" : "");
 

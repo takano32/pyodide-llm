@@ -2,15 +2,27 @@
 Reciprocal Rank Fusion weight evaluation, proper-noun boost, and lightweight Cross-Encoder Reranker)."""
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-from engine.rag import DocumentChunk, SearchHit, VectorIndex
+import numpy as np
+
+from engine.rag import (
+    DEFAULT_MAX_CHUNKS,
+    DEFAULT_MAX_INDEX_BYTES,
+    DocumentChunk,
+    SearchHit,
+    VectorIndex,
+)
+
+if TYPE_CHECKING:
+    from engine.encoder import BidirectionalEncoder, PoolingMode
 
 RagSearchMode = Literal["vector", "hybrid", "hybrid_rerank"]
 
@@ -412,9 +424,44 @@ class HybridRagRetriever:
         bm25_index: BM25Index | None = None,
         reranker: CrossEncoderReranker | None = None,
     ) -> None:
-        self.vector_index = vector_index or VectorIndex()
-        self.bm25_index = bm25_index or BM25Index()
-        self.reranker = reranker or CrossEncoderReranker()
+        self.vector_index = vector_index if vector_index is not None else VectorIndex()
+        self.bm25_index = bm25_index if bm25_index is not None else BM25Index()
+        self.reranker = reranker if reranker is not None else CrossEncoderReranker()
+
+    @classmethod
+    def from_encoder_and_reranker(
+        cls,
+        *,
+        encoder: BidirectionalEncoder | None = None,
+        reranker: Any | None = None,
+        tokenize_fn: Callable[[str], Sequence[int]] | None = None,
+        pair_tokenize_fn: Callable[[str, str], Sequence[int]] | None = None,
+        max_chunks: int = DEFAULT_MAX_CHUNKS,
+        max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
+    ) -> HybridRagRetriever:
+        """T3092: Build a HybridRagRetriever backed by ``engine.encoder`` and/or ``engine.reranker``."""
+        if encoder is not None:
+            embed_fn = make_encoder_embed_fn(encoder, tokenize_fn=tokenize_fn)
+            vector_index = VectorIndex(
+                embed_fn=embed_fn,
+                dim=encoder.config.hidden_size,
+                max_chunks=max_chunks,
+                max_index_bytes=max_index_bytes,
+            )
+        else:
+            vector_index = VectorIndex(
+                max_chunks=max_chunks,
+                max_index_bytes=max_index_bytes,
+            )
+
+        if reranker is None:
+            hybrid_reranker: CrossEncoderReranker | None = None
+        elif isinstance(reranker, CrossEncoderReranker):
+            hybrid_reranker = reranker
+        else:
+            hybrid_reranker = make_neural_reranker(reranker, pair_tokenize_fn=pair_tokenize_fn)
+
+        return cls(vector_index=vector_index, reranker=hybrid_reranker)
 
     def add_chunks(self, chunks: Sequence[DocumentChunk]) -> None:
         for chunk in chunks:
@@ -775,3 +822,179 @@ def expand_followup_query(
     if not selected:
         return clean_query
     return f"{clean_query} {' '.join(selected)}"
+
+
+def _hash_token_id(token: str, vocab_size: int, *, reserve_low: int = 4) -> int:
+    """Deterministically map a string token into ``[low, vocab_size - 1]``."""
+    if vocab_size <= 1:
+        return 0
+    low = min(reserve_low, vocab_size - 1)
+    span = max(1, vocab_size - low)
+    digest = hashlib.blake2b(token.encode("utf-8"), digest_size=4).digest()
+    return low + (int.from_bytes(digest, "little") % span)
+
+
+def default_encoder_tokenize(
+    text: str,
+    *,
+    vocab_size: int,
+    max_length: int = 512,
+    cls_token_id: int = 1,
+    sep_token_id: int = 2,
+) -> list[int]:
+    """Deterministic fallback tokenizer mapping text into valid encoder token IDs."""
+    if vocab_size <= 0:
+        raise ValueError("vocab_size must be positive")
+    if max_length <= 0:
+        raise ValueError("max_length must be positive")
+    cls_id = min(cls_token_id, vocab_size - 1)
+    sep_id = min(sep_token_id, vocab_size - 1)
+    tokens = tokenize_hybrid(text)
+    if not tokens:
+        return [cls_id]
+    reserve = 4 if vocab_size > 4 else 0
+    body_limit = max(1, max_length - 2) if max_length >= 3 else max_length
+    body = [_hash_token_id(tok, vocab_size, reserve_low=reserve) for tok in tokens[:body_limit]]
+    if max_length >= 3:
+        return [cls_id, *body, sep_id]
+    return body[:max_length]
+
+
+def default_pair_tokenize(
+    query: str,
+    document: str,
+    *,
+    vocab_size: int,
+    max_length: int = 512,
+    cls_token_id: int = 1,
+    sep_token_id: int = 2,
+) -> list[int]:
+    """Deterministic fallback pair tokenizer ``[CLS] query [SEP] document [SEP]``."""
+    if vocab_size <= 0:
+        raise ValueError("vocab_size must be positive")
+    if max_length <= 0:
+        raise ValueError("max_length must be positive")
+    cls_id = min(cls_token_id, vocab_size - 1)
+    sep_id = min(sep_token_id, vocab_size - 1)
+    reserve = 4 if vocab_size > 4 else 0
+    q_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(query)]
+    d_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(document)]
+    if max_length < 4:
+        combined = (q_toks + d_toks)[:max_length]
+        return combined if combined else [cls_id]
+    budget = max_length - 3
+    q_budget = min(len(q_toks), max(1, budget // 3))
+    d_budget = max(0, budget - q_budget)
+    return [cls_id, *q_toks[:q_budget], sep_id, *d_toks[:d_budget], sep_id]
+
+
+def pad_token_id_batch(
+    sequences: Sequence[Sequence[int]],
+    *,
+    pad_token_id: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Pad variable-length token ID sequences into ``(input_ids, attention_mask)`` int64 matrices."""
+    if not sequences:
+        return np.zeros((0, 0), dtype=np.int64), np.zeros((0, 0), dtype=np.int64)
+    max_len = max(len(seq) for seq in sequences)
+    if max_len == 0:
+        raise ValueError("Token ID sequences must be non-empty.")
+    batch = len(sequences)
+    ids = np.full((batch, max_len), int(pad_token_id), dtype=np.int64)
+    mask = np.zeros((batch, max_len), dtype=np.int64)
+    for i, seq in enumerate(sequences):
+        if len(seq) == 0:
+            raise ValueError(f"Token ID sequence at index {i} is empty.")
+        n = len(seq)
+        ids[i, :n] = np.asarray(seq, dtype=np.int64)
+        mask[i, :n] = 1
+    return ids, mask
+
+
+def make_encoder_embed_fn(
+    encoder: BidirectionalEncoder,
+    *,
+    tokenize_fn: Callable[[str], Sequence[int]] | None = None,
+    pooling: PoolingMode | None = None,
+    normalize: bool | None = None,
+) -> Callable[[str], np.ndarray]:
+    """T3092: Adapt ``engine.encoder.BidirectionalEncoder`` into a ``VectorIndex`` embed_fn."""
+    cfg = encoder.config
+    # XLM-RoBERTa shifts positions past padding_idx, so keep max_length within safe bounds.
+    safe_max_len = max(
+        1,
+        cfg.max_position_embeddings - (cfg.padding_idx + 1 if cfg.arch == "xlm-roberta" else 0),
+    )
+
+    def _embed(text: str) -> np.ndarray:
+        if tokenize_fn is not None:
+            raw_ids = list(tokenize_fn(text))
+            ids = raw_ids[:safe_max_len] if raw_ids else [0]
+        else:
+            ids = default_encoder_tokenize(
+                text,
+                vocab_size=cfg.vocab_size,
+                max_length=safe_max_len,
+            )
+        vec = encoder.encode(ids, pooling=pooling, normalize=normalize)
+        return np.asarray(vec, dtype=np.float32).reshape(-1)
+
+    return _embed
+
+
+def make_neural_reranker(
+    reranker: Any,
+    *,
+    pair_tokenize_fn: Callable[[str, str], Sequence[int]] | None = None,
+) -> CrossEncoderReranker:
+    """T3092: Adapt ``engine.reranker.CrossEncoderReranker`` or ``Qwen3Reranker`` to ``rag_hybrid.CrossEncoderReranker``."""
+    from engine.reranker import CrossEncoderReranker as NeuralCrossEncoderReranker
+    from engine.reranker import Qwen3Reranker
+
+    if isinstance(reranker, NeuralCrossEncoderReranker):
+        cfg = reranker.encoder.config
+        safe_max_len = max(
+            1,
+            cfg.max_position_embeddings - (cfg.padding_idx + 1 if cfg.arch == "xlm-roberta" else 0),
+        )
+
+        def _score_cross_encoder(query: str, text: str) -> float:
+            if pair_tokenize_fn is not None:
+                raw_ids = list(pair_tokenize_fn(query, text))
+                ids = raw_ids[:safe_max_len] if raw_ids else [0]
+            else:
+                ids = default_pair_tokenize(
+                    query,
+                    text,
+                    vocab_size=cfg.vocab_size,
+                    max_length=safe_max_len,
+                )
+            logits = reranker.score_logits([ids])
+            return float(logits[0])
+
+        return CrossEncoderReranker(score_fn=_score_cross_encoder)
+
+    if isinstance(reranker, Qwen3Reranker):
+        if reranker.logit_fn is None:
+            raise ValueError("Qwen3Reranker requires logit_fn to integrate with HybridRagRetriever.")
+
+        logit_fn = reranker.logit_fn
+        yes_id = reranker.yes_token_id
+        no_id = reranker.no_token_id
+        fallback_vocab = max(yes_id, no_id, 64) + 1
+
+        def _score_qwen3(query: str, text: str) -> float:
+            if pair_tokenize_fn is not None:
+                raw_ids = list(pair_tokenize_fn(query, text))
+                ids = raw_ids if raw_ids else [0]
+            else:
+                ids = default_pair_tokenize(query, text, vocab_size=fallback_vocab)
+            logits = np.asarray(logit_fn(ids), dtype=np.float32).reshape(-1)
+            return float(logits[yes_id] - logits[no_id])
+
+        return CrossEncoderReranker(score_fn=_score_qwen3)
+
+    raise TypeError(
+        "reranker must be engine.reranker.CrossEncoderReranker or Qwen3Reranker, "
+        f"got {type(reranker).__name__}"
+    )

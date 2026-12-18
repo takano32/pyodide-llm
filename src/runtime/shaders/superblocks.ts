@@ -499,4 +499,193 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   },
 } satisfies Record<BlockPacking, Superblock>;
 
+// ---- T3131: auxiliary/widened GGML dequantization definitions (TQ1_0, TQ2_0, Q8_1, Q8_K) matching
+// src/python/convert/superblocks.py (WIDENED) and src/python/convert/readers.py (Q8_1) bit-for-bit.
+// Kept separate from the 13-entry SUPERBLOCKS table (BlockPacking) so existing GPU pipelines,
+// device keys, and shaders-superblocks-audit-check remain unchanged.
+export type ExtendedBlockName = "TQ1_0" | "TQ2_0" | "Q8_1" | "Q8_K";
+type ExtendedBlock = {
+  values: number;
+  bytes: number;
+  helpers: string;
+  code: string;
+  scale(block: Uint8Array, at: number, bits: number): void;
+  weights(blocks: Uint8Array): Float32Array;
+};
+
+const f32At = (bytes: Uint8Array, at: number) => {
+  const view = new DataView(bytes.buffer, bytes.byteOffset + at, 4);
+  return view.getFloat32(0, true);
+};
+
+const atF32FromHalf = (offset: number) => (block: Uint8Array, at: number, bits: number) => {
+  const view = new DataView(block.buffer, block.byteOffset + at + offset, 4);
+  view.setFloat32(0, floatOfHalf(bits), true);
+};
+
+const base3Trit = (byte: number, digit: number): number => {
+  let left = byte & 255;
+  for (let i = 0; i < digit; i++) left = (left * 3) & 255;
+  return ((left * 3) >> 8) & 255;
+};
+
+export const EXTENDED_BLOCKS = {
+  // TQ1_0 (ggml type 34): 54 bytes, 256 ternary weights (-d, 0, +d).
+  // qs[0..31]: 5 trits/byte -> weights 32*n + m (0..159)
+  // qs[32..47]: 5 trits/byte -> weights 160 + 16*n + m (160..239)
+  // qh[48..51]: 4 trits/byte -> weights 240 + 4*n + m (240..255)
+  // d: float16 at bytes 52..53
+  TQ1_0: {
+    values: 256,
+    bytes: 54,
+    helpers: BLK_F16 + BLK_READ,
+    code: /* wgsl */ `
+fn blk_trit(at: u32, digit: u32) -> i32 {
+  var left = blk_byte(at);
+  for (var i = 0u; i < digit; i = i + 1u) {
+    left = (left * 3u) & 255u;
+  }
+  return i32(((left * 3u) >> 8u) & 255u) - 1;
+}
+fn tq1_0_value(block: u32, idx: u32) -> i32 {
+  if (idx < 160u) {
+    return blk_trit(block + (idx % 32u), idx / 32u);
+  }
+  if (idx < 240u) {
+    let j = idx - 160u;
+    return blk_trit(block + 32u + (j % 16u), j / 16u);
+  }
+  let j = idx - 240u;
+  return blk_trit(block + 48u + (j % 4u), j / 4u);
+}
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let base = 32u * g + 16u * col;
+  return vec4<u32>(
+    pack4xI8(vec4<i32>(tq1_0_value(block, base), tq1_0_value(block, base + 1u), tq1_0_value(block, base + 2u), tq1_0_value(block, base + 3u))),
+    pack4xI8(vec4<i32>(tq1_0_value(block, base + 4u), tq1_0_value(block, base + 5u), tq1_0_value(block, base + 6u), tq1_0_value(block, base + 7u))),
+    pack4xI8(vec4<i32>(tq1_0_value(block, base + 8u), tq1_0_value(block, base + 9u), tq1_0_value(block, base + 10u), tq1_0_value(block, base + 11u))),
+    pack4xI8(vec4<i32>(tq1_0_value(block, base + 12u), tq1_0_value(block, base + 13u), tq1_0_value(block, base + 14u), tq1_0_value(block, base + 15u))),
+  );
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = blk_f16(block + 52u);
+  return vec4<f32>(d, 0.0, d, 0.0);
+}`,
+    scale: at16(52),
+    weights(blocks: Uint8Array) {
+      if (blocks.length % 54 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 54`);
+      const out = new Float32Array((blocks.length / 54) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 54, t0 += 256) {
+        const d = halfAt(blocks, p + 52);
+        for (let n = 0; n < 5; n++) {
+          for (let m = 0; m < 32; m++) out[t0 + 32 * n + m] = f((base3Trit(blocks[p + m], n) - 1) * d);
+        }
+        for (let n = 0; n < 5; n++) {
+          for (let m = 0; m < 16; m++) out[t0 + 160 + 16 * n + m] = f((base3Trit(blocks[p + 32 + m], n) - 1) * d);
+        }
+        for (let n = 0; n < 4; n++) {
+          for (let m = 0; m < 4; m++) out[t0 + 240 + 4 * n + m] = f((base3Trit(blocks[p + 48 + m], n) - 1) * d);
+        }
+      }
+      return out;
+    },
+  },
+  // TQ2_0 (ggml type 35): 66 bytes, 256 weights from 2-bit codes (q - 1) * d.
+  // qs[0..63]: two 32-byte halves; bits 2*l..2*l+1 of byte (32*h + m) hold weight (128*h + 32*l + m).
+  // d: float16 at bytes 64..65
+  TQ2_0: {
+    values: 256,
+    bytes: 66,
+    helpers: BLK_F16 + K_BITS,
+    code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let q = blk_bits(block + 32u * (g / 4u) + 16u * col, 2u * (g % 4u), 0x03030303u);
+  return vec4<u32>(
+    pack4xI8(unpack4xI8(q[0]) - vec4<i32>(1)),
+    pack4xI8(unpack4xI8(q[1]) - vec4<i32>(1)),
+    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(1)),
+    pack4xI8(unpack4xI8(q[3]) - vec4<i32>(1)),
+  );
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = blk_f16(block + 64u);
+  return vec4<f32>(d, 0.0, d, 0.0);
+}`,
+    scale: at16(64),
+    weights(blocks: Uint8Array) {
+      if (blocks.length % 66 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 66`);
+      const out = new Float32Array((blocks.length / 66) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 66, t0 += 256) {
+        const d = halfAt(blocks, p + 64);
+        for (let h = 0; h < 2; h++) {
+          for (let l = 0; l < 4; l++) {
+            const shift = 2 * l;
+            for (let m = 0; m < 32; m++) {
+              const q = (blocks[p + 32 * h + m] >> shift) & 3;
+              out[t0 + 128 * h + 32 * l + m] = f((q - 1) * d);
+            }
+          }
+        }
+      }
+      return out;
+    },
+  },
+  // Q8_1 (ggml type 9): 36 bytes, 32 weights: d (float16), s (float16 = d * sum(qs)), qs[32] (int8).
+  Q8_1: {
+    values: 32,
+    bytes: 36,
+    helpers: BLK_F16 + BLK_WORD,
+    code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let at = block + 4u + 16u * col;
+  return vec4<u32>(blk_word(at), blk_word(at + 4u), blk_word(at + 8u), blk_word(at + 12u));
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = blk_f16(block);
+  return vec4<f32>(d, 0.0, d, 0.0);
+}`,
+    scale: at16(0),
+    weights(blocks: Uint8Array) {
+      if (blocks.length % 36 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 36`);
+      const out = new Float32Array((blocks.length / 36) * 32);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 36, t0 += 32) {
+        const d = halfAt(blocks, p);
+        for (let i = 0; i < 32; i++) {
+          const q = (blocks[p + 4 + i] << 24) >> 24;
+          out[t0 + i] = f(d * q);
+        }
+      }
+      return out;
+    },
+  },
+  // Q8_K (ggml type 15): 292 bytes, 256 weights: d (float32), qs[256] (int8), bsums[16] (int16).
+  Q8_K: {
+    values: 256,
+    bytes: 292,
+    helpers: BLK_WORD,
+    code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let at = block + 4u + 32u * g + 16u * col;
+  return vec4<u32>(blk_word(at), blk_word(at + 4u), blk_word(at + 8u), blk_word(at + 12u));
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = bitcast<f32>(blk_word(block));
+  return vec4<f32>(d, 0.0, d, 0.0);
+}`,
+    scale: atF32FromHalf(0),
+    weights(blocks: Uint8Array) {
+      if (blocks.length % 292 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 292`);
+      const out = new Float32Array((blocks.length / 292) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 292, t0 += 256) {
+        const d = f32At(blocks, p);
+        for (let i = 0; i < 256; i++) {
+          const q = (blocks[p + 4 + i] << 24) >> 24;
+          out[t0 + i] = f(d * q);
+        }
+      }
+      return out;
+    },
+  },
+} satisfies Record<ExtendedBlockName, ExtendedBlock>;
+
 export { BLOCK_COMMON, BLK_READ };

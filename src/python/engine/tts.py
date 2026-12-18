@@ -221,6 +221,21 @@ class VocosCodecDecoder:
         audio = istft(mag, phase, n_fft=self.n_fft, hop_length=self.hop_length, center=True)
         return np.clip(audio, -1.0, 1.0).astype(np.float32, copy=False)
 
+    def make_omni_hook(
+        self,
+        audio_token_start: int,
+        codebook_size: int,
+    ) -> object:
+        """Create an ``OmniAudioDecoderHook`` bound to this decoder instance."""
+        from engine.audio_projectors import OmniAudioDecoderHook
+
+        return OmniAudioDecoderHook(
+            audio_token_start=audio_token_start,
+            codebook_size=codebook_size,
+            sample_rate=self.sample_rate,
+            codec_decoder=self,
+        )
+
 
 def extract_audio_tokens(
     token_ids: Sequence[int],
@@ -243,3 +258,45 @@ def write_wav_pcm16(waveform: np.ndarray, sample_rate: int = 24000) -> bytes:
         w.setframerate(sample_rate)
         w.writeframes(pcm.tobytes())
     return buf.getvalue()
+
+
+def create_omni_decoder_hook(
+    audio_token_start: int,
+    codebook_size: int,
+    *,
+    decoder: VocosCodecDecoder | None = None,
+    sample_rate: int = 24000,
+) -> object:
+    """Construct an ``OmniAudioDecoderHook`` backed by ``engine.tts``."""
+    from engine.audio_projectors import OmniAudioDecoderHook
+
+    eff_sr = decoder.sample_rate if decoder is not None else sample_rate
+    return OmniAudioDecoderHook(
+        audio_token_start=audio_token_start,
+        codebook_size=codebook_size,
+        sample_rate=eff_sr,
+        codec_decoder=decoder,
+    )
+
+
+def decode_omni_tokens(
+    token_ids: Sequence[int],
+    audio_token_start: int,
+    codebook_size: int,
+    *,
+    decoder: VocosCodecDecoder | None = None,
+    sample_rate: int = 24000,
+    return_wav: bool = False,
+) -> object:
+    """Decode Omni LLM audio output tokens via ``engine.audio_projectors.decode_omni_audio_tokens``."""
+    from engine.audio_projectors import decode_omni_audio_tokens
+
+    eff_sr = decoder.sample_rate if decoder is not None else sample_rate
+    return decode_omni_audio_tokens(
+        token_ids,
+        audio_token_start=audio_token_start,
+        codebook_size=codebook_size,
+        decoder=decoder,
+        sample_rate=eff_sr,
+        return_wav=return_wav,
+    )

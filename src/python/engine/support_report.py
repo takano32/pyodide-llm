@@ -12,6 +12,7 @@ from typing import Any
 
 __all__ = [
     "DiagnosticRingBuffer",
+    "FAMILY_CATEGORIES",
     "FORBIDDEN_CONTENT_KEYS",
     "MAX_DICT_KEYS",
     "MAX_EVENT_MESSAGE_CHARS",
@@ -21,6 +22,9 @@ __all__ = [
     "RECENT_TIMELINE_LIMIT",
     "SCHEMA_VERSION",
     "build_support_report",
+    "classify_model_family",
+    "describe_model_family",
+    "family_capability_badges",
     "format_support_report_markdown",
     "parse_browser_ua",
     "recent_events_timeline",
@@ -38,6 +42,273 @@ MAX_SANITIZE_DEPTH: int = 8
 MAX_DICT_KEYS: int = 128
 
 _VALID_LEVELS: frozenset[str] = frozenset({"info", "warn", "error", "fatal"})
+
+FAMILY_CATEGORIES: tuple[str, ...] = (
+    "generative",
+    "encoder",
+    "seq2seq",
+    "vlm",
+    "audio",
+    "tts",
+    "hybrid_ssm",
+)
+
+_FAMILY_CATEGORY_MAP: dict[str, str] = {
+    # Generative decoder-only text LLMs
+    "llama": "generative",
+    "mistral": "generative",
+    "granite": "generative",
+    "smollm3": "generative",
+    "qwen": "generative",
+    "qwen2": "generative",
+    "qwen3": "generative",
+    "qwen3_moe": "generative",
+    "ergo": "generative",
+    "mixtral": "generative",
+    "qwen3_5_text": "generative",
+    "qwen3_5_moe_text": "generative",
+    "qwen4exp_text": "generative",
+    "qwen4_moe_text": "generative",
+    "gemma2": "generative",
+    "gemma3_text": "generative",
+    "gemma4_text": "generative",
+    "gemma4_unified_text": "generative",
+    "spark2_5": "generative",
+    "plamo3": "generative",
+    "bitnet": "generative",
+    "phi3": "generative",
+    "stablelm": "generative",
+    "gpt2": "generative",
+    "gpt_neox": "generative",
+    "deepseek_v2": "generative",
+    "deepseek_v3": "generative",
+    "llama4_text": "generative",
+    "gpt_oss": "generative",
+    "cohere": "generative",
+    "cohere2": "generative",
+    "glm4": "generative",
+    "chatglm": "generative",
+    "glm4_moe": "generative",
+    "exaone": "generative",
+    "exaone4": "generative",
+    "olmo": "generative",
+    "olmo2": "generative",
+    "olmoe": "generative",
+    "moonlight": "generative",
+    "ernie4_5": "generative",
+    "ernie4_5_moe": "generative",
+    "seed_oss": "generative",
+    "hunyuan": "generative",
+    "minimax": "generative",
+    "internlm2": "generative",
+    "internlm3": "generative",
+    "gemma": "generative",
+    "falcon": "generative",
+    "starcoder2": "generative",
+    "baichuan": "generative",
+    "mpt": "generative",
+    "bloom": "generative",
+    "opt": "generative",
+    "arcee": "generative",
+    "apertus": "generative",
+    "dbrx": "generative",
+    "arctic": "generative",
+    "qwen3_next": "generative",
+    "kimi_k2": "generative",
+    "glm4_5": "generative",
+    "bailing_moe": "generative",
+    "step3": "generative",
+    "dots1": "generative",
+    "grok": "generative",
+    "cohere3": "generative",
+    # Bidirectional encoders
+    "bert": "encoder",
+    "nomic_bert": "encoder",
+    "modernbert": "encoder",
+    "roberta": "encoder",
+    "xlm_roberta": "encoder",
+    "deberta_v2": "encoder",
+    "bge_m3": "encoder",
+    "mpnet": "encoder",
+    "distilbert": "encoder",
+    "albert": "encoder",
+    "electra": "encoder",
+    # Encoder-decoder (Seq2Seq)
+    "t5": "seq2seq",
+    "mt5": "seq2seq",
+    "umt5": "seq2seq",
+    "byt5": "seq2seq",
+    "t5gemma": "seq2seq",
+    "bart": "seq2seq",
+    "mbart": "seq2seq",
+    "nllb": "seq2seq",
+    "m2m_100": "seq2seq",
+    "marian": "seq2seq",
+    # Vision-Language / multimodal wrappers
+    "qwen2_vl": "vlm",
+    "qwen2_5_vl": "vlm",
+    "qwen3_vl": "vlm",
+    "qwen3_vl_moe": "vlm",
+    "mllama": "vlm",
+    "pixtral": "vlm",
+    "mistral3": "vlm",
+    "kimi_vl": "vlm",
+    "gemma3": "vlm",
+    "gemma4": "vlm",
+    "gemma4_unified": "vlm",
+    "qwen3_5": "vlm",
+    "qwen3_5_moe": "vlm",
+    "qwen4exp": "vlm",
+    "qwen4_moe": "vlm",
+    "lfm2_vl": "vlm",
+    "lfm3_vl": "vlm",
+    "lfm2_omni": "vlm",
+    "lfm3_omni": "vlm",
+    "granite_vision": "vlm",
+    "phi4_multimodal": "vlm",
+    "phi4mm": "vlm",
+    "llama4": "vlm",
+    # Audio / ASR
+    "whisper": "audio",
+    "moonshine": "audio",
+    "lfm2_audio": "audio",
+    "lfm3_audio": "audio",
+    # TTS / codec language models
+    "outetts": "tts",
+    "kokoro": "tts",
+    "bark": "tts",
+    "parler_tts": "tts",
+    "csm": "tts",
+    "sesame_csm": "tts",
+    "orpheus": "tts",
+    "cosyvoice": "tts",
+    "xtts": "tts",
+    "chattts": "tts",
+    "fish_speech": "tts",
+    "f5_tts": "tts",
+    "snac": "tts",
+    "wavtokenizer": "tts",
+    "vocos": "tts",
+    # Hybrid SSM / standalone SSM / recurrent linear-attention
+    "falcon_h1": "hybrid_ssm",
+    "nemotron_h": "hybrid_ssm",
+    "jamba": "hybrid_ssm",
+    "bamba": "hybrid_ssm",
+    "granite_moe_hybrid": "hybrid_ssm",
+    "mamba": "hybrid_ssm",
+    "mamba2": "hybrid_ssm",
+    "falcon_mamba": "hybrid_ssm",
+    "zamba": "hybrid_ssm",
+    "zamba2": "hybrid_ssm",
+    "recurrent_gemma": "hybrid_ssm",
+    "rwkv6": "hybrid_ssm",
+    "rwkv7": "hybrid_ssm",
+    "lfm2": "hybrid_ssm",
+    "lfm3": "hybrid_ssm",
+    # T3135-T3145 expanded model families
+    "siglip": "encoder",
+    "siglip2": "encoder",
+    "dinov2": "encoder",
+    "chatterbox": "tts",
+    "phi": "generative",
+    "phi2": "generative",
+    "plamo2": "generative",
+    "xverse": "generative",
+    "persimmon": "generative",
+    "codegen": "generative",
+    "yuan2": "generative",
+    "telechat": "generative",
+    "map_neo": "generative",
+    "granite_hybrid": "hybrid_ssm",
+    "llava": "vlm",
+    "llava_next": "vlm",
+    "internvl": "vlm",
+    "smolvlm": "vlm",
+    "idefics3": "vlm",
+    "paligemma": "vlm",
+    "gemma3n": "vlm",
+    "aya_vision": "vlm",
+    "molmo": "vlm",
+    "florence2": "vlm",
+    "janus": "vlm",
+    "chameleon": "vlm",
+    "emu3": "vlm",
+    "qwen2_5_omni": "vlm",
+    "qwen3_omni": "vlm",
+    "wav2vec2": "audio",
+    "hubert": "audio",
+    "parakeet": "audio",
+    "voxtral": "audio",
+    "moshi": "audio",
+}
+
+_CATEGORY_DEFAULT_BADGES: dict[str, tuple[str, ...]] = {
+    "generative": ("text-generation",),
+    "encoder": ("embeddings", "bidirectional"),
+    "seq2seq": ("encoder-decoder", "translation"),
+    "vlm": ("vision", "multimodal", "text-generation"),
+    "audio": ("audio", "asr"),
+    "tts": ("audio", "tts"),
+    "hybrid_ssm": ("hybrid-ssm", "text-generation"),
+}
+
+_MOE_FAMILIES: frozenset[str] = frozenset(
+    {
+        "qwen3_moe",
+        "mixtral",
+        "qwen3_5_moe",
+        "qwen3_5_moe_text",
+        "qwen4exp",
+        "qwen4exp_text",
+        "qwen4_moe",
+        "qwen4_moe_text",
+        "qwen3_vl_moe",
+        "deepseek_v2",
+        "deepseek_v3",
+        "glm4_moe",
+        "glm4_5",
+        "olmoe",
+        "ernie4_5_moe",
+        "granite_moe_hybrid",
+        "dbrx",
+        "arctic",
+        "bailing_moe",
+        "kimi_k2",
+        "jamba",
+        "nemotron_h",
+        "llama4_text",
+        "llama4",
+        "hunyuan",
+        "minimax",
+        "grok",
+        "gpt_oss",
+    }
+)
+
+_MLA_FAMILIES: frozenset[str] = frozenset(
+    {
+        "deepseek_v2",
+        "deepseek_v3",
+        "moonlight",
+        "kimi_vl",
+        "kimi_k2",
+    }
+)
+
+_RECURRENT_FAMILIES: frozenset[str] = frozenset(
+    {
+        "mamba",
+        "mamba2",
+        "falcon_mamba",
+        "zamba",
+        "zamba2",
+        "recurrent_gemma",
+        "rwkv6",
+        "rwkv7",
+    }
+)
+
+_OMNI_AUDIO_FAMILIES: frozenset[str] = frozenset({"lfm2_omni", "lfm3_omni"})
 
 FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset(
     {
@@ -86,6 +357,53 @@ _SENSITIVE_QUERY_RE: re.Pattern[str] = re.compile(
     re.IGNORECASE,
 )
 _URL_BASIC_AUTH_RE: re.Pattern[str] = re.compile(r"(https?://)([^/@\s:]+:[^/@\s]+)@", re.IGNORECASE)
+
+
+def _normalize_family_key(model_type: str | None) -> str:
+    if not isinstance(model_type, str):
+        return ""
+    cleaned = model_type.strip().lower()
+    if not cleaned:
+        return ""
+    return cleaned.replace("-", "_")
+
+
+def classify_model_family(model_type: str | None) -> str:
+    """T3112: Classify a model family key into one of `FAMILY_CATEGORIES` or `'unknown'`."""
+    key = _normalize_family_key(model_type)
+    if not key:
+        return "unknown"
+    return _FAMILY_CATEGORY_MAP.get(key, "unknown")
+
+
+def family_capability_badges(model_type: str | None, *, category: str | None = None) -> list[str]:
+    """T3112: Return deduplicated capability badges for a model family."""
+    key = _normalize_family_key(model_type)
+    resolved_cat = category if category in FAMILY_CATEGORIES else classify_model_family(key)
+    badges: list[str] = list(_CATEGORY_DEFAULT_BADGES.get(resolved_cat, ()))
+    if key in _MOE_FAMILIES and "moe" not in badges:
+        badges.append("moe")
+    if key in _MLA_FAMILIES and "mla" not in badges:
+        badges.append("mla")
+    if key in _RECURRENT_FAMILIES and "recurrent" not in badges:
+        badges.append("recurrent")
+    if key == "bitnet" and "quantized-native" not in badges:
+        badges.append("quantized-native")
+    if key in _OMNI_AUDIO_FAMILIES and "audio" not in badges:
+        badges.append("audio")
+    return badges
+
+
+def describe_model_family(model_type: str | None) -> dict[str, Any]:
+    """T3112: Return a compact classification and capability-badge record for a model family."""
+    key = _normalize_family_key(model_type)
+    category = classify_model_family(key)
+    badges = family_capability_badges(key, category=category)
+    return {
+        "model_type": key,
+        "category": category,
+        "capability_badges": badges,
+    }
 
 
 def _validate_positive_int(value: object, name: str) -> int:
@@ -346,6 +664,8 @@ def format_support_report_markdown(report: dict[str, Any]) -> str:
     env: dict[str, Any] = raw_env if isinstance(raw_env, dict) else {}
     raw_gpu = report.get("webgpu")
     gpu: dict[str, Any] = raw_gpu if isinstance(raw_gpu, dict) else {}
+    raw_model = report.get("model")
+    model: dict[str, Any] = raw_model if isinstance(raw_model, dict) else {}
     raw_adapter = gpu.get("adapter_summary")
     adapter_summary: dict[str, Any] = (
         raw_adapter if isinstance(raw_adapter, dict) else summarize_gpu_adapter(gpu)
@@ -368,8 +688,19 @@ def format_support_report_markdown(report: dict[str, Any]) -> str:
         f"- **Browser / OS**: {browser} ({os_name})",
         f"- **User-Agent**: `{raw_ua}`",
         f"- **GPU Adapter**: {gpu_label}",
-        f"- **Recent Internal Events ({len(events)} / max {RECENT_TIMELINE_LIMIT})**:",
     ]
+    model_family = redact_sensitive_text(str(model.get("family") or ""), max_chars=64)
+    if model_family:
+        category = str(model.get("category") or classify_model_family(model_family))
+        raw_badges = model.get("capability_badges")
+        badges = (
+            [redact_sensitive_text(str(b), max_chars=32) for b in raw_badges if b]
+            if isinstance(raw_badges, list)
+            else family_capability_badges(model_family, category=category)
+        )
+        badge_suffix = f" [{', '.join(badges)}]" if badges else ""
+        lines.append(f"- **Model Family**: `{model_family}` ({category}){badge_suffix}")
+    lines.append(f"- **Recent Internal Events ({len(events)} / max {RECENT_TIMELINE_LIMIT})**:")
     if not events:
         lines.append("  - (none)")
     else:
@@ -422,6 +753,9 @@ def build_support_report(
     ua_info = parse_browser_ua(str(env.get("user_agent", "")))
     adapter_summary = summarize_gpu_adapter(gpu_clean)
 
+    raw_family = model_clean.get("family") or model_clean.get("model_type") or ""
+    family_info = describe_model_family(str(raw_family))
+
     adapter_info = gpu_clean.get("adapter_info")
     gpu_limits = gpu_clean.get("limits")
     gen_ts = (
@@ -467,6 +801,9 @@ def build_support_report(
         "model": {
             "active_model_id": str(model_clean.get("active_model_id") or ""),
             "backend": str(model_clean.get("backend") or ""),
+            "family": family_info["model_type"],
+            "category": family_info["category"],
+            "capability_badges": family_info["capability_badges"],
         },
         "timeline": timeline_clean,
         "recent_timeline": recent_timeline,

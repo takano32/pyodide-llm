@@ -5,7 +5,14 @@ import numpy as np
 from engine.layers import rope_frequencies, sign_bits
 
 from convert.config import head_size, normalize, yarn
-from convert.families import GGUF, family_of, resolve_gguf_arch
+from convert.families import (
+    GGUF,
+    MULTIMODAL_MODEL_TYPE_ALIASES,
+    family_of,
+    is_multimodal_config,
+    resolve_gguf_arch,
+    unwrap_text_config,
+)
 from convert.families.family import f32
 from convert.gguf_header import Incomplete
 
@@ -111,6 +118,79 @@ def _agreed_words(value):
     return str(value)
 
 
+# T3059: Multimodal / OCR-derived text backbones (e.g. Qwen3.5-based Stockmark-OCR) whose GGUF
+# conversions sometimes include a single trailing auxiliary/MTP/projector block (e.g. 25 blocks vs
+# 24 layers in config.json) without setting `nextn_predict_layers`.
+_TRAILING_AUX_BLOCK_MODEL_TYPES = frozenset({
+    "qwen3_5_text",
+    "qwen3_5_moe_text",
+    "qwen4exp_text",
+})
+
+# T3057: GGUF architectures that legitimately represent a different HF model_type
+# (e.g. unsloth/phi-4-GGUF exports Phi-4 as general.architecture="llama" while HF config.json is model_type="phi3").
+# T3058: Prefixes for auxiliary multimodal metadata/tensor keys safely skipped during text-backbone validation.
+AUXILIARY_MULTIMODAL_PREFIXES: tuple[str, ...] = ("vision.", "audio.", "mm.", "mmproj.", "v.", "a.")
+
+
+def is_auxiliary_multimodal_key(key):
+    """T3058: Return True if a metadata or tensor key belongs to a vision/audio auxiliary tower."""
+    return isinstance(key, str) and key.startswith(AUXILIARY_MULTIMODAL_PREFIXES)
+
+
+COMPATIBLE_GGUF_ARCHITECTURES: frozenset[tuple[str, str]] = frozenset({
+    ("llama", "phi3"),
+    ("lfm2", "lfm2_vl"),
+    ("lfm2", "lfm2_audio"),
+    ("lfm2", "lfm2_omni"),
+    ("lfm3", "lfm3_vl"),
+    ("lfm3", "lfm3_audio"),
+    ("lfm3", "lfm3_omni"),
+    ("granite", "granite_vision"),
+    ("phi3", "phi4_multimodal"),
+    ("phi3", "phi4mm"),
+    ("llama", "phi4_multimodal"),
+    ("qwen2", "qwen2_vl"),
+    ("qwen2", "qwen2_5_vl"),
+    ("qwen3", "qwen3_vl"),
+    ("qwen3_moe", "qwen3_vl_moe"),
+})
+
+
+def _positive_int(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _layers_agree(own, config, *, multimodal=False):
+    """T3059: Whether a GGUF's block count agrees with config.json's `num_hidden_layers`.
+
+    Requires exact equality by default. Allows GGUF to have strictly more blocks only when:
+    1. `config` explicitly declares MTP/nextn layers (`mtp_num_hidden_layers` or
+       `num_nextn_predict_layers`) and `here == there + mtp`, or
+    2. Both configs share a multimodal/OCR-derived text model type (`_TRAILING_AUX_BLOCK_MODEL_TYPES`)
+       with `there >= 4` and exactly 1 extra trailing block (`here == there + 1`).
+
+    Fewer GGUF blocks than `config.json` (`here < there`) and larger discrepancies are always rejected.
+    """
+    here = own.get("num_hidden_layers")
+    there = config.get("num_hidden_layers")
+    if here == there:
+        return True
+    if not (_positive_int(here) and _positive_int(there)):
+        return False
+    own_type = own.get("model_type")
+    cfg_type = config.get("model_type")
+    cfg_resolved = MULTIMODAL_MODEL_TYPE_ALIASES.get(cfg_type, cfg_type) if isinstance(cfg_type, str) else cfg_type
+    if own_type != cfg_type and own_type != cfg_resolved and (own_type, cfg_type) not in COMPATIBLE_GGUF_ARCHITECTURES:
+        return False
+    if here < there:
+        return False
+    for mtp_key in ("mtp_num_hidden_layers", "num_nextn_predict_layers"):
+        mtp = config.get(mtp_key)
+        if _positive_int(mtp) and here == there + mtp:
+            return True
+    allow_trailing = own_type in _TRAILING_AUX_BLOCK_MODEL_TYPES or multimodal
+    return bool(allow_trailing and there >= 4 and here == there + 1)
 def gguf_agrees(own, config):
     """ValueError unless a GGUF (own: what gguf_model() read of it) holds the model config.json describes."""
     def scaled(c):
@@ -125,23 +205,46 @@ def gguf_agrees(own, config):
             )
             for key, value in y.items()
         }
+    multimodal = is_multimodal_config(config)
+    raw_cfg_arch = config.get("model_type")
+    if multimodal:
+        config = unwrap_text_config(config)
+    own_arch = own["model_type"]
+    cfg_arch = config.get("model_type")
+    resolved_cfg_arch = MULTIMODAL_MODEL_TYPE_ALIASES.get(cfg_arch, cfg_arch) if isinstance(cfg_arch, str) else cfg_arch
+    arch_compatible = (
+        (own_arch, cfg_arch) in COMPATIBLE_GGUF_ARCHITECTURES
+        or (own_arch, raw_cfg_arch) in COMPATIBLE_GGUF_ARCHITECTURES
+        or (own_arch, resolved_cfg_arch) in COMPATIBLE_GGUF_ARCHITECTURES
+    )
     heads = config.get("num_attention_heads")
-    pairs = [("architecture", own["model_type"], config.get("model_type")),
-             ("number of layers", own["num_hidden_layers"], config.get("num_hidden_layers")),
-             ("number of heads", own["num_attention_heads"], heads),
-             ("number of key-value heads", own.get("num_key_value_heads", own["num_attention_heads"]),
-              config.get("num_key_value_heads", heads)),
-             ("RoPE theta", f32(own.get("rope_theta", 10000.0)), f32(config.get("rope_theta", 10000.0))),
-             # T235: what a yarn says (None: no yarn), which changes every angle and is no tensor
-             ("yarn RoPE scaling", scaled(own), scaled(config))]
+    pairs = []
+    if not arch_compatible:
+        pairs.append(("architecture", own_arch, cfg_arch))
+    if not _layers_agree(own, config, multimodal=multimodal):
+        pairs.append(("number of layers", own["num_hidden_layers"], config.get("num_hidden_layers")))
+    pairs += [
+        ("number of heads", own["num_attention_heads"], heads),
+        ("number of key-value heads", own.get("num_key_value_heads", own["num_attention_heads"]),
+         config.get("num_key_value_heads", heads)),
+        ("RoPE theta", f32(own.get("rope_theta", 10000.0)), f32(config.get("rope_theta", 10000.0))),
+        # T235: what a yarn says (None: no yarn), which changes every angle and is no tensor
+        ("yarn RoPE scaling", scaled(own), scaled(config)),
+    ]
+    if own.get("hidden_size") is not None and config.get("hidden_size") is not None:
+        pairs.append(("hidden size", own["hidden_size"], config["hidden_size"]))
+    if own.get("intermediate_size") is not None and config.get("intermediate_size") is not None:
+        pairs.append(("intermediate size", own["intermediate_size"], config["intermediate_size"]))
     if own.get("head_dim") and config.get("hidden_size") and heads:
         pairs.append(("size of a head", own["head_dim"], head_size(config)))
     if own.get("rms_norm_eps") is not None and config.get("rms_norm_eps") is not None:
         pairs.append(("RMSNorm epsilon", f32(own["rms_norm_eps"]), f32(config["rms_norm_eps"])))
-    if own["model_type"] == config.get("model_type"):
+    if own_arch == cfg_arch or arch_compatible:
         # and what the family's numbers are that no tensor shows (another family's fails as the first pair)
-        pairs += family_of(own).agrees(own, config)
+        pairs += family_of(config).agrees(own, config)
     for what, here, there in pairs:
+        if what == "number of layers" and _layers_agree(own, config, multimodal=multimodal):
+            continue
         if here != there:
             raise ValueError(f"This GGUF does not belong with the original's config.json: its {what} is "
                              f"{_agreed_words(here)} here and {_agreed_words(there)} there.")

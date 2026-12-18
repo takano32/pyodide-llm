@@ -19,5 +19,8 @@ fn wg_reduce_sum_64(t: u32) -> f32 {
 }
 
 fn rms_inv_scale(sum_squares: f32, size: u32, eps: f32) -> f32 {
+  if (size == 0u) {
+    return 0.0;
+  }
   return 1.0 / sqrt(sum_squares / f32(size) + eps);
 }

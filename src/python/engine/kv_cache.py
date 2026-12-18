@@ -2,6 +2,9 @@
 # and facade re-exporting Q8_0 quantization (`engine.kv_q8`) and prefix/snapshot helpers (`engine.kv_snapshot`).
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Any
+
 import numpy as np
 
 from engine.kv_q8 import (
@@ -32,6 +35,7 @@ from engine.kv_snapshot import (
 
 __all__ = [
     "KVCache",
+    "Pos0InvariantReport",
     "KV_SNAPSHOT_MAGIC",
     "KV_SNAPSHOT_VERSION",
     "KvMode",
@@ -52,7 +56,10 @@ __all__ = [
     "quantize_q8_0",
     "serialize_kv_snapshot",
     "truncate_kv_cache",
+    "check_pos0_invariants",
+    "reset_pos0_state",
     "unpack_q8_0_bytes",
+    "verify_pos0_reevaluation",
 ]
 
 
@@ -222,4 +229,187 @@ class KVCache:
 # T910.1: Prefix reuse, KV rewind, and non-rewindable layer safety checks
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# T314: pos-0 KV / conv / recurrent state re-evaluation invariant checks
+# ---------------------------------------------------------------------------
 
+_STATEFUL_ARRAY_ATTRS: tuple[str, ...] = (
+    "conv_state",
+    "delta_state",
+    "mamba2_conv_state",
+    "mamba2_ssm_state",
+    "lightning_state",
+    "ple_conv_state",
+    "rwkv7_att_x_prev",
+    "rwkv7_wkv_state",
+    "rwkv7_ffn_x_prev",
+)
+
+
+@dataclass(frozen=True)
+class Pos0InvariantReport:
+    """Result of checking T314 pos-0 KV and conv/recurrent cache invariants."""
+
+    ok: bool
+    kv_clean: bool
+    stateful_clean: bool
+    state_at_valid: bool
+    violations: tuple[str, ...] = ()
+
+
+def _kv_slice_has_nonzero(arr: Any, start_pos: int) -> bool:
+    if arr is None:
+        return False
+    if isinstance(arr, list):
+        return any(_kv_slice_has_nonzero(item, start_pos) for item in arr)
+    if isinstance(arr, np.ndarray) and arr.ndim >= 2:
+        if start_pos >= arr.shape[-2]:
+            return False
+        return bool(np.any(arr[..., start_pos:, :] != 0))
+    return False
+
+
+def _zero_kv_from(arr: Any, start_pos: int) -> None:
+    if arr is None:
+        return
+    if isinstance(arr, list):
+        for item in arr:
+            _zero_kv_from(item, start_pos)
+    elif isinstance(arr, np.ndarray) and arr.ndim >= 2 and start_pos < arr.shape[-2]:
+        arr[..., start_pos:, :] = 0
+
+
+def reset_pos0_state(target: Any) -> None:
+    """Reset KV caches and conv/recurrent states so a fresh pos=0 evaluation starts cleanly (T314)."""
+    if isinstance(target, KVCache):
+        target.truncate(0)
+        return
+    kv_obj = getattr(target, "kv_cache", None)
+    if isinstance(kv_obj, KVCache):
+        kv_obj.truncate(0)
+    for name in ("key_cache", "value_cache"):
+        _zero_kv_from(getattr(target, name, None), 0)
+    for attr in ("mla_cache", "llama4_cache", "rwkv7_state", "stateful_runtime"):
+        obj = getattr(target, attr, None)
+        if obj is not None and callable(getattr(obj, "reset", None)):
+            obj.reset()
+    for attr in _STATEFUL_ARRAY_ATTRS:
+        arr = getattr(target, attr, None)
+        if isinstance(arr, np.ndarray):
+            arr.fill(0.0)
+    if hasattr(target, "state_at"):
+        target.state_at = 0
+    if hasattr(target, "_forward_tokens"):
+        target._forward_tokens = []
+
+
+def check_pos0_invariants(target: Any, *, expect_post_pos0: bool = False) -> Pos0InvariantReport:
+    """Verify T314 pos-0 KV/conv/recurrent cache invariants.
+
+    When ``expect_post_pos0=False`` (default, pre-run / after reset):
+    - All KV cache positions ``[0, cap)`` must be zero.
+    - All conv/recurrent state arrays and ``stateful_runtime`` must be zeroed.
+    - ``state_at`` (if present) must be 0.
+
+    When ``expect_post_pos0=True`` (immediately after running token at ``pos=0``):
+    - KV cache positions ``[1, cap)`` must remain zero (no stale tail from prior runs).
+    - ``state_at`` (if present) must be 1.
+    """
+    violations: list[str] = []
+    start_pos = 1 if expect_post_pos0 else 0
+    kv_clean = True
+    stateful_clean = True
+    state_at_valid = True
+
+    if isinstance(target, KVCache):
+        if target.mode == "q8_0":
+            for lbl, arr in (("_k_q", target._k_q), ("_k_s", target._k_s), ("_v_q", target._v_q), ("_v_s", target._v_s)):
+                if arr is not None and start_pos < arr.shape[2] and bool(np.any(arr[:, :, start_pos:] != 0)):
+                    kv_clean = False
+                    violations.append(f"KVCache.{lbl} has non-zero entries at pos >= {start_pos}")
+        else:
+            for lbl, arr in (("_k_arr", target._k_arr), ("_v_arr", target._v_arr)):
+                if arr is not None and start_pos < arr.shape[2] and bool(np.any(arr[:, :, start_pos:] != 0)):
+                    kv_clean = False
+                    violations.append(f"KVCache.{lbl} has non-zero entries at pos >= {start_pos}")
+        return Pos0InvariantReport(
+            ok=not violations,
+            kv_clean=kv_clean,
+            stateful_clean=True,
+            state_at_valid=True,
+            violations=tuple(violations),
+        )
+
+    kv_obj = getattr(target, "kv_cache", None)
+    if isinstance(kv_obj, KVCache):
+        sub = check_pos0_invariants(kv_obj, expect_post_pos0=expect_post_pos0)
+        if not sub.kv_clean:
+            kv_clean = False
+            violations.extend(sub.violations)
+
+    for name in ("key_cache", "value_cache"):
+        if _kv_slice_has_nonzero(getattr(target, name, None), start_pos):
+            kv_clean = False
+            violations.append(f"{name} has non-zero entries at pos >= {start_pos}")
+
+    mla_cache = getattr(target, "mla_cache", None)
+    if mla_cache is not None:
+        buf = getattr(mla_cache, "_buf", None)
+        if isinstance(buf, np.ndarray) and start_pos < buf.shape[1] and bool(np.any(buf[:, start_pos:, :] != 0)):
+            kv_clean = False
+            violations.append(f"mla_cache has non-zero entries at pos >= {start_pos}")
+
+    if not expect_post_pos0:
+        for attr in _STATEFUL_ARRAY_ATTRS:
+            arr = getattr(target, attr, None)
+            if isinstance(arr, np.ndarray) and bool(np.any(arr != 0)):
+                stateful_clean = False
+                violations.append(f"{attr} is non-zero before pos=0")
+        rt = getattr(target, "stateful_runtime", None)
+        if rt is not None and callable(getattr(rt, "is_zeroed", None)) and not rt.is_zeroed():
+            stateful_clean = False
+            violations.append("stateful_runtime is not zeroed before pos=0")
+        rwkv_state = getattr(target, "rwkv7_state", None)
+        if rwkv_state is not None:
+            for s_attr in ("att_x_prev", "wkv_state", "ffn_x_prev"):
+                arr = getattr(rwkv_state, s_attr, None)
+                if isinstance(arr, np.ndarray) and bool(np.any(arr != 0)):
+                    stateful_clean = False
+                    violations.append(f"rwkv7_state.{s_attr} is non-zero before pos=0")
+
+    if hasattr(target, "state_at"):
+        expected = 1 if expect_post_pos0 else 0
+        actual = target.state_at
+        if actual != expected:
+            state_at_valid = False
+            violations.append(f"state_at is {actual}, expected {expected}")
+
+    return Pos0InvariantReport(
+        ok=not violations,
+        kv_clean=kv_clean,
+        stateful_clean=stateful_clean,
+        state_at_valid=state_at_valid,
+        violations=tuple(violations),
+    )
+
+
+def verify_pos0_reevaluation(
+    model: Any,
+    token: int,
+    *,
+    warmup_tokens: tuple[int, ...] = (1, 2),
+    atol: float = 1e-5,
+) -> tuple[bool, float]:
+    """Verify re-evaluating ``token`` at ``pos=0`` matches a clean ``pos=0`` run (T314).
+
+    Runs ``token`` at ``pos=0``, advances through ``warmup_tokens`` at ``pos=1..``,
+    then re-evaluates ``token`` at ``pos=0`` and compares the resulting logits.
+    Returns ``(matched, max_abs_diff)``.
+    """
+    reset_pos0_state(model)
+    first = np.asarray(model.forward(int(token), 0), dtype=np.float32)
+    for i, tok in enumerate(warmup_tokens, start=1):
+        model.forward(int(tok), i)
+    second = np.asarray(model.forward(int(token), 0), dtype=np.float32)
+    diff = float(np.max(np.abs(first - second))) if first.size > 0 else 0.0
+    return diff <= atol, diff

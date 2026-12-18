@@ -176,6 +176,11 @@ def head_norms(d):
     return [d.stack("q_norm", VECTOR, ATTENDING, d.head_size), d.stack("k_norm", VECTOR, ATTENDING, d.head_size)]
 
 
+def full_qk_norms(d):
+    """Full-width RMSNorm weights of q (q_dim) and k (kv_dim) for OLMo 2 and OLMoE (T3064)."""
+    return [d.stack("q_norm", VECTOR, ATTENDING, d.q_dim), d.stack("k_norm", VECTOR, ATTENDING, d.kv_dim)]
+
+
 def _has_hyper_connections(d):
     """T3009.2: True when the checkpoint replaces RMSNorm/output_norm with 4-stream Hyper-Connections."""
     return bool(d.gated_residual and d.gated_residual.get("hyper_connections"))
@@ -255,6 +260,8 @@ def gated_ffn(d):
 
 
 def rope_tables(d):
+    if d.layout.rope is None:
+        return []
     return [Row("freq_cis_real", TABLE, (d.seq_len, d.head_size // 2)), Row("freq_cis_imag", TABLE, (d.seq_len, d.head_size // 2))]
 
 
@@ -326,6 +333,50 @@ def gpt_oss(d):
     return rows
 
 
+def glm4(d):
+    """A GLM-4 / GLM-4.5 / GLM-4 MoE (T3062): a Llama's tensors (partial RoPE, optional Q/K/V biases, optional
+    QK-Norm, and optional Sparse MoE + shared expert) with optional Post-Attention and Post-MLP RMSNorms
+    (`rms_att_post_weight`, `rms_ffn_post_weight`) when `form['post_norm']` is True."""
+    rows = llama(d)
+    if d.form["post_norm"]:
+        rows = [*rows, d.stack("rms_att_post_weight", VECTOR, EVERY, d.dim),
+                d.stack("rms_ffn_post_weight", VECTOR, EVERY, d.dim)]
+    return rows
+
+
+def olmo(d):
+    """AI2 OLMo 1 (T3064): non-parametric LayerNorm (no norm weight/bias tensors), SwiGLU FFN, RoPE,
+    optional q/k/v biases, and optional QKV clipping (clip_qkv option)."""
+    rows = [*embedding(d), *attention(d),
+            d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
+            d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim),
+            d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim),
+            *rope_tables(d), *classifier(d)]
+    if d.form["bias"]:
+        rows += [d.stack("bq", VECTOR, ATTENDING, d.q_dim), d.stack("bk", VECTOR, ATTENDING, d.kv_dim),
+                 d.stack("bv", VECTOR, ATTENDING, d.kv_dim)]
+    return rows
+
+
+def olmo2(d):
+    """AI2 OLMo 2 / OLMo 3 (T3064): Post-Norm RMSNorm (rms_att_post_weight, rms_ffn_post_weight, no pre-norms),
+    full-width QK-Norm (q_dim / kv_dim), SwiGLU FFN, and RoPE."""
+    return [*embedding(d), *attention(d), *full_qk_norms(d),
+            d.stack("rms_att_post_weight", VECTOR, EVERY, d.dim),
+            d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
+            d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim),
+            d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim),
+            d.stack("rms_ffn_post_weight", VECTOR, EVERY, d.dim),
+            *final_norm_rows(d), *rope_tables(d), *classifier(d)]
+
+
+def olmoe(d):
+    """AI2 OLMoE (T3064): Pre-Norm RMSNorm, full-width QK-Norm (q_dim / kv_dim),
+    Sparse MoE SwiGLU FFN (64-expert Top-8 default), and RoPE."""
+    return [*embedding(d), *attn_norm_rows(d), *attention(d), *full_qk_norms(d),
+            *gated_ffn(d), *final_norm_rows(d), *rope_tables(d), *classifier(d)]
+
+
 def qwen35(d):
     """A Qwen3.5 (T229), its tensors stacked by the kind of the layer: those of the full-attention layers (q, its gate,
     k, v, o, the norms of the heads of q and k), those of the linear-attention layers (q, k and v in one matrix, z, the
@@ -386,6 +437,18 @@ def gemma2(d):
             Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
 
 
+def exaone4(d):
+    """An EXAONE 4.0 (T3065): pure Post-Norm RMSNorm (no pre-attention or pre-FFN norms; rms_att_post_weight and
+    rms_ffn_post_weight only), QK-Norm on q and k heads, SwiGLU FFN, and optional hybrid sliding-window/global NoPE."""
+    return [*embedding(d), *attention(d), *head_norms(d),
+            d.stack("rms_att_post_weight", VECTOR, EVERY, d.dim),
+            d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
+            d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim),
+            d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim),
+            d.stack("rms_ffn_post_weight", VECTOR, EVERY, d.dim),
+            Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
+
+
 def gemma4(d):
     """A Gemma 4 (T331): a Gemma 3's tensors, but stacked by the width of the layer: the attention of the layers whose
     heads are of the form's "wide" size (q, k, v, o and the norms of their heads, each name with "_wide") after the
@@ -439,6 +502,31 @@ def stablelm(d):
     return after(rows, "rms_final_weight", Row("ln_final_bias", VECTOR, (d.dim,)))
 
 
+def cohere(d):
+    """A Cohere / Command-R / Command-A (T3063): parallel Attention+MLP sharing a single bias-free LayerNorm
+    (input_layernorm), SwiGLU FFN, optional Q/K/V biases, and optional per-head QK LayerNorm."""
+    rows = [
+        *embedding(d),
+        d.stack("rms_att_weight", VECTOR, EVERY, d.dim),
+        *attention(d),
+        d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
+        d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim),
+        d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim),
+        Row("rms_final_weight", VECTOR, (d.dim,)),
+        *rope_tables(d),
+        *classifier(d),
+    ]
+    if d.form["bias"]:
+        rows += [
+            d.stack("bq", VECTOR, ATTENDING, d.q_dim),
+            d.stack("bk", VECTOR, ATTENDING, d.kv_dim),
+            d.stack("bv", VECTOR, ATTENDING, d.kv_dim),
+        ]
+    if d.form["qk_norm"]:
+        rows = rows + head_norms(d)
+    return rows
+
+
 def bitnet(d):
     """A BitNet b1.58 (T283): a Llama's tensors and two more norms, of what the attention gives before wo (of the
     attention's width) and of what the gate makes before w2 (of hidden_dim), behind the matrices they are in front of."""
@@ -470,6 +558,6 @@ WHOLE, PARTLY, PROPORTIONAL = "whole", "partly", "proportional"
 # The activation of an FFN (Layout's activation): a SiLU, or a GELU (its tanh form, which GPT-2 calls gelu_new), or
 # (T342) a GELU of its exact form, by erf (transformers' "gelu": a Spark-X2.5's), or (T283) the square of a ReLU
 # (transformers' "relu2": a BitNet b1.58's)
-SILU, GELU, GELU_ERF, RELU2 = "silu", "gelu", "gelu_erf", "relu2"
+SILU, GELU, GELU_ERF, RELU2, QUICK_GELU = "silu", "gelu", "gelu_erf", "relu2", "quick_gelu"
 
 

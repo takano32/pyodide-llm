@@ -187,7 +187,7 @@ const taken = new Set();
 for (const { n, file, text } of gpuNodes) {
   const asked = n.type === "ImportDeclaration" ? n.source.value : n.type === "ImportExpression" ? text.slice(n.source.start, n.source.end)
     : n.type === "CallExpression" && n.callee.type === "Import" ? text.slice(n.arguments[0].start, n.arguments[0].end) : null;
-  if (asked === null || !/shaders/.test(asked)) continue;
+  if (asked === null || !/(?:^|\/)shaders(?:\.|\/|$)/.test(asked)) continue;
   assert.ok(n.type === "ImportDeclaration" && /^\.\.?\/shaders\/[\w-]+\.[jt]s$/.test(asked), `${file} asks for ${asked}: a module of the GPU's worker takes the shaders it uses by name, from the parts of shaders/ (import { NAME } from "../../shaders/<part>.js")`);
   for (const specifier of n.specifiers) {
     assert.ok(specifier.type === "ImportSpecifier" && specifier.imported.name === specifier.local.name, `${file} takes ${text.slice(specifier.start, specifier.end)} of ${asked}: a plain name, under its own (a namespace would hand shaders round unseen)`);
@@ -229,10 +229,10 @@ assert.deepEqual([...new Set(compiled)].sort(), [
   "rowsCode",  // EMBED_ROWS or EMBED_ROWS_TERNARY
   "ENGINE.SAMPLE", "ENGINE.TAKE_OUTLIERS", "ENGINE.TERNARY_COLUMNS", "ENGINE.TOKEN_ROPE", "ENGINE.WIDEN_SIX",
   "gating.code",  // (T271.2: a Qwen3.5's gate of the attention's output, OUTPUT_GATE; T344: a Spark-X2.5's of its heads, HEAD_GATE)
-  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK", "ENGINE.SPARSE_BLOCK_INDEXER", "ENGINE.SPARSE_FLASH_ATTN", "ENGINE.GATED_RESIDUAL_MIX", "ENGINE.KV_Q8_0_ATTN", "ENGINE.ERGO_PER_DIM_RESIDUAL", "ENGINE.MXFP4_MATVEC", "ENGINE.MXFP4_MATMUL", "ENGINE.MXFP4_INTERLEAVED_MATVEC", "ENGINE.PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
+  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK", "ENGINE.SPARSE_BLOCK_INDEXER", "ENGINE.SPARSE_FLASH_ATTN", "ENGINE.GATED_RESIDUAL_MIX", "ENGINE.KV_Q8_0_ATTN", "ENGINE.ERGO_PER_DIM_RESIDUAL", "ENGINE.MXFP4_MATVEC", "ENGINE.MXFP4_MATMUL", "ENGINE.MXFP4_INTERLEAVED_MATVEC", "ENGINE.PER_LAYER_INPUTS", "ENGINE.DEPTHWISE_CAUSAL_CONV1D", "ENGINE.WKV7_STEP", "ENGINE.BITNET_TERNARY_DEQUANT_DOT", "ENGINE.MLA_COMPRESSED_KV_PROJ", "ENGINE.MOE_SIGMOID_GROUP_TOPK", "ENGINE.BIDIRECTIONAL_ATTN_MASK", "ENGINE.VIT_PATCH_EMBED_PROJ", "ENGINE.MLX4_MATVEC", "subgroups ? ENGINE.MLA_ATTN_SUBGROUP : ENGINE.MLA_ATTN", "ENGINE.LLAMA4_ATTN", "ENGINE.MAMBA2_STEP", "ENGINE.MOE_SHARED_EXPERT_DOWN_ACCUM", "ENGINE.SPARSE_INDEXER_PROJECT", "ENGINE.HYPER_CONNECTION_MIX", "ENGINE.HYPER_CONNECTION_COMBINE", "ENGINE.NGRAM_PLE_STEP",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
   "ENGINE.SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
   "ENGINE.flashTile(shape)", "ENGINE.flashVec(sized.shape)", "ENGINE.flashVecReduce(sized.shape)",  // (T334.2: of each size of heads)
-  'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })', 'ENGINE.moeExpertGateUpShader({ activation: gateUpActivation })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)
+  'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })', 'ENGINE.moeExpertGateUpShader({ activation: gateUpActivation })', 'ENGINE.moeSharedExpertGateUpShader({ activation: gateUpActivation })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)
 ].sort(), "a place where gpu.js compiles a shader that this check does not know: is every shader it can compile of the catalogue (ENGINE.<name>) or a tile (devicePromptForms)?");
 for (const { n, file } of gpuNodes) {
   const text = n.type === "TemplateElement" ? n.value.raw : n.type === "StringLiteral" ? n.value : "";
@@ -250,9 +250,9 @@ const moves = (deviceKey: DeviceKeyFn, which: Which) => DEVICES.toReversed().som
 const changedBy = (pieces: { at: number; insert: string | null }[]) => run(withInserts(source, pieces.map((piece) => [piece.at, piece.insert!])),
   exportWords.map((at) => at + pieces.filter((piece) => piece.at < at).reduce((sum, piece) => sum + piece.insert!.length, 0)));
 const counted = { engine: 0, ternary: 0, branches: 0, q4k: 0, numbers: 0, looked: 0, apart: [] as ReturnType<typeof pieces> };
-const LOOKED_UP = ["BLOCK_PACKINGS", "isBlockPacking", "mapBlockPackings", "VALID_ACTIVATIONS", "moeExpertGateUpShader"];
+const LOOKED_UP = ["BLOCK_PACKINGS", "isBlockPacking", "mapBlockPackings", "VALID_ACTIVATIONS", "moeExpertGateUpShader", "moeSharedExpertGateUpShader"];
 // T791.2: WGSL_MODULES is the generated WESL module bundle (only struct Step is sliced out into STEP, with an unreachable fallback).
-const BUNDLED_WGSL = new Set(["WGSL_MODULES", "STEP", "wgslFn", "wgslStruct", "wgslConst"]);
+const BUNDLED_WGSL = new Set(["WGSL_MODULES", "STEP", "SUBGROUP_FALLBACK", "SUBGROUP_FALLBACK_BODY", "wgslFn", "wgslStruct", "wgslConst"]);
 for (const name of declared.keys()) {
   if (itself.has(name) || BUNDLED_WGSL.has(name)) continue;  // (a reason a form is not made is no shader's text; a form's name is in the key)
   const ternaryOnly = !general.has(name);

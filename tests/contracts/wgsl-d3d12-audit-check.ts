@@ -6,26 +6,17 @@
 //    error bounds (normal & subnormal) and tiledOff(half=true) acceptance + overflow rejection.
 import assert from "node:assert/strict";
 import {
-  collectAllShaders,
-  stripComments,
+  auditAll,
   checkD3d12Safety,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 import { tiledOff } from "../../src/runtime/shaders/prompt.ts";
 
 // 1. All 379 WGSL items must satisfy D3D12 FXC/DXC safety guard
-const all = collectAllShaders();
-assert.ok(all.length >= 375, `expected >= 375 WGSL items, got ${all.length}`);
-let f16Shaders = 0;
-for (const item of all) {
-  const clean = stripComments(item.code);
-  const errs = checkD3d12Safety(clean);
-  assert.deepEqual(errs, [], `${item.name} failed D3D12 audit: ${errs.join("; ")}`);
-  if (/\benable\s+f16\s*;/.test(clean)) {
-    f16Shaders++;
-    // Verify f16 shaders use f32 accumulation (not f16 sums)
-    assert.ok(/\bf32\b/.test(clean), `${item.name} enables f16 but has no f32 accumulator`);
-  }
-}
+const d3d12Audit = auditAll("checkD3d12Safety");
+assert.ok(d3d12Audit.total >= 375, `expected >= 375 WGSL items, got ${d3d12Audit.total}`);
+assert.deepEqual(d3d12Audit.errors, [], `D3D12 audit failed: ${JSON.stringify(d3d12Audit.errors.slice(0, 5))}`);
+assert.deepEqual(d3d12Audit.f16WithoutF32, [], `f16 shaders missing f32 accumulator: ${d3d12Audit.f16WithoutF32.join(", ")}`);
+const f16Shaders = d3d12Audit.f16Shaders;
 assert.ok(f16Shaders >= 4, `expected >= 4 f16 shaders, got ${f16Shaders}`);
 
 // 2. f32 -> f16 RTZ (FXC/D3D12) vs RNE rounding audit
@@ -132,4 +123,4 @@ assert.ok(
   "must reject f16 literal > 65504",
 );
 
-console.log(`wgsl-d3d12-audit-check: ok (${all.length} WGSL items, ${f16Shaders} f16 shaders, RTZ vs RNE rounding & 3 negative cases verified)`);
+console.log(`wgsl-d3d12-audit-check: ok (${d3d12Audit.total} WGSL items, ${f16Shaders} f16 shaders, RTZ vs RNE rounding & 3 negative cases verified)`);

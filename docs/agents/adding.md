@@ -40,7 +40,7 @@ WASM カーネルに静的データは置けない。relaxed SIMD は別ファ�
 
 ### エンジンのシェーダを足す
 
-共通部品は `src/runtime/shaders/wgsl/*.wgsl` に置き `node scripts/build_wgsl.ts` と `node scripts/validate_wgsl.ts` を通す。実行シェーダは `shaders/engine.ts` の目録へ登録（どこに足しても端末鍵が 1 回変わる）。局所関数名は他部品の最上位名と衝突させない。検証は CI。詳細: [shaders.md](../notes/adding/shaders.md)。
+共通部品は `src/runtime/shaders/wgsl/*.wgsl` に置き `node scripts/build_wgsl.ts` と `python3 scripts/validate_wgsl.py` を通す。実行シェーダは `shaders/engine.ts` の目録へ登録（どこに足しても端末鍵が 1 回変わる）。局所関数名は他部品の最上位名と衝突させない。検証は CI。詳細: [shaders.md](../notes/adding/shaders.md)。
 
 ### Worker メッセージ・計画の鍵を足す
 

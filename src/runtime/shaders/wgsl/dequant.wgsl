@@ -7,7 +7,7 @@
 // get_byte_i32 and ternary_packed adapted from llama.cpp (MIT).
 
 fn get_byte_i32(value: u32, index: u32) -> i32 {
-  return bitcast<i32>(((value >> (index * 8u)) & 0xFFu) << 24u) >> 24u;
+  return bitcast<i32>(((value >> ((index & 3u) * 8u)) & 0xFFu) << 24u) >> 24u;
 }
 
 // Unpack 16 2-bit ternary codes in one u32 into 16 signed int8 values (-1, 0, +1, +2) packed in vec4<u32>.

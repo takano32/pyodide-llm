@@ -7,8 +7,8 @@ import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS } from "../shaders/fused.ts";
 import { STATE_NOT_FINITE, STATE_BYTES } from "../shaders/run.ts";
 import { PACKINGS } from "./packings.ts";
 import { moePasses } from "./moe.ts";
-import { mxfp4MatvecPass } from "./mxfp4.ts";
-import { ergoResidualPass, gatedResidualPass, sparseAttnPasses } from "./extensions.ts";
+import { mxfp4InterleavedPass, mxfp4MatvecPass } from "./mxfp4.ts";
+import { ergoResidualPass, gatedResidualPass, hyperConnectionCombinePass, hyperConnectionMixPass, kvQ8AttnPass, llama4AttnPass, mamba2StepPass, mlaAttnPass, mlx4MatvecPass, ngramPleStepPass, sparseAttnPasses, wkv7StepPass } from "./extensions.ts";
 import type { Model, Pass } from "./device.ts";
 import type { TablePiece } from "./weights.ts";
 import { attendingOf } from "./kinds.ts";
@@ -130,10 +130,49 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         pos,
         numSelected: Math.min(ext.sparseAttn.spec.top_blocks, numBlocks),
         selectedBuf: extBind.sparseAttn.selectedBuf,
+        indexerWeights: extBind.sparseAttn.indexerWeights,
         autoRoute: extBind.sparseAttn.autoRoute,
         measuredGpuToCpuRatio: extBind.sparseAttn.measuredGpuToCpuRatio,
         forceBackend: extBind.sparseAttn.forceBackend,
         thresholds: extBind.sparseAttn.thresholds,
+      }));
+    }
+    // T3139.1.2: Q8_0 KV, DeepSeek MLA, and Llama 4 attention decode dispatches
+    if (ext?.kvQ8Attn && extBind?.kvQ8Attn && plan.kinds[l] === "attention") {
+      list.push(kvQ8AttnPass(m, ext.kvQ8Attn, {
+        qBuf: g.q,
+        kQuantsBuf: extBind.kvQ8Attn.kQuantsBuf,
+        kScalesBuf: extBind.kvQ8Attn.kScalesBuf,
+        vQuantsBuf: extBind.kvQ8Attn.vQuantsBuf,
+        vScalesBuf: extBind.kvQ8Attn.vScalesBuf,
+        outBuf: g.att,
+        pos: Math.max(0, positions - 1),
+      }));
+    }
+    if (ext?.mlaAttn && extBind?.mlaAttn && plan.kinds[l] === "attention") {
+      list.push(mlaAttnPass(m, ext.mlaAttn, {
+        qAbsBuf: extBind.mlaAttn.qAbsBuf,
+        qRopeBuf: extBind.mlaAttn.qRopeBuf,
+        kvCacheBuf: extBind.mlaAttn.kvCacheBuf,
+        latentOutBuf: extBind.mlaAttn.latentOutBuf,
+        nHeads: extBind.mlaAttn.nHeads,
+        kvLoraRank: extBind.mlaAttn.kvLoraRank,
+        qkRopeHeadDim: extBind.mlaAttn.qkRopeHeadDim,
+        qkHeadDim: extBind.mlaAttn.qkHeadDim,
+        pos: Math.max(0, positions - 1),
+      }));
+    }
+    if (ext?.llama4Attn && extBind?.llama4Attn && plan.kinds[l] === "attention") {
+      list.push(llama4AttnPass(m, ext.llama4Attn, {
+        qBuf: g.q,
+        kCacheBuf: extBind.llama4Attn.kCacheBuf,
+        vCacheBuf: extBind.llama4Attn.vCacheBuf,
+        outBuf: g.att,
+        pos: Math.max(0, positions - 1),
+        chunkSize: extBind.llama4Attn.chunkSize,
+        isNope: extBind.llama4Attn.isNope,
+        floorScale: extBind.llama4Attn.floorScale,
+        attnScale: extBind.llama4Attn.attnScale,
       }));
     }
     // T884.1.1, T3012: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)
@@ -146,6 +185,9 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
       if (!plan.parallel) {
         list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
       }
+      const sw1 = W.matrices.moe_shared_w1?.pieces[0]?.layers[0]?.[0];
+      const sw2 = W.matrices.moe_shared_w2?.pieces[0]?.layers[0]?.[0];
+      const sw3 = W.matrices.moe_shared_w3?.pieces[0]?.layers[0]?.[0];
       list.push(...moePasses(m, b.moe, {
         layer: l,
         tokens: 1,
@@ -158,6 +200,8 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         ...(V.moeB1 ? { b1Buf: V.moeB1 } : {}),
         ...(V.moeB2 ? { b2Buf: V.moeB2 } : {}),
         ...(V.moeB3 ? { b3Buf: V.moeB3 } : {}),
+        ...(sw1 && sw2 && sw3 ? { sharedW1Buf: sw1, sharedW2Buf: sw2, sharedW3Buf: sw3 } : {}),
+        ...(V.moeSharedGate ? { sharedGateBuf: V.moeSharedGate } : {}),
         outBuf: g.h,
         addResidual: true,
       }));
@@ -174,6 +218,36 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         rows: extBind.mxfp4.rows,
         cols: extBind.mxfp4.cols,
         addResidual: extBind.mxfp4.addResidual ?? true,
+      }));
+    } else if (ext?.mxfp4 && extBind?.mxfp4Interleaved) {
+      // T3139.1.2: GGML type 39 interleaved MXFP4 decode dispatch
+      if (!plan.parallel) {
+        list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
+      }
+      list.push(mxfp4InterleavedPass(m, ext.mxfp4, {
+        rawBuf: extBind.mxfp4Interleaved.rawBuf,
+        xBuf: g.xb,
+        yBuf: g.h,
+        rows: extBind.mxfp4Interleaved.rows,
+        cols: extBind.mxfp4Interleaved.cols,
+        tokens: 1,
+        expert: extBind.mxfp4Interleaved.expert,
+        baseByteOffset: extBind.mxfp4Interleaved.baseByteOffset,
+        addResidual: extBind.mxfp4Interleaved.addResidual ?? true,
+      }));
+    } else if (ext?.mlx4 && extBind?.mlx4) {
+      // T3139.1.1: MLX 4-bit affine group-64 decode matvec dispatch
+      if (!plan.parallel) {
+        list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
+      }
+      list.push(mlx4MatvecPass(m, ext.mlx4, {
+        wBuf: extBind.mlx4.wBuf,
+        scalesBuf: extBind.mlx4.scalesBuf,
+        biasesBuf: extBind.mlx4.biasesBuf,
+        xBuf: g.xb,
+        yBuf: g.h,
+        rows: extBind.mlx4.rows,
+        cols: extBind.mlx4.cols,
       }));
     } else {
       list.push(
@@ -205,6 +279,70 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         normOutBuf: extBind.ergoResidual.normOutBuf,
         gateBuf: extBind.ergoResidual.gateBuf,
         useSigmoid: extBind.ergoResidual.useSigmoid,
+      }));
+    }
+    if (ext?.gatedResidual?.hcMixPipe && ext.gatedResidual.hcCombinePipe && extBind?.hyperConnections) {
+      const hc = extBind.hyperConnections;
+      list.push(
+        hyperConnectionMixPass(m, ext.gatedResidual, {
+          streamsBuf: hc.streamsBuf,
+          hcNormBuf: hc.hcNormBuf,
+          hcDownInjectBuf: hc.hcDownInjectBuf,
+          hcUpBuf: hc.hcUpBuf,
+          hasInject: hc.hasInject,
+          mixedOutBuf: hc.mixedOutBuf,
+          injectOutBuf: hc.injectOutBuf,
+        }),
+        hyperConnectionCombinePass(m, ext.gatedResidual, {
+          streamsInBuf: hc.streamsBuf,
+          sublayerOutBuf: g.xb,
+          injectBuf: hc.injectOutBuf,
+          streamsOutBuf: hc.streamsOutBuf,
+        }),
+      );
+    }
+    if (ext?.ngramPle && extBind?.ngramPle) {
+      const ple = extBind.ngramPle;
+      list.push(ngramPleStepPass(m, ext.ngramPle, {
+        hiddenBuf: g.h,
+        pleEmbBuf: ple.pleEmbBuf,
+        pleKvBuf: ple.pleKvBuf,
+        pleConv1dBuf: ple.pleConv1dBuf,
+        pleNormsBuf: ple.pleNormsBuf,
+        convStateBuf: ple.convStateBuf,
+        outBuf: ple.outBuf,
+      }));
+    }
+    if (ext?.mamba2 && extBind?.mamba2) {
+      const mb = extBind.mamba2;
+      list.push(mamba2StepPass(m, ext.mamba2, {
+        xBuf: g.xb,
+        bBuf: mb.bBuf,
+        cBuf: mb.cBuf,
+        dtBuf: mb.dtBuf,
+        aLogBuf: mb.aLogBuf,
+        skipDBuf: mb.skipDBuf,
+        stateBuf: mb.stateBuf,
+        outBuf: g.h,
+        nHeads: mb.nHeads,
+        headDim: mb.headDim,
+        stateDim: mb.stateDim,
+        nGroups: mb.nGroups,
+      }));
+    }
+    if (ext?.extended?.wkv7Step && extBind?.rwkv7) {
+      const rw = extBind.rwkv7;
+      list.push(wkv7StepPass(m, ext.extended.wkv7Step, {
+        stateBuf: rw.stateBuf,
+        wBuf: rw.wBuf,
+        kkBuf: rw.kkBuf,
+        aBuf: rw.aBuf,
+        vBuf: rw.vBuf,
+        kTildeBuf: rw.kTildeBuf,
+        rBuf: rw.rBuf,
+        yBuf: g.h,
+        nHeads: rw.nHeads,
+        headDim: rw.headDim,
       }));
     }
     // T334.2: a Gemma 4's input of the layer, after the FFN as a block's (block.ts) and the CPU's (forward/perlayer.ts):

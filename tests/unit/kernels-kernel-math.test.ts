@@ -57,7 +57,7 @@ describe("kernels/kernel/math.ts contracts (T1916)", () => {
     const code = stripLineComments(source);
     expect(hasBalancedDelimiters(code)).toBe(true);
     expect(code).toContain("const GS: i32 = 32;");
-    expect(code).toContain("export { GS, hsum, laneSum, groupSums, fexp, vexp, largest };");
+    expect(code).toContain("export { GS, hsum, laneSum, groupSums, fexp, vexp, flog, fsoftplus, largest };");
 
     // largest() takes usize base pointer and widens index i to <usize>i << 2 before pointer addition
     expect(code).toContain("@inline function largest(at: usize, n: i32, from: f32): f32");

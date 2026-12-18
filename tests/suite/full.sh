@@ -23,6 +23,28 @@ run_full_core() {
   # T148: the default choice of the GPU or the CPU for a prompt's blocks, with a made-up GPU's worker
   part "the GPU or the CPU by default" node tests/gpu/gpu-default-check.ts
   part "the software threads" node tests/runtime/threads-check.ts
+  # T3135.2: exhaustive kernel tail Python parity checks
+  local -a kernel_tail_parity_checks=(
+    tests/kernels/binary-tail-python-parity-check.ts
+    tests/kernels/fp16-tail-python-parity-check.ts
+    tests/kernels/iq1_s-tail-python-parity-check.ts
+    tests/kernels/iq2_xxs-tail-python-parity-check.ts
+    tests/kernels/iq3_xxs-tail-python-parity-check.ts
+    tests/kernels/iq4_nl-tail-python-parity-check.ts
+    tests/kernels/iq4_xs-tail-python-parity-check.ts
+    tests/kernels/mxfp4-tail-python-parity-check.ts
+    tests/kernels/q4_0-tail-python-parity-check.ts
+    tests/kernels/q4_1-tail-python-parity-check.ts
+    tests/kernels/q4_k-tail-python-parity-check.ts
+    tests/kernels/q5_0-tail-python-parity-check.ts
+    tests/kernels/q5_k-tail-python-parity-check.ts
+    tests/kernels/q6-tail-python-parity-check.ts
+    tests/kernels/q6_k-tail-python-parity-check.ts
+    tests/kernels/q8-tail-python-parity-check.ts
+    tests/kernels/q8_0-tail-python-parity-check.ts
+    tests/kernels/ternary-tail-python-parity-check.ts
+  )
+  part "kernel tail Python parity checks (T3135.2)" run_parallel_node "${kernel_tail_parity_checks[@]}"
 }
 
 run_full_families_a() {

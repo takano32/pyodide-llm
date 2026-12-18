@@ -23,6 +23,160 @@ import type { Hf, OfHuggingFace, Progress, Status } from "../contracts/messages.
 import type { Progress as Arriving } from "../contracts/conduct.ts";
 import type { Bytes, Conduct, Conversion, ConverterWindow, Dict, Options, Proxy, Widened } from "../contracts/python.ts";
 
+// T3137.2.1: multi-shard GGUF (`*-00001-of-0000N.gguf`) detection, ordering, and validation,
+// matching `src/python/convert/gguf_split.py`.
+const SPLIT_GGUF_RE = /^(.+)-(\d{5})-of-(\d{5})\.gguf$/i;
+export const MAX_GGUF_SPLIT_COUNT = 1024;
+
+export type SplitGgufShard = {
+  prefix: string;
+  shardNo: number;
+  splitCount: number;
+  filename: string;
+};
+
+/** Parse a `*-00001-of-0000N.gguf` shard filename; returns `undefined` for non-split filenames. */
+export function parseSplitGgufFilename(name: string): SplitGgufShard | undefined {
+  if (!name || name.includes("\0") || name.includes("\r") || name.includes("\n")) {
+    throw new Error(`Invalid GGUF filename: ${JSON.stringify(name)}.`);
+  }
+  const match = SPLIT_GGUF_RE.exec(name);
+  if (!match) return undefined;
+  const prefix = match[1];
+  const shardNo = Number(match[2]);
+  const splitCount = Number(match[3]);
+  if (!prefix.trim()) {
+    throw new Error(`Invalid split GGUF filename ${JSON.stringify(name)}: prefix is empty.`);
+  }
+  if (splitCount < 1 || splitCount > MAX_GGUF_SPLIT_COUNT) {
+    throw new Error(
+      `Invalid split GGUF filename ${JSON.stringify(name)}: shard count ${splitCount} must be in 1..${MAX_GGUF_SPLIT_COUNT}.`,
+    );
+  }
+  if (shardNo < 1 || shardNo > splitCount) {
+    throw new Error(
+      `Invalid split GGUF filename ${JSON.stringify(name)}: shard number ${shardNo} is out of range for count ${splitCount}.`,
+    );
+  }
+  return { prefix, shardNo, splitCount, filename: name };
+}
+
+/** Return the canonical ordered shard filenames implied by `name` when `splitCount >= 2`. */
+export function expectedSplitGgufShards(name: string): string[] | undefined {
+  const parsed = parseSplitGgufFilename(name);
+  if (!parsed || parsed.splitCount < 2) return undefined;
+  const countStr = String(parsed.splitCount).padStart(5, "0");
+  const shards: string[] = [];
+  for (let i = 1; i <= parsed.splitCount; i++) {
+    shards.push(`${parsed.prefix}-${String(i).padStart(5, "0")}-of-${countStr}.gguf`);
+  }
+  return shards;
+}
+
+/** Validate that `filenames` form a complete, consistent split-GGUF shard sequence and return them in 1..N order. */
+export function validateSplitGgufShards(filenames: readonly string[], requireOrder = false): string[] {
+  if (filenames.length === 0) {
+    throw new Error("Split GGUF shard filename list must not be empty.");
+  }
+  const parsedList: SplitGgufShard[] = [];
+  for (const name of filenames) {
+    const parsed = parseSplitGgufFilename(name);
+    if (!parsed) {
+      throw new Error(`Filename ${JSON.stringify(name)} does not match split GGUF pattern *-00001-of-0000N.gguf.`);
+    }
+    parsedList.push(parsed);
+  }
+  const expectedPrefix = parsedList[0].prefix;
+  const expectedCount = parsedList[0].splitCount;
+  const seen = new Map<number, string>();
+  for (const item of parsedList) {
+    if (item.prefix.toLowerCase() !== expectedPrefix.toLowerCase()) {
+      throw new Error(
+        `Mismatched split GGUF prefix: expected ${JSON.stringify(expectedPrefix)}, got ${JSON.stringify(item.prefix)} in ${JSON.stringify(item.filename)}.`,
+      );
+    }
+    if (item.splitCount !== expectedCount) {
+      throw new Error(
+        `Mismatched split GGUF shard count in ${JSON.stringify(item.filename)}: expected ${expectedCount}, got ${item.splitCount}.`,
+      );
+    }
+    const prior = seen.get(item.shardNo);
+    if (prior !== undefined) {
+      throw new Error(
+        `Duplicate split GGUF shard number ${item.shardNo}: ${JSON.stringify(item.filename)} and ${JSON.stringify(prior)}.`,
+      );
+    }
+    seen.set(item.shardNo, item.filename);
+  }
+  const missing: string[] = [];
+  const countStr = String(expectedCount).padStart(5, "0");
+  for (let i = 1; i <= expectedCount; i++) {
+    if (!seen.has(i)) {
+      missing.push(`${expectedPrefix}-${String(i).padStart(5, "0")}-of-${countStr}.gguf`);
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(`Missing split GGUF shard(s): ${missing.join(", ")}.`);
+  }
+  if (requireOrder) {
+    for (let i = 0; i < parsedList.length; i++) {
+      if (parsedList[i].shardNo !== i + 1) {
+        const actual = parsedList.map((item) => item.shardNo).join(", ");
+        throw new Error(`Out-of-order split GGUF shards: expected 1..${expectedCount}, got [${actual}].`);
+      }
+    }
+  }
+  const ordered: string[] = [];
+  for (let i = 1; i <= expectedCount; i++) {
+    const exact = seen.get(i);
+    if (exact !== undefined) ordered.push(exact);
+  }
+  return ordered;
+}
+
+/** Detect, validate, and canonically order split GGUF shards before passing `hf` to `conductOf()`. */
+export function resolveSplitGgufWeights(
+  hf: Omit<Hf, "files">,
+  files?: ReadonlyArray<{ name: string }>,
+): { listed: Omit<Hf, "files">; shards?: string[] } {
+  const byLowerName = files ? new Map(files.map((file) => [file.name.toLowerCase(), file.name])) : undefined;
+
+  if (typeof hf.weights === "string") {
+    const expected = expectedSplitGgufShards(hf.weights);
+    if (!expected) {
+      return { listed: hf };
+    }
+    if (byLowerName) {
+      const matched: string[] = [];
+      const missing: string[] = [];
+      for (const shard of expected) {
+        const found = byLowerName.get(shard.toLowerCase());
+        if (found !== undefined) matched.push(found);
+        else missing.push(shard);
+      }
+      if (missing.length > 0) {
+        throw new Error(`Missing split GGUF shard(s): ${missing.join(", ")}.`);
+      }
+      return { listed: { ...hf, weights: matched[0] }, shards: matched };
+    }
+    return { listed: { ...hf, weights: expected[0] }, shards: expected };
+  }
+
+  if (files && hf.weights === undefined) {
+    const splitFiles = files
+      .map((file) => file.name)
+      .filter((name) => !/mmproj/i.test(name) && !/^imatrix/i.test(name) && SPLIT_GGUF_RE.test(name));
+    if (splitFiles.length > 0) {
+      const ordered = validateSplitGgufShards(splitFiles, false);
+      if (ordered.length >= 2) {
+        return { listed: { ...hf, weights: ordered[0] }, shards: ordered };
+      }
+    }
+  }
+
+  return { listed: hf };
+}
+
 // T368.3: a model of huggingface.co, as what is kept reads it (kept.ts's Converted): its repository and revision
 type Remote = OfHuggingFace & { hf: Hf & { repo: string; revision: string } };
 
@@ -235,6 +389,7 @@ async function resolveHubRevision(repo: string, revision: string, signal: AbortS
     const data: unknown = await res.json();
     return typeof data === "object" && data !== null && "sha" in data && typeof data.sha === "string" ? data.sha : undefined;
   } catch (error) {
+    if (signal.aborted) throw error;
     console.warn(`kept: could not resolve ${repo}@${revision} commit (${told(error)}): resume disabled for this run`);
     return undefined;
   }
@@ -391,7 +546,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // T374.2.1: Python conducts (src/python/convert/conduct.py), the worker answers (conduct.ts): from huggingface.co, or
     // (T374.2.2) from the Files of a folder of the visitor's disk, which the model has beside the names of its files
     const { files, ...listed } = model.hf;
-    steps = conductOf(listed, make);
+    const { listed: prepared } = resolveSplitGgufWeights(listed, files);
+    steps = conductOf(prepared, make);
     const hubOrFolder = remoteModel ? fromHub(remoteModel.hf, signal, progress) : files ? fromFolder(files, signal, progress) : (() => { throw new Error("missing local model files"); })();
     conversion = await answered(steps, hubOrFolder, signal);
     took("download", since(started));

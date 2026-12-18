@@ -3906,6 +3906,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.1
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りは",
       "placeholder": "文章の書き出しを入力（例: 富士山は、）",
       "family": "qwen3",
@@ -4460,6 +4461,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
       "family": "qwen3.5",
@@ -7908,6 +7910,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.1
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りは",
       "placeholder": "文章の書き出しを入力（例: 富士山は、）",
       "family": "qwen3",
@@ -11653,6 +11656,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.1
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りは",
       "placeholder": "文章の書き出しを入力（例: 富士山は、）",
       "family": "qwen3",
@@ -19397,6 +19401,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.1
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りは",
       "placeholder": "文章の書き出しを入力（例: 富士山は、）",
       "family": "qwen3",
@@ -23089,6 +23094,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
       "family": "qwen3.5",
@@ -24852,6 +24858,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
       "family": "qwen",
@@ -29170,6 +29177,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "lfm",
@@ -33213,6 +33221,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "lfm",
@@ -34697,6 +34706,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "llama",
@@ -34735,6 +34745,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "llama",
@@ -54306,6 +54317,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "llama",
@@ -71767,6 +71779,7 @@
         "topp": 0.9,
         "repetition_penalty": 1.05
       },
+      "template": "{prompt}",
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
       "family": "deepseek-coder",

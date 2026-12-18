@@ -11,9 +11,9 @@
 .code-result-card { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); font-size: 0.8rem; }
 .code-result-card > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .code-status { padding: 1px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; }
-.code-status-ok { background: rgb(34 197 94 / 0.16); color: #22c55e; }
-.code-status-error { background: rgb(239 68 68 / 0.16); color: #ef4444; }
-.code-status-rejected { background: rgb(234 179 8 / 0.16); color: #eab308; }
+.code-status-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.code-status-error { background: var(--err-bg); color: var(--err-fg); }
+.code-status-rejected { background: var(--warn-bg); color: var(--warn-fg); }
 .code-card-section h4 { margin: 8px 0 3px; font-size: 0.72rem; color: var(--muted); }
 .code-card-section pre { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.74rem; }
 .code-trunc-badge { font-size: 0.68rem; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; }
@@ -57,7 +57,7 @@
 /* T931: subtle thermal throttle badge & OPFS repair/refetch actions */
 .thermal-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); white-space: nowrap; }
 .thermal-badge[hidden] { display: none; }
-.thermal-badge[data-thermal-state="throttled"] { border-color: #eab308; color: #eab308; }
+.thermal-badge[data-thermal-state="throttled"] { border-color: var(--warn-border); color: var(--warn); }
 .thermal-badge[data-thermal-state="recovering"] { border-color: var(--accent); color: var(--accent); }
 #opfs-repair-btn, #opfs-refetch-btn { font: inherit; font-size: 0.74rem; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 #opfs-refetch-btn[hidden] { display: none; }
@@ -67,7 +67,7 @@
 .open-folder-btn:hover { color: var(--text); border-color: var(--accent); }
 .hf-mirror-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); white-space: nowrap; }
 .hf-mirror-badge[hidden], #hf-mirror-reset[hidden], #hf-mirror-error[hidden], #local-convert-progress[hidden] { display: none; }
-.hf-mirror-error { color: #ef4444; }
+.hf-mirror-error { color: var(--err); }
 .repo-actions { display: flex; gap: 8px; align-items: center; }
 
 /* T925.2: model diagnostics inspector panel & anomaly highlights */
@@ -80,22 +80,23 @@
 .diag-token-chip { font: inherit; font-size: 0.72rem; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); cursor: pointer; }
 .diag-popover { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); font-size: 0.72rem; white-space: pre-wrap; }
 .diag-layers { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 0.72rem; color: var(--muted); }
-.diag-layer-anomaly { color: #ef4444; font-weight: 600; }
+.diag-layer-anomaly { color: var(--err); font-weight: 600; }
 
 /* T936.2: Context usage meter & compression toast */
 .context-meter[hidden], .context-toast[hidden], .compare-panel[hidden] { display: none; }
 .context-meter { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0; font-size: 0.8rem; }
 .context-meter-track { flex: 1; height: 6px; background: var(--line, #333); border-radius: 3px; overflow: hidden; }
 .context-meter-bar { height: 100%; width: 0%; background: var(--accent, #4a90e2); transition: width 0.2s ease; }
-.context-meter.ctx-warn .context-meter-bar { background: #d97706; }
-.context-meter.ctx-warn #context-meter-label { color: #d97706; font-weight: 600; }
-.context-toast { margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-radius: 4px; background: rgba(217, 119, 6, 0.12); }
+.context-meter.ctx-warn .context-meter-bar { background: var(--warn); }
+.context-meter.ctx-warn #context-meter-label { color: var(--warn); font-weight: 600; }
+.context-toast { margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--warn-border); background: var(--warn-bg); color: var(--warn-fg); }
 
 /* T933.2: 2-model sequential comparison panel */
 .compare-panel { margin: 0.5rem 0; padding: 0.5rem; border: 1px solid var(--line, #333); border-radius: 6px; }
 .compare-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .compare-actions { display: flex; gap: 0.4rem; }
-.compare-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.compare-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (max-width: 640px) { .compare-panes { grid-template-columns: 1fr; } }
 .compare-pane { padding: 0.5rem; border: 1px solid var(--line, #333); border-radius: 4px; white-space: pre-wrap; font-size: 0.85rem; }
 
 /* T932: Presets & OPFS checkpoint transfer controls */
@@ -190,7 +191,7 @@
 .image-error {
   width: 100%;
   font-size: 0.82em;
-  color: #e5534b;
+  color: var(--err);
   margin-top: 0.2rem;
 }
 .image-previews {
@@ -260,13 +261,13 @@
   }
 }
 .drop-active {
-  outline: 2px dashed #4c9aff;
+  outline: 2px dashed var(--accent);
   outline-offset: 2px;
 }
 
 /* T927: Focus-visible ring & i18n toggle */
 :focus-visible {
-  outline: 2px solid #4c9aff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .lang-toggle {
@@ -403,13 +404,13 @@
   box-sizing: border-box;
 }
 #json-schema-input.json-schema-invalid {
-  border: 2px solid #dc2626;
-  background: rgba(220, 38, 38, 0.08);
+  border: 2px solid var(--err-border);
+  background: var(--err-bg);
 }
 .json-schema-error {
   margin: 0.25rem 0 0;
   font-size: 0.78rem;
-  color: #dc2626;
+  color: var(--err);
 }
 
 /* T1286: Mobile-safe Run in Python code block toolbar, spinner, and cancel button */
@@ -439,8 +440,8 @@
   cursor: wait;
 }
 .code-cancel-btn {
-  border-color: var(--bad, #dc2626);
-  color: var(--bad, #dc2626);
+  border-color: var(--bad);
+  color: var(--bad);
 }
 .code-run-spinner {
   display: inline-flex;

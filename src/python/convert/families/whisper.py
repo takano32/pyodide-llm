@@ -1,13 +1,19 @@
-"""T958.1.1: Whisper & Moonshine Encoder-Decoder ASR weight converter and log-Mel preprocessing."""
+"""T958.1.1 & T3106: Whisper & Moonshine Encoder-Decoder ASR weight converter and log-Mel preprocessing."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 from engine.audio import log_mel_spectrogram, resample_mono_pcm
 
+from convert.families.family import Family
+from convert.families.llama import LLAMA
+
 SUPPORTED_ASR_ARCHS: tuple[str, ...] = ("whisper", "moonshine")
+
+# T3106: Family registry record for Whisper (GGUF architecture "whisper").
+WHISPER: Final[Family] = LLAMA._replace(title="Whisper", gguf="whisper")
 
 
 def extract_asr_config(config: Mapping[str, Any]) -> dict[str, Any]:

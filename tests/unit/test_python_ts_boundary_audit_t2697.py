@@ -41,7 +41,10 @@ def test_guarded_roots_exist_and_are_non_empty() -> None:
             for p in base.rglob("*")
             if p.is_file() and p.suffix in (".ts", ".tsx") and "built" not in p.parts
         ]
-        assert len(ts_files) > 0, f"Guarded root has no tracked TS/TSX files: {base}"
+        if base.name == "scripts":
+            assert len(ts_files) == 0, f"scripts/ must have zero TS files after T3136.1.1: {ts_files}"
+        else:
+            assert len(ts_files) > 0, f"Guarded root has no tracked TS/TSX files: {base}"
 
 
 def test_built_exclusion_is_strictly_scoped_to_generated_runtime_built() -> None:

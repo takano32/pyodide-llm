@@ -4,6 +4,7 @@
   font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
 * { box-sizing: border-box; }
+html, body { overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
 header, main { max-width: 792px; margin-inline: auto; padding: 10px 16px; }
 header { border-bottom: 1px solid var(--line); }
@@ -13,7 +14,8 @@ h2 { font-size: 0.95rem; margin: 0; }
 a { color: var(--accent); }
 .intro, .about { color: var(--muted); font-size: 0.85rem; margin: 4px 0 8px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.85rem; margin: 8px 0 16px; }
-button, select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; max-width: 100%; }
+.controls > *, .head > *, .overall-head > * { min-width: 0; }
+button, select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; min-height: 36px; cursor: pointer; max-width: 100%; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top: 72px; }
@@ -24,7 +26,7 @@ section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top:
 .overall-bar[hidden] { display: none; }
 .overall-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .overall { font-size: 0.85rem; margin: 0; font-variant-numeric: tabular-nums; }
-.jump { font-size: 0.78rem; padding: 3px 10px; }
+.jump { font-size: 0.78rem; padding: 4px 10px; min-height: 36px; }
 .overall-bar .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .overall-bar .bar > div { height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
 .progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; font-size: 0.8rem; color: var(--muted); margin: 8px 0 2px; }
@@ -41,7 +43,7 @@ section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top:
 .state.wrong, .state.error { color: var(--bad); }
 #clipboard { color: var(--bad); font-size: 0.85rem; margin: 4px 0 8px; }
 /* a table wider than a phone scrolls inside itself: the page never does */
-.out { overflow-x: auto; }
+.out { overflow-x: auto; max-width: 100%; }
 .out table { border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; margin: 6px 0; }
 .out th, .out td { text-align: left; padding: 3px 12px 3px 0; vertical-align: top; white-space: nowrap; }
 /* a table of two columns (a name and its value: "This browser") wraps its words instead (T186: at 360 px the
@@ -51,18 +53,29 @@ section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top:
 .out p { font-size: 0.8rem; margin: 4px 0; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; background: var(--panel); border-radius: 10px; padding: 10px; }
 
-/* T927: Focus-visible ring & i18n toggle */
+/* T927 / T3141.3: Tokenized focus-visible ring, >=36px tap targets, high-contrast borders, and i18n toggle */
 :focus-visible {
-  outline: 2px solid #4c9aff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .lang-toggle {
   margin-left: auto;
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--border, #555);
+  min-height: 36px;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: transparent;
   color: inherit;
   cursor: pointer;
   font-size: 0.85em;
+}
+@media (prefers-contrast: more) {
+  button,
+  select,
+  .lang-toggle {
+    border-width: 2px;
+  }
+  :focus-visible {
+    outline-width: 3px;
+  }
 }

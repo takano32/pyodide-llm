@@ -3,6 +3,8 @@ import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
 import type { Plan } from "../contracts/plan.ts";
 import type { Kernels } from "../jobs.ts";
 import type { Direct } from "./alone.ts";
+import type { AlibiConfig, ClassicOpsConfig, XieluParams } from "./classic-ops.ts";
+export type { AlibiConfig, ClassicOpsConfig, XieluParams };
 import type { ExpertLruCache } from "./expert-cache.ts";
 import type { GpuWorker } from "./gpuside.ts";
 import type { Kinds, Room } from "./kinds.ts";
@@ -30,6 +32,110 @@ export type ErgoWeights = {
   useSigmoid?: boolean;
 };
 
+export type Mamba2LayerWeights = {
+  /** (2 * dInner + 2 * nGroups * stateSize + nHeads, dModel) row-major float32. */
+  inProj: Float32Array;
+  inProjBias?: Float32Array | null;
+  /** (convKernel, convDim) or (convDim, convKernel) row-major float32. */
+  conv1dWeight: Float32Array;
+  /** True when conv1dWeight is laid out as (convDim, convKernel) (HF/PyTorch layout). */
+  conv1dTransposed?: boolean;
+  conv1dBias?: Float32Array | null;
+  /** (nHeads,) */
+  dtBias: Float32Array;
+  /** (nHeads,) continuous decay log-parameter (A = -exp(aLog)). */
+  aLog: Float32Array;
+  /** (nHeads,) or (nHeads * headDim,) skip connection weight. */
+  skipD: Float32Array;
+  /** (dInner,) group RMSNorm weight. */
+  normWeight: Float32Array;
+  /** (dModel, dInner) row-major float32. */
+  outProj: Float32Array;
+  outProjBias?: Float32Array | null;
+};
+
+export type Mamba2ExtensionConfig = {
+  dModel: number;
+  nHeads: number;
+  headDim: number;
+  stateSize: number;
+  nGroups?: number;
+  convKernel?: number;
+  rmsNormEps?: number;
+  normBeforeGate?: boolean;
+  dtLimit?: readonly [number, number] | null;
+  /** Per-Mamba2-layer weights indexed by layer place (0..count-1). */
+  layers: Mamba2LayerWeights[];
+};
+
+export type LightningAttnLayerWeights = {
+  /** (nHeads * headDim, dim) row-major float32. */
+  wq?: Float32Array | null;
+  /** (kvHeads * headDim, dim) row-major float32. */
+  wk?: Float32Array | null;
+  /** (kvHeads * headDim, dim) row-major float32. */
+  wv?: Float32Array | null;
+  /** (dim, nHeads * headDim) row-major float32. */
+  wo?: Float32Array | null;
+  bq?: Float32Array | null;
+  bk?: Float32Array | null;
+  bv?: Float32Array | null;
+  bo?: Float32Array | null;
+  /** Optional per-head slopes (nHeads,); overrides geometric schedule when provided. */
+  slopes?: Float32Array | null;
+  /** Optional global layer index for (1 - layerIdx / numLayers) slope scaling. */
+  layerIdx?: number;
+};
+
+export type LightningAttnExtensionConfig = {
+  nHeads?: number;
+  kvHeads?: number;
+  headDim?: number;
+  /** Total model layers for (1 - layerIdx / numLayers) slope scaling. */
+  numLayers?: number;
+  /** Attention output scale; defaults to 1 / sqrt(headDim). */
+  scale?: number;
+  /** Optional shared per-head slopes (nHeads,). */
+  slopes?: Float32Array | null;
+  /** Optional per-layer weights indexed by layer place (0..count-1). */
+  layers?: LightningAttnLayerWeights[];
+};
+
+export type CrossAttentionLayerWeights = {
+  /** (nHeads * headDim, dim) row-major float32. */
+  wq?: Float32Array | null;
+  /** (kvHeads * headDim, encDim) row-major float32. */
+  wk?: Float32Array | null;
+  /** (kvHeads * headDim, encDim) row-major float32. */
+  wv?: Float32Array | null;
+  /** (dim, nHeads * headDim) row-major float32. */
+  wo?: Float32Array | null;
+  bq?: Float32Array | null;
+  bk?: Float32Array | null;
+  bv?: Float32Array | null;
+  bo?: Float32Array | null;
+  /** Optional precomputed encoder keys (encLen * kvHeads * headDim). */
+  encK?: Float32Array | null;
+  /** Optional precomputed encoder values (encLen * kvHeads * headDim). */
+  encV?: Float32Array | null;
+};
+
+export type CrossAttentionExtensionConfig = {
+  nHeads?: number;
+  kvHeads?: number;
+  headDim?: number;
+  /** Encoder hidden dimension (defaults to dim). */
+  encDim?: number;
+  /** Number of valid encoder tokens. */
+  encLen: number;
+  /** Optional encoder hidden states (encLen * encDim) projected via wk/wv on first step and cached. */
+  encoderHidden?: Float32Array | null;
+  /** Attention score scale; defaults to 1 / sqrt(headDim) (use 1.0 for T5). */
+  scale?: number;
+  /** Per-layer weights / precomputed encoder KV indexed by layer place (0..count-1). */
+  layers?: CrossAttentionLayerWeights[];
+};
+
 export type ForwardExtensions = {
   ngramPle?: NgramPleReader | null;
   expertCache?: ExpertLruCache | null;
@@ -37,6 +143,10 @@ export type ForwardExtensions = {
   sparseAttn?: SparseAttnHook | null;
   gatedResidual?: GatedResidualWeights | null;
   ergo?: ErgoWeights | null;
+  classic?: ClassicOpsConfig | null;
+  mamba2?: Mamba2ExtensionConfig | null;
+  lightningAttn?: LightningAttnExtensionConfig | null;
+  crossAttention?: CrossAttentionExtensionConfig | null;
 };
 
 export const STACKED_VECTORS = ["q_norm", "k_norm", "q_norm_wide", "k_norm_wide"] as const;

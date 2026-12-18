@@ -198,7 +198,7 @@ def decode_iq1s_grid(
     *,
     entries: int = IQ1S_ENTRIES,
     width: int = IQ1S_WIDTH,
-) -> np.ndarray:
+) -> np.ndarray[Any, Any]:
     """Validate and decode an IQ1_S digit string into an (entries, width) int8 array with values in {-1, 0, 1}."""
     checked = validate_iq1s_digits(digits, entries=entries, width=width)
     raw = np.frombuffer(checked.encode("ascii"), dtype=np.uint8)
@@ -217,7 +217,7 @@ def lookup_iq1s_entry(index: Any, digits: Any = _IQ1S) -> tuple[int, ...]:
     return tuple(IQ1S_LEVELS[ord(ch) - ord("0")] for ch in checked[start : start + IQ1S_WIDTH])
 
 
-def validate_iq1s_indices(indices: Any) -> np.ndarray:
+def validate_iq1s_indices(indices: Any) -> np.ndarray[Any, Any]:
     """Validate a scalar or array of IQ1_S grid indices (integer dtype, non-empty, all in [0, 2048))."""
     if indices is None:
         raise ValueError("IQ1_S indices cannot be None.")
@@ -239,3 +239,5 @@ def validate_iq1s_indices(indices: Any) -> np.ndarray:
 
 # Self-check built-in IQ1_S table integrity on import.
 validate_iq1s_digits(_IQ1S)
+
+IQ1S_DIGITS: str = _IQ1S

@@ -36,6 +36,10 @@ on:
         description: 'T242: a commit or branch to build (with tiny-lm alone) and serve from the runner in place of the site: a version before it goes out, or an old one'
         default: ''
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

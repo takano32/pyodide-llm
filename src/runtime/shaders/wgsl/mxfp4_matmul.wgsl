@@ -30,6 +30,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
   let tok = id.y;
   if (row >= mxm_p.rows || tok >= mxm_p.tokens) { return; }
+  if (tok * mxm_p.rows + row >= arrayLength(&mxm_y)) { return; }
   let blocks_per_row = mxm_p.cols / 32u;
   let words_per_row = blocks_per_row * 4u;
   let w_base = row * words_per_row;

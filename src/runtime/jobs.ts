@@ -73,6 +73,7 @@ export const ADDRESSES = {
   sparse_block_mean: [0, 1], sparse_block_scores: [0, 1, 2], gated_residual_mix: [0, 1, 2, 3, 4], ergo_sigmoid_probs: [0, 1],
   to_q8_0_kv: [0, 1], from_q8_0_kv: [0, 1], flash_attn_q8_0: [0, 1, 2, 3, 4],
   rwkv7_wkv: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  quick_gelu: [0, 1], xielu: [0, 1], mamba2_scan: [0, 1, 2, 3, 4, 5, 6, 7, 8], alibi_bias: [0, 1],
 } satisfies Record<keyof Arguments, number[]>;
 // T170: relaxed-module exports that share a ggml name with plain but take a 6th address (wc corrections)
 export const RELAXED_ADDRESSES: Partial<Record<keyof typeof ADDRESSES, number[]>> = {
@@ -157,6 +158,10 @@ type Arguments = {
   from_q8_0_kv: [dst: number, src: number, n: number];
   flash_attn_q8_0: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
   rwkv7_wkv: [out: number, state: number, next: number, r: number, w: number, k: number, v: number, kk: number, a: number, n_heads: number, head_dim: number];
+  quick_gelu: [out: number, x: number, n: number];
+  xielu: [out: number, x: number, n: number, alpha_p: number, alpha_n: number, beta: number, eps: number];
+  mamba2_scan: [out: number, state: number, next: number, x: number, b: number, c: number, dt: number, a: number, d_skip: number, n_heads: number, head_dim: number, state_size: number, n_groups: number];
+  alibi_bias: [scores: number, slopes: number, q_pos: number, count: number, h0: number, h1: number];
 };
 export type KernelName = keyof typeof ADDRESSES;
 // T1326: bi-directional compile-time exhaustiveness guard ensuring ADDRESSES and Arguments stay 1-to-1.

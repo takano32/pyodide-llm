@@ -100,17 +100,19 @@ def main(sources="src/python", out="src/runtime/built"):
 # for on-demand Pyodide unpacking without bloating mobile cold start.
 FEATURE_BUCKETS: tuple[str, ...] = ("core", "converter", "gpu", "benchmark", "ui")
 
-_GPU_STEMS = {"gpu_layouts", "mmproj", "vit_preprocess"}
-_BENCHMARK_STEMS = {"benchmark", "bench", "metrics", "calibration", "perplexity"}
+_GPU_STEMS = {"gpu_layouts", "gpu_placement", "mmproj", "vit_preprocess"}
+_BENCHMARK_STEMS = {"benchmark", "benchmark_tables", "bench", "metrics", "calibration", "perplexity"}
 _UI_STEMS = {
     "asr",
     "decide",
     "rag_hybrid",
     "rag",
     "structured_doc",
+    "ui_opfs_plan",
     "structured_doc_types",
     "structured_doc_glossary",
     "structured_doc_parsers",
+    "structured_doc_tables",
     "pfml",
     "translate",
     "markdown",
@@ -122,6 +124,12 @@ def classify_feature_bucket(rel_path: str) -> str:
     """Assign each `src/python/**/*.py` file to one of the 5 functional archives."""
     if rel_path == "llama2_convert.py" or rel_path.startswith("convert/"):
         return "converter"
+    if rel_path.startswith("gpu/"):
+        return "gpu"
+    if rel_path.startswith("benchmark/"):
+        return "benchmark"
+    if rel_path.startswith("ui/"):
+        return "ui"
     stem = Path(rel_path).stem
     if stem in _GPU_STEMS or "gpu" in stem or "wgsl" in stem:
         return "gpu"
@@ -181,18 +189,19 @@ def build_feature_archives(
     return result
 
 
-# T1023: Explicit byte budgets & purity/compression audit gates for main and 5-way Python ZIPs
+# T1023 / T3135.1.2: Explicit byte budgets & purity/compression audit gates for main and 5-way Python ZIPs.
+# Recalibrated after T3056-T3134 model-family expansion (+30 modules across engine/ and convert/) with ~11-12% headroom.
 ARCHIVE_BUDGET_BYTES: dict[str, int] = {
-    "engine.zip": 460_000,
-    "converter.zip": 275_000,
+    "engine.zip": 600_000,     # actual 538,553 B (~11.4% headroom)
+    "converter.zip": 430_000,  # actual 384,863 B (~11.7% headroom)
 }
 
 FEATURE_BUDGET_BYTES: dict[str, int] = {
-    "core.zip": 385_000,
-    "converter.zip": 275_000,
-    "gpu.zip": 32_000,
-    "benchmark.zip": 16_000,
-    "ui.zip": 72_000,
+    "core.zip": 500_000,       # actual 446,548 B (~12.0% headroom)
+    "converter.zip": 430_000,  # actual 384,863 B (~11.7% headroom)
+    "gpu.zip": 32_000,         # actual 23,298 B (~37.3% headroom)
+    "benchmark.zip": 16_000,   # actual 5,057 B
+    "ui.zip": 72_000,          # actual 63,716 B (~13.0% headroom)
 }
 
 

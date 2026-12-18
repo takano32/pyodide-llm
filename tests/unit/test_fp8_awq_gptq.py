@@ -10,12 +10,17 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from convert.awq_gptq import (
+    dequantize_awq,
     dequantize_awq_4bit,
+    dequantize_gptq,
     dequantize_gptq_4bit,
     pack_awq_int32,
     pack_gptq_qweight,
     pack_gptq_qzeros,
     repack_weight_matrix,
+    unpack_awq_int32,
+    unpack_gptq_qweight,
+    unpack_gptq_qzeros,
 )
 from convert.fp8 import (
     decode_fp8_e4m3,
@@ -140,10 +145,10 @@ def test_gptq_4bit_dequant_with_and_without_desc_act(group_size: int, desc_act: 
 # ------------------------------------------------------------------ T956.3.3: explicit errors
 def test_unsupported_bits_and_missing_scales_raise_explicit_errors():
     with pytest.raises(ValueError, match="Unsupported quantization bit width"):
-        dequantize_awq_4bit(np.zeros((8, 1), dtype=np.int32), np.zeros((1, 1), dtype=np.int32), np.ones((1, 8), dtype=np.float16), bits=3)
+        dequantize_awq_4bit(np.zeros((8, 1), dtype=np.int32), np.zeros((1, 1), dtype=np.int32), np.ones((1, 8), dtype=np.float16), bits=5)
 
     with pytest.raises(ValueError, match="Unsupported quantization bit width"):
-        dequantize_gptq_4bit(np.zeros((1, 8), dtype=np.int32), np.zeros((1, 1), dtype=np.int32), np.ones((1, 8), dtype=np.float16), bits=2)
+        dequantize_gptq_4bit(np.zeros((1, 8), dtype=np.int32), np.zeros((1, 1), dtype=np.int32), np.ones((1, 8), dtype=np.float16), bits=6)
 
     with pytest.raises(ValueError, match="Missing required quantized tensor: scales"):
         dequantize_awq_4bit(np.zeros((8, 1), dtype=np.int32), np.zeros((1, 1), dtype=np.int32), None)
@@ -152,9 +157,95 @@ def test_unsupported_bits_and_missing_scales_raise_explicit_errors():
         dequantize_fp8_e4m3(np.zeros((4, 4), dtype=np.uint8), None)
 
     with pytest.raises(ValueError, match="Unsupported AWQ bit width"):
-        detect_quantization_config({"quantization_config": {"quant_method": "awq", "bits": 3, "group_size": 128}})
+        detect_quantization_config({"quantization_config": {"quant_method": "awq", "bits": 5, "group_size": 128}})
 
     with pytest.raises(ValueError, match="Missing FP8 weight_scale_inv"):
         fp8_info = detect_quantization_config({"quantization_config": {"quant_method": "fp8", "weight_block_size": [128, 128]}})
         assert fp8_info is not None
         dequantize_quantized_tensor("layers.0", {"layers.0.weight": np.zeros((4, 4), dtype=np.uint8)}, fp8_info)
+
+
+# ------------------------------------------------------------------ T3137.2.3: AWQ & GPTQ 2/3/8-bit
+@pytest.mark.parametrize("bits", [2, 3, 8])
+@pytest.mark.parametrize("sym", [False, True])
+def test_awq_non_4bit_pack_unpack_and_dequantize(bits: int, sym: bool):
+    rng = np.random.default_rng(31370 + bits + (100 if sym else 0))
+    in_f, out_f, group_size = 32, 32, 16
+    n_groups = in_f // group_size
+    max_q = (1 << bits) - 1
+
+    w_q = rng.integers(0, max_q + 1, size=(in_f, out_f), dtype=np.uint8)
+    z_q = rng.integers(0, max_q + 1, size=(n_groups, out_f), dtype=np.uint8)
+    scales = rng.uniform(0.05, 0.5, size=(n_groups, out_f)).astype(np.float16)
+
+    qweight = pack_awq_int32(w_q, bits=bits)
+    assert np.array_equal(unpack_awq_int32(qweight, bits=bits), w_q)
+
+    qzeros = None if sym else pack_awq_int32(z_q, bits=bits)
+    if qzeros is not None:
+        assert np.array_equal(unpack_awq_int32(qzeros, bits=bits), z_q)
+
+    if sym:
+        zp_ref = np.full((n_groups, 1, out_f), float(1 << (bits - 1)), dtype=np.float32)
+    else:
+        zp_ref = z_q[:, None, :].astype(np.float32)
+    expected = (
+        (w_q.reshape(n_groups, group_size, out_f).astype(np.float32) - zp_ref)
+        * scales[:, None, :].astype(np.float32)
+    ).reshape(in_f, out_f).T
+
+    got = dequantize_awq(qweight, qzeros, scales, group_size=group_size, bits=bits, sym=sym)
+    assert got.shape == (out_f, in_f)
+    assert np.allclose(got, expected, atol=1e-6)
+
+    qinfo = detect_quantization_config(
+        {"quantization_config": {"quant_method": "awq", "bits": bits, "group_size": group_size, "sym": sym}}
+    )
+    assert qinfo is not None and qinfo["method"] == "awq" and qinfo["bits"] == bits
+    tensors = {"layers.0.qweight": qweight, "layers.0.scales": scales}
+    if qzeros is not None:
+        tensors["layers.0.qzeros"] = qzeros
+    dispatched = dequantize_quantized_tensor("layers.0", tensors, qinfo)
+    assert np.allclose(dispatched, expected, atol=1e-6)
+
+
+@pytest.mark.parametrize("bits", [2, 3, 8])
+@pytest.mark.parametrize("desc_act", [False, True])
+def test_gptq_non_4bit_pack_unpack_and_dequantize(bits: int, desc_act: bool):
+    rng = np.random.default_rng(31380 + bits + (100 if desc_act else 0))
+    in_f, out_f, group_size = 32, 32, 16
+    n_groups = in_f // group_size
+    max_q = (1 << bits) - 1
+
+    w_q = rng.integers(0, max_q + 1, size=(in_f, out_f), dtype=np.uint8)
+    zeros = rng.integers(1, max_q + 1, size=(n_groups, out_f), dtype=np.uint8)
+    scales = rng.uniform(0.05, 0.5, size=(n_groups, out_f)).astype(np.float16)
+
+    qweight = pack_gptq_qweight(w_q, bits=bits)
+    qzeros = pack_gptq_qzeros(zeros, bits=bits, zero_offset=1)
+    assert np.array_equal(unpack_gptq_qweight(qweight, bits=bits), w_q)
+    assert np.array_equal(unpack_gptq_qzeros(qzeros, bits=bits, zero_offset=1), zeros)
+
+    if desc_act:
+        g_idx = rng.integers(0, n_groups, size=(in_f,), dtype=np.int32)
+        expected = ((w_q.astype(np.float32) - zeros[g_idx].astype(np.float32)) * scales[g_idx].astype(np.float32)).T
+    else:
+        g_idx = None
+        expected = (
+            (w_q.reshape(n_groups, group_size, out_f).astype(np.float32) - zeros[:, None, :].astype(np.float32))
+            * scales[:, None, :].astype(np.float32)
+        ).reshape(in_f, out_f).T
+
+    got = dequantize_gptq(qweight, qzeros, scales, group_size=group_size, g_idx=g_idx, bits=bits)
+    assert got.shape == (out_f, in_f)
+    assert np.allclose(got, expected, atol=1e-6)
+
+    qinfo = detect_quantization_config(
+        {"quantization_config": {"quant_method": "gptq", "bits": bits, "group_size": group_size, "desc_act": desc_act}}
+    )
+    assert qinfo is not None and qinfo["method"] == "gptq" and qinfo["bits"] == bits
+    tensors = {"layers.0.qweight": qweight, "layers.0.qzeros": qzeros, "layers.0.scales": scales}
+    if g_idx is not None:
+        tensors["layers.0.g_idx"] = g_idx
+    dispatched = dequantize_quantized_tensor("layers.0", tensors, qinfo)
+    assert np.allclose(dispatched, expected, atol=1e-6)

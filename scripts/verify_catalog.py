@@ -22,6 +22,9 @@ CATALOG_PATH = ROOT / "catalog" / "models.json"
 SCHEMA_PATH = ROOT / "catalog" / "schema.json"
 
 VALID_DTYPES = frozenset({"int8", "int6", "int4", "ternary", "float16", "float32", "mxfp4"})
+VALID_TASKS = frozenset(
+    {"text-generation", "vision", "audio", "embedding", "reranking", "seq2seq", "translation", "tts"}
+)
 PINNED_REV_RE = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDER_VALUES = frozenset({"tbd", "todo", "unknown", "none"})
 
@@ -353,6 +356,12 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
             val = entry["arch"]
             if not isinstance(val, str) or not val.strip():
                 errors.append(f"{mid}.arch: must be a non-empty string")
+        if "task" in entry:
+            task_val = entry["task"]
+            if not isinstance(task_val, str) or task_val not in VALID_TASKS:
+                errors.append(
+                    f"{mid}.task: unsupported task {task_val!r} (expected one of {sorted(VALID_TASKS)})"
+                )
         params_b = entry.get("params_b")
         if isinstance(params_b, bool) or not isinstance(params_b, (int, float)) or not math.isfinite(params_b) or params_b <= 0:
             errors.append(f"{mid}.params_b: required positive finite number, got {params_b!r}")

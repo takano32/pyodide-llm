@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 import numpy as np
 
@@ -253,6 +253,464 @@ class SpeculativeDecoder:
                     if bonus in stops:
                         stopped = True
 
+            if stopped:
+                break
+
+        return emitted
+
+
+# ---------------------------------------------------------------------------
+# T3138.3.3: Self-speculative decoding (EAGLE / Medusa multi-head + tree/chain)
+# ---------------------------------------------------------------------------
+
+
+def _log_softmax(logits: np.ndarray) -> np.ndarray:
+    arr = np.asarray(logits, dtype=np.float64).reshape(-1)
+    shifted = arr - np.max(arr)
+    return shifted - np.log(np.sum(np.exp(shifted)))
+
+
+@dataclass(frozen=True)
+class DraftTreeNode:
+    """One node in a speculative draft tree (node 0 is root ``cur_token``)."""
+
+    token: int
+    parent: int | None
+    depth: int
+    score: float = 0.0
+
+
+class DraftTree:
+    """Candidate token tree (or chain) rooted at ``cur_token`` for tree/chain verification."""
+
+    def __init__(self, root_token: int) -> None:
+        self.nodes: list[DraftTreeNode] = [DraftTreeNode(token=int(root_token), parent=None, depth=0, score=0.0)]
+
+    def add_child(self, parent_idx: int, token: int, score: float = 0.0) -> int:
+        if not (0 <= parent_idx < len(self.nodes)):
+            raise IndexError(f"parent_idx {parent_idx} out of range [0, {len(self.nodes)})")
+        parent = self.nodes[parent_idx]
+        idx = len(self.nodes)
+        self.nodes.append(
+            DraftTreeNode(token=int(token), parent=parent_idx, depth=parent.depth + 1, score=float(score))
+        )
+        return idx
+
+    @classmethod
+    def from_chain(cls, root_token: int, draft_tokens: Sequence[int]) -> DraftTree:
+        tree = cls(root_token)
+        parent = 0
+        for tok in draft_tokens:
+            parent = tree.add_child(parent, int(tok), score=0.0)
+        return tree
+
+    @classmethod
+    def from_head_candidates(
+        cls,
+        root_token: int,
+        head_candidates: Sequence[Sequence[tuple[int, float]]],
+        *,
+        max_nodes: int = 32,
+    ) -> DraftTree:
+        """Build a score-pruned Medusa/EAGLE draft tree from per-depth ``(token, log_prob)`` lists."""
+        if max_nodes < 2:
+            raise ValueError(f"max_nodes must be >= 2, got {max_nodes}")
+        tree = cls(root_token)
+        frontier: list[tuple[int, float]] = [(0, 0.0)]
+        for level in head_candidates:
+            if not level or len(tree.nodes) >= max_nodes:
+                break
+            expanded: list[tuple[float, int, int]] = []
+            for parent_idx, parent_score in frontier:
+                for tok, score in level:
+                    expanded.append((parent_score + float(score), parent_idx, int(tok)))
+            expanded.sort(key=lambda item: item[0], reverse=True)
+            next_frontier: list[tuple[int, float]] = []
+            for cum_score, parent_idx, tok in expanded:
+                if len(tree.nodes) >= max_nodes:
+                    break
+                child_idx = tree.add_child(parent_idx, tok, score=cum_score)
+                next_frontier.append((child_idx, cum_score))
+            frontier = next_frontier
+        return tree
+
+    def paths(self) -> list[list[int]]:
+        """Return all root-to-leaf node index paths (each starts with 0)."""
+        has_child = {node.parent for node in self.nodes if node.parent is not None}
+        leaves = [i for i in range(len(self.nodes)) if i not in has_child]
+        result: list[list[int]] = []
+        for leaf in leaves:
+            path: list[int] = []
+            cur: int | None = leaf
+            while cur is not None:
+                path.append(cur)
+                cur = self.nodes[cur].parent
+            path.reverse()
+            result.append(path)
+        return result
+
+    def draft_tokens_for_path(self, path: Sequence[int]) -> list[int]:
+        return [self.nodes[idx].token for idx in path[1:]]
+
+    @property
+    def num_draft_nodes(self) -> int:
+        return max(0, len(self.nodes) - 1)
+
+
+class MedusaDraftHead:
+    """Medusa-style parallel multi-head self-speculative drafter projecting hidden states to K future tokens."""
+
+    def __init__(self, heads: Sequence[np.ndarray | Callable[[np.ndarray], np.ndarray]]) -> None:
+        if not heads:
+            raise ValueError("MedusaDraftHead requires at least 1 draft head")
+        self.heads = list(heads)
+
+    @property
+    def num_heads(self) -> int:
+        return len(self.heads)
+
+    def _head_logits(self, head: np.ndarray | Callable[[np.ndarray], np.ndarray], hidden: np.ndarray) -> np.ndarray:
+        if callable(head):
+            return np.asarray(head(hidden), dtype=np.float32).reshape(-1)
+        return (np.asarray(head, dtype=np.float32) @ hidden).astype(np.float32, copy=False)
+
+    def propose(self, hidden_state: np.ndarray, *, top_k: int = 1) -> list[list[tuple[int, float]]]:
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1, got {top_k}")
+        h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
+        out: list[list[tuple[int, float]]] = []
+        for head in self.heads:
+            logits = self._head_logits(head, h)
+            logp = _log_softmax(logits)
+            k = min(int(top_k), int(logp.size))
+            order = np.argsort(-logp, kind="stable")[:k]
+            out.append([(int(tok), float(logp[int(tok)])) for tok in order])
+        return out
+
+    def propose_tree(
+        self,
+        root_token: int,
+        hidden_state: np.ndarray,
+        *,
+        top_k: int = 2,
+        max_nodes: int = 16,
+    ) -> DraftTree:
+        return DraftTree.from_head_candidates(
+            root_token,
+            self.propose(hidden_state, top_k=top_k),
+            max_nodes=max_nodes,
+        )
+
+
+class EagleDraftHead:
+    """EAGLE-style autoregressive feature+token draft head operating on target hidden states."""
+
+    def __init__(
+        self,
+        fc_weight: np.ndarray,
+        lm_head: np.ndarray,
+        embed_table: np.ndarray,
+        *,
+        default_depth: int = 4,
+    ) -> None:
+        if default_depth < 1:
+            raise ValueError(f"default_depth must be >= 1, got {default_depth}")
+        self.fc_weight = np.asarray(fc_weight, dtype=np.float32)
+        self.lm_head = np.asarray(lm_head, dtype=np.float32)
+        self.embed_table = np.asarray(embed_table, dtype=np.float32)
+        self.default_depth = int(default_depth)
+
+    def step(self, hidden_state: np.ndarray, token_id: int) -> tuple[np.ndarray, np.ndarray]:
+        h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
+        emb = self.embed_table[int(token_id)].reshape(-1)
+        fused = np.concatenate([h, emb], axis=0)
+        next_h = np.tanh(self.fc_weight @ fused).astype(np.float32)
+        logits = (self.lm_head @ next_h).astype(np.float32)
+        return next_h, logits
+
+    def propose_chain(self, hidden_state: np.ndarray, cur_token: int, *, depth: int | None = None) -> list[int]:
+        steps = self.default_depth if depth is None else int(depth)
+        h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
+        tok = int(cur_token)
+        draft: list[int] = []
+        for _ in range(steps):
+            h, logits = self.step(h, tok)
+            tok = int(np.argmax(logits))
+            draft.append(tok)
+        return draft
+
+    def propose_tree(
+        self,
+        root_token: int,
+        hidden_state: np.ndarray,
+        *,
+        depth: int | None = None,
+        branch_factor: int = 2,
+        max_nodes: int = 16,
+    ) -> DraftTree:
+        steps = self.default_depth if depth is None else int(depth)
+        tree = DraftTree(root_token)
+        frontier: list[tuple[int, np.ndarray, int, float]] = [
+            (0, np.asarray(hidden_state, dtype=np.float32).reshape(-1), int(root_token), 0.0)
+        ]
+        for _ in range(steps):
+            if len(tree.nodes) >= max_nodes or not frontier:
+                break
+            candidates: list[tuple[float, int, np.ndarray, int]] = []
+            for parent_idx, h_state, tok, parent_score in frontier:
+                next_h, logits = self.step(h_state, tok)
+                logp = _log_softmax(logits)
+                k = min(int(branch_factor), int(logp.size))
+                order = np.argsort(-logp, kind="stable")[:k]
+                candidates.extend(
+                    (parent_score + float(logp[int(child_tok)]), parent_idx, next_h, int(child_tok))
+                    for child_tok in order
+                )
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            next_frontier: list[tuple[int, np.ndarray, int, float]] = []
+            for cum_score, parent_idx, next_h, child_tok in candidates:
+                if len(tree.nodes) >= max_nodes:
+                    break
+                child_idx = tree.add_child(parent_idx, child_tok, score=cum_score)
+                next_frontier.append((child_idx, next_h, child_tok, cum_score))
+            frontier = next_frontier
+        return tree
+
+
+@dataclass(frozen=True)
+class TreeVerifyResult:
+    """Outcome of verifying a draft chain or draft tree against the target model."""
+
+    accepted_tokens: list[int]
+    bonus_token: int
+    accepted_path_indices: list[int]
+    drafted_count: int
+    accepted_count: int
+    nodes_verified: int
+
+
+@dataclass
+class SelfSpeculativeStats:
+    rounds: int = 0
+    drafted: int = 0
+    accepted: int = 0
+    emitted: int = 0
+    tree_nodes_verified: int = 0
+    verify_calls: int = 0
+
+    @property
+    def acceptance_rate(self) -> float:
+        return (self.accepted / self.drafted) if self.drafted > 0 else 0.0
+
+    @property
+    def mean_accepted_length(self) -> float:
+        return (self.accepted / self.rounds) if self.rounds > 0 else 0.0
+
+
+def verify_draft_chain(
+    target: LanguageModel,
+    cur_token: int,
+    draft_tokens: Sequence[int],
+    start_pos: int,
+) -> TreeVerifyResult:
+    """Verify a linear chain of draft tokens greedily against ``target``, rewinding KV on mismatch."""
+    verify_inputs = [int(cur_token), *(int(t) for t in draft_tokens)]
+    logits_rows, _ = _verify_batch(target, verify_inputs, start_pos)
+    accepted: list[int] = []
+    path_indices: list[int] = [0]
+    bonus: int | None = None
+    for i, d_tok in enumerate(draft_tokens):
+        t_next = int(np.argmax(logits_rows[i]))
+        if t_next == int(d_tok):
+            accepted.append(t_next)
+            path_indices.append(i + 1)
+        else:
+            bonus = t_next
+            _rewind_if_supported(target, start_pos + len(accepted) + 1)
+            break
+    if bonus is None:
+        bonus = int(np.argmax(logits_rows[len(draft_tokens)]))
+    return TreeVerifyResult(
+        accepted_tokens=accepted,
+        bonus_token=bonus,
+        accepted_path_indices=path_indices,
+        drafted_count=len(draft_tokens),
+        accepted_count=len(accepted),
+        nodes_verified=len(draft_tokens),
+    )
+
+
+def verify_draft_tree(
+    target: LanguageModel,
+    tree: DraftTree,
+    start_pos: int,
+) -> TreeVerifyResult:
+    """Verify a ``DraftTree`` greedily against ``target``, selecting the longest accepted branch."""
+    paths = tree.paths()
+    if not paths or (len(paths) == 1 and len(paths[0]) == 1):
+        logits = np.asarray(target.forward(tree.nodes[0].token, start_pos), dtype=np.float32)
+        return TreeVerifyResult(
+            accepted_tokens=[],
+            bonus_token=int(np.argmax(logits)),
+            accepted_path_indices=[0],
+            drafted_count=0,
+            accepted_count=0,
+            nodes_verified=0,
+        )
+
+    best_accepted: list[int] = []
+    best_bonus: int = 0
+    best_path: list[int] = [0]
+    best_score: float = -float("inf")
+    verified_nodes: set[int] = set()
+
+    for path in paths:
+        draft_toks = tree.draft_tokens_for_path(path)
+        _rewind_if_supported(target, start_pos)
+        verify_inputs = [tree.nodes[0].token, *draft_toks]
+        logits_rows, _ = _verify_batch(target, verify_inputs, start_pos)
+        verified_nodes.update(path[1:])
+        acc: list[int] = []
+        acc_path: list[int] = [0]
+        bonus: int | None = None
+        for i, d_tok in enumerate(draft_toks):
+            t_next = int(np.argmax(logits_rows[i]))
+            if t_next == d_tok:
+                acc.append(t_next)
+                acc_path.append(path[i + 1])
+            else:
+                bonus = t_next
+                break
+        if bonus is None:
+            bonus = int(np.argmax(logits_rows[len(draft_toks)]))
+        leaf_score = tree.nodes[acc_path[-1]].score
+        if (len(acc) > len(best_accepted)) or (len(acc) == len(best_accepted) and leaf_score > best_score):
+            best_accepted = acc
+            best_bonus = bonus
+            best_path = acc_path
+            best_score = leaf_score
+
+    # Replay the winning accepted prefix so target KV cache is aligned at start_pos + len(best_accepted) + 1.
+    _rewind_if_supported(target, start_pos)
+    replay_inputs = [tree.nodes[0].token, *best_accepted]
+    _verify_batch(target, replay_inputs, start_pos)
+
+    return TreeVerifyResult(
+        accepted_tokens=best_accepted,
+        bonus_token=best_bonus,
+        accepted_path_indices=best_path,
+        drafted_count=tree.num_draft_nodes,
+        accepted_count=len(best_accepted),
+        nodes_verified=len(verified_nodes),
+    )
+
+
+class SelfSpeculativeDecoder:
+    """Single-model EAGLE/Medusa self-speculative decoder with chain and tree verification."""
+
+    def __init__(
+        self,
+        target: LanguageModel,
+        draft_head: MedusaDraftHead | EagleDraftHead,
+        *,
+        mode: Literal["chain", "tree"] = "tree",
+        top_k: int = 2,
+        max_tree_nodes: int = 16,
+        draft_depth: int | None = None,
+    ) -> None:
+        if mode not in ("chain", "tree"):
+            raise ValueError(f"mode must be 'chain' or 'tree', got {mode!r}")
+        if top_k < 1:
+            raise ValueError(f"top_k must be >= 1, got {top_k}")
+        self.target = target
+        self.draft_head = draft_head
+        self.mode: Literal["chain", "tree"] = mode
+        self.top_k = int(top_k)
+        self.max_tree_nodes = int(max_tree_nodes)
+        self.draft_depth = draft_depth
+        self.stats = SelfSpeculativeStats()
+
+    def _target_hidden(self, token: int, pos: int) -> np.ndarray:
+        hidden_fn: Any = getattr(self.target, "hidden_state", None)
+        if callable(hidden_fn):
+            return np.asarray(hidden_fn(int(token), pos), dtype=np.float32).reshape(-1)
+        try:
+            out = self.target.forward(int(token), pos, return_hidden=True)  # type: ignore[call-arg]
+            _rewind_if_supported(self.target, pos)
+            return np.asarray(out, dtype=np.float32).reshape(-1)
+        except TypeError:
+            logits = np.asarray(self.target.forward(int(token), pos), dtype=np.float32).reshape(-1)
+            _rewind_if_supported(self.target, pos)
+            return logits
+
+    def generate(
+        self,
+        prompt_tokens: Sequence[int],
+        max_new_tokens: int,
+        *,
+        stop_tokens: Iterable[int] = (),
+    ) -> list[int]:
+        if not prompt_tokens:
+            raise ValueError("prompt_tokens must be non-empty")
+        if max_new_tokens <= 0:
+            return []
+
+        stops = {int(t) for t in stop_tokens}
+        pos = 0
+        for tok in prompt_tokens[:-1]:
+            self.target.forward(int(tok), pos)
+            pos += 1
+
+        cur_token = int(prompt_tokens[-1])
+        emitted: list[int] = []
+
+        while len(emitted) < max_new_tokens:
+            self.stats.rounds += 1
+            remaining = max_new_tokens - len(emitted)
+            hidden = self._target_hidden(cur_token, pos)
+
+            if self.mode == "chain":
+                if isinstance(self.draft_head, MedusaDraftHead):
+                    per_head = self.draft_head.propose(hidden, top_k=1)
+                    chain = [cands[0][0] for cands in per_head[:remaining]]
+                else:
+                    depth = min(remaining, self.draft_depth or self.draft_head.default_depth)
+                    chain = self.draft_head.propose_chain(hidden, cur_token, depth=depth)
+                res = verify_draft_chain(self.target, cur_token, chain, pos)
+            else:
+                if isinstance(self.draft_head, MedusaDraftHead):
+                    per_head = self.draft_head.propose(hidden, top_k=self.top_k)[:remaining]
+                    tree = DraftTree.from_head_candidates(cur_token, per_head, max_nodes=self.max_tree_nodes)
+                else:
+                    depth = min(remaining, self.draft_depth or self.draft_head.default_depth)
+                    tree = self.draft_head.propose_tree(
+                        cur_token,
+                        hidden,
+                        depth=depth,
+                        branch_factor=self.top_k,
+                        max_nodes=self.max_tree_nodes,
+                    )
+                res = verify_draft_tree(self.target, tree, pos)
+
+            self.stats.verify_calls += 1
+            self.stats.drafted += res.drafted_count
+            self.stats.accepted += res.accepted_count
+            self.stats.tree_nodes_verified += res.nodes_verified
+
+            stopped = False
+            for tok in res.accepted_tokens:
+                emitted.append(tok)
+                self.stats.emitted += 1
+                if tok in stops or len(emitted) >= max_new_tokens:
+                    stopped = True
+                    break
+            if not stopped and len(emitted) < max_new_tokens:
+                emitted.append(res.bonus_token)
+                self.stats.emitted += 1
+                if res.bonus_token in stops or len(emitted) >= max_new_tokens:
+                    stopped = True
+            pos += res.accepted_count + 1
+            cur_token = res.bonus_token
             if stopped:
                 break
 

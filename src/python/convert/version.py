@@ -96,7 +96,7 @@ def check_converter_compat(manifest_version: int | None) -> tuple[bool, Converte
 
 def parse_manifest_converter_version(manifest: Mapping[str, Any]) -> int | None:
     """Extract and validate the optional ``converter`` field from a checkpoint manifest mapping."""
-    if not isinstance(manifest, Mapping):
+    if not isinstance(manifest, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"manifest must be a mapping, got {type(manifest).__name__}")
     raw = manifest.get("converter")
     if raw is None:

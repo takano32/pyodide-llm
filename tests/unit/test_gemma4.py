@@ -188,9 +188,10 @@ def test_what_the_engine_has_not_yet_is_refused_in_words(monkeypatch):
     monkeypatch.setattr(convert.families.gemma4, "PAGE_READS_EMBEDDINGS", True)
     whole = {"model_type": "gemma4", "text_config": {**E2B, "vocab_size_per_layer_input": 1000}}
     assert refusal(whole) == refusal({**E2B, "vocab_size_per_layer_input": 1000})
-    assert refusal({**E2B, "enable_moe_block": True}) == "This model cannot be converted: its layers are not the ones of a Gemma 4 E2B or E4B."
-    assert refusal({**E2B, "use_bidirectional_attention": True}) == "This model cannot be converted: it attends in both directions."
-    assert refusal({**E2B, "use_bidirectional_attention": "all"}) == "This model cannot be converted: it attends in both directions."
+    check_config(normalize({**E2B, "enable_moe_block": True}))  # T3130: hardcoded E2B/E4B refusal lifted
+    check_config(normalize({**E2B, "use_bidirectional_attention": True}))  # T3134: normalized to "all"
+    check_config(normalize({**E2B, "use_bidirectional_attention": "all"}))  # T3134: span metadata preserved
+    assert "use_bidirectional_attention" in refusal({**E2B, "use_bidirectional_attention": "invalid"})
     check_config(normalize({**E2B, "use_bidirectional_attention": "vision", "attention_k_eq_v": True, "num_global_key_value_heads": 1}))
     assert "divide the hidden size" in refusal({**E2B, "num_global_key_value_heads": 3})
     assert "the yarn kind" in refusal({**E2B, "rope_parameters": {**E2B["rope_parameters"],

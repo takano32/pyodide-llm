@@ -74,10 +74,12 @@ def _require_int(
 ) -> int:
     if isinstance(value, bool):
         raise ValueError(f"{field}: boolean value is not a valid integer")
-    if isinstance(value, (int, np.integer)):
-        parsed = int(value)
+    if isinstance(value, np.integer):
+        parsed = int(value.item())
+    elif isinstance(value, int):
+        parsed = value
     elif isinstance(value, (float, np.floating)):
-        as_float = float(value)
+        as_float = float(value.item()) if isinstance(value, np.floating) else float(value)
         if not math.isfinite(as_float) or not as_float.is_integer():
             raise ValueError(f"{field}: non-integral or non-finite float {value!r}")
         parsed = int(as_float)
@@ -93,7 +95,7 @@ def _require_int(
 def _require_finite_float(value: object, *, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError(f"{field}: expected finite float, got {type(value).__name__}")
-    parsed = float(value)
+    parsed = float(value.item()) if isinstance(value, (np.integer, np.floating)) else float(value)
     if not math.isfinite(parsed):
         raise ValueError(f"{field}: must be finite, got {parsed!r}")
     return parsed
@@ -137,7 +139,7 @@ class ExternalForward:
         """plan: forward_plan()'s, which is handed on and not kept (the bytes of its tables would stay in Python for as
         long as the model); external: forward.ts's (Llama's argument), of which start(plan) makes the engine. Nothing
         of a model is read here: a plan and a stand-in for the engine are enough to make one."""
-        if not isinstance(plan, Mapping):
+        if not isinstance(plan, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise TypeError(f"ExternalForward: plan must be a mapping, got {type(plan).__name__}")
         start_fn = getattr(external, "start", None)
         if not callable(start_fn):

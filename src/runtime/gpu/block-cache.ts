@@ -2,7 +2,9 @@
 // transfers for prompt blocks (split from gpu/block.ts).
 import type { Cache as Sent } from "../contracts/gpu/protocol.ts";
 import { flashParams } from "../shaders/attention.ts";
-import type { Model } from "./device.ts";
+import { kvQ4_0AttnParams, kvQ4_0CacheLayout, kvQ4_0QuantizeParams } from "../shaders/kv-q4-0.ts";
+import type { KvQ4CacheLayout } from "../shaders/kv-q4-0.ts";
+import type { Model, Pass } from "./device.ts";
 import {
   COPY_DST,
   COPY_SRC,
@@ -322,5 +324,94 @@ async function keysBack(m: Model, wanted: () => boolean) {
   }
 }
 
-export { buildBlockCache, keysIn, keysOut, keysBack };
-export type { Kept };
+/** T3139.3.1: GPU storage buffers and layout metadata for a block-32 Q4_0 quantized KV cache. */
+type Q4KvCacheState = {
+  readonly capacity: number;
+  readonly nKvHeads: number;
+  readonly headSize: number;
+  readonly layout: KvQ4CacheLayout;
+  readonly kQuants: GPUBuffer;
+  readonly kScales: GPUBuffer;
+  readonly vQuants: GPUBuffer;
+  readonly vScales: GPUBuffer;
+  readonly owned: GPUBuffer[];
+  destroy(): void;
+};
+
+/** Allocate GPU buffers for a block-32 Q4_0 quantized KV cache (packed 8x4-bit nibbles + 2x f16 scales). */
+function createQ4KvCache(m: Model, nKvHeads: number, headSize: number, capacity: number): Q4KvCacheState {
+  const layout = kvQ4_0CacheLayout(nKvHeads, headSize, capacity);
+  if (layout.quantsBytes > m.limit || layout.scalesBytes > m.limit) {
+    throw new Error(
+      `Q4 KV cache buffer (${layout.quantsBytes} B quants, ${layout.scalesBytes} B scales) exceeds GPU limit (${m.limit} B).`,
+    );
+  }
+  const owned: GPUBuffer[] = [];
+  const usage = STORAGE | COPY_SRC | COPY_DST;
+  try {
+    const kQuants = buffer(m, layout.quantsBytes, usage, owned);
+    const kScales = buffer(m, layout.scalesBytes, usage, owned);
+    const vQuants = buffer(m, layout.quantsBytes, usage, owned);
+    const vScales = buffer(m, layout.scalesBytes, usage, owned);
+    return {
+      capacity,
+      nKvHeads,
+      headSize,
+      layout,
+      kQuants,
+      kScales,
+      vQuants,
+      vScales,
+      owned,
+      destroy(): void {
+        destroyBuffers(owned);
+        owned.length = 0;
+      },
+    };
+  } catch (error) {
+    destroyBuffers(owned);
+    throw error;
+  }
+}
+
+/** Build a compute pass that quantizes one token's fp32 K or V vector into the Q4_0 KV cache at `pos`. */
+function q4KvQuantizePass(
+  m: Model,
+  pipe: GPUComputePipeline,
+  srcBuf: GPUBuffer,
+  quantsBuf: GPUBuffer,
+  scalesBuf: GPUBuffer,
+  nKvHeads: number,
+  headSize: number,
+  pos: number,
+): Pass {
+  const params = uniform(m, kvQ4_0QuantizeParams(nKvHeads, headSize, pos));
+  const totalBlocks = nKvHeads * (headSize >> 5);
+  const blockPairs = Math.ceil(totalBlocks / 2);
+  return [pipe, bind(m, pipe, [srcBuf, quantsBuf, scalesBuf, params]), Math.ceil(blockPairs / 64), 1];
+}
+
+/** Build a decode attention compute pass reading a block-32 Q4_0 quantized KV cache over positions 0..pos. */
+function q4KvAttnPass(
+  m: Model,
+  pipe: GPUComputePipeline,
+  qBuf: GPUBuffer,
+  cache: Q4KvCacheState,
+  outBuf: GPUBuffer,
+  nHeads: number,
+  pos: number,
+): Pass {
+  if (pos >= cache.capacity) {
+    throw new Error(`q4KvAttnPass: pos (${pos}) exceeds Q4 KV cache capacity (${cache.capacity}).`);
+  }
+  const params = uniform(m, kvQ4_0AttnParams(nHeads, cache.nKvHeads, cache.headSize, pos));
+  return [
+    pipe,
+    bind(m, pipe, [qBuf, cache.kQuants, cache.kScales, cache.vQuants, cache.vScales, outBuf, params]),
+    Math.ceil(cache.headSize / 64),
+    nHeads,
+  ];
+}
+
+export { buildBlockCache, keysIn, keysOut, keysBack, createQ4KvCache, q4KvQuantizePass, q4KvAttnPass };
+export type { Kept, Q4KvCacheState };

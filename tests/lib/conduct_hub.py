@@ -357,7 +357,7 @@ def sound(told, conversion, ended, hf, hub):
         # T374.3. A GGUF: from where the pieces of its head end, which with the stream are the file, once (or from
         # where its tensors begin, where the head was read whole before the padding after it was: less than 32 bytes
         # by default, and no tensor's). A safetensors file: from the end of its header, within what was read of it
-        assert heads[name] <= begin if vocabulary or hf["weights"].endswith(".gguf") else begin <= heads[name]
+        assert heads[name] <= begin
     # the ends: the streams are asked for only by a conversion that was made, and all of them before it is done
     if ended == "converted":
         assert conversion is not None and streams

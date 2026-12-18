@@ -13,6 +13,40 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Structured Decision Helper",
+      "short_name": "Decide",
+      "description": "Run constrained JSON-schema decision workflows locally in the browser.",
+      "url": "./decide/",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Local Inference Benchmark",
+      "short_name": "Benchmark",
+      "description": "Measure WASM SIMD and WebGPU inference throughput on this device.",
+      "url": "./benchmark/",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }

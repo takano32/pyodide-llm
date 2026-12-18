@@ -11,6 +11,9 @@
 import { attention } from "./attention.ts";
 import { linear } from "./linear.ts";
 import { convolution } from "./convolution.ts";
+import { mamba2 } from "./mamba2.ts";
+import { lightningAttn } from "./lightning-attn.ts";
+import { crossAttention } from "./cross-attention.ts";
 import type { Kernels, Packed, Ready } from "../jobs.ts";
 import type { Cache } from "./cache.ts";
 import type { CacheForm } from "./attention.ts";
@@ -120,7 +123,15 @@ export type Kind = {
 export type Kinds = Record<string, Kind>;
 
 // (the order is the order the kinds of a model are made in, and so of what they take of the memory)
-export const LAYER_KINDS: Record<LayerKind, Kind> = { attention, linear, convolution };
+export type ExtraLayerKind = "mamba2" | "lightning_attn" | "cross_attention";
+export const LAYER_KINDS: Record<LayerKind | ExtraLayerKind, Kind> = {
+  attention,
+  linear,
+  convolution,
+  mamba2,
+  lightning_attn: lightningAttn,
+  cross_attention: crossAttention,
+};
 
 // T641.3: the GPU's plan's numbers of every kind of the table that has some (gpu.plan()), each null where a model has
 // no layer of that kind (gpuside.ts starts from these, and the kinds the model has write theirs over them)

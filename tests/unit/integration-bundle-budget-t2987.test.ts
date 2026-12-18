@@ -29,7 +29,7 @@ describe("T2987: Production bundle budget verification (main.js / WASM / Python 
     expect(engineZip).toBeDefined();
     expect(converterZip).toBeDefined();
     if (engineZip) {
-      expect(statSync(join(astroDir, engineZip)).size).toBeLessThanOrEqual(512 * 1024);
+      expect(statSync(join(astroDir, engineZip)).size).toBeLessThanOrEqual(600_000);
     }
     if (converterZip) {
       expect(statSync(join(astroDir, converterZip)).size).toBeLessThanOrEqual(512 * 1024);

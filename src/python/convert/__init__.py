@@ -26,6 +26,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "gguf",
         "gguf_header",
         "gguf_mapping",
+        "gguf_split",
         "gguf_tokenizer",
         "gguf_validate",
         "grids",
@@ -37,7 +38,8 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "mlx",
         "mxfp4",
         "plan",
-    "profile",
+        "profile",
+        "quant_formats",
         "readers",
         "sources",
         "stream",
@@ -62,7 +64,7 @@ __all__: Final[tuple[str, ...]] = (
 
 def validate_submodule_name(name: str) -> str:
     """Validate that ``name`` is a safe, well-formed public ``convert`` submodule identifier."""
-    if not isinstance(name, str):
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"convert submodule name must be str, got {type(name).__name__}")
     if not name or not name.strip():
         raise ValueError("convert submodule name must not be empty")
@@ -101,7 +103,7 @@ def load_submodule(name: str) -> ModuleType:
 
 def __getattr__(name: str) -> ModuleType:
     """Lazily resolve registered ``convert`` submodules on attribute access (PEP 562)."""
-    if not isinstance(name, str):
+    if not isinstance(name, str):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"attribute name must be str, got {type(name).__name__}")
     if name in SUBMODULES:
         return load_submodule(name)

@@ -168,3 +168,7 @@ Local MCP Server (e.g. `python3 -m pyodide_llm.mcp`)
 - Do **not** expose a local MCP bridge over public tunnels (`ngrok`, Cloudflare Tunnel, port forwarding) without mutual TLS and strict authentication.
 - Keep `confirm_before_call=True` enabled for any tool that reads local files, writes disk state, or executes shell commands.
 - Rotate or restart the bridge session token whenever you finish a session, and review redacted tool call logs before sharing diagnostic bundles.
+
+## Extended MCP Tools (T3144.1)
+
+- `python -m pyodide_llm.mcp` registers `rerank` and `seq2seq` alongside `generate`, `translate`, `embed`, and `decide`.

@@ -10,7 +10,14 @@ from typing import Any
 
 from engine.layers import rope_magnitude
 
-from convert.families import FAMILIES, family_of, format_unknown_architecture_warning, named
+from convert.families import (
+    FAMILIES,
+    family_of,
+    format_unknown_architecture_warning,
+    named,
+    normalize_model_type,
+    unwrap_text_config,
+)
 from convert.families.family import head_size, positive, refuse, rotary_dim, yarn  # noqa: F401
 
 ConfigDict = dict[str, Any]
@@ -65,9 +72,27 @@ def normalize(config: Mapping[str, Any]) -> ConfigDict:
     """config.json by the names the rest of the converter reads, whatever its family calls them (GPT-2 spells its
     config.json differently). Twice is once."""
     config_dict = _require_config_dict(config)
+    # T3137.1.1: Canonicalize hyphen/case/alias HF model_type variants (e.g. xlm-roberta, deberta-v2,
+    # glm, internvl_chat) before multimodal unwrapping and family hooks.
+    raw_type = config_dict.get("model_type")
+    canonical_type = normalize_model_type(raw_type)
+    if canonical_type is not None and canonical_type != raw_type:
+        config_dict = {**config_dict, "model_type": canonical_type}
+    # T3058: Unwrap composite multimodal configs whose top-level model_type is absent or not in FAMILIES
+    # (families already registered in FAMILIES keep their own before() unwrap hooks intact).
+    if canonical_type is None:
+        config_dict = unwrap_text_config(config_dict)
+        unwrapped_type = config_dict.get("model_type")
+        canonical_unwrapped = normalize_model_type(unwrapped_type)
+        if canonical_unwrapped is not None and canonical_unwrapped != unwrapped_type:
+            config_dict = {**config_dict, "model_type": canonical_unwrapped}
     config_dict = family_of(config_dict).before(config_dict)
     if not isinstance(config_dict, dict):
         refuse(f"its normalized config is not a JSON object (got {type(config_dict).__name__})")
+    after_before_type = config_dict.get("model_type")
+    canonical_after_before = normalize_model_type(after_before_type)
+    if canonical_after_before is not None and canonical_after_before != after_before_type:
+        config_dict = {**config_dict, "model_type": canonical_after_before}
     rope = config_dict.get("rope_parameters")
     if isinstance(rope, dict):
         if not all(isinstance(key, str) for key in rope):
@@ -146,7 +171,8 @@ def check_config(config: Mapping[str, Any]) -> None:
     """ValueError, in words for the visitor, unless this config.json describes a model the engine can run."""
     config_dict = _require_config_dict(config)
     model_type = config_dict.get("model_type")
-    family = FAMILIES.get(model_type) if isinstance(model_type, str) else None  # (a list or a dict is no name)
+    canonical_type = normalize_model_type(model_type)
+    family = FAMILIES.get(canonical_type) if canonical_type is not None else None  # (a list or a dict is no name)
     arch_warning = format_unknown_architecture_warning(config_dict)
     if family is None or family.renamed:
         base = (

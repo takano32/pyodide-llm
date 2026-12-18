@@ -17,26 +17,7 @@ TEMPLATE_PREFIX_RE = re.compile(r"""`([a-zA-Z0-9_.-]+\.)\$\{""")
 
 # Baseline of keys currently unreferenced across src/, index.html, decide/, and benchmark/.
 # New unused keys fail the test; removing or wiring up any key below requires shrinking this set.
-KNOWN_UNUSED_KEYS: frozenset[str] = frozenset(
-    {
-        "bench.modelLabel",
-        "bench.storageLabel",
-        "bench.title",
-        "chat.clear",
-        "chat.compareToggle",
-        "chat.diagnosticsToggle",
-        "chat.settings",
-        "chat.stop",
-        "decide.run",
-        "decide.title",
-        "nav.decide",
-        "status.error",
-        "status.generating",
-        "status.loadingModel",
-        "status.progress",
-        "status.ready",
-    }
-)
+KNOWN_UNUSED_KEYS: frozenset[str] = frozenset()
 
 
 def parse_locale_keys(locale_path: Path) -> list[str]:

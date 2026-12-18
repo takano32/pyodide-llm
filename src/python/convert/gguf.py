@@ -1,5 +1,5 @@
-# GGUF as a source (T74 / T1122 / T1534): thin facade re-exporting header parsing, metadata validation,
-# tensor mapping, and tokenizer extraction from focused submodules.
+# GGUF as a source (T74 / T1122 / T1534 / T3137.2.1): thin facade re-exporting header parsing,
+# split-GGUF shard merging, metadata validation, tensor mapping, and tokenizer extraction.
 from __future__ import annotations
 
 # llama.cpp's types of a token (tokenizer.ggml.token_type), which are sentencepiece's of a piece
@@ -26,10 +26,30 @@ from convert.gguf_header import (  # noqa: F401
 )
 from convert.gguf_mapping import (  # noqa: F401
     MARKS,
+    REPACKED_GGML_TYPES,
     gguf_model,
     gguf_own,
     gguf_validate_size,
     gguf_weights,
+)
+from convert.gguf_split import (  # noqa: F401
+    MAX_GGUF_SPLIT_COUNT,
+    SPLIT_GGUF_RE,
+    SPLIT_KEY_COUNT,
+    SPLIT_KEY_NO,
+    SPLIT_KEY_TENSORS_COUNT,
+    MergedSplitGGUF,
+    SplitFilename,
+    SplitMetadata,
+    SplitShardHeader,
+    SplitTensorEntry,
+    expected_split_filenames,
+    locate_tensor,
+    merge_split_gguf_headers,
+    parse_split_filename,
+    parse_split_metadata,
+    read_split_gguf_headers,
+    validate_split_filenames,
 )
 from convert.gguf_tokenizer import (  # noqa: F401
     GGUF_IGNORE_MERGES,

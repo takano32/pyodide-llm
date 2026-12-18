@@ -6,20 +6,16 @@
 // 3. Adreno 750 / 650 promptForms availability and negative budget cases.
 import assert from "node:assert/strict";
 import {
-  collectAllShaders,
-  stripComments,
+  auditAll,
   checkAdrenoCompileBudget,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 import { piecesOf } from "../../src/runtime/gpu/weights.ts";
 import { devicePromptForms, type Made } from "../../src/runtime/shaders/key.ts";
 
 // 1. All generated shaders & WGSL modules must satisfy Adreno compile-time budget
-const all = collectAllShaders();
-assert.ok(all.length >= 375, `expected >= 375 WGSL items, got ${all.length}`);
-for (const item of all) {
-  const errs = checkAdrenoCompileBudget(stripComments(item.code));
-  assert.deepEqual(errs, [], `${item.name} failed Adreno compile budget: ${errs.join("; ")}`);
-}
+const adrenoAudit = auditAll("checkAdrenoCompileBudget");
+assert.ok(adrenoAudit.total >= 375, `expected >= 375 WGSL items, got ${adrenoAudit.total}`);
+assert.deepEqual(adrenoAudit.errors, [], `Adreno compile budget failed: ${JSON.stringify(adrenoAudit.errors.slice(0, 5))}`);
 
 // 2. 256B and 512B minStorageBufferOffsetAlignment compliance in piecesOf()
 for (const align of [256, 512]) {
@@ -83,4 +79,4 @@ assert.ok(
   "must reject oversized function-scope array",
 );
 
-console.log(`wgsl-adreno-audit-check: ok (${all.length} WGSL items within Adreno budget, 256B/512B offset alignment & 3 negative cases verified)`);
+console.log(`wgsl-adreno-audit-check: ok (${adrenoAudit.total} WGSL items within Adreno budget, 256B/512B offset alignment & 3 negative cases verified)`);

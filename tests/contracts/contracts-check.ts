@@ -139,7 +139,7 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
   const answerers = [...answering(worker), ...answering(tools)];
   assert.equal(answerers.length, 3, `${answerers.length} answerers found in worker/conduct.js and tests/lib/conducting.ts, not the worker's two and the tools' one`);
   // (the loop's own two: what it does not ask an answerer for)
-  const ends = new Set([...fs.readFileSync(runtime("worker/conduct.js"), "utf8").matchAll(/\bkind === "(\w+)"/g)].map(([, kind]) => kind));
+  const ends = new Set([...fs.readFileSync(runtime("worker/conduct.js"), "utf8").matchAll(/(?:\b(?:kind|request\[0\]) ===|case) "(\w+)"/g)].map(([, kind]) => kind));
   for (const answers of answerers) {
     same("contracts/conduct.ts's Answers, to an answerer's answers", typed.keysOf("Answers"), answers);
     same("contracts/conduct.ts's Request, to an answerer's answers and the loop's two ends", new Set(requests.keys()), new Set([...answers, ...ends]));

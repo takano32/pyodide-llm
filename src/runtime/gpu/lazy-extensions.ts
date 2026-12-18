@@ -166,3 +166,30 @@ export const loadStatefulShaders = () =>
 
 export const loadMxfp4Shaders = () =>
   loadExtensionChunk("mxfp4", () => import("../shaders/mxfp4.ts"));
+
+export interface PlanExtensionHints {
+  readonly moe?: { readonly router?: string; readonly expert_norm?: boolean } | null;
+  readonly sparseAttn?: unknown;
+  readonly gatedResidual?: unknown;
+  readonly linear?: unknown;
+  readonly convolution?: unknown;
+}
+
+/** T3139.1.1: Derive `ModelShaderCapabilities` from a GPU worker `Started` plan. */
+export function capabilitiesFromPlan(plan: PlanExtensionHints | null | undefined): ModelShaderCapabilities {
+  if (!plan || typeof plan !== "object") return {};
+  const hasMoe = Boolean(plan.moe);
+  const wantMxfp4 = Boolean(plan.moe && (plan.moe.router === "sigmoid" || plan.moe.expert_norm));
+  return {
+    hasMoe,
+    hasSparseAttn: Boolean(plan.sparseAttn),
+    hasStateful: Boolean(plan.linear || plan.convolution),
+    hasMxfp4: wantMxfp4,
+  };
+}
+
+export const loadExtendedShaders = () =>
+  loadExtensionChunk("extensions", () => import("./extended-shaders.ts"));
+
+export const loadMlx4Shaders = () =>
+  loadExtensionChunk("extension-shaders", () => import("../shaders/mlx4.ts"));

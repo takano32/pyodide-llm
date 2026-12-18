@@ -1,4 +1,4 @@
-# convert/tokenizer_sp.py (T774, T1550): SentencePiece protobuf readers split from convert/tokenizer.py.
+# convert/tokenizer_sp.py (T774, T1550, T3133): SentencePiece protobuf readers split from convert/tokenizer.py.
 # The tokenizer's conversion: tokenizer.json (Unigram, byte-level BPE, a sentencepiece BPE model written out) and
 # sentencepiece models to tokenizer.bin and the options the engine needs.
 from __future__ import annotations
@@ -15,7 +15,7 @@ BytesLike = bytes | bytearray | memoryview
 
 
 def _as_bytes_view(data: BytesLike, label: str = "protobuf data") -> memoryview:
-    if not isinstance(data, (bytes, bytearray, memoryview)):
+    if not isinstance(data, (bytes, bytearray, memoryview)):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError(f"{label} must be bytes-like, got {type(data).__name__}")
     view = memoryview(data)
     if view.ndim != 1 or view.itemsize != 1:
@@ -38,20 +38,26 @@ def _require_int_field(value: int | bytes, field_name: str) -> int:
 
 
 def protobuf_fields(data: BytesLike) -> Iterator[tuple[int, int | bytes]]:
-    """Yield (field number, value) of one protobuf message; nested messages come back as bytes."""
+    """Yield (field number, value) of one protobuf message; nested messages come back as bytes.
+
+    Supports wire types 0 (varint), 1 (fixed64), 2 (length-delimited), and 5 (fixed32).
+    Raises ValueError with field and byte-offset diagnostics for deprecated proto2 groups (3, 4),
+    invalid wire types (6, 7), field number 0, or truncated/overlong encodings.
+    """
     view = _as_bytes_view(data)
     n = len(view)
     i = 0
 
     def varint() -> int:
         nonlocal i
+        start = i
         value = 0
         shift = 0
         while True:
             if i >= n:
-                raise ValueError("truncated protobuf varint")
+                raise ValueError(f"truncated protobuf varint at offset {start}")
             if shift >= MAX_VARINT_BYTES * 7:
-                raise ValueError("protobuf varint exceeds 10 bytes")
+                raise ValueError(f"protobuf varint exceeds {MAX_VARINT_BYTES} bytes at offset {start}")
             byte = view[i]
             i += 1
             value |= (byte & 0x7F) << shift
@@ -60,30 +66,46 @@ def protobuf_fields(data: BytesLike) -> Iterator[tuple[int, int | bytes]]:
                 return value
 
     while i < n:
+        field_offset = i
         key = varint()
         field, wire_type = key >> 3, key & 7
         if field == 0:
-            raise ValueError("invalid protobuf field number 0")
+            raise ValueError(f"invalid protobuf field number 0 at offset {field_offset}")
         if wire_type == 0:
             yield field, varint()
         elif wire_type == 1:
             if i + 8 > n:
-                raise ValueError("truncated protobuf fixed64 field")
+                raise ValueError(
+                    f"truncated protobuf fixed64 field {field} at offset {field_offset} (need 8 bytes, have {n - i})"
+                )
             yield field, bytes(view[i : i + 8])
             i += 8
         elif wire_type == 2:
             size = varint()
             if size < 0 or i + size > n:
-                raise ValueError(f"truncated protobuf length-delimited field (need {size} bytes, have {n - i})")
+                raise ValueError(
+                    f"truncated protobuf length-delimited field {field} at offset {field_offset} "
+                    f"(need {size} bytes, have {n - i})"
+                )
             yield field, bytes(view[i : i + size])
             i += size
         elif wire_type == 5:
             if i + 4 > n:
-                raise ValueError("truncated protobuf fixed32 field")
+                raise ValueError(
+                    f"truncated protobuf fixed32 field {field} at offset {field_offset} (need 4 bytes, have {n - i})"
+                )
             yield field, bytes(view[i : i + 4])
             i += 4
+        elif wire_type in (3, 4):
+            kind = "start group" if wire_type == 3 else "end group"
+            raise ValueError(
+                f"unsupported protobuf wire type {wire_type} (deprecated proto2 {kind}) "
+                f"for field {field} at offset {field_offset}"
+            )
         else:
-            raise ValueError(f"unsupported protobuf wire type {wire_type}")
+            raise ValueError(
+                f"unsupported protobuf wire type {wire_type} (invalid) for field {field} at offset {field_offset}"
+            )
 
 
 def sentencepiece_pieces(model: BytesLike) -> Iterator[tuple[str, float, bool]]:

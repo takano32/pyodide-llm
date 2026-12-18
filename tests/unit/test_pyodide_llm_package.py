@@ -107,9 +107,12 @@ expected_exports = {
     "__version__",
     "allowed_token_mask",
     "decide",
+    "embed",
     "generate",
     "load",
     "load_translator",
+    "rerank",
+    "seq2seq",
     "stream",
     "translate",
 }

@@ -1,6 +1,7 @@
-"""Mixture-of-Experts (MoE) engine foundation (T338, T1652: Qwen3.5-MoE / Agents-A1 35B-A3B).
+"""Mixture-of-Experts (MoE) engine foundation (T338, T1652: Qwen3.5-MoE / Agents-A1 35B-A3B, T3067: DeepSeek-V3).
 
-Provides Top-K softmax/sigmoid routing, SwiGLU expert FFN, and an LRU-bounded
+Provides Top-K softmax/sigmoid routing (including DeepSeek-V3 selection-only bias,
+group-limited Top-K, and routed_scaling_factor), SwiGLU expert FFN, and an LRU-bounded
 OnDemandExpertStore so large sparse MoE models can page expert weights in from
 storage (e.g. OPFS) while keeping only a small working set of active experts in memory.
 """
@@ -38,6 +39,33 @@ def _is_non_negative_int(value: object) -> TypeGuard[int]:
 
 def _is_positive_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _validate_routed_scaling_factor(value: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ValueError(f"routed_scaling_factor must be a positive finite float, got {value!r}")
+    scale = float(value)
+    if not math.isfinite(scale) or scale <= 0.0:
+        raise ValueError(f"routed_scaling_factor must be a positive finite float, got {value!r}")
+    return scale
+
+
+def _validate_group_params(
+    n_experts: int,
+    n_group: int | None,
+    topk_group: int | None,
+) -> tuple[int | None, int | None]:
+    if n_group is None and topk_group is None:
+        return None, None
+    if n_group is None or not _is_positive_int(n_group):
+        raise ValueError(f"n_group must be a positive integer when group routing is used, got {n_group!r}")
+    if topk_group is None or not _is_positive_int(topk_group):
+        raise ValueError(f"topk_group must be a positive integer when group routing is used, got {topk_group!r}")
+    if n_experts % n_group != 0:
+        raise ValueError(f"n_experts ({n_experts}) must be divisible by n_group ({n_group})")
+    if topk_group > n_group:
+        raise ValueError(f"topk_group ({topk_group}) must be <= n_group ({n_group})")
+    return n_group, topk_group
 
 
 def _require_f32_array(
@@ -79,6 +107,28 @@ def _sigmoid(x: np.ndarray) -> np.ndarray:
     return np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-arr, np.float32(-80.0), np.float32(80.0))))
 
 
+def _group_mask_scores(
+    scores: np.ndarray,
+    n_group: int,
+    topk_group: int,
+    *,
+    sum_top2: bool,
+) -> np.ndarray:
+    """Mask expert selection scores to keep only experts belonging to the top-k groups."""
+    n_experts = scores.shape[0]
+    group_size = n_experts // n_group
+    grouped = scores.reshape(n_group, group_size)
+    if sum_top2 and group_size >= 2:
+        top2 = np.partition(grouped, -2, axis=1)[:, -2:]
+        group_scores = np.sum(top2, axis=1)
+    else:
+        group_scores = np.max(grouped, axis=1)
+    top_groups = np.argsort(-group_scores, kind="stable")[:topk_group]
+    masked = np.full((n_group, group_size), np.float32(-np.inf), dtype=np.float32)
+    masked[top_groups] = grouped[top_groups]
+    return masked.reshape(n_experts)
+
+
 def topk_route(
     x: np.ndarray,
     router_weight: np.ndarray,
@@ -86,15 +136,27 @@ def topk_route(
     norm_topk_prob: bool = True,
     router_act: str = "softmax",
     router_bias: np.ndarray | None = None,
+    *,
+    routed_scaling_factor: float = 1.0,
+    n_group: int | None = None,
+    topk_group: int | None = None,
+    selection_bias: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute Top-K expert indices and routing weights for hidden vector x (D,).
 
-    Supports `router_act="softmax"` (Qwen3/Mixtral) and `router_act="sigmoid"` (Llama 4).
+    Supports:
+    - `router_act="softmax"` (Qwen3/Mixtral)
+    - `router_act="sigmoid"` (Llama 4)
+    - DeepSeek-V3 auxiliary-loss-free sigmoid routing via `selection_bias=True`
+      (applies `router_bias` / `e_score_correction_bias` strictly to selection scores
+      while returning weights from unbiased `sigmoid(logits)`), optional group-limited
+      routing (`n_group`, `topk_group`), and `routed_scaling_factor`.
     """
     if not _is_positive_int(top_k):
         raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
     if not isinstance(router_act, str) or router_act not in _VALID_ROUTER_ACTS:
         raise ValueError(f"router_act must be one of {_VALID_ROUTER_ACTS}, got {router_act!r}")
+    scale = _validate_routed_scaling_factor(routed_scaling_factor)
 
     x_arr = _require_f32_array(x, "x", ndim=1)
     rw_arr = _require_f32_array(router_weight, "router_weight", ndim=2)  # (n_experts, D)
@@ -102,33 +164,55 @@ def topk_route(
         raise ValueError(
             f"router_weight input dim ({rw_arr.shape[1]}) does not match x dim ({x_arr.shape[0]})"
         )
+    n_experts = rw_arr.shape[0]
+    ng, tkg = _validate_group_params(n_experts, n_group, topk_group)
 
     logits = rw_arr @ x_arr
+    rb_arr: np.ndarray | None = None
     if router_bias is not None:
         rb_arr = _require_f32_array(router_bias, "router_bias", ndim=1)
-        if rb_arr.shape[0] != rw_arr.shape[0]:
+        if rb_arr.shape[0] != n_experts:
             raise ValueError(
-                f"router_bias length ({rb_arr.shape[0]}) does not match router_weight experts ({rw_arr.shape[0]})"
+                f"router_bias length ({rb_arr.shape[0]}) does not match router_weight experts ({n_experts})"
             )
-        logits = logits + rb_arr
+        if not selection_bias:
+            logits = logits + rb_arr
     if not np.all(np.isfinite(logits)):
         raise ValueError("router logits overflowed to NaN or Inf")
-    k = min(top_k, logits.shape[0])
+    k = min(top_k, n_experts)
 
     if router_act == "sigmoid":
-        order = np.argsort(-logits, kind="stable")[:k]
-        weights = _sigmoid(logits[order]).astype(np.float32, copy=True)
+        if selection_bias or ng is not None:
+            probs = _sigmoid(logits)
+            sel_scores = (probs + rb_arr) if (selection_bias and rb_arr is not None) else probs
+            if ng is not None and tkg is not None:
+                sel_scores = _group_mask_scores(
+                    sel_scores,
+                    ng,
+                    tkg,
+                    sum_top2=(selection_bias and rb_arr is not None),
+                )
+            order = np.argsort(-sel_scores, kind="stable")[:k]
+            weights = probs[order].astype(np.float32, copy=True)
+        else:
+            order = np.argsort(-logits, kind="stable")[:k]
+            weights = _sigmoid(logits[order]).astype(np.float32, copy=True)
     else:
         shifted = logits - np.max(logits)
         ex = np.exp(shifted)
         probs = ex / np.sum(ex)
-        order = np.argsort(-probs, kind="stable")[:k]
+        sel_scores = (probs + rb_arr) if (selection_bias and rb_arr is not None) else probs
+        if ng is not None and tkg is not None:
+            sel_scores = _group_mask_scores(sel_scores, ng, tkg, sum_top2=False)
+        order = np.argsort(-sel_scores, kind="stable")[:k]
         weights = probs[order].astype(np.float32, copy=True)
 
     if norm_topk_prob:
         denom = float(np.sum(weights))
         if denom > 0.0:
             weights /= np.float32(denom)
+    if scale != 1.0:
+        weights *= np.float32(scale)
     return order.astype(np.int64), weights
 
 
@@ -255,7 +339,7 @@ class OnDemandExpertStore:
 
 
 class MoELayer:
-    """Sparse Top-K Mixture-of-Experts FFN with optional shared expert."""
+    """Sparse Top-K Mixture-of-Experts FFN with optional shared expert and group-limited routing."""
 
     def __init__(
         self,
@@ -266,14 +350,28 @@ class MoELayer:
         shared_expert: SwiGLUExpert | None = None,
         shared_gate_weight: np.ndarray | None = None,
         router_bias: np.ndarray | None = None,
+        *,
+        router_act: str = "softmax",
+        routed_scaling_factor: float = 1.0,
+        n_group: int | None = None,
+        topk_group: int | None = None,
+        selection_bias: bool = False,
     ) -> None:
         self.router_weight = _require_f32_array(router_weight, "router_weight", ndim=2)
         if store is None or not callable(getattr(store, "get", None)):
             raise TypeError("store must provide a callable 'get' method")
         if not _is_positive_int(top_k):
             raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
+        if not isinstance(router_act, str) or router_act not in _VALID_ROUTER_ACTS:
+            raise ValueError(f"router_act must be one of {_VALID_ROUTER_ACTS}, got {router_act!r}")
         if shared_expert is not None and not callable(shared_expert):
             raise TypeError(f"shared_expert must be callable or None, got {type(shared_expert).__name__}")
+        self.routed_scaling_factor = _validate_routed_scaling_factor(routed_scaling_factor)
+        self.n_group, self.topk_group = _validate_group_params(
+            self.router_weight.shape[0], n_group, topk_group
+        )
+        self.router_act = router_act
+        self.selection_bias = bool(selection_bias)
         self.store = store
         self.top_k = top_k
         self.norm_topk_prob = bool(norm_topk_prob)
@@ -300,7 +398,16 @@ class MoELayer:
     def __call__(self, x: np.ndarray) -> np.ndarray:
         x_arr = _require_f32_array(x, "x", ndim=1)
         indices, weights = topk_route(
-            x_arr, self.router_weight, self.top_k, self.norm_topk_prob, router_bias=self.router_bias
+            x_arr,
+            self.router_weight,
+            self.top_k,
+            self.norm_topk_prob,
+            router_act=self.router_act,
+            router_bias=self.router_bias,
+            routed_scaling_factor=self.routed_scaling_factor,
+            n_group=self.n_group,
+            topk_group=self.topk_group,
+            selection_bias=self.selection_bias,
         )
         out = np.zeros_like(x_arr, dtype=np.float32)
         for eid, w in zip(indices, weights, strict=False):
@@ -332,6 +439,10 @@ def shared_routed_moe_forward(
     router_act: str = "sigmoid",
     norm_topk_prob: bool = False,
     router_bias: np.ndarray | None = None,
+    routed_scaling_factor: float = 1.0,
+    n_group: int | None = None,
+    topk_group: int | None = None,
+    selection_bias: bool = False,
     expert_b1: np.ndarray | None = None,
     expert_b2: np.ndarray | None = None,
     expert_b3: np.ndarray | None = None,
@@ -377,6 +488,10 @@ def shared_routed_moe_forward(
         norm_topk_prob=norm_topk_prob,
         router_act=router_act,
         router_bias=router_bias,
+        routed_scaling_factor=routed_scaling_factor,
+        n_group=n_group,
+        topk_group=topk_group,
+        selection_bias=selection_bias,
     )
     out = np.zeros_like(x_arr, dtype=np.float32)
     for eid, weight in zip(indices, weights, strict=False):

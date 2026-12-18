@@ -42,7 +42,7 @@ import type { Plan } from "./contracts/plan.ts";
 import type { Rows } from "./forward/perlayer.ts";
 // (T368.4) the types of what this window hands out, for the worker, which reads the module's own through
 // `import type * as Forward from "../forward.ts"`
-export type { Blocks, Compiled, Engine, ErgoWeights, ForwardExtensions, GatedResidualWeights, Made, SparseAttnHook, Trying } from "./forward/engine.ts";
+export type { Blocks, Compiled, Engine, ErgoWeights, ForwardExtensions, GatedResidualWeights, Made, SparseAttnHook, Trying, Mamba2ExtensionConfig, Mamba2LayerWeights, LightningAttnExtensionConfig, LightningAttnLayerWeights, CrossAttentionExtensionConfig, CrossAttentionLayerWeights } from "./forward/engine.ts";
 export type { Bound, CacheView, ForwardBackend, Ids } from "./forward/backend.ts";
 export type { Core, Kind, Kinds, Layers, Room, Step } from "./forward/kinds.ts";
 export type { Cache } from "./forward/cache.ts";

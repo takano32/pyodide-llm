@@ -43,7 +43,7 @@ const ORDER = {
     "DELTA_GATES", "DELTA_CONV", "DELTA_CONV_STATE", "DELTA_NET", "OUTPUT_GATE",  // (T271.2: a Qwen3.5's linear-attention layers and its output gate)
     "SCALE", "PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
     "SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
-    "GEGLU_ERF", "HEAD_GATE", "MOE_ROUTER_TOPK", "ERGO_MOE_ROUTER_TOPK", "MOE_EXPERT_DOWN_ACCUM", "SPARSE_BLOCK_INDEXER", "SPARSE_FLASH_ATTN", "GATED_RESIDUAL_MIX", "ERGO_PER_DIM_RESIDUAL", "MXFP4_MATVEC", "MXFP4_MATMUL", "MXFP4_INTERLEAVED_MATVEC", "KV_Q8_0_ATTN", "BATCH_CLASSIFIER_WGSL",  // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head)
+    "GEGLU_ERF", "HEAD_GATE", "MOE_ROUTER_TOPK", "ERGO_MOE_ROUTER_TOPK", "MOE_EXPERT_DOWN_ACCUM", "SPARSE_BLOCK_INDEXER", "SPARSE_FLASH_ATTN", "GATED_RESIDUAL_MIX", "ERGO_PER_DIM_RESIDUAL", "MXFP4_MATVEC", "MXFP4_MATMUL", "MXFP4_INTERLEAVED_MATVEC", "KV_Q8_0_ATTN", "BATCH_CLASSIFIER_WGSL", "MLX4_MATVEC", "MLA_ATTN", "MLA_ATTN_SUBGROUP", "LLAMA4_ATTN", "DEPTHWISE_CAUSAL_CONV1D", "WKV7_STEP", "BITNET_TERNARY_DEQUANT_DOT", "MLA_COMPRESSED_KV_PROJ", "MOE_SIGMOID_GROUP_TOPK", "BIDIRECTIONAL_ATTN_MASK", "VIT_PATCH_EMBED_PROJ", "MAMBA2_STEP", "MOE_SHARED_EXPERT_DOWN_ACCUM", "SPARSE_INDEXER_PROJECT", "HYPER_CONNECTION_MIX", "HYPER_CONNECTION_COMBINE", "NGRAM_PLE_STEP", "KV_Q4_0_ATTN", "KV_Q4_0_QUANTIZE", "MOE_INDIRECT_ARGS",  // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head)
     // (T379.2: each maker's rows together; within a maker subgroups is the outer choice)
     ...EITHER.flatMap((subgroups) => EITHER.flatMap((half) => EITHER.map((sinks) => `flashTile(half=${half}, subgroups=${subgroups}, sinks=${sinks})`))),
     ...EITHER.flatMap((subgroups) => EITHER.map((sinks) => `flashVec(subgroups=${subgroups}, sinks=${sinks})`)),
@@ -51,7 +51,8 @@ const ORDER = {
     ...EITHER.flatMap((subgroups) => ["norm", "plain"].flatMap((input) => ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"].map((output) => `fusedMatVec(input=${input}, output=${output}, subgroups=${subgroups})`))),
     "fusedDp4aMatVec(output=rope, weights=int8)", "fusedDp4aMatVec(output=add, weights=int8)", "fusedDp4aMatVec(output=swiglu, weights=int8)", "fusedDp4aMatVec(output=write, weights=int8)",
     "fusedDp4aMatVec(output=geglu, weights=int8)", "fusedDp4aMatVec(output=geglu_erf, weights=int8)",
-    "moeExpertGateUpShader(activation=silu)", "moeExpertGateUpShader(activation=gelu)", "moeExpertGateUpShader(activation=relu2)", "moeExpertGateUpShader(activation=gpt_oss_swiglu)"],
+    "moeExpertGateUpShader(activation=silu)", "moeExpertGateUpShader(activation=gelu)", "moeExpertGateUpShader(activation=relu2)", "moeExpertGateUpShader(activation=gpt_oss_swiglu)",
+    "moeSharedExpertGateUpShader(activation=silu)", "moeSharedExpertGateUpShader(activation=gelu)", "moeSharedExpertGateUpShader(activation=relu2)", "moeSharedExpertGateUpShader(activation=gpt_oss_swiglu)"],
   ternary: [
     "fusedDp4aMatVec(output=rope, weights=ternary)", "fusedDp4aMatVec(output=add, weights=ternary)", "fusedDp4aMatVec(output=swiglu, weights=ternary)", "fusedDp4aMatVec(output=write, weights=ternary)",
     "fusedDp4aMatVec(output=geglu, weights=ternary)", "fusedDp4aMatVec(output=geglu_erf, weights=ternary)",

@@ -41,3 +41,9 @@ cat decisions.jsonl \
 | `1` | Runtime error |
 | `2` | Invalid arguments or input validation error |
 | `3` | Model, tokenizer, schema, or input file not found |
+
+## Additional Subcommands (T3144.1)
+
+- `pyodide-llm embed --text "..." [--json] [--dim 256]`
+- `pyodide-llm rerank --query "..." --doc "..." [--top-k N] [--json]`
+- `pyodide-llm seq2seq --model m.bin --src-vocab v.spm --text "..." [--json]`

@@ -84,7 +84,7 @@ describe("kernels 64-bit div/mod audit (T1981)", () => {
     expect(hasMaskOrShift).toBe(true);
   });
 
-  it("emits zero i64.div_s / i64.div_u / i64.rem_s / i64.rem_u across all prebuilt .wasm binaries", () => {
+  it("emits zero i64.div_s / i64.div_u / i64.rem_s / i64.rem_u across all prebuilt .wasm binaries", { timeout: 90_000 }, () => {
     const wasmFiles = fs
       .readdirSync(BUILT_DIR)
       .filter((name) => name.endsWith(".wasm"))

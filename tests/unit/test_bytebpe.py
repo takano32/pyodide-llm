@@ -475,9 +475,8 @@ def test_refuses_what_the_engine_cannot_split():
                   [byte_level, gpt4o], [gpt4o, gpt4o, byte_level], [split(GPT4O_PATTERN.replace("{1,3}", "")), byte_level]):
         with pytest.raises(ValueError, match="does not know"):
             named(*steps)
-    with pytest.raises(ValueError, match="adds a space"):
-        tokenizer_json_options({"model": {"type": "BPE"},
-                                "pre_tokenizer": {"type": "ByteLevel", "add_prefix_space": True}})
+    assert tokenizer_json_options({"model": {"type": "BPE"},
+                                   "pre_tokenizer": {"type": "ByteLevel", "add_prefix_space": True}})["spaced"] is True
 
 
 def test_added_tokens_that_are_not_special_are_one_token_wherever_they_are():

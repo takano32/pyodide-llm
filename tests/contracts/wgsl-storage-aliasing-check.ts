@@ -3,20 +3,16 @@
 // shaders and .wgsl modules, plus bind-group aliasing detection and negative regression cases.
 import assert from "node:assert/strict";
 import {
-  collectAllShaders,
-  stripComments,
+  auditAll,
   checkStorageAliasing,
   detectBindGroupStorageAliasing,
-} from "../../scripts/validate_wgsl.ts";
+} from "./wgsl-validator-bridge.ts";
 import { RMSNORM } from "../../src/runtime/shaders/steps.ts";
 
 // 1. All repository shaders and .wgsl modules must pass with 0 storage aliasing errors
-const all = collectAllShaders();
-assert.ok(all.length >= 370, `expected >= 370 WGSL items, got ${all.length}`);
-for (const item of all) {
-  const errs = checkStorageAliasing(stripComments(item.code));
-  assert.deepEqual(errs, [], `${item.name} failed storage aliasing check: ${errs.join("; ")}`);
-}
+const aliasingAudit = auditAll("checkStorageAliasing");
+assert.ok(aliasingAudit.total >= 370, `expected >= 370 WGSL items, got ${aliasingAudit.total}`);
+assert.deepEqual(aliasingAudit.errors, [], `storage aliasing check failed: ${JSON.stringify(aliasingAudit.errors.slice(0, 5))}`);
 
 // 2. Static WGSL negative cases
 const badWriteMode = checkStorageAliasing(`
@@ -67,4 +63,4 @@ const dualRwShader = `
 const aliasDualRw = detectBindGroupStorageAliasing(dualRwShader, [bufA, bufA]);
 assert.ok(aliasDualRw.some((e) => e.includes("multiple read_write storage bindings")));
 
-console.log(`wgsl-storage-aliasing-check: ok (${all.length} WGSL items + 4 static negative cases + 5 bind-group aliasing checks)`);
+console.log(`wgsl-storage-aliasing-check: ok (${aliasingAudit.total} WGSL items + 4 static negative cases + 5 bind-group aliasing checks)`);

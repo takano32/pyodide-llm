@@ -20,6 +20,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let d = id.x;
   let i = id.y;
   if (d >= gr_p.dim || i >= gr_p.streams) { return; }
+  if (i >= arrayLength(&gr_beta) || d >= arrayLength(&gr_sublayer_out) || i * gr_p.dim + d >= arrayLength(&gr_streams_out)) { return; }
   var acc = gr_beta[i] * gr_sublayer_out[d];
   let mix_row = i * gr_p.streams;
   for (var j = 0u; j < gr_p.streams; j++) {

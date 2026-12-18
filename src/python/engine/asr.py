@@ -537,6 +537,41 @@ class AsrModel:
             vtt=format_vtt(merged_segments),
         )
 
+    def encode_and_project(
+        self,
+        features: np.ndarray,
+        projector: object,
+    ) -> np.ndarray:
+        """Run audio encoder ``features -> (T_enc, d_model)`` and project into LM embedding space."""
+        from engine.audio_projectors import BaseAudioProjector, create_audio_projector
+
+        enc_hidden = self.encode(features)
+        if isinstance(projector, str):
+            proj = create_audio_projector(projector)
+        elif isinstance(projector, BaseAudioProjector):
+            proj = projector
+        else:
+            raise TypeError(
+                f"projector must be a BaseAudioProjector or str name, got {type(projector).__name__}"
+            )
+        return proj.encode_features(enc_hidden)
+
+    def prepare_multimodal_embeddings(
+        self,
+        features: np.ndarray,
+        text_embeds: np.ndarray,
+        projector: object,
+        *,
+        insert_index: int | None = None,
+    ) -> np.ndarray:
+        """Encode audio features, project via ``projector``, and concatenate with ``text_embeds``."""
+        audio_embeds = self.encode_and_project(features, projector)
+        return concat_audio_with_text_embeddings(
+            text_embeds,
+            audio_embeds,
+            insert_index=insert_index,
+        )
+
 
 # ------------------------------------------------------------------ Timestamp decoding & SRT/VTT (T958.1.3)
 
@@ -770,3 +805,15 @@ def postprocess_asr_segments(
         if processed:
             out.append(AsrSegment(start_sec=seg.start_sec, end_sec=seg.end_sec, text=processed))
     return out
+
+
+def concat_audio_with_text_embeddings(
+    text_embeds: np.ndarray,
+    audio_embeds: np.ndarray,
+    *,
+    insert_index: int | None = None,
+) -> np.ndarray:
+    """Concatenate projected audio embeddings with text embeddings via ``engine.audio_projectors``."""
+    from engine.audio_projectors import concat_audio_text_embeddings
+
+    return concat_audio_text_embeddings(text_embeds, audio_embeds, insert_index=insert_index)

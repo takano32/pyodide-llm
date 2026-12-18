@@ -149,3 +149,207 @@ def test_split_gguf_matches_single_file_bit_for_bit():
     m_split = Llama(bytes(conv_split.checkpoint), conv_split.tokenizer, **conv_split.options)
     for pos, tok in enumerate([1, 5, 9, 2]):
         assert np.array_equal(m_single.forward(tok, pos), m_split.forward(tok, pos))
+
+
+def _make_qwen3_fixture():
+    rng = np.random.default_rng(19)
+    dim, hidden, n_layers, n_heads, n_kv_heads, vocab_size = 64, 128, 2, 4, 2, 256
+    head_dim = dim // n_heads
+    kv_dim = n_kv_heads * head_dim
+    arch = "qwen3"
+
+    metadata: list[tuple[str, int, object]] = [
+        ("general.architecture", 8, arch),
+        (f"{arch}.block_count", 4, n_layers),
+        (f"{arch}.context_length", 4, 32),
+        (f"{arch}.embedding_length", 4, dim),
+        (f"{arch}.feed_forward_length", 4, hidden),
+        (f"{arch}.attention.head_count", 4, n_heads),
+        (f"{arch}.attention.head_count_kv", 4, n_kv_heads),
+        (f"{arch}.attention.key_length", 4, head_dim),
+        (f"{arch}.attention.layer_norm_rms_epsilon", 6, 1e-6),
+        (f"{arch}.rope.freq_base", 6, 10000.0),
+        ("tokenizer.ggml.model", 8, "gpt2"),
+        ("tokenizer.ggml.pre", 8, "qwen2"),
+        ("tokenizer.ggml.bos_token_id", 4, 1),
+        ("tokenizer.ggml.eos_token_id", 4, 2),
+        ("tokenizer.ggml.tokens", 9, (8, [f"w{i}" for i in range(vocab_size - 1)] + ["w0w1"])),
+        ("tokenizer.ggml.token_type", 9, (5, [1] * vocab_size)),
+        ("tokenizer.ggml.merges", 9, (8, ["w0 w1"])),
+    ]
+
+    def f32(name: str, shape: tuple[int, ...]):
+        return (name, shape, 0, np.ones(shape, dtype=np.float32).tobytes())
+
+    def q8(name: str, shape: tuple[int, ...]):
+        raw, _ = q8_0_blocks((rng.standard_normal(shape) * 0.1).astype(np.float32))
+        return (name, shape, 8, raw)
+
+    tensors = [
+        q8("token_embd.weight", (vocab_size, dim)),
+        f32("output_norm.weight", (dim,)),
+        q8("output.weight", (vocab_size, dim)),
+    ]
+    for layer_idx in range(n_layers):
+        p = f"blk.{layer_idx}."
+        tensors.extend([
+            f32(p + "attn_norm.weight", (dim,)),
+            f32(p + "ffn_norm.weight", (dim,)),
+            q8(p + "attn_q.weight", (dim, dim)),
+            q8(p + "attn_k.weight", (kv_dim, dim)),
+            q8(p + "attn_v.weight", (kv_dim, dim)),
+            q8(p + "attn_output.weight", (dim, dim)),
+            f32(p + "attn_q_norm.weight", (head_dim,)),
+            f32(p + "attn_k_norm.weight", (head_dim,)),
+            q8(p + "ffn_gate.weight", (hidden, dim)),
+            q8(p + "ffn_up.weight", (hidden, dim)),
+            q8(p + "ffn_down.weight", (dim, hidden)),
+        ])
+    return arch, metadata, tensors
+
+
+def test_gguf_facade_reexports_gguf_split():
+    from convert import gguf, gguf_split
+
+    expected_exports = (
+        "MAX_GGUF_SPLIT_COUNT",
+        "SPLIT_GGUF_RE",
+        "SPLIT_KEY_COUNT",
+        "SPLIT_KEY_NO",
+        "SPLIT_KEY_TENSORS_COUNT",
+        "MergedSplitGGUF",
+        "SplitFilename",
+        "SplitMetadata",
+        "SplitShardHeader",
+        "SplitTensorEntry",
+        "expected_split_filenames",
+        "locate_tensor",
+        "merge_split_gguf_headers",
+        "parse_split_filename",
+        "parse_split_metadata",
+        "read_split_gguf_headers",
+        "validate_split_filenames",
+    )
+    for symbol in expected_exports:
+        assert getattr(gguf, symbol) is getattr(gguf_split, symbol)
+
+
+def test_split_gguf_three_shards_out_of_order_and_mid_shard_entry():
+    arch, metadata, tensors = _make_qwen3_fixture()
+    total_tensors = len(tensors)
+    single_bytes = _pack_gguf(metadata, tensors)
+
+    c1 = total_tensors // 3
+    c2 = (2 * total_tensors) // 3
+    shard1 = _pack_gguf(
+        [*metadata, ("split.no", 4, 0), ("split.count", 4, 3), ("split.tensors.count", 4, total_tensors)],
+        tensors[:c1],
+    )
+    shard2 = _pack_gguf(
+        [("general.architecture", 8, arch), ("split.no", 4, 1), ("split.count", 4, 3), ("split.tensors.count", 4, total_tensors)],
+        tensors[c1:c2],
+    )
+    shard3 = _pack_gguf(
+        [("general.architecture", 8, arch), ("split.no", 4, 2), ("split.count", 4, 3), ("split.tensors.count", 4, total_tensors)],
+        tensors[c2:],
+    )
+    files = {
+        "model-Q8_0-00001-of-00003.gguf": shard1,
+        "model-Q8_0-00002-of-00003.gguf": shard2,
+        "model-Q8_0-00003-of-00003.gguf": shard3,
+    }
+
+    conv_single = Conversion.from_gguf(single_bytes, dtype="int8", max_seq_len=16)
+    conv_single.feed(single_bytes[conv_single.base :])
+    conv_single.finish()
+    m_single = Llama(bytes(conv_single.checkpoint), conv_single.tokenizer, **conv_single.options)
+
+    # Starting from shard 2 auto-detects and orders shards 1..3
+    conv_from_mid = _drive_conduct(
+        {"weights": "model-Q8_0-00002-of-00003.gguf"},
+        files,
+        dtype="int8",
+        max_seq_len=16,
+    )
+    # Explicit out-of-order array is validated and canonically ordered
+    conv_reordered = _drive_conduct(
+        {
+            "weights": [
+                "model-Q8_0-00003-of-00003.gguf",
+                "model-Q8_0-00001-of-00003.gguf",
+                "model-Q8_0-00002-of-00003.gguf",
+            ]
+        },
+        files,
+        dtype="int8",
+        max_seq_len=16,
+    )
+
+    for conv_split in (conv_from_mid, conv_reordered):
+        m_split = Llama(bytes(conv_split.checkpoint), conv_split.tokenizer, **conv_split.options)
+        for pos, tok in enumerate([1, 5, 9, 2]):
+            assert np.array_equal(m_single.forward(tok, pos), m_split.forward(tok, pos))
+
+
+def test_split_gguf_conduct_validation_errors():
+    import pytest
+
+    arch, metadata, tensors = _make_qwen3_fixture()
+    mid = len(tensors) // 2
+
+    # 1. split.tensors.count mismatch
+    s1_bad_tc = _pack_gguf(
+        [*metadata, ("split.no", 4, 0), ("split.count", 4, 2), ("split.tensors.count", 4, len(tensors) + 5)],
+        tensors[:mid],
+    )
+    s2_bad_tc = _pack_gguf(
+        [("general.architecture", 8, arch), ("split.no", 4, 1), ("split.count", 4, 2), ("split.tensors.count", 4, len(tensors) + 5)],
+        tensors[mid:],
+    )
+    with pytest.raises(ValueError, match=r"split\.tensors\.count"):
+        _drive_conduct(
+            {"weights": "m-00001-of-00002.gguf"},
+            {"m-00001-of-00002.gguf": s1_bad_tc, "m-00002-of-00002.gguf": s2_bad_tc},
+            dtype="int8",
+            max_seq_len=16,
+        )
+
+    # 2. Duplicate tensor across shards
+    s1_dup = _pack_gguf([*metadata, ("split.no", 4, 0), ("split.count", 4, 2)], tensors[:mid])
+    s2_dup = _pack_gguf([("general.architecture", 8, arch), ("split.no", 4, 1), ("split.count", 4, 2)], [tensors[0], *tensors[mid:]])
+    with pytest.raises(ValueError, match="Duplicate tensor"):
+        _drive_conduct(
+            {"weights": "m-00001-of-00002.gguf"},
+            {"m-00001-of-00002.gguf": s1_dup, "m-00002-of-00002.gguf": s2_dup},
+            dtype="int8",
+            max_seq_len=16,
+        )
+
+    # 3. Metadata split.no vs filename mismatch
+    s1_swapped = _pack_gguf([*metadata, ("split.no", 4, 1), ("split.count", 4, 2)], tensors[:mid])
+    s2_swapped = _pack_gguf([("general.architecture", 8, arch), ("split.no", 4, 0), ("split.count", 4, 2)], tensors[mid:])
+    with pytest.raises(ValueError, match="does not match filename shard number"):
+        _drive_conduct(
+            {"weights": "m-00001-of-00002.gguf"},
+            {"m-00001-of-00002.gguf": s1_swapped, "m-00002-of-00002.gguf": s2_swapped},
+            dtype="int8",
+            max_seq_len=16,
+        )
+
+    # 4. Missing shard in explicit list fails before fetching
+    with pytest.raises(ValueError, match="Missing split GGUF shard"):
+        _drive_conduct(
+            {"weights": ["m-00001-of-00003.gguf", "m-00003-of-00003.gguf"]},
+            {},
+            dtype="int8",
+            max_seq_len=16,
+        )
+
+    # 5. Mixed split and non-split filenames fails before fetching
+    with pytest.raises(ValueError, match="Mixed split and non-split GGUF filenames"):
+        _drive_conduct(
+            {"weights": ["m-00001-of-00002.gguf", "other.gguf"]},
+            {},
+            dtype="int8",
+            max_seq_len=16,
+        )
