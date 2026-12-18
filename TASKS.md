@@ -54,19 +54,6 @@
     - [ ] T3144.2.1 [中][CI] `.github/workflows/*.yml` 全 15 本の最小権限・`concurrency`・タイムアウト・キャッシュ効率最適化 — 完了
     - [ ] T3144.2.2 [低][運用] `Dockerfile`（`T940`）ビルド再現性・COOP/COEP ヘルスチェック検証および worktree `src/runtime/built/` 案内改善（`T3131` 残） — 完了
     - [ ] T3144.2.3 [高][公開] `T2998` ライブサイト本番最終実測認定（合成監視・3 OS × 5 ブラウザ COI・Lighthouse・Core Web Vitals） — 未着手
-- [ ] T3148 [最優先][基盤][エンジン][製品] 基盤契約・全 34 量子化型/全 178 ファミリー/全 2,121 モデル・SDK/UI/文書 総合品質保証と最終認定（旧 `T3149`・`T3150` 統合） — 未着手
-  - [ ] T3148.1 [最優先][基盤][CI][契約] 契約単一ソース化・CI 高速化・全 1,769 テスト/全 791 ファイル静的解析監査 — 未着手
-    - [ ] T3148.1.1 [最優先][契約] Python ↔ TS・GPU・ワーカー契約の自動同期化（`layout_defs.py` ↔ `form.ts`/`plan.ts`・`ffn.ts` `!isGateAct`・`device-key-check`・`shaders-catalogue-check`・`worker-fetches-check`・`isPinnedRevision` 境界） — 未着手
-    - [ ] T3148.1.2 [最優先][CI] 全 15 ワークフロー最適化（`deploy.yml` 240s 未満・キャッシュ統一・`format_check` 4 シャード平準化・`sdk-wheel-smoke` 隔離 venv）と全 1,769 テストのフレーク根絶・Python 3.14+/Node 26+ 警告ゼロ化 — 未着手
-    - [ ] T3148.1.3 [最優先][静的解析] 全 791 ソースファイルの厳格型（`pyright` strict・`ruff`・`tsc` no-any・`biome`）・Pyodide バッファ/TypedArray detach/`AbortSignal`/Worker RPC 耐性・厳格 CSP/COOP/COEP 監査 — 未着手
-  - [ ] T3148.2 [最優先][エンジン][モデル] 全 34 量子化型・全 178 ファミリー・全 2,121 モデルの変換/推論/WebGPU/Wasm64 統合保証 — 未着手
-    - [ ] T3148.2.1 [最優先][量子化] 全 34 `SOURCES`・`superblocks.json` 自動網羅ゲートと WASM SIMD/Relaxed SIMD/Wasm64 および WebGPU WGSL（Dawn/Metal/D3D/Vulkan）逆量子化パリティ・NaN/Inf 境界検証 — 未着手
-    - [ ] T3148.2.2 [最優先][カタログ][変換] `UNCONVERTIBLE` 一元化・全 2,121 モデル/`recipes.json` 自動差分監査・プリトークナイザ宣言的レジストリ化・分割 Safetensors レジューム/GGUF（MLA/Pure-MoE/YaRN）変換整合 — 未着手
-    - [ ] T3148.2.3 [最優先][エンジン][GPU] 全 178 ファミリー推論パリティ（`classic_ops.py`/`smoke/kernels.ts` 統一・NoPE/SSM・4K/8K 長文ドリフト）・WebKit `GPUDevice` 解放/Wasm64 メモリ・OPFS 耐性・生成制御/RAG/マルチモーダル/翻訳横断検証 — 未着手
-  - [ ] T3148.3 [高][製品][運用][認定] SDK/MCP・UI/UX・全 73 文書同期および総合最終認定 — 未着手
-    - [ ] T3148.3.1 [高][SDK][運用] Pure-Python SDK（`pyproject.toml` 自動検出・wheel 梱包・MCP 6 ツール JSON-RPC 異常系）・worktree `src/runtime/built/` 案内統一・頻出上位 25 ファイル回帰監査定常化 — 未着手
-    - [ ] T3148.3.2 [高][UI][UX] チャット・`/decide/`・`/benchmark/`・`/models/` のモバイル/COI/ウィンドウイング E2E 保護・カタログ遅延分割・長時間稼働メモリリーク・a11y/i18n/PWA 通し検証 — 未着手
-    - [ ] T3148.3.3 [終盤][認定] `docs/` 全 73 文書同期・台帳検証強化・全 CI（`Deploy` + `Tests full=true`）通過確認・最終認定レポート（`docs/notes/milestones/t3148-final-certification.md`）作成および `CHANGELOG.md` 同期 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -161,21 +148,3 @@
 - 背景: 本番 GitHub Pages の COI ヘッダ・オフライン動作・Lighthouse / Core Web Vitals の最終認定記録が必要である
 - 作業: ライブ本番サイトに対して合成監視・クロスブラウザ COI・Lighthouse 実測を実施し結果を `docs/notes/milestones/` へ記録する
 - 完了条件: 全実測項目が合格基準を満たし認定レポートが保存されていること
-
-### T3148 [最優先][基盤][エンジン][製品] 基盤契約・全 34 量子化型/全 178 ファミリー/全 2,121 モデル・SDK/UI/文書 総合品質保証と最終認定（旧 `T3149`・`T3150` 統合） — 状態: **未着手**
-- 概要: 過去変更履歴（頻出上位 25 ファイル）とリポジトリ全体（15 ワークフロー・1,769 テスト・791 ソース/文書・34 `SOURCES`・178 ファミリー・2,121 モデル・14 環境）の品質保証・高速化・最終認定を 1 親タスク・3 子タスク・9 孫タスクへ統合管理する。
-
-#### T3148.1 [最優先][基盤][CI][契約] 契約単一ソース化・CI 高速化・全 1,769 テスト/全 791 ファイル静的解析監査 — 状態: **未着手**
-##### T3148.1.1 [最優先][契約] Python ↔ TS・GPU・ワーカー契約の自動同期化（`layout_defs.py` ↔ `form.ts`/`plan.ts`・`ffn.ts` `!isGateAct`・`device-key-check`・`shaders-catalogue-check`・`worker-fetches-check`・`isPinnedRevision` 境界） — 状態: **未着手**
-##### T3148.1.2 [最優先][CI] 全 15 ワークフロー最適化（`deploy.yml` 240s 未満・キャッシュ統一・`format_check` 4 シャード平準化・`sdk-wheel-smoke` 隔離 venv）と全 1,769 テストのフレーク根絶・Python 3.14+/Node 26+ 警告ゼロ化 — 状態: **未着手**
-##### T3148.1.3 [最優先][静的解析] 全 791 ソースファイルの厳格型（`pyright` strict・`ruff`・`tsc` no-any・`biome`）・Pyodide バッファ/TypedArray detach/`AbortSignal`/Worker RPC 耐性・厳格 CSP/COOP/COEP 監査 — 状態: **未着手**
-
-#### T3148.2 [最優先][エンジン][モデル] 全 34 量子化型・全 178 ファミリー・全 2,121 モデルの変換/推論/WebGPU/Wasm64 統合保証 — 状態: **未着手**
-##### T3148.2.1 [最優先][量子化] 全 34 `SOURCES`・`superblocks.json` 自動網羅ゲートと WASM SIMD/Relaxed SIMD/Wasm64 および WebGPU WGSL（Dawn/Metal/D3D/Vulkan）逆量子化パリティ・NaN/Inf 境界検証 — 状態: **未着手**
-##### T3148.2.2 [最優先][カタログ][変換] `UNCONVERTIBLE` 一元化・全 2,121 モデル/`recipes.json` 自動差分監査・プリトークナイザ宣言的レジストリ化・分割 Safetensors レジューム/GGUF（MLA/Pure-MoE/YaRN）変換整合 — 状態: **未着手**
-##### T3148.2.3 [最優先][エンジン][GPU] 全 178 ファミリー推論パリティ（`classic_ops.py`/`smoke/kernels.ts` 統一・NoPE/SSM・4K/8K 長文ドリフト）・WebKit `GPUDevice` 解放/Wasm64 メモリ・OPFS 耐性・生成制御/RAG/マルチモーダル/翻訳横断検証 — 状態: **未着手**
-
-#### T3148.3 [高][製品][運用][認定] SDK/MCP・UI/UX・全 73 文書同期および総合最終認定 — 状態: **未着手**
-##### T3148.3.1 [高][SDK][運用] Pure-Python SDK（`pyproject.toml` 自動検出・wheel 梱包・MCP 6 ツール JSON-RPC 異常系）・worktree `src/runtime/built/` 案内統一・頻出上位 25 ファイル回帰監査定常化 — 状態: **未着手**
-##### T3148.3.2 [高][UI][UX] チャット・`/decide/`・`/benchmark/`・`/models/` のモバイル/COI/ウィンドウイング E2E 保護・カタログ遅延分割・長時間稼働メモリリーク・a11y/i18n/PWA 通し検証 — 状態: **未着手**
-##### T3148.3.3 [終盤][認定] `docs/` 全 73 文書同期・台帳検証強化・全 CI（`Deploy` + `Tests full=true`）通過確認・最終認定レポート（`docs/notes/milestones/t3148-final-certification.md`）作成および `CHANGELOG.md` 同期 — 状態: **未着手**

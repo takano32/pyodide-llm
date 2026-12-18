@@ -24478,4 +24478,17 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T3147.2](T3147.md) [終盤][認定] 全履歴・全公開 API・全実機最終認定および次期ロードマップ策定
     - [x] [T3147.2.1](T3147.md) [終盤][履歴] 全 6,660 コミット・全 3,105 過去タスク・全公開 API・全 2,121 モデル監査レポート統合
     - [x] [T3147.2.2](T3147.md) [終盤][認定] `docs/notes/milestones/t3147-final-certification.md` 作成・`ledger.py --check`・`gen_changelog.py --check` 最終通過確認
+- [x] [T3148](T3148.md) [最優先][基盤][エンジン][製品] 基盤契約・全 34 量子化型/全 178 ファミリー/全 2,121 モデル・SDK/UI/文書 総合品質保証と最終認定（旧 `T3149`・`T3150` 統合）
+  - [x] [T3148.1](T3148.md) [最優先][基盤][CI][契約] 契約単一ソース化・CI 高速化・全 1,769 テスト/全 791 ファイル静的解析監査
+    - [x] [T3148.1.1](T3148.md) [最優先][契約] Python ↔ TS・GPU・ワーカー契約の自動同期化（`layout_defs.py` ↔ `form.ts`/`plan.ts`・`ffn.ts` `!isGateAct`・`device-key-check`・`shaders-catalogue-check`・`worker-fetches-check`・`isPinnedRevision` 境界）
+    - [x] [T3148.1.2](T3148.md) [最優先][CI] 全 15 ワークフロー最適化（`deploy.yml` 240s 未満・キャッシュ統一・`format_check` 4 シャード平準化・`sdk-wheel-smoke` 隔離 venv）と全 1,769 テストのフレーク根絶・Python 3.14+/Node 26+ 警告ゼロ化
+    - [x] [T3148.1.3](T3148.md) [最優先][静的解析] 全 791 ソースファイルの厳格型（`pyright` strict・`ruff`・`tsc` no-any・`biome`）・Pyodide バッファ/TypedArray detach/`AbortSignal`/Worker RPC 耐性・厳格 CSP/COOP/COEP 監査
+  - [x] [T3148.2](T3148.md) [最優先][エンジン][モデル] 全 34 量子化型・全 178 ファミリー・全 2,121 モデルの変換/推論/WebGPU/Wasm64 統合保証
+    - [x] [T3148.2.1](T3148.md) [最優先][量子化] 全 34 `SOURCES`・`superblocks.json` 自動網羅ゲートと WASM SIMD/Relaxed SIMD/Wasm64 および WebGPU WGSL（Dawn/Metal/D3D/Vulkan）逆量子化パリティ・NaN/Inf 境界検証
+    - [x] [T3148.2.2](T3148.md) [最優先][カタログ][変換] `UNCONVERTIBLE` 一元化・全 2,121 モデル/`recipes.json` 自動差分監査・プリトークナイザ宣言的レジストリ化・分割 Safetensors レジューム/GGUF（MLA/Pure-MoE/YaRN）変換整合
+    - [x] [T3148.2.3](T3148.md) [最優先][エンジン][GPU] 全 178 ファミリー推論パリティ（`classic_ops.py`/`smoke/kernels.ts` 統一・NoPE/SSM・4K/8K 長文ドリフト）・WebKit `GPUDevice` 解放/Wasm64 メモリ・OPFS 耐性・生成制御/RAG/マルチモーダル/翻訳横断検証
+  - [x] [T3148.3](T3148.md) [高][製品][運用][認定] SDK/MCP・UI/UX・全 73 文書同期および総合最終認定
+    - [x] [T3148.3.1](T3148.md) [高][SDK][運用] Pure-Python SDK（`pyproject.toml` 自動検出・wheel 梱包・MCP 6 ツール JSON-RPC 異常系）・worktree `src/runtime/built/` 案内統一・頻出上位 25 ファイル回帰監査定常化
+    - [x] [T3148.3.2](T3148.md) [高][UI][UX] チャット・`/decide/`・`/benchmark/`・`/models/` のモバイル/COI/ウィンドウイング E2E 保護・カタログ遅延分割・長時間稼働メモリリーク・a11y/i18n/PWA 通し検証
+    - [x] [T3148.3.3](T3148.md) [終盤][認定] `docs/` 全 73 文書同期・台帳検証強化・全 CI（`Deploy` + `Tests full=true`）通過確認・最終認定レポート（`docs/notes/milestones/t3148-final-certification.md`）作成および `CHANGELOG.md` 同期
 - [x] [T30001](T30001.md) [中][台帳] 細粒度タスク群（`T30001`〜`T100000`）の階層圧縮統合 — 2026-12-18
