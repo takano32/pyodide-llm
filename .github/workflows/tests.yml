@@ -526,10 +526,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-env
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
           python: '3.14'
+          node: 'false'
       - name: Build pyodide-llm wheel and run CLI/MCP smoke checks
         timeout-minutes: 10
         run: |

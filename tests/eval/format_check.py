@@ -195,6 +195,15 @@ TEMPLATE_SAYS = {"hf-ternary-bonsai-2-27b-thinking": {"reasoning_effort": "mediu
                  "hf-qwen3-30b-a3b-q2": {"enable_thinking": False},
                  "hf-qwen3-32b-q2": {"enable_thinking": False},
                  "hf-qwen4-35b-a3b-iq2": {"enable_thinking": False},
+                 # T3147: LFM3 entries whose catalog template disables thinking without "(no thinking)" in name
+                 "hf-lfm3-1.7b-q4": {"enable_thinking": False},
+                 "hf-lfm3-1.7b-q8": {"enable_thinking": False},
+                 "hf-lfm3-audio-2b": {"enable_thinking": False},
+                 "hf-lfm3-audio-2b-q4": {"enable_thinking": False},
+                 "hf-lfm3-omni-2b": {"enable_thinking": False},
+                 "hf-lfm3-omni-2b-q4": {"enable_thinking": False},
+                 "hf-lfm3-vl-2b": {"enable_thinking": False},
+                 "hf-lfm3-vl-2b-q4": {"enable_thinking": False},
                  # (T669: PLaMo 3 Translate's entries, whose request is pfml_tokens()'s: sent() and its target_lang)
                  }
 # T517: the format a model card writes where the repository has no chat template (LINE's japanese-large-lm

@@ -472,7 +472,7 @@ class Lfm3ShortConvStatefulLayer(StatefulLayerBase):
         c_gate = mixed[self.dim : 2 * self.dim]
         u_val = mixed[2 * self.dim :]
         conv_taps = np.asarray(weights["conv"], dtype=np.float32)
-        conv_out = _depthwise_conv1d_step(self.conv_state[idx], conv_taps, b_gate * u_val)
+        conv_out = _depthwise_conv1d_step(self.conv_state[idx], conv_taps, np.asarray(b_gate * u_val, dtype=np.float32))
         out = np.asarray(weights["wout"], dtype=np.float32) @ (c_gate * conv_out)
         if idx == self.n_layers - 1:
             self.pos += 1
