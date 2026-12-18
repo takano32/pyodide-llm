@@ -54,24 +54,42 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.build }}
+          persist-credentials: false
 
-      - name: Set up Node
+      - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:
-          python: ''
-
-      - name: Set up Python
-        uses: ./.github/actions/setup
-        with:
-          node: 'false'
           python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
       - name: Build the site with tiny-lm alone
         shell: bash
         run: |
-          npm ci
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           python3 -m pip install --quiet numpy sentencepiece
-          make kernels tiny-lm.bin tiny-lm.tokenizer.bin
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+          make tiny-lm.bin tiny-lm.tokenizer.bin
           mkdir -p public/models
           split -b 8388608 -d -a 3 tiny-lm.bin public/models/tiny-lm.bin.
           cp tiny-lm.tokenizer.bin public/models/
@@ -99,11 +117,35 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: ./.github/actions/setup
         with:
           python: ''
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium-firefox-webkit
 
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and the browsers
@@ -111,8 +153,16 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          npx playwright-core install --with-deps chromium firefox webkit
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            if [ "${{ runner.os }}" = "Linux" ]; then
+              npx playwright-core install-deps chromium firefox webkit
+            fi
+          else
+            npx playwright-core install --with-deps chromium firefox webkit
+          fi
 
       - name: Take the built site
         if: ${{ inputs.build != '' }}
@@ -155,19 +205,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: ./.github/actions/setup
         with:
           python: ''
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium
+
       - name: Install test tools and Chromium
         timeout-minutes: 15
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          npx playwright-core install --with-deps chromium
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium
+          else
+            npx playwright-core install --with-deps chromium
+          fi
 
       - name: Take the built site
         if: ${{ inputs.build != '' }}

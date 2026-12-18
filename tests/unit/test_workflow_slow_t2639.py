@@ -122,7 +122,7 @@ def test_slow_workflow_caching_and_install_resilience() -> None:
     assert len(cache_steps) == 1, "expected a Playwright Chromium cache step"
     cache_with = cache_steps[0].get("with", {})
     assert cache_with.get("path") == "~/.cache/ms-playwright"
-    assert "hashFiles('package-lock.json')" in str(cache_with.get("key", ""))
+    assert "steps.pw-version.outputs.version" in str(cache_with.get("key", ""))
     assert "runner.os" in str(cache_with.get("key", ""))
 
     install_step = next(s for s in steps if s.get("name") == "Install the test tools and Chromium")

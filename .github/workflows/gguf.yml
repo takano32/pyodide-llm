@@ -68,6 +68,8 @@ jobs:
       - name: Checkout
         if: inputs.only == 'all' || contains(format(',{0},', inputs.only), format(',{0},', matrix.id))
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         if: inputs.only == 'all' || contains(format(',{0},', inputs.only), format(',{0},', matrix.id))
@@ -106,13 +108,19 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node and Python
+        uses: ./.github/actions/setup
         with:
           pip: numpy
       # T628.8: src/models.ts reads Python's facts (python_facts.py writes src/runtime/built/facts/, which no checkout has)
-      - run: python3 scripts/python_facts.py
-      - id: plan
+      - name: Generate Python facts
+        run: python3 scripts/python_facts.py
+      - name: Plan candidate matrix
+        id: plan
         env:
           CANDIDATES: ${{ inputs.candidates }}
           LISTED: ${{ inputs.listed }}
@@ -158,9 +166,13 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - name: Set up Python
+        uses: ./.github/actions/setup
         with:
           node: 'false'
           pip: numpy

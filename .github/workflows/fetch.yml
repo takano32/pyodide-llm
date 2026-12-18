@@ -33,11 +33,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node and Python
         uses: ./.github/actions/setup
         with:
           python: '3.14'
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium
 
       - name: The facts of the Python the list reads
         timeout-minutes: 10
@@ -51,8 +72,14 @@ jobs:
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          npx playwright-core install --with-deps chromium
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium
+          else
+            npx playwright-core install --with-deps chromium
+          fi
 
       - name: Fetch, convert and run, setting after setting
         timeout-minutes: 140

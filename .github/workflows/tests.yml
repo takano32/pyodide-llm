@@ -51,8 +51,6 @@ on:
 
 permissions:
   contents: read
-  # T233: the extra commands may fetch what an earlier run kept (gh run download)
-  actions: read
 
 concurrency:
   group: tests-${{ github.ref }}-${{ inputs.runner || 'ubuntu-latest' }}-${{ inputs.full && 'full' || 'light' }}
@@ -61,6 +59,10 @@ concurrency:
 jobs:
   tests:
     name: tests (light + build)
+    permissions:
+      contents: read
+      # T233: the extra commands may fetch what an earlier run kept (gh run download)
+      actions: read
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
     steps:
@@ -69,6 +71,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -276,6 +280,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -352,6 +358,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -399,6 +407,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -438,6 +448,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -492,6 +504,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -588,7 +602,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           python: '3.14'
@@ -628,6 +645,7 @@ jobs:
 
   join:
     name: Tests (join)
+    permissions: {}
     needs: [tests, full-core, full-families, full-unicode, full-formats, nightly-browsers, sdk-wheel-smoke]
     if: always()
     runs-on: ubuntu-latest

@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node and Python
         uses: ./.github/actions/setup
@@ -40,10 +42,25 @@ jobs:
           npm: 'true'
           pip: 'numpy'
 
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
       - name: Build the two models and the kernels
         shell: bash
+        env:
+          KERNELS_CACHE_HIT: ${{ steps.kernels-cache.outputs.cache-hit }}
         run: |
-          make tiny-lm.bin llm-jp-3-150m.bin kernels
+          if [ "$KERNELS_CACHE_HIT" != "true" ]; then
+            make tiny-lm.bin llm-jp-3-150m.bin kernels
+          else
+            make tiny-lm.bin llm-jp-3-150m.bin
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
 
       - name: Measure
         shell: bash

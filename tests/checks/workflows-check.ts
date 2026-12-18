@@ -228,9 +228,9 @@ const ALLOWED_WRITE_SCOPES: Record<string, readonly string[]> = {
 };
 for (const file of ymls) {
   const text = fs.readFileSync(new URL(file, directory), "utf8");
-  assert.ok(!/permissions:\s*write-all/.test(text), `${file}: forbidden permissions: write-all`);
+  assert.ok(!/permissions:\s*write-all\b/.test(text), `${file}: forbidden permissions: write-all`);
   const allowed = ALLOWED_WRITE_SCOPES[file] ?? [];
-  for (const [, scope] of text.matchAll(/^\s+([a-z-]+):\s*write/gm)) {
+  for (const [, scope] of text.matchAll(/^\s+([a-z-]+):\s*write\b/gm)) {
     assert.ok(allowed.includes(scope), `${file}: unapproved write permission '${scope}: write' (allowed: ${allowed.join(", ") || "none"})`);
   }
   for (const [, mins] of text.matchAll(/^    timeout-minutes:\s*(\d+)\s*$/gm)) {
@@ -248,7 +248,7 @@ for (const marker of ["main_bundle:", "Verify live HTTP 200 and latest bundle ha
 
 // T3148.1.2: unified cache keys (kernels, models-v3, npm-modules) between deploy.yml & tests.yml,
 // isolated sdk-wheel-smoke venv with DeprecationWarning as error, and 4-way sharded format_check cache
-const keyOf = (text: string, prefix: string) => text.match(new RegExp(`key:\\s*(${prefix}\\S+)`))?.[1] ?? "";
+const keyOf = (text: string, prefix: string) => text.match(new RegExp(`key:\\s*(${prefix}[^\\n]+)`))?.[1]?.trim() ?? "";
 for (const prefix of ["kernels-", "models-v3-", "npm-modules-"]) {
   const dk = keyOf(deploy, prefix);
   const tk = keyOf(testsYml, prefix);
@@ -266,5 +266,117 @@ for (const marker of [
 ]) {
   assert.ok(testsYml.includes(marker), `tests.yml is missing T3148.1.2 marker: ${marker}`);
 }
+
+// T3149.1.1: cross-workflow least-privilege, credential isolation, concurrency, and unified cache key invariants
+export function checkoutProblems(name: string, text: string) {
+  const out: string[] = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*(?:-\s+)?uses:\s*actions\/checkout@/.test(lines[i])) continue;
+    const stepIndent = lines[i].search(/\S/);
+    let hasPersistFalse = false;
+    for (let j = i + 1; j < lines.length; j++) {
+      const line = lines[j];
+      if (!line.trim() || /^\s*#/.test(line)) continue;
+      const ind = line.search(/\S/);
+      if (ind < stepIndent || /^\s{6}- /.test(line) || /^\s{2}[A-Za-z0-9_-]+:\s*$/.test(line)) break;
+      if (/^\s+persist-credentials:\s*false\s*$/.test(line)) {
+        hasPersistFalse = true;
+        break;
+      }
+    }
+    if (!hasPersistFalse) {
+      out.push(`${name}: actions/checkout at line ${i + 1} must set persist-credentials: false`);
+    }
+  }
+  return out;
+}
+
+// Synthetic self-checks for T3149.1.1 (checkout isolation & write-scope regex)
+assert.deepEqual(
+  checkoutProblems("good.yml", "jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n"),
+  [],
+);
+assert.equal(
+  checkoutProblems("bad.yml", "jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n      - run: echo hi\n").length,
+  1,
+  "checkout without persist-credentials: false must be flagged",
+);
+assert.ok(/permissions:\s*write-all\b/.test("permissions: write-all\n"), "write-all regex must use word boundary");
+assert.ok(/^\s+([a-z-]+):\s*write\b/m.test("  contents: write\n"), "write-scope regex must use word boundary");
+
+const canonicalKernelsKey = keyOf(deploy, "kernels-");
+const canonicalModelsKey = keyOf(deploy, "models-v3-");
+const canonicalNpmKey = keyOf(deploy, "npm-modules-");
+const CANONICAL_PW_PREFIX = "playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-";
+
+const EXPECTED_KERNELS_CACHE_WFS = ["bench.yml", "deploy.yml", "draft.yml", "gpu-prompt.yml", "preview.yml", "tests.yml", "threads.yml"];
+const EXPECTED_MODELS_CACHE_WFS = ["deploy.yml", "gpu-prompt.yml", "tests.yml"];
+const EXPECTED_NPM_CACHE_WFS = [
+  "bench.yml",
+  "browsers.yml",
+  "coi.yml",
+  "deploy.yml",
+  "fetch.yml",
+  "gpu-prompt.yml",
+  "models.yml",
+  "preview.yml",
+  "tests.yml",
+];
+const EXPECTED_PW_CACHE_WFS = [
+  "bench.yml",
+  "browsers.yml",
+  "coi.yml",
+  "fetch.yml",
+  "gpu-prompt.yml",
+  "models.yml",
+  "preview.yml",
+  "slow.yml",
+  "tests.yml",
+];
+
+const checkoutIssues: string[] = [];
+for (const file of ymls) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  checkoutIssues.push(...checkoutProblems(file, text));
+  assert.ok(/^concurrency:\n(?:  [a-z-]+:.*\n)+/m.test(text), `${file}: missing top-level concurrency block`);
+  assert.ok(/^  group:\s*\S/m.test(text) && /^  cancel-in-progress:\s*\S/m.test(text), `${file}: concurrency must define group and cancel-in-progress`);
+
+  // Every cache key of a shared prefix across all 15 workflows must match deploy.yml's canonical key verbatim
+  for (const [, key] of text.matchAll(/^\s+key:\s*(kernels-[^\n]+)/gm)) {
+    assert.equal(key.trim(), canonicalKernelsKey, `${file}: kernels cache key diverged from deploy.yml`);
+  }
+  for (const [, key] of text.matchAll(/^\s+key:\s*(models-v3-[^\n]+)/gm)) {
+    assert.equal(key.trim(), canonicalModelsKey, `${file}: models-v3 cache key diverged from deploy.yml`);
+  }
+  for (const [, key] of text.matchAll(/^\s+key:\s*(npm-modules-[^\n]+)/gm)) {
+    assert.equal(key.trim(), canonicalNpmKey, `${file}: npm-modules cache key diverged from deploy.yml`);
+  }
+  for (const [, key] of text.matchAll(/^\s+key:\s*(playwright-[^\n]+)/gm)) {
+    assert.ok(key.trim().startsWith(CANONICAL_PW_PREFIX), `${file}: playwright cache key "${key}" must start with "${CANONICAL_PW_PREFIX}"`);
+  }
+}
+assert.deepEqual(checkoutIssues, [], `workflows missing persist-credentials: false:\n${checkoutIssues.join("\n")}`);
+
+for (const file of EXPECTED_KERNELS_CACHE_WFS) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  assert.ok(text.includes(`key: ${canonicalKernelsKey}`), `${file}: must use canonical kernels cache key`);
+}
+for (const file of EXPECTED_MODELS_CACHE_WFS) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  assert.ok(text.includes(`key: ${canonicalModelsKey}`), `${file}: must use canonical models-v3 cache key`);
+}
+for (const file of EXPECTED_NPM_CACHE_WFS) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  assert.ok(text.includes(`key: ${canonicalNpmKey}`), `${file}: must use canonical npm-modules cache key`);
+}
+for (const file of EXPECTED_PW_CACHE_WFS) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  assert.ok(text.includes(`key: ${CANONICAL_PW_PREFIX}`), `${file}: must use canonical playwright cache key prefix`);
+}
+
+// Least-privilege job scoping in tests.yml: top-level contents: read only, join job has permissions: {}
+assert.ok(/^permissions:\n  contents: read\n\nconcurrency:/m.test(testsYml), "tests.yml top-level permissions must be contents: read only");
+assert.ok(testsYml.includes("  join:\n    name: Tests (join)\n    permissions: {}"), "tests.yml join job must declare empty permissions: {}");
 
 console.log(`ok (${ymls.length} workflows)`);

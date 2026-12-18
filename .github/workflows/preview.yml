@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python and Node
         uses: ./.github/actions/setup
@@ -47,6 +49,13 @@ jobs:
         with:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
       - name: Get Playwright version
         id: pw-version
@@ -65,7 +74,9 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci --prefer-offline --no-audit --no-fund
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           python3 -m pip install --quiet --no-input numpy
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels

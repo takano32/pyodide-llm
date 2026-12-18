@@ -21,8 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: browsers-${{ github.ref }}-${{ inputs.only || 'all' }}
-  cancel-in-progress: true
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   system:
@@ -44,11 +44,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node and Python
         uses: ./.github/actions/setup
         with:
           python: '3.14'
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
       - name: The facts of the Python the list reads
         shell: bash
@@ -57,7 +66,11 @@ jobs:
           python scripts/python_facts.py
 
       - name: Install the test tools
-        run: npm ci
+        shell: bash
+        run: |
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
 
       - name: Get Playwright version
         id: pw-version
@@ -311,11 +324,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node and Python
         uses: ./.github/actions/setup
         with:
           python: '3.14'
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
       - name: The facts of the Python the list reads
         shell: bash
@@ -340,7 +362,9 @@ jobs:
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright-core install-deps chromium ${{ matrix.size == 'small' && 'webkit' || '' }}
           else

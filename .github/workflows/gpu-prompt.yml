@@ -80,8 +80,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: gpu-prompt-${{ github.ref }}-${{ inputs.only || 'all' }}
-  cancel-in-progress: true
+  group: gpu-prompt-${{ github.ref }}-${{ inputs.engines || 'all' }}-${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && 'full' || 'light' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   gpu:
@@ -105,17 +105,62 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:
-          node: 'false'
           python: '3.14'
+          node: 'true'
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
         with:
-          python: ''
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Cache test models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/models
+            translations
+            llm-jp-3-150m.bin
+            llm-jp-3-150m.tokenizer.bin
+            tiny-lm.bin
+            tiny-lm.f16
+            tiny-lm.tokenizer.bin
+            stories15M.bin
+            stories15M.f32
+            stories42M.bin
+            stories3_5M-v4k.bin
+            stories260K.bin
+            tokenizer.bin
+            tok4096.bin
+            tok512.bin
+          key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium
 
       # T241's review: this step is about 2 to 5 minutes. Run 36902097346 of main (the full suite) had its Chromium job stay in
       # `npx playwright-core install --with-deps chromium`, in the apt it runs (the last line of the log was a "Get:" of
@@ -129,10 +174,24 @@ jobs:
           t0=$(date +%s)
           mkdir -p .tmp
           bash tests/scripts/apt-timeouts.sh
-          pip install numpy "tokenizers<1" regex jinja2
-          npm ci
-          make models kernels
-          npx playwright-core install --with-deps chromium
+          pip install --quiet --no-input numpy "tokenizers<1" regex jinja2
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
+            make models
+          fi
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright-core install-deps chromium
+          else
+            npx playwright-core install --with-deps chromium
+          fi
           printf 'Setup & browser install\t%s\n' "$(( $(date +%s) - t0 ))" >> .tmp/step-timings.tsv
 
       - name: Fetch and convert the models of real=
@@ -193,17 +252,50 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Set up Python
+      - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:
-          node: 'false'
           python: '3.14'
+          node: 'true'
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
         with:
-          python: ''
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Cache test models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/models
+            translations
+            llm-jp-3-150m.bin
+            llm-jp-3-150m.tokenizer.bin
+            tiny-lm.bin
+            tiny-lm.f16
+            tiny-lm.tokenizer.bin
+            stories15M.bin
+            stories15M.f32
+            stories42M.bin
+            stories3_5M-v4k.bin
+            stories260K.bin
+            tokenizer.bin
+            tok4096.bin
+            tok512.bin
+          key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
       # (the same time-outs as the browsers' jobs' step above, T241's review)
       - name: Download and convert the models, compile the kernels, install Dawn and lavapipe
@@ -213,9 +305,19 @@ jobs:
           t0=$(date +%s)
           mkdir -p .tmp
           bash tests/scripts/apt-timeouts.sh
-          pip install numpy "tokenizers<1" regex jinja2
-          npm ci
-          make models kernels
+          pip install --quiet --no-input numpy "tokenizers<1" regex jinja2
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
+            make models
+          fi
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_facts.py
+            python3 scripts/python_archive.py
+          fi
           sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
           mkdir -p .tmp/dawn && (cd .tmp/dawn && npm init -y > /dev/null && npm install webgpu@0.6.1)
           printf 'Setup & Dawn install\t%s\n' "$(( $(date +%s) - t0 ))" >> .tmp/step-timings.tsv
@@ -320,6 +422,7 @@ jobs:
       # nearest (tests/runtime/rounding.ts). About half a minute a rounding and subgroup width; with the models of the default only
       - name: The benchmark's checks on devices that round to a float16 toward zero and away from it, on Dawn
         if: inputs.models == '' && inputs.real == ''
+        timeout-minutes: 15
         shell: bash
         run: |
           t0=$(date +%s)

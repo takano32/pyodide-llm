@@ -55,7 +55,7 @@ on:
         required: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.browser }}-${{ inputs.os }}
   cancel-in-progress: true
 
 permissions:
@@ -69,11 +69,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node and Python
         uses: ./.github/actions/setup
         with:
           python: '3.14'
+
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browser
+        if: inputs.browser != 'chrome' && inputs.browser != 'msedge'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-${{ inputs.browser }}
 
       - name: The facts of the Python the list reads
         shell: bash
@@ -87,21 +112,21 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          npm ci
+          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
           case "${{ inputs.browser }}" in
             chrome|msedge) ;;
-            *) npx playwright-core install --with-deps "${{ inputs.browser }}" ;;
+            *)
+              if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+                if [ "${{ runner.os }}" = "Linux" ]; then
+                  npx playwright-core install-deps "${{ inputs.browser }}"
+                fi
+              else
+                npx playwright-core install --with-deps "${{ inputs.browser }}"
+              fi
+              ;;
           esac
-
-      # the ids local and hf open files of this checkout through the folder button (tests/browser/e2e.ts): stories260K and
-      # its tokenizer, and for hf the files tests/make/make_hf_fixture.py writes from them with NumPy (a Python of its
-      # own: macOS's refuses pip)
-      - name: Set up Python
-        if: contains(format(' {0} ', inputs.models), ' local ') || contains(format(' {0} ', inputs.models), ' hf ')
-        uses: ./.github/actions/setup
-        with:
-          node: 'false'
-          python: '3.14'
 
       - name: The files the folder button opens
         if: contains(format(' {0} ', inputs.models), ' local ') || contains(format(' {0} ', inputs.models), ' hf ')

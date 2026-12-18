@@ -37,21 +37,57 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node
         uses: ./.github/actions/setup
         with:
           python: ''
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Get Playwright version
+        id: pw-version
+        shell: bash
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/Library/Caches/ms-playwright
+            ~/AppData/Local/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium-firefox-webkit
+
       # T262, T2630: bounded timeout, apt timeouts, and bounded retry for transient browser download failures
       - name: Install the test tools and the browsers
         timeout-minutes: 20
         shell: bash
+        env:
+          NPM_CACHE_HIT: ${{ steps.npm-cache.outputs.cache-hit }}
+          PW_CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+          RUNNER_OS_NAME: ${{ runner.os }}
         run: |
           set -euo pipefail
           bash tests/scripts/apt-timeouts.sh
-          npm ci
-          RETRY_ATTEMPTS=3 RETRY_DELAY=10 bash tests/scripts/retry.sh npx playwright-core install --with-deps chromium firefox webkit
+          if [ "$NPM_CACHE_HIT" != "true" ] || [ ! -d node_modules ]; then
+            npm ci --prefer-offline --no-audit --no-fund
+          fi
+          if [ "$PW_CACHE_HIT" = "true" ]; then
+            if [ "$RUNNER_OS_NAME" = "Linux" ]; then
+              RETRY_ATTEMPTS=3 RETRY_DELAY=10 bash tests/scripts/retry.sh npx playwright-core install-deps chromium firefox webkit
+            fi
+          else
+            RETRY_ATTEMPTS=3 RETRY_DELAY=10 bash tests/scripts/retry.sh npx playwright-core install --with-deps chromium firefox webkit
+          fi
 
       - name: Check
         timeout-minutes: 10
