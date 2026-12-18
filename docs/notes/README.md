@@ -13,7 +13,7 @@
 ## CI・テスト・設計リファレンス
 
 - [browser-test-matrix.md](browser-test-matrix.md) — `tests/browser/` 配下のブラウザテスト 3 エンジン（Chromium / Firefox / WebKit）対応マトリクス（T2694）
-- [family-support-matrix.md](family-support-matrix.md) — `FAMILIES` 全 74 ファミリーの `safetensors` / `GGUF` / `LAYOUTS` 対応状況マトリクス（T3123）
+- [family-support-matrix.md](family-support-matrix.md) — `FAMILIES` 全 152 ファミリーの `safetensors` / `GGUF` / `LAYOUTS` 対応状況マトリクス（T3123）
 - [new-family-catalog-candidates.md](new-family-catalog-candidates.md) — 新規ファミリー向け非ゲート Hugging Face カタログ候補調査（T3113）
 - [ci-workflows-playbook.md](ci-workflows-playbook.md) — `.github/workflows/` 全 15 ワークフローの一覧・トリガー・障害対応プレイブック（T2696）
 - [ci-optimization-t918.md](ci-optimization-t918.md) — CI ワークフローのボトルネック監査・共通キャッシュ鍵・計測ベースライン（T918）
@@ -65,3 +65,4 @@
 - [milestones/t3150-final-certification.md](milestones/t3150-final-certification.md) — T3150 高密度 800MB マトリクス検証・最終認定レポート
 - [milestones/t3151-final-certification.md](milestones/t3151-final-certification.md) — T3151 全資産・全環境・全モデル極限高密度マトリクス検証・最終認定レポート
 - [milestones/t3152-final-certification.md](milestones/t3152-final-certification.md) — T3152 全資産・全環境・全モデル超極限高密度マトリクス検証・最終認定レポート
+- [milestones/history-compression-t3154.md](milestones/history-compression-t3154.md) — 過去履歴（T1〜T3153・累計 6,518 コミット）圧縮分析レポート
