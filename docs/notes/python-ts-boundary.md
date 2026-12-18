@@ -33,10 +33,10 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,207 |
 | Layer 1: ビルド時 Python 生成 | 51 | 14,548 |
 | Layer 2: Python テスト統一 | 387 | 70,462 |
-| Layer 2: Worker Pyodide | 109 | 34,025 |
-| Layer 3: TS/AS/WGSL 残留 | 179 | 38,531 |
+| Layer 2: Worker Pyodide | 109 | 34,041 |
+| Layer 3: TS/AS/WGSL 残留 | 180 | 38,547 |
 | 整理対象 (T977.2) | 1 | 56 |
-| **合計** | **749** | **159,829** |
+| **合計** | **750** | **159,861** |
 
 ## 全ファイル分類表
 
@@ -306,11 +306,12 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/gpu/device.ts` | 490 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/dispatcher.ts` | 246 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/extended-shaders.ts` | 474 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・拡張シェーダ接着 |
+| `src/runtime/gpu/extension-capabilities.ts` | 50 | Layer 3: TS/AS/WGSL 残留 | WebGPU 拡張シェーダ機能判定（純粋ヘルパー分離） |
 | `src/runtime/gpu/extensions-chunk.ts` | 194 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/extensions.ts` | 732 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/extensions.ts` | 748 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/forms.ts` | 340 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/kinds.ts` | 148 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
-| `src/runtime/gpu/lazy-extensions.ts` | 195 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
+| `src/runtime/gpu/lazy-extensions.ts` | 161 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/linear.ts` | 202 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/moe.ts` | 569 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/mxfp4.ts` | 318 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |

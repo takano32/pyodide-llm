@@ -15,8 +15,8 @@ import type { SparseAttnGpuThresholds, SparseAttnRouteDecision } from "../forwar
 import { COPY_DST, STORAGE, UNIFORM, bind, buffer, dispatch, pipelineOf, uniform } from "./device.ts";
 import { prepareMxfp4 } from "./mxfp4.ts";
 import type { Mxfp4GpuState } from "./mxfp4.ts";
-import { capabilitiesFromPlan, selectRequiredShaderFamilies } from "./lazy-extensions.ts";
-import type { ShaderFamily } from "./lazy-extensions.ts";
+import { capabilitiesFromPlan, selectRequiredShaderFamilies } from "./extension-capabilities.ts";
+import type { ShaderFamily } from "./extension-capabilities.ts";
 import {
   prepareExtendedShaders,
   prepareLlama4Attn,
