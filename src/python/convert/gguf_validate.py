@@ -75,16 +75,40 @@ def gguf_rotated(metadata, tensors, more_value_heads=False):
 
 def attn_factor_taken(own, original):
     """T683: the config a GGUF's reading gave (own: gguf_model()'s) with the attn_factor of the original's yarn where
-    the GGUF's yarn says none."""
+    the GGUF's yarn says none, and DeepSeek-V2's yarn_log_multiplier (= 0.1 * mscale_all_dim) reconciled with original."""
     ours = own.get("rope_scaling")
-    if not isinstance(ours, dict) or ours.get("rope_type", ours.get("type")) != "yarn" or "attn_factor" in ours:
+    if not isinstance(ours, dict) or ours.get("rope_type", ours.get("type")) != "yarn":
         return own
+    theirs = None
     for key in ("rope_scaling", "rope_parameters"):
-        theirs = original.get(key)
-        if isinstance(theirs, dict) and theirs.get("rope_type", theirs.get("type")) == "yarn" \
-                and theirs.get("attn_factor") is not None:
-            return {**own, "rope_scaling": {**ours, "attn_factor": theirs["attn_factor"]}}
-    return own
+        cand = original.get(key)
+        if isinstance(cand, dict) and cand.get("rope_type", cand.get("type")) == "yarn":
+            theirs = cand
+            break
+    if theirs is None:
+        return own
+    updated = dict(ours)
+    changed = False
+    if "attn_factor" not in updated and theirs.get("attn_factor") is not None:
+        updated["attn_factor"] = theirs["attn_factor"]
+        changed = True
+    log_mul = updated.get("yarn_log_multiplier")
+    mscale_all = theirs.get("mscale_all_dim")
+    if (
+        isinstance(log_mul, (int, float))
+        and isinstance(mscale_all, (int, float))
+        and math.isclose(float(log_mul), 0.1 * float(mscale_all), rel_tol=1e-4, abs_tol=1e-5)
+    ):
+        updated.pop("yarn_log_multiplier", None)
+        updated["mscale_all_dim"] = mscale_all
+        if theirs.get("mscale") == mscale_all:
+            updated["mscale"] = theirs["mscale"]
+        if "beta_fast" not in updated and theirs.get("beta_fast") == 32:
+            updated["beta_fast"] = theirs["beta_fast"]
+        if "beta_slow" not in updated and theirs.get("beta_slow") == 1:
+            updated["beta_slow"] = theirs["beta_slow"]
+        changed = True
+    return {**own, "rope_scaling": updated} if changed else own
 
 
 def _agreed_number(value):

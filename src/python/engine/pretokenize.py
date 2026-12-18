@@ -163,6 +163,8 @@ PATTERNS = {
     # T3077: bailingmoe (single [\r\n] tail) and seed-coder (punctuation does not swallow [\r\n])
     "bailingmoe": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]|" + SPACES),
     "seed-coder": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+|[ \t\r\n]*[\r\n]+|" + SPACES),
+    # LFM2.5-VL-3B: llama3 with single [\r\n] and single trailing \s
+    "lfm25": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0{1,3}| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]|[ \t\r\n]+(?![^ \t\r\n])|[ \t\r\n]"),
 }
 DIGITS = re.compile("0|[^0]+")  # Digits(individual_digits) on the classes: every number a piece of its own
 THREES = re.compile("0{1,3}|[^0]+")  # Split(\p{N}{1,3}) on the classes: numbers cut off, three at a time (T254)

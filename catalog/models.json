@@ -3942,8 +3942,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -4379,8 +4377,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -5640,7 +5636,7 @@
           "<think>"
         ]
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "generation": {
         "steps": 0,
         "temperature": 0.1,
@@ -6202,8 +6198,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -6248,8 +6242,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -7021,8 +7013,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -7992,7 +7982,7 @@
           "<think>"
         ]
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "generation": {
         "steps": 0,
         "temperature": 0.1,
@@ -9692,8 +9682,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -25880,8 +25868,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -27387,8 +27373,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -28288,8 +28272,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]
@@ -33491,8 +33473,6 @@
           "<|tool_call_end|>",
           "<|im_start|>",
           "<|im_end|>",
-          "</think>",
-          "<think>",
           "Mathias",
           "python"
         ]

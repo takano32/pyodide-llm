@@ -233,8 +233,8 @@ class Tokenizer:
             spelled = (lambda special: special.replace("\u2581", " ")) if self.spaces else (lambda special: special)
             if len(self.cuts) >= 16:  # (a run asks for its model's specials and for each mark of a thought, a few tuples)
                 self.cuts.clear()
-            pieces = {special: raw for special in specials if (raw := spelled(special).encode("utf-8")) in self.index}
-            self.cuts[specials] = (re.compile("(" + longest_written(pieces) + ")") if pieces else None, pieces)
+            self.cuts[specials] = (re.compile("(" + longest_written(specials) + ")"),
+                                   {special: spelled(special).encode("utf-8") for special in specials})
         return self.cuts[specials]
 
     def containing(self, characters):
