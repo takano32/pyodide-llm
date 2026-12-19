@@ -67,7 +67,13 @@ const scheduleSecondaryPanels = (task: () => void): void => {
   if (typeof ric === "function") {
     ric(() => task(), { timeout: 600 });
   } else {
-    setTimeout(task, 0);
+    const timer = setTimeout(() => {
+      clearTimeout(timer);
+      task();
+    }, 0);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+    }
   }
 };
 scheduleSecondaryPanels(() => {

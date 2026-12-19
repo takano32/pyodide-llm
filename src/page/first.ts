@@ -38,7 +38,13 @@ const firstRic = typeof window !== "undefined" ? window.requestIdleCallback : un
 if (typeof firstRic === "function") {
   firstRic(() => { void bootOpeningModel(); }, { timeout: 400 });
 } else {
-  setTimeout(() => { void bootOpeningModel(); }, 0);
+  const timer = setTimeout(() => {
+    clearTimeout(timer);
+    void bootOpeningModel();
+  }, 0);
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+  }
 }
 
 activeModelId.value = model.id;
