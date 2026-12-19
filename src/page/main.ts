@@ -22,6 +22,36 @@ import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mou
 import { select } from "./dom.ts";
 import { getDomElement } from "./dom-registry.ts";
 
+// T3164.2.1: Yield non-critical secondary panels & SWR catalog refresh until first user interaction or post-load settle.
+const scheduleSecondaryPanels = (task: () => void): void => {
+  let ran = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const runOnce = (): void => {
+    if (ran) return;
+    ran = true;
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    task();
+  };
+  const arm = (): void => {
+    timer = setTimeout(runOnce, 4000);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pointerdown", runOnce, { once: true, passive: true });
+      window.addEventListener("keydown", runOnce, { once: true, passive: true });
+      window.addEventListener("pagehide", () => { if (timer !== undefined) clearTimeout(timer); }, { once: true });
+    }
+  };
+  if (typeof document !== "undefined" && document.readyState !== "complete" && typeof window !== "undefined") {
+    window.addEventListener("load", arm, { once: true });
+  } else {
+    arm();
+  }
+};
+scheduleSecondaryPanels(() => {
+  void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
+});
 mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 void mountEphemeralStorageBanner(document.querySelector("header"));
@@ -60,35 +90,7 @@ if (header) {
     { once: true },
   );
 }
-// T3164.2.1: Yield non-critical secondary panels & SWR catalog refresh until first user interaction or post-load settle.
-const scheduleSecondaryPanels = (task: () => void): void => {
-  let ran = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const runOnce = (): void => {
-    if (ran) return;
-    ran = true;
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
-    task();
-  };
-  const arm = (): void => {
-    timer = setTimeout(runOnce, 4000);
-    if (typeof window !== "undefined") {
-      window.addEventListener("pointerdown", runOnce, { once: true, passive: true });
-      window.addEventListener("keydown", runOnce, { once: true, passive: true });
-      window.addEventListener("pagehide", () => { if (timer !== undefined) clearTimeout(timer); }, { once: true });
-    }
-  };
-  if (typeof document !== "undefined" && document.readyState !== "complete" && typeof window !== "undefined") {
-    window.addEventListener("load", arm, { once: true });
-  } else {
-    arm();
-  }
-};
 scheduleSecondaryPanels(() => {
-  void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
   void import("../styles/chat/panels.css");
   void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
   void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
