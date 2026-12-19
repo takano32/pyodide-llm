@@ -143,3 +143,19 @@ npx lighthouse https://takano32.github.io/pyodide-llm/ \
   - `/benchmark/`: Desktop `99 / 100 / 100 / 90`（LCP `0.7 s`, TBT `0 ms`, CLS `0.04`） / Mobile `100 / 100 / 100 / 90`（LCP `1.2 s`, TBT `30 ms`, CLS `0`） — **全基準達成**
   - `/decide/`: Desktop `100 / 100 / 100 / 90`（LCP `0.6 s`, TBT `0 ms`, CLS `0`） / Mobile `100 / 100 / 100 / 90`（LCP `1.3 s`, TBT `20 ms`, CLS `0`） — **全基準達成**
   - `/`: Desktop `65 / 100 / 100 / 90`（LCP `0.7 s`, TBT `790 ms`, CLS `0.164`） / Mobile `73 / 100 / 100 / 90`（LCP `1.2 s`, TBT `1,690 ms`, CLS `0.005`） — A11y / BP / SEO / LCP / Mobile CLS 達成・残り Desktop CLS と TBT は `T3164` で対応
+
+### 最終認定記録（2026-12-19 本番最終実測 — 全基準達成・合格認定）
+- 実測日時（UTC / JST）: `2026-12-19T12:12Z` / `2026-12-19 21:12 JST`
+- 対象デプロイコミット: `fe63da65448c40b06774c4c4f8052e46469bb3e0`（`Deploy to GitHub Pages` ラン `50484597539`: `success`）
+- `check_live_site.py --json`: **PASS**（`ok=true`, `routes=3`, `assets=22`, `failures=[]`）
+- `coi.yml`（3 OS × 5 ブラウザ・ラン `50461525156`）: **PASS**（`ubuntu-latest` / `macos-latest` / `windows-latest` 全通過）
+- `browsers.yml`（全 23 ジョブ・ラン `50466652407`）: **PASS**（23/23 通過・失敗 0）
+- 本番 `/` Lighthouse 最終実測スコア（Perf / A11y / BP / SEO・コンソールエラー 0・forced-reflow 0）:
+  - Desktop: **`97 / 100 / 100 / 90`**（FCP `0.7 s`, LCP `0.8 s`, TBT **`0 ms`**, CLS **`0.087`**, SI `0.8 s`） — **全基準達成**
+  - Mobile: **`99 / 100 / 100 / 90`**（FCP `1.1 s`, LCP `2.0 s`, TBT **`50 ms`**, CLS **`0`**, SI `1.5 s`） — **全基準達成**
+- 主な改善内容（`T3164`）:
+  - `index.html` の `<section class="intro">` へ初期 `data-language="ja"` を設定し初期 CLS を解消
+  - `src/page/mobile-ui-scroll.ts` の初期スクロールボタン同期を `requestAnimationFrame` へ遅延
+  - `src/page/first.ts`・`src/page/main.ts` で初期 `recipes.json` / Pyodide 起動・`ModelPicker.tsx`・副パネル・SWR カタログ更新を初回操作または load 後アイドルへ遅延
+  - `src/page/list.ts` で初期 `<select id="model">` の 2,140 件 HF `<option>` 生成を初回操作/アイドルへ遅延し、`showKept()` の $O(N^2)$ 検索を `Map` 化＋差分更新化
+- 認定判定: `/`・`/benchmark/`・`/decide/` 全 3 ルートで Perf ≥ 90・A11y ≥ 95・BP ≥ 95・SEO ≥ 90・LCP ≤ 2.5 s・CLS ≤ 0.1・コンソールエラー 0・COI 成立を確認し、`T3164` および `T3144.2.3`（`T2998`）を **最終認定完了** とする。

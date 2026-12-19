@@ -47,20 +47,6 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3144 [中][SDK][運用] Pure-Python SDK（`pyodide_llm`）・CI 全 15 ワークフロー・Docker・本番実測整備 — 進行中
-  - [ ] T3144.1 [中][SDK] `src/pyodide_llm/` 全 11 ファイルの API 拡充と配布・Python 3.14+ CI 化 — 完了
-    - [ ] T3144.1.1 [中][SDK] `src/pyodide_llm/{api,cli,mcp}.py` への `embed`/`rerank`/`seq2seq` 公開 API 追加と全 11 モジュール契約監査 — 完了
-    - [ ] T3144.1.2 [低][配布] `pyodide-llm` wheel ビルド・CLI/MCP スモーク検証の CI 化および Python 3.14+ 継続互換ゲート拡張 — 完了
-  - [ ] T3144.2 [高][CI] 全 15 `.github/workflows/*.yml`・Docker・worktree DX・本番サイト実測認定 — 進行中
-    - [ ] T3144.2.1 [中][CI] `.github/workflows/*.yml` 全 15 本の最小権限・`concurrency`・タイムアウト・キャッシュ効率最適化 — 完了
-    - [ ] T3144.2.2 [低][運用] `Dockerfile`（`T940`）ビルド再現性・COOP/COEP ヘルスチェック検証および worktree `src/runtime/built/` 案内改善（`T3131` 残） — 完了
-    - [ ] T3144.2.3 [高][公開] `T2998` ライブサイト本番最終実測認定（合成監視・3 OS × 5 ブラウザ COI・Lighthouse・Core Web Vitals） — 未着手
-- [ ] T3164 [高][性能][本番] 本番 `/` の Lighthouse Performance ≥ 90 達成（Desktop CLS 解消・初期 TBT 削減・`T3144.2.3` 最終認定完了） — 進行中
-  - [ ] T3164.1 [高][UI] Desktop 初期 CLS（`0.164` → `≤ 0.05`）解消 — 完了
-    - [ ] T3164.1.1 [高][UI] `index.html` の `<section class="intro">` へ初期 `data-language="ja"`（`<html lang="ja">` 整合）を付与し初期描画時の `p.en` 非表示化シフト（`0.154`）を解消 — 完了
-  - [ ] T3164.2 [高][性能] 初期ロングタスク・TBT（Desktop `790 ms` / Mobile `1,690 ms` → `≤ 200 ms`）削減と本番再認定 — 進行中
-    - [ ] T3164.2.1 [高][性能] `src/page/store.ts`・`src/page/mobile-ui.ts`・ワーカー起動の初期同期処理を初回ペイント後（`requestIdleCallback` / タスク分割）へ遅延させメインスレッドのロングタスクを解消 — 完了
-    - [ ] T3164.2.2 [高][公開] デプロイ後の本番 `/` で Lighthouse（Desktop / Mobile）を再実測し Performance ≥ 90・CLS ≤ 0.1・コンソールエラー 0 を確認して `T3144.2.3` を完了認定 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -123,55 +109,3 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
-
-### T3144 [中][SDK][運用] Pure-Python SDK（`pyodide_llm`）・CI 全 15 ワークフロー・Docker・本番実測整備 — 状態: **進行中**
-- 概要: 外部配布される `pyodide_llm` SDK 全 11 ファイルの API 拡充と CI 化・全 15 ワークフロー最適化・Docker 検証・ライブ本番サイト実測認定を行う
-
-#### T3144.1 [中][SDK] `src/pyodide_llm/` 全 11 ファイルの API 拡充と配布・Python 3.14+ CI 化 — 状態: **完了**
-
-##### T3144.1.1 [中][SDK] `src/pyodide_llm/{api,cli,mcp}.py` への `embed`/`rerank`/`seq2seq` 公開 API 追加と全 11 モジュール契約監査 — 状態: **完了**
-- 背景: SDK 側で非チャット系 3 機能が未公開であり全 11 モジュールの型・オフラインエラー案内も点検が必要である
-- 作業: 3 機能の公開インタフェースとテストを追加し全 11 ファイルの公開シグネチャ・`pyright` strict 適合を確認する
-- 完了条件: `src/pyodide_llm/` 全 11 ファイルが `ruff`・`pyright`・`pytest` をエラー 0 件で通過すること
-
-##### T3144.1.2 [低][配布] `pyodide-llm` wheel ビルド・CLI/MCP スモーク検証の CI 化および Python 3.14+ 継続互換ゲート拡張 — 状態: **完了**
-- 背景: PyPI 配布 wheel の自動スモーク検証と Python 3.14+（PEP 649/765）新規 152 ファミリー互換検証が未組込である
-- 作業: wheel ビルド・インストール・CLI/MCP スモークと Python 3.14+ 互換チェックを CI へ組み込む
-- 完了条件: wheel スモークと Python 3.14+ 互換テストが CI でグリーン通過すること
-
-#### T3144.2 [高][CI] 全 15 `.github/workflows/*.yml`・Docker・worktree DX・本番サイト実測認定 — 状態: **進行中**
-
-##### T3144.2.1 [中][CI] `.github/workflows/*.yml` 全 15 本の最小権限・`concurrency`・タイムアウト・キャッシュ効率最適化 — 状態: **完了**
-- 背景: 全 15 ワークフローの権限最小化・重複ジョブキャンセル・依存バージョン最新表記・キャッシュ効率を揃える必要がある
-- 作業: 全 15 YAML を監査・最適化し `workflows-check.ts` と構文検証を通す
-- 完了条件: `workflows-check.ts` がエラー 0 件で通過し全 15 ワークフローが規約適合すること
-
-##### T3144.2.2 [低][運用] `Dockerfile`（`T940`）ビルド再現性・COOP/COEP ヘルスチェック検証および worktree `src/runtime/built/` 案内改善（`T3131` 残） — 状態: **完了**
-- 背景: Docker 配信の自動検証手順と worktree 初回実行時の未生成エラー案内が不足している
-- 作業: Docker ビルド＋COOP/COEP ヘルスチェック手順を整備し `src/runtime/built/` 未生成時の復旧コマンド案内を追加する
-- 完了条件: Docker ヘルスチェック手順と worktree エラー案内テストが通過すること
-
-##### T3144.2.3 [高][公開] `T2998` ライブサイト本番最終実測認定（合成監視・3 OS × 5 ブラウザ COI・Lighthouse・Core Web Vitals） — 状態: **未着手**
-- 背景: 本番 GitHub Pages の COI ヘッダ・オフライン動作・Lighthouse / Core Web Vitals の最終認定記録が必要である
-- 作業: ライブ本番サイトに対して合成監視・クロスブラウザ COI・Lighthouse 実測を実施し結果を `docs/notes/milestones/` へ記録する
-- 完了条件: 全実測項目が合格基準を満たし認定レポートが保存されていること
-
-### T3164 [高][性能][本番] 本番 `/` の Lighthouse Performance ≥ 90 達成（Desktop CLS 解消・初期 TBT 削減・`T3144.2.3` 最終認定完了） — 状態: **進行中**
-- 背景: `20f64a067` デプロイ後の本番 Lighthouse 実測で `/benchmark/`・`/decide/` は Perf 99〜100・A11y 100・BP 100・SEO 90・エラー 0 を達成した一方 `/` は A11y 100・BP 100・SEO 90・エラー 0 だが Performance が Desktop 65 / Mobile 73（Desktop CLS `0.164`・TBT Desktop `790 ms` / Mobile `1,690 ms`）に留まっている
-
-#### T3164.1 [高][UI] Desktop 初期 CLS（`0.164` → `≤ 0.05`）解消 — 状態: **完了**
-##### T3164.1.1 [高][UI] `index.html` の `<section class="intro">` へ初期 `data-language="ja"`（`<html lang="ja">` 整合）を付与し初期描画時の `p.en` 非表示化シフト（`0.154`）を解消 — 状態: **完了**
-- 背景: `lh-root-desktop-v2.json` の CLS 内訳で `body > main#chat`（`0.087`）と `section.intro > p.en`（`0.067`）が残り CLS の 94% を占めている
-- 作業: `index.html` の `<section class="intro">` に `data-language="ja"` を初期設定し `opening.ts` 実行前の 2 言語同時表示によるレイアウトシフトを解消する
-- 完了条件: 本番 `/` の Desktop CLS が `0.1` 以下（目標 `≤ 0.05`）になること
-
-#### T3164.2 [高][性能] 初期ロングタスク・TBT（Desktop `790 ms` / Mobile `1,690 ms` → `≤ 200 ms`）削減と本番再認定 — 状態: **進行中**
-##### T3164.2.1 [高][性能] `src/page/store.ts`・`src/page/mobile-ui.ts`・ワーカー起動の初期同期処理を初回ペイント後（`requestIdleCallback` / タスク分割）へ遅延させメインスレッドのロングタスクを解消 — 状態: **完了**
-- 背景: Mobile Lighthouse で `store.*.js`（625 ms・ロングタスク 163 ms）・`mobile-ui.*.js`（259 ms）・初期ワーカー/WASM 起動（Unattributable 2,529 ms）により TBT が 1,690 ms に達している
-- 作業: 初回ペイントに不要な `store.ts` 初期化・IndexedDB/OPFS 走査・ワーカー起動をタスク分割またはアイドル遅延へ移しメインスレッド専有時間を削減する
-- 完了条件: Lighthouse TBT が大幅に削減され Desktop / Mobile とも Performance ≥ 90 を達成すること
-
-##### T3164.2.2 [高][公開] デプロイ後の本番 `/` で Lighthouse（Desktop / Mobile）を再実測し Performance ≥ 90・CLS ≤ 0.1・コンソールエラー 0 を確認して `T3144.2.3` を完了認定 — 状態: **未着手**
-- 背景: `docs/notes/milestones/t2998-live-site-readiness.md` の全認定基準を `/`・`/benchmark/`・`/decide/` 全 3 ルートで満たす必要がある
-- 作業: デプロイ後に Lighthouse（Desktop / Mobile）を再実測し結果を `docs/notes/milestones/t2998-live-site-readiness.md` へ記録して `T3144.2.3` を完了へ進める
-- 完了条件: 全 3 ルートで Perf ≥ 90・A11y ≥ 95・BP ≥ 95・SEO ≥ 90・LCP ≤ 2.5 s・CLS ≤ 0.1・コンソールエラー 0 が記録されていること
