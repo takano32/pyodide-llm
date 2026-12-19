@@ -334,3 +334,65 @@ def test_probe_target_falls_back_to_safetensors_index_json_for_sharded_models() 
     missing_outcome = chl.probe_target(target, retries=1, probe_fn=lambda _u, _t: (404, None, None))
     assert missing_outcome.ok is False
     assert missing_outcome.category == "missing"
+
+
+def test_parse_retry_after_and_http_429_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert chl.parse_retry_after({"retry-after": "42"}) == 42.0
+    assert chl.parse_retry_after({"ratelimit": '"resolvers";r=0;t=125'}) == 125.0
+    assert chl.parse_retry_after({"retry-after": "not-a-number"}) is None
+    assert chl.parse_retry_after(None) is None
+
+    monkeypatch.setenv("HF_TOKEN", "hf_test_secret_token")
+    hdrs = chl._build_request_headers()
+    assert hdrs["Authorization"] == "Bearer hf_test_secret_token"
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    monkeypatch.delenv("HUGGING_FACE_HUB_TOKEN", raising=False)
+    assert "Authorization" not in chl._build_request_headers()
+
+    target = chl.HfTarget(
+        url="https://huggingface.co/org-r/model-r/resolve/main/tokenizer.json",
+        repo="org-r/model-r",
+        revision="main",
+        file="tokenizer.json",
+        kinds=["vocabulary"],
+        modelIds=["model-r"],
+    )
+    sleeps: list[float] = []
+    calls = 0
+
+    def probe_429_then_ok(_url: str, _timeout: float) -> tuple[int, str | None, str | None, float | None]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return (429, "rate limited", None, 12.0)
+        if calls == 2:
+            return (429, "rate limited", None, None)
+        return (200, None, None, None)
+
+    outcome = chl.probe_target(
+        target,
+        retries=0,
+        rate_limit_retries=3,
+        rate_limit_backoff_s=10.0,
+        sleep_fn=sleeps.append,
+        probe_fn=probe_429_then_ok,
+    )
+    assert outcome.ok is True
+    assert outcome.status == 200
+    assert calls == 3
+    assert sleeps == [12.0, 20.0]
+
+    # Exhausting rate_limit_retries returns the 429 error outcome
+    sleeps_exhausted: list[float] = []
+    exhausted = chl.probe_target(
+        target,
+        retries=0,
+        rate_limit_retries=2,
+        rate_limit_backoff_s=5.0,
+        sleep_fn=sleeps_exhausted.append,
+        probe_fn=lambda _u, _t: (429, "still limited", None),
+    )
+    assert exhausted.ok is False
+    assert exhausted.status == 429
+    assert exhausted.category == "error"
+    assert sleeps_exhausted == [5.0, 10.0]

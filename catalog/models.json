@@ -897,7 +897,7 @@
     "mradermacher/TinySwallow-Stratos-1.5B-GGUF": "Apache License 2.0",
     "EQUES/TinySwallow-Stratos-1.5B": "Apache License 2.0",
     "bartowski/Marco-o1-GGUF": "Apache License 2.0",
-    "AIDC-AI/Marco-o1": "Apache License 2.0",
+    "ATH-MaaS/Marco-o1": "Apache License 2.0",
     "bartowski/Sky-T1-32B-Flash-GGUF": "Apache License 2.0",
     "NovaSky-AI/Sky-T1-32B-Flash": "Apache License 2.0",
     "mradermacher/Bespoke-Stratos-32B-i1-GGUF": "Apache License 2.0",
@@ -952,7 +952,7 @@
     "bartowski/Gemma-2-Ataraxy-9B-GGUF": "Gemma Terms of Use",
     "lemon07r/Gemma-2-Ataraxy-9B": "Gemma Terms of Use",
     "mradermacher/Meditron3-Gemma2-9B-GGUF": "Gemma Terms of Use",
-    "OpenMeditron/Meditron3-Gemma2-9B": "Gemma Terms of Use",
+    "EPFLiGHT/Meditron3-Gemma2-9B": "Gemma Terms of Use",
     "mradermacher/gemma-2-9b-it-SimPO-GGUF": "MIT License",
     "princeton-nlp/gemma-2-9b-it-SimPO": "MIT License",
     "unsloth/medgemma-27b-it-GGUF": "Health AI Developer Foundations Terms of Use",
@@ -963,17 +963,15 @@
     "unsloth/medgemma-2-E4B-it-GGUF": "Apache License 2.0",
     "google/medgemma-2-E4B-it": "Apache License 2.0",
     "bartowski/Dolphin3.0-Llama3.1-8B-GGUF": "Llama 3.1 Community License",
-    "cognitivecomputations/Dolphin3.0-Llama3.1-8B": "Llama 3.1 Community License",
     "bartowski/Dolphin3.0-Llama3.2-3B-GGUF": "Llama 3.2 Community License",
-    "cognitivecomputations/Dolphin3.0-Llama3.2-3B": "Llama 3.2 Community License",
     "TheBloke/SOLAR-10.7B-Instruct-v1.0-GGUF": "CC BY-NC 4.0",
     "upstage/SOLAR-10.7B-Instruct-v1.0": "CC BY-NC 4.0",
     "bartowski/dolphin-2.9.4-llama3.1-8b-GGUF": "Llama 3.1 Community License",
-    "cognitivecomputations/dolphin-2.9.4-llama3.1-8b": "Llama 3.1 Community License",
+    "dphn/dolphin-2.9.4-llama3.1-8b": "Llama 3.1 Community License",
     "bartowski/MubitLabs_Mubit-Llama-3.1-8B-SecOps-CTI-GGUF": "Llama 3.1 Community License",
     "MubitLabs/Mubit-Llama-3.1-8B-SecOps-CTI": "Llama 3.1 Community License",
     "bartowski/nvidia_Llama-3.1-8B-UltraLong-4M-Instruct-GGUF": "NVIDIA Open Model License Agreement",
-    "nvidia/Llama-3.1-8B-UltraLong-4M-Instruct": "NVIDIA Open Model License Agreement",
+    "nvidia/Llama-3.1-Nemotron-8B-UltraLong-4M-Instruct": "NVIDIA Open Model License Agreement",
     "bartowski/nvidia_Llama-3.1-Nemotron-Nano-4B-v1.1-GGUF": "NVIDIA Open Model License Agreement",
     "nvidia/Llama-3.1-Nemotron-Nano-4B-v1.1": "NVIDIA Open Model License Agreement",
     "bartowski/functionary-small-v3.2-GGUF": "MIT License",
@@ -1008,7 +1006,7 @@
     "unsloth/Magistral-Small-2507": "Apache License 2.0",
     "mistralai/Magistral-Small-2507": "Apache License 2.0",
     "mradermacher/dolphin-2.9.3-mistral-7B-32k-GGUF": "Apache License 2.0",
-    "cognitivecomputations/dolphin-2.9.3-mistral-7B-32k": "Apache License 2.0",
+    "dphn/dolphin-2.9.3-mistral-7B-32k": "Apache License 2.0",
     "TheBloke/openchat-3.5-0106-GGUF": "Apache License 2.0",
     "openchat/openchat-3.5-0106": "Apache License 2.0",
     "mradermacher/Saul-7B-Instruct-v1-GGUF": "MIT License",
@@ -1213,7 +1211,7 @@
     "bartowski/NemoMix-Unleashed-12B-GGUF": "Apache License 2.0",
     "MarinaraSpaghetti/NemoMix-Unleashed-12B": "Apache License 2.0",
     "bartowski/cognitivecomputations_Dolphin3.0-Mistral-24B-GGUF": "Apache License 2.0",
-    "cognitivecomputations/Dolphin3.0-Mistral-24B": "Apache License 2.0",
+    "dphn/Dolphin3.0-Mistral-24B": "Apache License 2.0",
     "unsloth/mistral-7b-instruct-v0.3": "Apache License 2.0",
     "unsloth/Mistral-Nemo-Instruct-2407": "Apache License 2.0",
     "unsloth/Mistral-Small-24B-Instruct-2501": "Apache License 2.0",
@@ -1256,7 +1254,6 @@
     "HuggingFaceTB/smollm-360M-instruct-v0.2-Q8_0-GGUF": "Apache License 2.0",
     "HuggingFaceTB/smollm-360M-instruct-add-basics": "Apache License 2.0",
     "TheBloke/TinyLlama-1.1B-Chat-v0.3-GGUF": "Apache License 2.0",
-    "PY007/TinyLlama-1.1B-Chat-v0.3": "Apache License 2.0",
     "bartowski/Phi-3.5-mini-3.8B-ArliAI-RPMax-v1.1-GGUF": "MIT License",
     "ArliAI/Phi-3.5-mini-3.8B-ArliAI-RPMax-v1.1": "MIT License",
     "TheBloke/stable-code-3b-GGUF": "Stability AI Community License",
@@ -1285,7 +1282,7 @@
     "mradermacher/typhoon2.5-qwen3-30b-a3b-i1-GGUF": "Apache License 2.0",
     "typhoon-ai/typhoon2.5-qwen3-30b-a3b": "Apache License 2.0",
     "typhoon-ai/typhoon2.5-qwen3-4b-gguf": "Apache License 2.0",
-    "scb10x/typhoon2.5-qwen3-4b": "Apache License 2.0",
+    "typhoon-ai/typhoon2.5-qwen3-4b": "Apache License 2.0",
     "speakleash/Bielik-11B-v2.3-Instruct-GGUF": "Apache License 2.0",
     "speakleash/Bielik-11B-v2.3-Instruct": "Apache License 2.0",
     "mradermacher/Bielik-11B-v3.1-Instruct-ungated-i1-GGUF": "Apache License 2.0",
@@ -1336,13 +1333,13 @@
     "QuantFactory/DarkIdol-Llama-3.1-8B-Instruct-1.2-Uncensored-GGUF": "Llama 3.1 Community License",
     "aifeifei798/DarkIdol-Llama-3.1-8B-Instruct-1.2-Uncensored": "Llama 3.1 Community License",
     "bartowski/dolphin-2.9-llama3-8b-GGUF": "Meta Llama 3 Community License",
-    "cognitivecomputations/dolphin-2.9-llama3-8b": "Meta Llama 3 Community License",
+    "dphn/dolphin-2.9-llama3-8b": "Meta Llama 3 Community License",
     "mradermacher/Hermes-3-Llama-3.2-3B-abliterated-GGUF": "Meta Llama 3 Community License",
     "lunahr/Hermes-3-Llama-3.2-3B-abliterated": "Meta Llama 3 Community License",
     "bartowski/cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-GGUF": "Apache License 2.0",
-    "cognitivecomputations/Dolphin-Mistral-24B-Venice-Edition": "Apache License 2.0",
+    "dphn/Dolphin-Mistral-24B-Venice-Edition": "Apache License 2.0",
     "bartowski/cognitivecomputations_Dolphin3.0-R1-Mistral-24B-GGUF": "Apache License 2.0",
-    "cognitivecomputations/Dolphin3.0-R1-Mistral-24B": "Apache License 2.0",
+    "dphn/Dolphin3.0-R1-Mistral-24B": "Apache License 2.0",
     "QuantFactory/Mistral-Nemo-Instruct-2407-abliterated-GGUF": "Apache License 2.0",
     "mlabonne/Mistral-Nemo-Instruct-2407-abliterated": "Apache License 2.0",
     "bartowski/TheDrummer_Cydonia-24B-v4.3-GGUF": "Apache License 2.0",
@@ -1354,7 +1351,7 @@
     "bartowski/gemma-2-9b-it-abliterated-GGUF": "Gemma Terms of Use",
     "IlyaGusev/gemma-2-9b-it-abliterated": "Gemma Terms of Use",
     "bartowski/dolphin-2.9.4-gemma2-2b-GGUF": "Gemma Terms of Use",
-    "cognitivecomputations/dolphin-2.9.4-gemma2-2b": "Gemma Terms of Use",
+    "dphn/dolphin-2.9.4-gemma2-2b": "Gemma Terms of Use",
     "bartowski/magnum-v4-9b-GGUF": "Gemma Terms of Use",
     "anthracite-org/magnum-v4-9b": "Gemma Terms of Use",
     "bartowski/mlabonne_gemma-3-12b-it-abliterated-GGUF": "Gemma Terms of Use",
@@ -1391,7 +1388,6 @@
     "EleutherAI/pythia-6.9b-deduped": "Apache License 2.0",
     "QuantFactory/gpt2-GGUF": "Modified MIT License",
     "bartowski/Dolphin3.0-Llama3.2-1B-GGUF": "Llama 3.2 Community License",
-    "cognitivecomputations/Dolphin3.0-Llama3.2-1B": "Llama 3.2 Community License",
     "bartowski/h2o-danube3-4b-chat-GGUF": "Apache License 2.0",
     "mradermacher/Qwen3-EZO-8B-YOYO-slerp-i1-GGUF": "Apache License 2.0",
     "YOYO-AI/Qwen3-EZO-8B-YOYO-slerp": "Apache License 2.0",
@@ -1536,7 +1532,7 @@
     "mradermacher/gemma-4-26B-A4B-it-ultra-uncensored-heretic-i1-GGUF": "Apache License 2.0",
     "llmfan46/gemma-4-26B-A4B-it-ultra-uncensored-heretic": "Apache License 2.0",
     "mradermacher/gemma-4-31B-it-uncensored-heretic-i1-GGUF": "Apache License 2.0",
-    "llmfan46/gemma-4-31B-it-uncensored-heretic": "Apache License 2.0",
+    "llmfan46/gemma-4-31B-it-uncensored-heretic-v1": "Apache License 2.0",
     "mradermacher/Gemma-4-31B-Heretic-i1-GGUF": "Gemma Terms of Use",
     "Luni/Gemma-4-31B-Heretic": "Gemma Terms of Use",
     "ibm-granite/granite-speech-4.1-2b-GGUF": "Apache License 2.0",
@@ -1628,9 +1624,9 @@
     "bartowski/deepcogito_cogito-v1-preview-qwen-32B-GGUF": "Apache License 2.0",
     "deepcogito/cogito-v1-preview-qwen-32B": "Apache License 2.0",
     "bartowski/Dolphin3.0-Qwen2.5-3b-GGUF": "Apache License 2.0",
-    "cognitivecomputations/Dolphin3.0-Qwen2.5-3b": "Apache License 2.0",
+    "dphn/Dolphin3.0-Qwen2.5-3b": "Apache License 2.0",
     "bartowski/Dolphin3.0-Qwen2.5-1.5B-GGUF": "Apache License 2.0",
-    "cognitivecomputations/Dolphin3.0-Qwen2.5-1.5B": "Apache License 2.0",
+    "dphn/Dolphin3.0-Qwen2.5-1.5B": "Apache License 2.0",
     "bartowski/ArliAI_QwQ-32B-ArliAI-RpR-v1-GGUF": "Apache License 2.0",
     "ArliAI/QwQ-32B-ArliAI-RpR-v1": "Apache License 2.0",
     "mradermacher/ToolACE-2-Llama-3.1-8B-i1-GGUF": "Apache License 2.0",
@@ -2003,11 +1999,11 @@
     "TheBloke/TinyLlama-1.1B-1T-OpenOrca-GGUF": "Apache License 2.0",
     "jeff31415/TinyLlama-1.1B-1T-OpenOrca": "Apache License 2.0",
     "TheBloke/TinyLlama-1.1B-intermediate-step-715k-1.5T-GGUF": "Apache License 2.0",
-    "PY007/TinyLlama-1.1B-intermediate-step-715k-1.5T": "Apache License 2.0",
+    "TinyLlama/TinyLlama-1.1B-intermediate-step-715k-1.5T": "Apache License 2.0",
     "TheBloke/TinyLlama-1.1B-intermediate-step-480k-1T-GGUF": "Apache License 2.0",
-    "PY007/TinyLlama-1.1B-intermediate-step-480k-1T": "Apache License 2.0",
+    "TinyLlama/TinyLlama-1.1B-intermediate-step-480k-1T": "Apache License 2.0",
     "TheBloke/TinyLlama-1.1B-python-v0.1-GGUF": "Apache License 2.0",
-    "PY007/TinyLlama-1.1B-python-v0.1": "Apache License 2.0",
+    "TinyLlama/TinyLlama-1.1B-python-v0.1": "Apache License 2.0",
     "TheBloke/TinyLlama-1.1B-intermediate-step-1431k-3T-GGUF": "Apache License 2.0",
     "TinyLlama/TinyLlama-1.1B-intermediate-step-1431k-3T": "Apache License 2.0",
     "bartowski/Megrez-3B-Instruct-GGUF": "Apache License 2.0",
@@ -2101,14 +2097,14 @@
     "IlyaGusev/gemma-2-9b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "IlyaGusev/saiga_gemma3_12b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "Luni/Gemma-4-31B-Heretic": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "OpenMeditron/Meditron3-Gemma2-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "EPFLiGHT/Meditron3-Gemma2-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "TheDrummer/Big-Tiger-Gemma-27B-v3": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "UCLA-AGI/Gemma-2-9B-It-SPPO-Iter3": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "VAGOsolutions/SauerkrautLM-gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "ZySec-AI/gemma-3-27b-tools": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "abetlen/paligemma-3b-mix-224-gguf": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "anthracite-org/magnum-v4-9b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "cognitivecomputations/dolphin-2.9.4-gemma2-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "dphn/dolphin-2.9.4-gemma2-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/functiongemma-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-2-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-2-2b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -28499,13 +28495,13 @@
       "name": "PY007 TinyLlama 1.1B Chat v0.3 (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 668 MB (GGUF), kept as it is: 710 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-Chat-v0.3",
+      "original": "TinyLlama/TinyLlama-1.1B-Chat-v0.3",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-Chat-v0.3-GGUF",
         "revision": "b32046744d93031a26c8e925de2c8932c305f7b9",
         "weights": "tinyllama-1.1b-chat-v0.3.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-Chat-v0.3",
+          "repo": "TinyLlama/TinyLlama-1.1B-Chat-v0.3",
           "revision": "1ea93498c83d6d5aece90cf3b160aadf9f8875f8",
           "tokenizer": "tokenizer.json"
         }
@@ -28651,13 +28647,13 @@
       "name": "PY007 TinyLlama 1.1B intermediate step 715k 1.5T (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 668 MB (GGUF), kept as it is: 710 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-intermediate-step-715k-1.5T",
+      "original": "TinyLlama/TinyLlama-1.1B-intermediate-step-715k-1.5T",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-intermediate-step-715k-1.5T-GGUF",
         "revision": "f3bca1fa3f4dc760aaa2a5192d52a040fecdb1ee",
         "weights": "tinyllama-1.1b-intermediate-step-715k-1.5t.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-intermediate-step-715k-1.5T",
+          "repo": "TinyLlama/TinyLlama-1.1B-intermediate-step-715k-1.5T",
           "revision": "19a81efa07bf28ec81dc4de327776fa00e34cf3f",
           "tokenizer": "tokenizer.json"
         }
@@ -28689,13 +28685,13 @@
       "name": "PY007 TinyLlama 1.1B intermediate step 480k 1T (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 668 MB (GGUF), kept as it is: 710 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-intermediate-step-480k-1T",
+      "original": "TinyLlama/TinyLlama-1.1B-intermediate-step-480k-1T",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-intermediate-step-480k-1T-GGUF",
         "revision": "a048935c0bb59569049ae02bb7d7fd86b021e0d1",
         "weights": "tinyllama-1.1b-intermediate-step-480k-1t.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-intermediate-step-480k-1T",
+          "repo": "TinyLlama/TinyLlama-1.1B-intermediate-step-480k-1T",
           "revision": "0e23ce8110cbb7e9afe5296bc9686e6dfdae47c2",
           "tokenizer": "tokenizer.json"
         }
@@ -28727,13 +28723,13 @@
       "name": "PY007 TinyLlama 1.1B python v0.1 (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 668 MB (GGUF), kept as it is: 710 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-python-v0.1",
+      "original": "TinyLlama/TinyLlama-1.1B-python-v0.1",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-python-v0.1-GGUF",
         "revision": "fe232e11b4b0975b2ffd569e9c552e8c2667a7ff",
         "weights": "tinyllama-1.1b-python-v0.1.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-python-v0.1",
+          "repo": "TinyLlama/TinyLlama-1.1B-python-v0.1",
           "revision": "f8cb02e22e3da38ef962fe1eb1be7f70215253f7",
           "tokenizer": "tokenizer.json"
         }
@@ -29524,13 +29520,13 @@
       "name": "PY007 TinyLlama 1.1B intermediate step 480k 1T (Q5_K_M)",
       "note": "answers instructions · English · 5-bit weights · fetches 782 MB (GGUF), kept as it is: 840 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-intermediate-step-480k-1T",
+      "original": "TinyLlama/TinyLlama-1.1B-intermediate-step-480k-1T",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-intermediate-step-480k-1T-GGUF",
         "revision": "a048935c0bb59569049ae02bb7d7fd86b021e0d1",
         "weights": "tinyllama-1.1b-intermediate-step-480k-1t.Q5_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-intermediate-step-480k-1T",
+          "repo": "TinyLlama/TinyLlama-1.1B-intermediate-step-480k-1T",
           "revision": "0e23ce8110cbb7e9afe5296bc9686e6dfdae47c2",
           "tokenizer": "tokenizer.json"
         }
@@ -29562,13 +29558,13 @@
       "name": "PY007 TinyLlama 1.1B intermediate step 715k 1.5T (Q5_K_M)",
       "note": "answers instructions · English · 5-bit weights · fetches 782 MB (GGUF), kept as it is: 840 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-intermediate-step-715k-1.5T",
+      "original": "TinyLlama/TinyLlama-1.1B-intermediate-step-715k-1.5T",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-intermediate-step-715k-1.5T-GGUF",
         "revision": "f3bca1fa3f4dc760aaa2a5192d52a040fecdb1ee",
         "weights": "tinyllama-1.1b-intermediate-step-715k-1.5t.Q5_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-intermediate-step-715k-1.5T",
+          "repo": "TinyLlama/TinyLlama-1.1B-intermediate-step-715k-1.5T",
           "revision": "19a81efa07bf28ec81dc4de327776fa00e34cf3f",
           "tokenizer": "tokenizer.json"
         }
@@ -29600,13 +29596,13 @@
       "name": "PY007 TinyLlama 1.1B python v0.1 (Q5_K_M)",
       "note": "answers instructions · English · 5-bit weights · fetches 782 MB (GGUF), kept as it is: 840 MB",
       "japanese": false,
-      "original": "PY007/TinyLlama-1.1B-python-v0.1",
+      "original": "TinyLlama/TinyLlama-1.1B-python-v0.1",
       "hf": {
         "repo": "TheBloke/TinyLlama-1.1B-python-v0.1-GGUF",
         "revision": "fe232e11b4b0975b2ffd569e9c552e8c2667a7ff",
         "weights": "tinyllama-1.1b-python-v0.1.Q5_K_M.gguf",
         "vocabulary": {
-          "repo": "PY007/TinyLlama-1.1B-python-v0.1",
+          "repo": "TinyLlama/TinyLlama-1.1B-python-v0.1",
           "revision": "f8cb02e22e3da38ef962fe1eb1be7f70215253f7",
           "tokenizer": "tokenizer.json"
         }
@@ -29752,13 +29748,13 @@
       "name": "Cognitive Computations Dolphin3.0 Llama3.2 1B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 808 MB (GGUF), kept as it is: 860 MB",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Llama3.2-1B",
+      "original": "dphn/Dolphin3.0-Llama3.2-1B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Llama3.2-1B-GGUF",
         "revision": "617f94be9dfb802a3fa0ec64b12d7d085482a308",
         "weights": "Dolphin3.0-Llama3.2-1B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Llama3.2-1B",
+          "repo": "dphn/Dolphin3.0-Llama3.2-1B",
           "revision": "e753b6ebd7adf87036eb6a3e6de68acca5850e2f",
           "tokenizer": "tokenizer.json"
         }
@@ -31682,13 +31678,13 @@
       "name": "Cognitive Computations Dolphin3.0 Qwen2.5 1.5B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 986 MB (GGUF), kept as it is: 1.1 GB",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Qwen2.5-1.5B",
+      "original": "dphn/Dolphin3.0-Qwen2.5-1.5B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Qwen2.5-1.5B-GGUF",
         "revision": "0ff632a6d9820453a9d38dbb3fb9b476d6a3f5a9",
         "weights": "Dolphin3.0-Qwen2.5-1.5B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Qwen2.5-1.5B",
+          "repo": "dphn/Dolphin3.0-Qwen2.5-1.5B",
           "revision": "60c996e28ebee1ea3256fa9d40c06e0b20ceca67",
           "tokenizer": "tokenizer.json"
         }
@@ -33736,13 +33732,13 @@
       "name": "Cognitive Computations Dolphin3.0 Llama3.2 1B (Q8_0)",
       "note": "answers instructions · English · fetches 1.3 GB (GGUF) → int8 1.3 GB",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Llama3.2-1B",
+      "original": "dphn/Dolphin3.0-Llama3.2-1B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Llama3.2-1B-GGUF",
         "revision": "617f94be9dfb802a3fa0ec64b12d7d085482a308",
         "weights": "Dolphin3.0-Llama3.2-1B-Q8_0.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Llama3.2-1B",
+          "repo": "dphn/Dolphin3.0-Llama3.2-1B",
           "revision": "e753b6ebd7adf87036eb6a3e6de68acca5850e2f",
           "tokenizer": "tokenizer.json"
         }
@@ -37257,13 +37253,13 @@
       "name": "Cognitive Computations dolphin 2.9.4 gemma2 2b (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 1.7 GB (GGUF), kept as it is: 1.8 GB",
       "japanese": false,
-      "original": "cognitivecomputations/dolphin-2.9.4-gemma2-2b",
+      "original": "dphn/dolphin-2.9.4-gemma2-2b",
       "hf": {
         "repo": "bartowski/dolphin-2.9.4-gemma2-2b-GGUF",
         "revision": "7622bfe6f5b41acdc814144444ccccb89e8d65cb",
         "weights": "dolphin-2.9.4-gemma2-2b-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/dolphin-2.9.4-gemma2-2b",
+          "repo": "dphn/dolphin-2.9.4-gemma2-2b",
           "revision": "ccc33ca5cead77295e378dc55e887ee19a2638a6",
           "tokenizer": "tokenizer.json"
         }
@@ -39091,13 +39087,13 @@
       "name": "Cognitive Computations Dolphin3.0 Qwen2.5 3b (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 1.9 GB (GGUF), kept as it is: 2.1 GB · desktop only",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Qwen2.5-3b",
+      "original": "dphn/Dolphin3.0-Qwen2.5-3b",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Qwen2.5-3b-GGUF",
         "revision": "4f84a9b5b7ecc4c49367838cf226677008f37c1e",
         "weights": "Dolphin3.0-Qwen2.5-3b-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Qwen2.5-3b",
+          "repo": "dphn/Dolphin3.0-Qwen2.5-3b",
           "revision": "0f9710f6a565f9e10403f0bb4e81f837732a9108",
           "tokenizer": "tokenizer.json"
         }
@@ -39737,13 +39733,13 @@
       "name": "Cognitive Computations Dolphin3.0 Llama3.2 3B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 2.0 GB (GGUF), kept as it is: 2.2 GB · desktop only",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Llama3.2-3B",
+      "original": "dphn/Dolphin3.0-Llama3.2-3B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Llama3.2-3B-GGUF",
         "revision": "ac6b1ee98e3864ebd5998216f800a07d74b166b5",
         "weights": "Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Llama3.2-3B",
+          "repo": "dphn/Dolphin3.0-Llama3.2-3B",
           "revision": "392a6f57223e7ccfe6ef4ebdb2ff101a42d57364",
           "tokenizer": "tokenizer.json"
         }
@@ -43249,13 +43245,13 @@
       "name": "SCB 10X typhoon2.5 qwen3 4b (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 2.5 GB (GGUF), kept as it is: 2.7 GB · desktop only",
       "japanese": false,
-      "original": "scb10x/typhoon2.5-qwen3-4b",
+      "original": "typhoon-ai/typhoon2.5-qwen3-4b",
       "hf": {
         "repo": "typhoon-ai/typhoon2.5-qwen3-4b-gguf",
         "revision": "386874d02430a544367cb0878687f8983751bbd2",
         "weights": "typhoon2.5-qwen3-4b-q4_k_m.gguf",
         "vocabulary": {
-          "repo": "scb10x/typhoon2.5-qwen3-4b",
+          "repo": "typhoon-ai/typhoon2.5-qwen3-4b",
           "revision": "ce0a7416fe82d4404b2b4a253ce3ac095ab1252c",
           "tokenizer": "tokenizer.json"
         }
@@ -49217,13 +49213,13 @@
       "name": "Cognitive Computations dolphin 2.9.3 mistral 7B 32k (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 4.4 GB (GGUF), kept as it is: 4.7 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/dolphin-2.9.3-mistral-7B-32k",
+      "original": "dphn/dolphin-2.9.3-mistral-7B-32k",
       "hf": {
         "repo": "mradermacher/dolphin-2.9.3-mistral-7B-32k-GGUF",
         "revision": "1d412ef6de8a4344d7ed9ea7b7a93085128d9881",
         "weights": "dolphin-2.9.3-mistral-7B-32k.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/dolphin-2.9.3-mistral-7B-32k",
+          "repo": "dphn/dolphin-2.9.3-mistral-7B-32k",
           "revision": "4f7b98ec3b8d68569a8d1c7e40157971489f3900",
           "tokenizer": "tokenizer.json"
         }
@@ -50793,13 +50789,13 @@
       "name": "AIDC-AI Marco o1 (thinking) (Q4_K_M)",
       "note": "thinks before it answers · English · 4-bit weights · fetches 4.7 GB (GGUF), kept as it is: 5.0 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "AIDC-AI/Marco-o1",
+      "original": "ATH-MaaS/Marco-o1",
       "hf": {
         "repo": "bartowski/Marco-o1-GGUF",
         "revision": "35ba22588890f8310c2b3749874852b04c1a813e",
         "weights": "Marco-o1-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "AIDC-AI/Marco-o1",
+          "repo": "ATH-MaaS/Marco-o1",
           "revision": "5e4deeeb286b7a2e35a6d16989e64df860f7f4e5",
           "tokenizer": "tokenizer.json"
         }
@@ -54440,13 +54436,13 @@
       "name": "Cognitive Computations Dolphin3.0 Llama3.1 8B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 4.9 GB (GGUF), kept as it is: 5.3 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Llama3.1-8B",
+      "original": "dphn/Dolphin3.0-Llama3.1-8B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Llama3.1-8B-GGUF",
         "revision": "a6274707ba8c5f12d4521eabbce1b318bb2f27f5",
         "weights": "Dolphin3.0-Llama3.1-8B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Llama3.1-8B",
+          "repo": "dphn/Dolphin3.0-Llama3.1-8B",
           "revision": "2537cdbedb449959796496a6e28323417b929024",
           "tokenizer": "tokenizer.json"
         }
@@ -54478,13 +54474,13 @@
       "name": "Cognitive Computations dolphin 2.9.4 llama3.1 8b (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 4.9 GB (GGUF), kept as it is: 5.3 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/dolphin-2.9.4-llama3.1-8b",
+      "original": "dphn/dolphin-2.9.4-llama3.1-8b",
       "hf": {
         "repo": "bartowski/dolphin-2.9.4-llama3.1-8b-GGUF",
         "revision": "5b87172485ce9959013f79b1243b8f62e2f81b0e",
         "weights": "dolphin-2.9.4-llama3.1-8b-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/dolphin-2.9.4-llama3.1-8b",
+          "repo": "dphn/dolphin-2.9.4-llama3.1-8b",
           "revision": "ca1f6d135846b84f8216f3737970fbd292ea68b3",
           "tokenizer": "tokenizer.json"
         }
@@ -54516,13 +54512,13 @@
       "name": "NVIDIA Llama 3.1 8B UltraLong 4M Instruct (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 4.9 GB (GGUF), kept as it is: 5.3 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "nvidia/Llama-3.1-8B-UltraLong-4M-Instruct",
+      "original": "nvidia/Llama-3.1-Nemotron-8B-UltraLong-4M-Instruct",
       "hf": {
         "repo": "bartowski/nvidia_Llama-3.1-8B-UltraLong-4M-Instruct-GGUF",
         "revision": "97382043f6acffa7cbf5f0b2bd0319cae63467da",
         "weights": "nvidia_Llama-3.1-8B-UltraLong-4M-Instruct-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "nvidia/Llama-3.1-8B-UltraLong-4M-Instruct",
+          "repo": "nvidia/Llama-3.1-Nemotron-8B-UltraLong-4M-Instruct",
           "revision": "02ae0431f885eb8f4994112a7f132a38451abe52",
           "tokenizer": "tokenizer.json"
         }
@@ -55546,13 +55542,13 @@
       "name": "Cognitive Computations dolphin 2.9 llama3 8b (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 4.9 GB (GGUF), kept as it is: 5.3 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/dolphin-2.9-llama3-8b",
+      "original": "dphn/dolphin-2.9-llama3-8b",
       "hf": {
         "repo": "bartowski/dolphin-2.9-llama3-8b-GGUF",
         "revision": "f41eb734d8cebb29c64279cd4ed458dce2af71fc",
         "weights": "dolphin-2.9-llama3-8b-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/dolphin-2.9-llama3-8b",
+          "repo": "dphn/dolphin-2.9-llama3-8b",
           "revision": "d09101ec392e464d498f49c623e8d4b75bc4331e",
           "tokenizer": "tokenizer.json"
         }
@@ -60116,13 +60112,13 @@
       "name": "Cognitive Computations Dolphin3.0 Llama3.1 8B (Q5_K_M)",
       "note": "answers instructions · English · 5-bit weights · fetches 5.7 GB (GGUF), kept as it is: 6.1 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Llama3.1-8B",
+      "original": "dphn/Dolphin3.0-Llama3.1-8B",
       "hf": {
         "repo": "bartowski/Dolphin3.0-Llama3.1-8B-GGUF",
         "revision": "a6274707ba8c5f12d4521eabbce1b318bb2f27f5",
         "weights": "Dolphin3.0-Llama3.1-8B-Q5_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Llama3.1-8B",
+          "repo": "dphn/Dolphin3.0-Llama3.1-8B",
           "revision": "2537cdbedb449959796496a6e28323417b929024",
           "tokenizer": "tokenizer.json"
         }
@@ -61117,13 +61113,13 @@
       "name": "OpenMeditron Meditron3 Gemma2 9B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 5.8 GB (GGUF), kept as it is: 6.2 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "OpenMeditron/Meditron3-Gemma2-9B",
+      "original": "EPFLiGHT/Meditron3-Gemma2-9B",
       "hf": {
         "repo": "mradermacher/Meditron3-Gemma2-9B-GGUF",
         "revision": "58afa5379cce0ec09ad7f56ad5381578b98ebf6e",
         "weights": "Meditron3-Gemma2-9B.Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "OpenMeditron/Meditron3-Gemma2-9B",
+          "repo": "EPFLiGHT/Meditron3-Gemma2-9B",
           "revision": "459faa3c31329ba97319b4ff22214880810fc564",
           "tokenizer": "tokenizer.json"
         }
@@ -64063,13 +64059,13 @@
       "name": "OpenMeditron Meditron3 Gemma2 9B (Q5_K_M)",
       "note": "answers instructions · English · 5-bit weights · fetches 6.6 GB (GGUF), kept as it is: 7.1 GB · desktop only · Chrome and Firefox",
       "japanese": false,
-      "original": "OpenMeditron/Meditron3-Gemma2-9B",
+      "original": "EPFLiGHT/Meditron3-Gemma2-9B",
       "hf": {
         "repo": "mradermacher/Meditron3-Gemma2-9B-GGUF",
         "revision": "58afa5379cce0ec09ad7f56ad5381578b98ebf6e",
         "weights": "Meditron3-Gemma2-9B.Q5_K_M.gguf",
         "vocabulary": {
-          "repo": "OpenMeditron/Meditron3-Gemma2-9B",
+          "repo": "EPFLiGHT/Meditron3-Gemma2-9B",
           "revision": "459faa3c31329ba97319b4ff22214880810fc564",
           "tokenizer": "tokenizer.json"
         }
@@ -76525,13 +76521,13 @@
       "name": "Cognitive Computations Dolphin3.0 Mistral 24B (IQ4_XS)",
       "note": "answers instructions · English · 4-bit weights · fetches 12.8 GB (GGUF), kept as it is: 13.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Mistral-24B",
+      "original": "dphn/Dolphin3.0-Mistral-24B",
       "hf": {
         "repo": "bartowski/cognitivecomputations_Dolphin3.0-Mistral-24B-GGUF",
         "revision": "e06c915c2847a92c183407f4b5b9efb51af882a1",
         "weights": "cognitivecomputations_Dolphin3.0-Mistral-24B-IQ4_XS.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Mistral-24B",
+          "repo": "dphn/Dolphin3.0-Mistral-24B",
           "revision": "5a62be713c4030c04c97f42d6546b3d74fff6238",
           "tokenizer": "tokenizer.json"
         }
@@ -80309,13 +80305,13 @@
       "name": "Cognitive Computations Dolphin Mistral 24B Venice Edition (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 14.3 GB (GGUF), kept as it is: 15.3 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin-Mistral-24B-Venice-Edition",
+      "original": "dphn/Dolphin-Mistral-24B-Venice-Edition",
       "hf": {
         "repo": "bartowski/cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-GGUF",
         "revision": "708d0be4ed30e671c5121304fe840e02a60beaf0",
         "weights": "cognitivecomputations_Dolphin-Mistral-24B-Venice-Edition-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin-Mistral-24B-Venice-Edition",
+          "repo": "dphn/Dolphin-Mistral-24B-Venice-Edition",
           "revision": "b23ff40b4a25e4f93de432bd896d4464479a9f79",
           "tokenizer": "tokenizer.json"
         }
@@ -80348,13 +80344,13 @@
       "name": "Cognitive Computations Dolphin3.0 R1 Mistral 24B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 14.3 GB (GGUF), kept as it is: 15.3 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-R1-Mistral-24B",
+      "original": "dphn/Dolphin3.0-R1-Mistral-24B",
       "hf": {
         "repo": "bartowski/cognitivecomputations_Dolphin3.0-R1-Mistral-24B-GGUF",
         "revision": "7179a7231ae315b454f7f78cbe12a4ecb2714e49",
         "weights": "cognitivecomputations_Dolphin3.0-R1-Mistral-24B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-R1-Mistral-24B",
+          "repo": "dphn/Dolphin3.0-R1-Mistral-24B",
           "revision": "d08a59924da35b87d3f060d1cac0270446e01f3f",
           "tokenizer": "tokenizer.json"
         }
@@ -80504,13 +80500,13 @@
       "name": "Cognitive Computations Dolphin3.0 Mistral 24B (Q4_K_M)",
       "note": "answers instructions · English · 4-bit weights · fetches 14.3 GB (GGUF), kept as it is: 15.3 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "japanese": false,
-      "original": "cognitivecomputations/Dolphin3.0-Mistral-24B",
+      "original": "dphn/Dolphin3.0-Mistral-24B",
       "hf": {
         "repo": "bartowski/cognitivecomputations_Dolphin3.0-Mistral-24B-GGUF",
         "revision": "e06c915c2847a92c183407f4b5b9efb51af882a1",
         "weights": "cognitivecomputations_Dolphin3.0-Mistral-24B-Q4_K_M.gguf",
         "vocabulary": {
-          "repo": "cognitivecomputations/Dolphin3.0-Mistral-24B",
+          "repo": "dphn/Dolphin3.0-Mistral-24B",
           "revision": "5a62be713c4030c04c97f42d6546b3d74fff6238",
           "tokenizer": "tokenizer.json"
         }
@@ -81832,13 +81828,13 @@
       "name": "llmfan46 gemma 4 31B it uncensored heretic (Q3_K_M)",
       "note": "answers instructions · English · 3-bit weights · fetches 15.3 GB (GGUF), kept as it is: 16.4 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
       "japanese": false,
-      "original": "llmfan46/gemma-4-31B-it-uncensored-heretic",
+      "original": "llmfan46/gemma-4-31B-it-uncensored-heretic-v1",
       "hf": {
         "repo": "mradermacher/gemma-4-31B-it-uncensored-heretic-i1-GGUF",
         "revision": "17c99c2874cd491e593d234c42f6b7772fe8fa46",
         "weights": "gemma-4-31B-it-uncensored-heretic.i1-Q3_K_M.gguf",
         "vocabulary": {
-          "repo": "llmfan46/gemma-4-31B-it-uncensored-heretic",
+          "repo": "llmfan46/gemma-4-31B-it-uncensored-heretic-v1",
           "revision": "faea0227a437db57105c2b612e374a484cc6c00c",
           "tokenizer": "tokenizer.json"
         }

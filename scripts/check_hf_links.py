@@ -11,9 +11,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import email.utils
 import json
 import os
+import re
 import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -28,8 +32,17 @@ CATALOG_PATH = ROOT / "catalog" / "models.json"
 DEFAULT_HF_BASE = "https://huggingface.co"
 HF_HOSTS = frozenset({"huggingface.co", "www.huggingface.co", "hf.co"})
 DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
+DEFAULT_RATE_LIMIT_RETRIES = 4
+DEFAULT_RATE_LIMIT_BACKOFF_S = 15.0
+DEFAULT_MAX_RATE_LIMIT_WAIT_S = 180.0
 
-ProbeResult = tuple[int, str | None] | tuple[int, str | None, str | None]
+_RATELIMIT_RESET_RE = re.compile(r"(?:^|[;,\s])(?:t|reset)\s*=\s*(\d+(?:\.\d+)?)")
+
+ProbeResult = (
+    tuple[int, str | None]
+    | tuple[int, str | None, str | None]
+    | tuple[int, str | None, str | None, float | None]
+)
 
 
 @dataclass
@@ -58,6 +71,65 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+class _RateLimitCoordinator:
+    """Thread-safe shared cooldown so all workers pause together on HTTP 429."""
+
+    def __init__(self, clock_fn: Callable[[], float] = time.monotonic) -> None:
+        self._lock = threading.Lock()
+        self._clock = clock_fn
+        self._cooldown_until = 0.0
+
+    def notify_rate_limited(self, wait_s: float) -> float:
+        wait = max(0.0, float(wait_s))
+        now = self._clock()
+        with self._lock:
+            target = now + wait
+            if target > self._cooldown_until:
+                self._cooldown_until = target
+            return max(0.0, self._cooldown_until - now)
+
+    def wait_if_needed(self, sleep_fn: Callable[[float], None] = time.sleep) -> float:
+        with self._lock:
+            remaining = self._cooldown_until - self._clock()
+        if remaining > 0.0:
+            sleep_fn(remaining)
+            return remaining
+        return 0.0
+
+
+def parse_retry_after(headers: Any, *, now_epoch: float | None = None) -> float | None:
+    """Parse wait seconds from HTTP `Retry-After` or IETF `RateLimit` headers."""
+    if headers is None:
+        return None
+    retry_after = headers.get("retry-after")
+    if isinstance(retry_after, str) and retry_after.strip():
+        raw = retry_after.strip()
+        try:
+            val = float(raw)
+            if val > 0:
+                return val
+        except ValueError:
+            try:
+                dt = email.utils.parsedate_to_datetime(raw)
+                ref = time.time() if now_epoch is None else now_epoch
+                delta = dt.timestamp() - ref
+                if delta > 0:
+                    return delta
+            except (TypeError, ValueError, OverflowError):
+                pass
+    ratelimit = headers.get("ratelimit")
+    if isinstance(ratelimit, str) and ratelimit.strip():
+        match = _RATELIMIT_RESET_RE.search(ratelimit)
+        if match:
+            try:
+                val = float(match.group(1))
+                if val > 0:
+                    return val
+            except ValueError:
+                pass
+    return None
 
 
 def resolve_url(repo: str, revision: str, file: str) -> str:
@@ -195,25 +267,38 @@ def classify_status(
     return False, "error", detail, None
 
 
-def _default_probe(url: str, timeout_s: float) -> tuple[int, str | None, str | None]:
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": DEFAULT_USER_AGENT})
+def _build_request_headers() -> dict[str, str]:
+    headers = {"User-Agent": DEFAULT_USER_AGENT}
+    token = (os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN") or "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _default_probe(url: str, timeout_s: float) -> tuple[int, str | None, str | None, float | None]:
+    req = urllib.request.Request(url, method="HEAD", headers=_build_request_headers())
     try:
         with _OPENER.open(req, timeout=timeout_s) as resp:
             err_hdr = resp.headers.get("x-error-code") or resp.headers.get("x-error-message")
             loc_hdr = resp.headers.get("location")
-            return int(resp.status), err_hdr, loc_hdr
+            retry_after = parse_retry_after(resp.headers)
+            return int(resp.status), err_hdr, loc_hdr, retry_after
     except urllib.error.HTTPError as err:
         err_hdr = err.headers.get("x-error-code") or err.headers.get("x-error-message") if err.headers else None
         loc_hdr = err.headers.get("location") if err.headers else None
-        return int(err.code), err_hdr, loc_hdr
+        retry_after = parse_retry_after(err.headers)
+        return int(err.code), err_hdr, loc_hdr, retry_after
 
 
-def _unpack_probe(result: ProbeResult) -> tuple[int, str | None, str | None]:
+def _unpack_probe(result: ProbeResult) -> tuple[int, str | None, str | None, float | None]:
     if len(result) == 2:
         status, err_hdr = result
-        return int(status), err_hdr, None
-    status, err_hdr, loc_hdr = result
-    return int(status), err_hdr, loc_hdr
+        return int(status), err_hdr, None, None
+    if len(result) == 3:
+        status, err_hdr, loc_hdr = result
+        return int(status), err_hdr, loc_hdr, None
+    status, err_hdr, loc_hdr, retry_after = result
+    return int(status), err_hdr, loc_hdr, retry_after
 
 
 def probe_target(
@@ -221,12 +306,25 @@ def probe_target(
     timeout_ms: int = 15000,
     retries: int = 1,
     probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
+    *,
+    rate_limit_retries: int = DEFAULT_RATE_LIMIT_RETRIES,
+    rate_limit_backoff_s: float = DEFAULT_RATE_LIMIT_BACKOFF_S,
+    max_rate_limit_wait_s: float = DEFAULT_MAX_RATE_LIMIT_WAIT_S,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    rate_limiter: _RateLimitCoordinator | None = None,
 ) -> CheckOutcome:
     timeout_s = max(0.1, timeout_ms / 1000.0)
     last: CheckOutcome | None = None
-    for _attempt in range(max(1, retries + 1)):
+    transient_attempts = 0
+    rl_attempts = 0
+    max_transient = max(0, retries)
+    max_rl = max(0, rate_limit_retries)
+
+    while True:
+        if rate_limiter is not None:
+            rate_limiter.wait_if_needed(sleep_fn)
         try:
-            status, err_hdr, loc_hdr = _unpack_probe(probe_fn(target.url, timeout_s))
+            status, err_hdr, loc_hdr, retry_after = _unpack_probe(probe_fn(target.url, timeout_s))
             ok, category, detail, redirected = classify_status(status, err_hdr, loc_hdr, target.repo)
             last = CheckOutcome(
                 target=target,
@@ -241,7 +339,7 @@ def probe_target(
             ):
                 index_file = f"{target.file}.index.json"
                 index_url = resolve_url(target.repo, target.revision, index_file)
-                fb_status, fb_err, fb_loc = _unpack_probe(probe_fn(index_url, timeout_s))
+                fb_status, fb_err, fb_loc, _ = _unpack_probe(probe_fn(index_url, timeout_s))
                 fb_ok, fb_cat, fb_detail, fb_redir = classify_status(fb_status, fb_err, fb_loc, target.repo)
                 if fb_ok:
                     return CheckOutcome(
@@ -254,8 +352,26 @@ def probe_target(
                     )
             if ok or category in ("gated", "missing"):
                 return last
+            if status == 429:
+                if rl_attempts >= max_rl:
+                    return last
+                if retry_after is not None and retry_after > 0:
+                    wait_s = min(max(retry_after, 1.0), max_rate_limit_wait_s)
+                else:
+                    wait_s = min(rate_limit_backoff_s * (2**rl_attempts), max_rate_limit_wait_s)
+                rl_attempts += 1
+                if rate_limiter is not None:
+                    rate_limiter.notify_rate_limited(wait_s)
+                else:
+                    sleep_fn(wait_s)
+                continue
         except Exception as exc:
             last = CheckOutcome(target=target, ok=False, status=0, category="error", detail=str(exc))
+
+        if transient_attempts >= max_transient:
+            break
+        transient_attempts += 1
+
     assert last is not None
     return last
 
@@ -266,11 +382,27 @@ def check_hf_targets(
     concurrency: int = 12,
     timeout_ms: int = 15000,
     retries: int = 1,
+    rate_limit_retries: int = DEFAULT_RATE_LIMIT_RETRIES,
+    rate_limit_backoff_s: float = DEFAULT_RATE_LIMIT_BACKOFF_S,
+    max_rate_limit_wait_s: float = DEFAULT_MAX_RATE_LIMIT_WAIT_S,
+    sleep_fn: Callable[[float], None] = time.sleep,
     probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
 ) -> list[CheckOutcome]:
     workers = max(1, min(concurrency, len(targets) or 1))
+    coordinator = _RateLimitCoordinator()
+
     def _probe_one(target: HfTarget) -> CheckOutcome:
-        return probe_target(target, timeout_ms=timeout_ms, retries=retries, probe_fn=probe_fn)
+        return probe_target(
+            target,
+            timeout_ms=timeout_ms,
+            retries=retries,
+            probe_fn=probe_fn,
+            rate_limit_retries=rate_limit_retries,
+            rate_limit_backoff_s=rate_limit_backoff_s,
+            max_rate_limit_wait_s=max_rate_limit_wait_s,
+            sleep_fn=sleep_fn,
+            rate_limiter=coordinator,
+        )
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(_probe_one, targets))
@@ -337,6 +469,18 @@ def main(
     parser.add_argument("--concurrency", type=int, default=12)
     parser.add_argument("--timeout", type=int, default=15000, help="Request timeout in milliseconds")
     parser.add_argument("--limit", type=int, default=0, help="Check only the first N targets (0 = all)")
+    parser.add_argument(
+        "--rate-limit-retries",
+        type=int,
+        default=DEFAULT_RATE_LIMIT_RETRIES,
+        help="Max retries on HTTP 429 rate-limit responses",
+    )
+    parser.add_argument(
+        "--rate-limit-backoff",
+        type=float,
+        default=DEFAULT_RATE_LIMIT_BACKOFF_S,
+        help="Base exponential backoff in seconds for HTTP 429 responses when Retry-After is absent",
+    )
     parser.add_argument("--json", action="store_true", help="Print JSON report to stdout")
     parser.add_argument("--summary", action="store_true", help="Write Markdown summary to GITHUB_STEP_SUMMARY if set")
     parser.add_argument("--json-out", type=Path, default=None, help="Write JSON report to file path")
@@ -349,6 +493,10 @@ def main(
         parser.error("--timeout must be > 0")
     if args.limit < 0:
         parser.error("--limit must be >= 0")
+    if args.rate_limit_retries < 0:
+        parser.error("--rate-limit-retries must be >= 0")
+    if args.rate_limit_backoff < 0:
+        parser.error("--rate-limit-backoff must be >= 0")
 
     try:
         targets = collect_hf_targets(catalog_path=args.catalog)
@@ -372,6 +520,8 @@ def main(
             targets,
             concurrency=args.concurrency,
             timeout_ms=args.timeout,
+            rate_limit_retries=args.rate_limit_retries,
+            rate_limit_backoff_s=args.rate_limit_backoff,
             probe_fn=probe_fn,
         )
         report = build_report(outcomes)
