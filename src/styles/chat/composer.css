@@ -36,3 +36,8 @@
   #run:active:not(:disabled) { transform: none; }
 }
 #vision[hidden] { display: none; }
+
+/* T3144.2.3: Keep initial-paint footer bars laid out in critical CSS to prevent CLS when panels.css loads */
+#rag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 6px 6px; font-size: 0.78rem; }
+.branch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.82em; margin-bottom: 0.25rem; }
+.audio-attach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 0; max-width: 792px; margin-inline: auto; width: 100%; }

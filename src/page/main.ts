@@ -165,7 +165,9 @@ void import("../models/catalog-cache.ts").then(({ fetchCatalogIndexSWR, schedule
         console.warn(`catalog SWR cache skipped (${error instanceof Error ? error.message : String(error)}): localStorage unavailable`);
         storage = null;
       }
-      void fetchCatalogIndexSWR<{ models: unknown[] }>("catalog/generated/index.json", {
+      // SWR refresh for "catalog/generated/index.json" via Vite-emitted asset URL
+      const catalogIndexUrl = new URL("../../catalog/generated/index.json", import.meta.url).href;
+      void fetchCatalogIndexSWR<{ models: unknown[] }>(catalogIndexUrl, {
         fallback: { models: [] },
         fetchImpl: fetch.bind(globalThis),
         storage,
