@@ -85066,9 +85066,7 @@
       "family": "exaone",
       "architecture": "exaone4",
       "params_b": 1.2,
-      "context_length": 65536,
-      "loaded": 812437792,
-      "rebuilt": true
+      "context_length": 65536
     },
     {
       "group": "hf",
@@ -85097,9 +85095,7 @@
       "family": "exaone",
       "architecture": "exaone",
       "params_b": 2.4,
-      "context_length": 32768,
-      "loaded": 1644918272,
-      "rebuilt": true
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -85134,9 +85130,7 @@
       "family": "olmo",
       "architecture": "olmo2",
       "params_b": 1,
-      "context_length": 4096,
-      "loaded": 935515296,
-      "rebuilt": true
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -85165,9 +85159,7 @@
       "family": "olmo",
       "architecture": "olmo",
       "params_b": 1,
-      "context_length": 2048,
-      "loaded": 733520640,
-      "rebuilt": true
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -85196,9 +85188,7 @@
       "family": "falcon-h1",
       "architecture": "falcon_h1",
       "params_b": 0.5,
-      "context_length": 16384,
-      "loaded": 314806560,
-      "rebuilt": true
+      "context_length": 16384
     },
     {
       "group": "hf",
@@ -85227,9 +85217,7 @@
       "family": "falcon-h1",
       "architecture": "falcon_h1",
       "params_b": 1.5,
-      "context_length": 131072,
-      "loaded": 944786656,
-      "rebuilt": true
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -85258,9 +85246,7 @@
       "family": "jamba",
       "architecture": "jamba",
       "params_b": 3,
-      "context_length": 262144,
-      "loaded": 1932698048,
-      "rebuilt": true
+      "context_length": 262144
     },
     {
       "group": "hf",
@@ -85289,9 +85275,7 @@
       "family": "glm",
       "architecture": "glm4",
       "params_b": 1.5,
-      "context_length": 8192,
-      "loaded": 980470144,
-      "rebuilt": true
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -85320,9 +85304,7 @@
       "family": "internlm",
       "architecture": "internlm2",
       "params_b": 1.8,
-      "context_length": 32768,
-      "loaded": 964412160,
-      "rebuilt": true
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -85351,9 +85333,7 @@
       "family": "cohere",
       "architecture": "cohere2",
       "params_b": 3.35,
-      "context_length": 8192,
-      "loaded": 2143977056,
-      "rebuilt": true
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -85383,8 +85363,7 @@
       "family": "mamba",
       "architecture": "mamba",
       "params_b": 0.13,
-      "context_length": 2048,
-      "bytes": 516567560
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -85410,8 +85389,7 @@
       "family": "mamba",
       "architecture": "mamba2",
       "params_b": 0.13,
-      "context_length": 2048,
-      "bytes": 180669152
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -85441,9 +85419,7 @@
       "architecture": "cohere2",
       "params_b": 8,
       "context_length": 131072,
-      "needs": 8,
-      "loaded": 5057009792,
-      "rebuilt": true
+      "needs": 8
     },
     {
       "group": "hf",
@@ -85473,9 +85449,7 @@
       "architecture": "cohere",
       "params_b": 8,
       "context_length": 8192,
-      "needs": 8,
-      "loaded": 5056982720,
-      "rebuilt": true
+      "needs": 8
     },
     {
       "group": "hf",
@@ -85505,9 +85479,7 @@
       "architecture": "glm4",
       "params_b": 9,
       "context_length": 32768,
-      "needs": 12,
-      "loaded": 6166574944,
-      "rebuilt": true
+      "needs": 12
     },
     {
       "group": "hf",
@@ -85537,9 +85509,7 @@
       "architecture": "olmoe",
       "params_b": 7,
       "context_length": 4096,
-      "needs": 8,
-      "loaded": 4213512192,
-      "rebuilt": true
+      "needs": 8
     },
     {
       "group": "hf",
@@ -85569,9 +85539,7 @@
       "architecture": "internlm3",
       "params_b": 8,
       "context_length": 32768,
-      "needs": 8,
-      "loaded": 5358624320,
-      "rebuilt": true
+      "needs": 8
     },
     {
       "group": "hf",
@@ -85601,9 +85569,7 @@
       "architecture": "bamba",
       "params_b": 9,
       "context_length": 262144,
-      "needs": 12,
-      "loaded": 5681577760,
-      "rebuilt": true
+      "needs": 12
     },
     {
       "group": "hf",
@@ -85639,9 +85605,7 @@
       "architecture": "smolvlm",
       "params_b": 0.256,
       "context_length": 8192,
-      "task": "vision",
-      "loaded": 131234304,
-      "rebuilt": true
+      "task": "vision"
     },
     {
       "group": "hf",
@@ -85674,8 +85638,7 @@
       "architecture": "idefics3",
       "params_b": 0.5,
       "context_length": 8192,
-      "task": "vision",
-      "bytes": 436806912
+      "task": "vision"
     },
     {
       "group": "hf",
@@ -85711,9 +85674,7 @@
       "architecture": "qwen2_5_vl",
       "params_b": 3,
       "context_length": 32768,
-      "task": "vision",
-      "loaded": 1929901056,
-      "rebuilt": true
+      "task": "vision"
     },
     {
       "group": "hf",
@@ -85746,8 +85707,7 @@
       "architecture": "internvl",
       "params_b": 1,
       "context_length": 32768,
-      "task": "vision",
-      "bytes": 675206560
+      "task": "vision"
     },
     {
       "group": "hf",
@@ -85783,9 +85743,7 @@
       "architecture": "paligemma",
       "params_b": 3,
       "context_length": 8192,
-      "task": "vision",
-      "loaded": 1632334752,
-      "rebuilt": true
+      "task": "vision"
     },
     {
       "group": "hf",
@@ -85815,8 +85773,7 @@
       "architecture": "bert",
       "params_b": 0.033,
       "context_length": 512,
-      "task": "embedding",
-      "bytes": 133466304
+      "task": "embedding"
     },
     {
       "group": "hf",
@@ -85842,8 +85799,7 @@
       "architecture": "nomic_bert",
       "params_b": 0.137,
       "context_length": 2048,
-      "task": "embedding",
-      "bytes": 146146432
+      "task": "embedding"
     },
     {
       "group": "hf",
@@ -85873,8 +85829,7 @@
       "architecture": "modernbert",
       "params_b": 0.149,
       "context_length": 8192,
-      "task": "embedding",
-      "bytes": 298041568
+      "task": "embedding"
     },
     {
       "group": "hf",
@@ -85900,8 +85855,7 @@
       "architecture": "modernbert",
       "params_b": 0.149,
       "context_length": 8192,
-      "task": "embedding",
-      "bytes": 159660096
+      "task": "embedding"
     },
     {
       "group": "hf",
@@ -85927,8 +85881,7 @@
       "architecture": "bge_m3",
       "params_b": 0.568,
       "context_length": 8192,
-      "task": "embedding",
-      "bytes": 634553760
+      "task": "embedding"
     },
     {
       "group": "hf",
@@ -85957,9 +85910,7 @@
       "architecture": "xlm_roberta",
       "params_b": 0.568,
       "context_length": 8192,
-      "task": "reranking",
-      "loaded": 438376864,
-      "rebuilt": true
+      "task": "reranking"
     },
     {
       "group": "hf",
@@ -85989,8 +85940,7 @@
       "architecture": "deberta_v2",
       "params_b": 0.279,
       "context_length": 512,
-      "task": "reranking",
-      "bytes": 557652046
+      "task": "reranking"
     },
     {
       "group": "hf",
@@ -86021,8 +85971,7 @@
       "architecture": "t5",
       "params_b": 0.077,
       "context_length": 512,
-      "task": "seq2seq",
-      "bytes": 307867048
+      "task": "seq2seq"
     },
     {
       "group": "hf",
@@ -86053,8 +86002,7 @@
       "architecture": "bart",
       "params_b": 0.139,
       "context_length": 1024,
-      "task": "seq2seq",
-      "bytes": 557709915
+      "task": "seq2seq"
     },
     {
       "group": "hf",
@@ -86084,8 +86032,7 @@
       "architecture": "whisper",
       "params_b": 0.039,
       "context_length": 448,
-      "task": "audio",
-      "bytes": 151061672
+      "task": "audio"
     }
   ]
 }

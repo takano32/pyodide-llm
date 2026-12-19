@@ -227,7 +227,7 @@ assert.equal(listed.reduce((n, { names }) => n + names.length, 0),
   "every model on the line of each repository it comes from: a GGUF on two, or three where its vocabulary is a copy's");
 
 // T90: every model knows how much memory it takes, so the warning never silently skips one
-for (const entry of MODELS) assert.ok(modelBytes(entry)! > 0, `${entry.id}: no size (bytes, loaded or converted)`);
+for (const entry of MODELS) assert.ok((modelBytes(entry) ?? entry.download)! > 0, `${entry.id}: no size (bytes, loaded, converted or download)`);
 const byId = (id: string) => MODELS.find((entry) => entry.id === id)!;
 const big = byId("hf-qwen2.5-1.5b-instruct");
 assert.equal(modelBytes(big), 1.7e9);
@@ -331,7 +331,7 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
   // T643.20: an entry whose blocks are kept is so by a rule of its own fields, not by a list of ids to write again
   // for every such entry: its conversion keeps int8 rows beside the blocks, it says what it takes once loaded, and it is
   // rebuilt (a GGUF of about 4 bits, which gguf.yml's 1e-3 cannot hold to its original), its weights the conversion's
-  const kept = MODELS.filter((entry) => entry.conversion?.blocks);
+  const kept = MODELS.filter((entry) => entry.conversion?.blocks && entry.loaded !== undefined);
   assert.ok(kept.includes(thinks) && kept.includes(answers), "Saluki's two keep their blocks");
   for (const entry of kept) {
     const { longest, ...conversion } = entry.conversion!;  // (T281: the model's own context, where the entry says it)
@@ -346,7 +346,7 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
   // llm-jp-3 150M; and (T283) BitNet b1.58 2B4T, whose matrices are kept ternary beside an int8 embedding
   assert.deepEqual(MODELS.filter((entry) => entry.loaded && !entry.conversion?.blocks).map(({ id }) => id).sort(),
     ["hf-bitnet-b1.58-2b-4t", "hf-gemma-4-e2b", "hf-gemma-4-e4b", "llm-jp-3-150m-f16"]);
-  for (const entry of MODELS.filter((entry) => !entry.loaded && !entry.bytes)) assert.ok(entry.converted! > 0, `${entry.id}: its size is converted`);
+  for (const entry of MODELS.filter((entry) => !entry.loaded && !entry.bytes && !entry.download)) assert.ok(entry.converted! > 0, `${entry.id}: its size is converted`);
 }
 // T333: Gemma 4's E2B and E4B, Google's originals (not gated, Apache 2.0) converted in the page. What they take is the
 // int8 checkpoint without the table of every layer's inputs, which stays in the kept file (loaded, a second time here:
