@@ -3,7 +3,7 @@ import { activeModelId } from "./store.ts";
 // page, which index.astro names last, after every other part has run. A model chosen while this looks (the one kept
 // gone, the repository of ?hf= looked at) has started the worker itself, and wins: the review of T116.
 import { DEFAULT_INDEX_MODEL, loadModelEntryAsync } from "../models/catalog-index.ts";
-import { weighed } from "./address.ts";
+import { parameters, weighed } from "./address.ts";
 import { gpuFor, recalled, remember, threadsFor } from "./remembered.ts";
 import { loads, model, opensWith } from "./model.ts";
 import { stillKept } from "./list.ts";
@@ -47,7 +47,7 @@ const startOpeningBoot = (): void => {
   void bootOpeningModel();
 };
 const scheduleOpeningBoot = (): void => {
-  const hasQuery = typeof location !== "undefined" && location.search.length > 1;
+  const hasQuery = parameters.size > 0;
   if (hasQuery) {
     startOpeningBoot();
     return;
