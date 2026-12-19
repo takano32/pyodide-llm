@@ -47,7 +47,7 @@ const startOpeningBoot = (): void => {
   void bootOpeningModel();
 };
 const scheduleOpeningBoot = (): void => {
-  const hasQuery = parameters.size > 0;
+  const hasQuery = parameters.get("model") !== null || parameters.get("hf") !== null || parameters.get("bench") !== null || parameters.get("checkpoint") !== null;
   if (hasQuery) {
     startOpeningBoot();
     return;
