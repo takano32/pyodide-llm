@@ -22,7 +22,6 @@ import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mou
 import { select } from "./dom.ts";
 import { getDomElement } from "./dom-registry.ts";
 
-void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
 mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 void mountEphemeralStorageBanner(document.querySelector("header"));
@@ -89,6 +88,7 @@ const scheduleSecondaryPanels = (task: () => void): void => {
   }
 };
 scheduleSecondaryPanels(() => {
+  void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
   void import("../styles/chat/panels.css");
   void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
   void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
