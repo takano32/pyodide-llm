@@ -126,9 +126,9 @@ def _group_mask_scores(
     else:
         group_scores = np.max(grouped, axis=1)
     top_groups = np.argsort(-group_scores, kind="stable")[:topk_group]
-    masked = np.full((n_group, group_size), np.float32(-np.inf), dtype=np.float32)
+    masked: NDArray[Any] = np.full((n_group, group_size), np.float32(-np.inf), dtype=np.float32)
     masked[top_groups] = grouped[top_groups]
-    return masked.reshape(n_experts)
+    return np.asarray(masked.reshape(n_experts), dtype=np.float32)
 
 
 def topk_route(
@@ -201,21 +201,24 @@ def topk_route(
             weights = _sigmoid(logits[order]).astype(np.float32, copy=True)
     else:
         shifted = logits - np.max(logits)
-        ex = np.exp(shifted)
-        probs = ex / np.sum(ex)
-        sel_scores = (probs + rb_arr) if (selection_bias and rb_arr is not None) else probs
+        ex = np.asarray(np.exp(shifted), dtype=np.float32)
+        probs = np.asarray(ex / np.float32(np.sum(ex)), dtype=np.float32)
+        sel_scores: NDArray[np.float32] = (
+            np.asarray(probs + rb_arr, dtype=np.float32) if (selection_bias and rb_arr is not None) else probs
+        )
         if ng is not None and tkg is not None:
             sel_scores = _group_mask_scores(sel_scores, ng, tkg, sum_top2=False)
         order = np.argsort(-sel_scores, kind="stable")[:k]
-        weights = probs[order].astype(np.float32, copy=True)
+        weights = np.asarray(probs[order], dtype=np.float32).copy()
 
+    weights_f32: NDArray[np.float32] = np.asarray(weights, dtype=np.float32)
     if norm_topk_prob:
-        denom = float(np.sum(weights))
+        denom = float(np.sum(weights_f32))
         if denom > 0.0:
-            weights /= np.float32(denom)
+            weights_f32 = np.asarray(weights_f32 / np.float32(denom), dtype=np.float32)
     if scale != 1.0:
-        weights *= np.float32(scale)
-    return order.astype(np.int64), weights
+        weights_f32 = np.asarray(weights_f32 * np.float32(scale), dtype=np.float32)
+    return order.astype(np.int64), weights_f32
 
 
 @dataclass

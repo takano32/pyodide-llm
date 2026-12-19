@@ -128,8 +128,8 @@ def gelu_erf(x: Any) -> np.ndarray[Any, Any]:
     t = np.float32(1.0) / (np.float32(1.0) + np.float32(0.3275911) * z)
     poly = t * (np.float32(0.254829592) + t * (np.float32(-0.284496736) + t * (np.float32(1.421413741)
                 + t * (np.float32(-1.453152027) + t * np.float32(1.061405429)))))
-    half = np.float32(0.5) * poly * np.exp(-(z * z))
-    return x * np.where(x >= 0, np.float32(1.0) - half, half)
+    half = np.asarray(np.float32(0.5) * poly * np.exp(-(z * z)), dtype=np.float32)
+    return np.asarray(x * np.where(x >= 0, np.float32(1.0) - half, half), dtype=np.float32)
 
 
 # Qwen3.5 and Qwen3.8 (config.json's model_type qwen3_5; arch="qwen35" here) mix two kinds of layers: every "every"-th
@@ -582,7 +582,7 @@ def llama4_attention_step(
         vals = v_cache[start:end, kv_h, :]
         scores = (keys @ q_arr[h]) * scale
         scores = scores - np.max(scores)
-        probs = np.exp(scores)
-        probs = probs / np.sum(probs)
+        probs: NDArray[np.float32] = np.asarray(np.exp(scores), dtype=np.float32)
+        probs = np.asarray(probs / np.float32(np.sum(probs)), dtype=np.float32)
         out[h] = probs @ vals
     return out

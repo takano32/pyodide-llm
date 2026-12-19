@@ -45,7 +45,6 @@ UNWIRED_MODULE_CLASSIFICATION: dict[str, str] = {
     "engine/gpu_shaders.py": "excluded",
     "convert/hf_mirror.py": "excluded",
     # On-demand (optional feature modules excluded from cold-start engine.zip, kept in 5-way feature buckets)
-    "engine/gpu_tape.py": "on_demand",
     "engine/ui_panels.py": "on_demand",
     "engine/expert_index.py": "on_demand",
     "engine/moe_offload.py": "on_demand",
@@ -407,9 +406,9 @@ ARCHIVE_BUDGET_BYTES: dict[str, int] = {
 FEATURE_BUDGET_BYTES: dict[str, int] = {
     "core.zip": 500_000,       # post-T3155.1.3 ~338 KB (~32% headroom)
     "converter.zip": 430_000,  # post-T3155.1.3 ~299 KB (~31% headroom)
-    "gpu.zip": 32_000,         # post-T3155.1.3 ~23 KB (~27% headroom)
-    "benchmark.zip": 16_000,   # post-T3155.1.3 ~7 KB (~56% headroom)
-    "ui.zip": 72_000,          # post-T3155.1.3 ~58 KB (~20% headroom)
+    "gpu.zip": 44_000,         # post-T3158/T3160 ~33.5 KB (~24% headroom)
+    "benchmark.zip": 20_000,   # post-T3158/T3160 ~15.3 KB (~24% headroom)
+    "ui.zip": 96_000,          # post-T3163 ~76 KB (~21% headroom)
 }
 
 

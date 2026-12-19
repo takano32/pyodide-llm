@@ -287,7 +287,7 @@ def mla_forward_step(
         # Absorb W_UK into q_nope: q_abs[h] = q_nope[h] @ W_UK[h] -> (H, d_c)
         q_abs = _einsum("hd,hdc->hc", q_nope, w_uk, optimize=True)
         nope_scores = q_abs @ c_kv_all.T  # (H, T)
-        attn_weights = _softmax((nope_scores + rope_scores) * scale)  # (H, T)
+        attn_weights = _softmax(np.asarray((nope_scores + rope_scores) * scale, dtype=np.float32))  # (H, T)
         latent_ctx = attn_weights @ c_kv_all  # (H, d_c)
         head_out = _einsum("hc,hvc->hv", latent_ctx, w_uv, optimize=True)  # (H, d_v)
     else:
@@ -295,7 +295,7 @@ def mla_forward_step(
         k_nope_all = _einsum("tc,hdc->htd", c_kv_all, w_uk, optimize=True)
         v_all = _einsum("tc,hvc->htv", c_kv_all, w_uv, optimize=True)
         nope_scores = _einsum("hd,htd->ht", q_nope, k_nope_all, optimize=True)
-        attn_weights = _softmax((nope_scores + rope_scores) * scale)  # (H, T)
+        attn_weights = _softmax(np.asarray((nope_scores + rope_scores) * scale, dtype=np.float32))  # (H, T)
         head_out = _einsum("ht,htv->hv", attn_weights, v_all, optimize=True)  # (H, d_v)
 
     concat = head_out.reshape(cfg.n_heads * cfg.v_head_dim)

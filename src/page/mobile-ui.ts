@@ -107,8 +107,14 @@ function closeAttachPopover(sheet: HTMLElement): void {
   }
 }
 
+let attachSheetAc: AbortController | null = null;
+let viewportUiAc: AbortController | null = null;
+let loadStatsAc: AbortController | null = null;
+
 export function mountAttachSheetUI(): void {
   if (typeof document === "undefined") return;
+  attachSheetAc?.abort();
+  const { signal } = (attachSheetAc = new AbortController());
   const sheet = getDomElement("attach-sheet");
   const body = getDomElement("attach-sheet-body");
   const trigger = getDomElement("attach-open");
@@ -289,7 +295,7 @@ export function mountAttachSheetUI(): void {
     window.visualViewport.addEventListener("resize", repositionIfOpen, { passive: true });
     window.visualViewport.addEventListener("scroll", repositionIfOpen, { passive: true });
   }
-  window.addEventListener("resize", repositionIfOpen, { passive: true });
+  window.addEventListener("resize", repositionIfOpen, { passive: true, signal });
 
   const observer = new MutationObserver(() => { syncSheetContents(); });
   for (const id of ["rag-bar", "audio-attach-bar", "vision"]) {
@@ -367,8 +373,10 @@ export function mountViewportKeyboardUI(): void {
     window.visualViewport.addEventListener("resize", () => scheduleViewportSync(true), { passive: true });
     window.visualViewport.addEventListener("scroll", () => scheduleViewportSync(false), { passive: true });
   }
-  window.addEventListener("resize", () => scheduleViewportSync(true), { passive: true });
-  window.addEventListener("orientationchange", onOrientationChange, { passive: true });
+  viewportUiAc?.abort();
+  const vpSignal = (viewportUiAc = new AbortController()).signal;
+  window.addEventListener("resize", () => scheduleViewportSync(true), { passive: true, signal: vpSignal });
+  window.addEventListener("orientationchange", onOrientationChange, { passive: true, signal: vpSignal });
   if (promptEl) {
     promptEl.addEventListener("focus", () => scheduleViewportSync(false));
     promptEl.addEventListener("blur", () => { window.setTimeout(() => scheduleViewportSync(false), 80); });
@@ -421,18 +429,20 @@ export function mountLoadStatsPopover(): void {
   summary.setAttribute("aria-controls", "load-stats");
   const syncAria = (): void => { summary.setAttribute("aria-expanded", load.open ? "true" : "false"); };
   syncAria();
-  load.addEventListener("toggle", syncAria);
+  loadStatsAc?.abort();
+  const lsSignal = (loadStatsAc = new AbortController()).signal;
+  load.addEventListener("toggle", syncAria, { signal: lsSignal });
 
   document.addEventListener("pointerdown", (event) => {
     const target = event.target;
     const inside = target instanceof HTMLElement && load.contains(target);
     if (shouldCloseLoadStatsOnEvent({ isOpen: load.open, targetInsideLoad: inside })) load.open = false;
-  });
+  }, { signal: lsSignal });
   document.addEventListener("keydown", (event) => {
     if (shouldCloseLoadStatsOnEvent({ isOpen: load.open, key: event.key })) {
       event.preventDefault();
       load.open = false;
       summary.focus({ preventScroll: true });
     }
-  });
+  }, { signal: lsSignal });
 }

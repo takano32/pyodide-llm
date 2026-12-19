@@ -137,30 +137,32 @@ def ergo_route(
         raise ValueError(f"top_k ({top_k}) cannot exceed number of experts ({num_experts}).")
     scale_f = _validate_finite_float(scaling_factor, "scaling_factor")
 
+    probs: NDArray[np.float32]
     if router == "sigmoid":
         probs = _sigmoid(lg)
     elif router == "softmax":
         shifted = lg - np.max(lg)
-        exps = np.exp(shifted)
-        probs = (exps / np.sum(exps)).astype(np.float32)
+        exps = np.asarray(np.exp(shifted), dtype=np.float32)
+        probs = np.asarray(exps / np.float32(np.sum(exps)), dtype=np.float32)
     else:
         raise ValueError(f"Unsupported router kind: {router!r}")
 
+    sel_scores: NDArray[np.float32]
     if bias is not None:
         bias_f = _as_finite_f32(bias, "bias", ndim=1, expected_shape=lg.shape)
-        sel_scores = probs + bias_f
+        sel_scores = np.asarray(probs + bias_f, dtype=np.float32)
     else:
         sel_scores = probs
 
-    order = np.argsort(-sel_scores, kind="stable")[:top_k].astype(np.int32)
-    weights = probs[order].astype(np.float32, copy=True)
+    order: NDArray[np.int32] = np.argsort(-sel_scores, kind="stable")[:top_k].astype(np.int32)
+    weights: NDArray[np.float32] = np.asarray(probs[order], dtype=np.float32).copy()
     if norm_topk:
         denom = float(np.sum(weights))
         if denom > 0.0:
-            weights = (weights / np.float32(denom)).astype(np.float32)
+            weights = np.asarray(weights / np.float32(denom), dtype=np.float32)
     if scale_f != 1.0:
         with np.errstate(over="ignore"):
-            weights = (weights * np.float32(scale_f)).astype(np.float32)
+            weights = np.asarray(weights * np.float32(scale_f), dtype=np.float32)
         if not bool(np.all(np.isfinite(weights))):
             raise ValueError("ergo_route scaling_factor overflowed float32 range.")
     return order, weights

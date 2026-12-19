@@ -433,7 +433,7 @@ def memfs_temp_scope(
     tmp_dir: str | os.PathLike[str],
     *,
     prefix: str = "pyodide-llm-",
-) -> Generator[Path, None, None]:
+) -> Generator[Path]:
     """Create a per-operation MEMFS scratch directory under `tmp_dir` and always clean it up on exit."""
     target = _validate_tmp_dir(tmp_dir)
     (valid_prefix,) = _validate_affix_list((prefix,), "prefix")

@@ -147,7 +147,6 @@
     display: none;
   }
   #rag-bar .rag-attach-btn,
-  #rag-bar #rag-search-mode,
   #audio-attach-bar #audio-pick-btn,
   #audio-attach-bar #audio-rec-btn,
   #vision > .image-btn {

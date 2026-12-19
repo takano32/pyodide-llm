@@ -42,14 +42,14 @@ RpcHandler = Callable[[Mapping[str, Any], int], RpcResponse]
 
 
 
-def _error_response(message: str, *, request_id: str | int | None = None) -> RpcResponse:
+def error_response(message: str, *, request_id: str | int | None = None) -> RpcResponse:
     res: RpcResponse = {"type": "error", "message": message[:MAX_ERROR_TEXT_LEN]}
     if request_id is not None:
         res["request_id"] = request_id
     return res
 
 
-def _extract_request_id(message: Mapping[str, Any]) -> tuple[str | int | None, str | None]:
+def extract_request_id(message: Mapping[str, Any]) -> tuple[str | int | None, str | None]:
     if "request_id" not in message or message["request_id"] is None:
         return None, None
     raw = message["request_id"]
@@ -58,7 +58,7 @@ def _extract_request_id(message: Mapping[str, Any]) -> tuple[str | int | None, s
     return raw, None
 
 
-def _sanitize_model_id(model: object) -> str:
+def sanitize_model_id(model: object) -> str:
     if not isinstance(model, Mapping):
         return "unknown"
     model_map = cast(Mapping[str, Any], model)
@@ -71,7 +71,7 @@ def _sanitize_model_id(model: object) -> str:
     return text[:MAX_MODEL_ID_LEN]
 
 
-def _validate_optional_generate_params(message: Mapping[str, Any]) -> str | None:
+def validate_optional_generate_params(message: Mapping[str, Any]) -> str | None:
     if "max_tokens" in message and message["max_tokens"] is not None:
         raw_max = message["max_tokens"]
         if isinstance(raw_max, bool) or not isinstance(raw_max, int) or raw_max < 0:
@@ -102,7 +102,7 @@ def _validate_optional_generate_params(message: Mapping[str, Any]) -> str | None
     return None
 
 
-def _validate_optional_threads_param(message: Mapping[str, Any]) -> str | None:
+def validate_optional_threads_param(message: Mapping[str, Any]) -> str | None:
     if "threads" in message and message["threads"] is not None:
         raw_threads = message["threads"]
         if isinstance(raw_threads, bool) or not isinstance(raw_threads, int) or raw_threads < 1 or raw_threads > MAX_THREADS:
@@ -110,11 +110,11 @@ def _validate_optional_threads_param(message: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _is_int_token(value: object) -> bool:
+def is_int_token(value: object) -> bool:
     return isinstance(value, (int, np.integer)) and not isinstance(value, bool)
 
 
-def _validate_token_id_matrix(raw: object, *, label: str, max_batch: int) -> str | None:
+def validate_token_id_matrix(raw: object, *, label: str, max_batch: int) -> str | None:
     if isinstance(raw, np.ndarray):
         arr = cast(NDArray[Any], raw)
         if arr.ndim not in (1, 2):
@@ -135,8 +135,8 @@ def _validate_token_id_matrix(raw: object, *, label: str, max_batch: int) -> str
     first: Any = seq[0]
     if isinstance(first, bool):
         return f"invalid {label}: all token IDs must be integers"
-    if _is_int_token(first):
-        if not all(_is_int_token(v) for v in seq):
+    if is_int_token(first):
+        if not all(is_int_token(v) for v in seq):
             return f"invalid {label}: all token IDs must be integers"
         return None
     if len(seq) > max_batch:
@@ -147,12 +147,12 @@ def _validate_token_id_matrix(raw: object, *, label: str, max_batch: int) -> str
         row_seq = cast(Sequence[Any], row)
         if len(row_seq) == 0:
             return f"invalid {label}: each sequence must be a non-empty list of integers"
-        if not all(_is_int_token(v) for v in row_seq):
+        if not all(is_int_token(v) for v in row_seq):
             return f"invalid {label}: all token IDs must be integers"
     return None
 
 
-def _validate_string_sequence(raw: object, *, label: str, max_items: int, allow_empty: bool = False) -> str | None:
+def validate_string_sequence(raw: object, *, label: str, max_items: int, allow_empty: bool = False) -> str | None:
     if isinstance(raw, (str, bytes)) or not isinstance(raw, Sequence):
         return f"invalid {label}: expected sequence of strings"
     seq = cast(Sequence[Any], raw)
@@ -165,8 +165,8 @@ def _validate_string_sequence(raw: object, *, label: str, max_items: int, allow_
     return None
 
 
-def _validate_embed_params(message: Mapping[str, Any]) -> str | None:
-    _, req_err = _extract_request_id(message)
+def validate_embed_params(message: Mapping[str, Any]) -> str | None:
+    _, req_err = extract_request_id(message)
     if req_err is not None:
         return req_err
 
@@ -176,12 +176,12 @@ def _validate_embed_params(message: Mapping[str, Any]) -> str | None:
         return "embed requires 'input_ids' or 'texts'"
 
     if has_ids:
-        err = _validate_token_id_matrix(message["input_ids"], label="input_ids", max_batch=MAX_EMBED_BATCH)
+        err = validate_token_id_matrix(message["input_ids"], label="input_ids", max_batch=MAX_EMBED_BATCH)
         if err is not None:
             return err
 
     if has_texts:
-        err = _validate_string_sequence(message["texts"], label="texts", max_items=MAX_EMBED_BATCH)
+        err = validate_string_sequence(message["texts"], label="texts", max_items=MAX_EMBED_BATCH)
         if err is not None:
             return err
 
@@ -197,8 +197,8 @@ def _validate_embed_params(message: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _validate_rerank_params(message: Mapping[str, Any]) -> str | None:
-    _, req_err = _extract_request_id(message)
+def validate_rerank_params(message: Mapping[str, Any]) -> str | None:
+    _, req_err = extract_request_id(message)
     if req_err is not None:
         return req_err
 
@@ -222,12 +222,12 @@ def _validate_rerank_params(message: Mapping[str, Any]) -> str | None:
 
     docs = message.get("documents", message.get("texts"))
     if docs is not None:
-        err = _validate_string_sequence(docs, label="documents", max_items=MAX_RERANK_CANDIDATES, allow_empty=True)
+        err = validate_string_sequence(docs, label="documents", max_items=MAX_RERANK_CANDIDATES, allow_empty=True)
         if err is not None:
             return err
 
     if "pair_input_ids" in message and message["pair_input_ids"] is not None:
-        err = _validate_token_id_matrix(
+        err = validate_token_id_matrix(
             message["pair_input_ids"], label="pair_input_ids", max_batch=MAX_RERANK_CANDIDATES
         )
         if err is not None:
@@ -243,8 +243,8 @@ def _validate_rerank_params(message: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _validate_audio_codec_params(message: Mapping[str, Any]) -> str | None:
-    _, req_err = _extract_request_id(message)
+def validate_audio_codec_params(message: Mapping[str, Any]) -> str | None:
+    _, req_err = extract_request_id(message)
     if req_err is not None:
         return req_err
 
@@ -274,7 +274,7 @@ def _validate_audio_codec_params(message: Mapping[str, Any]) -> str | None:
         ratios_seq = cast(Sequence[Any], raw_ratios)
         if len(ratios_seq) == 0:
             return f"invalid scale_ratios: {raw_ratios!r}"
-        if not all(_is_int_token(r) and int(r) > 0 for r in ratios_seq):
+        if not all(is_int_token(r) and int(r) > 0 for r in ratios_seq):
             return f"invalid scale_ratios: {raw_ratios!r}"
 
     if "weights" in message and message["weights"] is not None:
@@ -285,13 +285,13 @@ def _validate_audio_codec_params(message: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _validate_handler_response(response: object, command: str) -> RpcResponse:
+def validate_handler_response(response: object, command: str) -> RpcResponse:
     if not isinstance(response, dict):
         raise TypeError(f"worker RPC handler for {command!r} must return dict, got {type(response).__name__}")
     return cast(RpcResponse, response)
 
 
-def _empty_handlers() -> dict[str, RpcHandler]:
+def empty_handlers() -> dict[str, RpcHandler]:
     return {}
 
 __all__ = [
@@ -307,17 +307,17 @@ __all__ = [
     "MAX_THREADS",
     "RpcHandler",
     "RpcResponse",
-    "_empty_handlers",
-    "_error_response",
-    "_extract_request_id",
-    "_is_int_token",
-    "_sanitize_model_id",
-    "_validate_audio_codec_params",
-    "_validate_embed_params",
-    "_validate_handler_response",
-    "_validate_optional_generate_params",
-    "_validate_optional_threads_param",
-    "_validate_rerank_params",
-    "_validate_string_sequence",
-    "_validate_token_id_matrix",
+    "empty_handlers",
+    "error_response",
+    "extract_request_id",
+    "is_int_token",
+    "sanitize_model_id",
+    "validate_audio_codec_params",
+    "validate_embed_params",
+    "validate_handler_response",
+    "validate_optional_generate_params",
+    "validate_optional_threads_param",
+    "validate_rerank_params",
+    "validate_string_sequence",
+    "validate_token_id_matrix",
 ]

@@ -115,23 +115,24 @@ def quantize_ple_table(table: npt.ArrayLike, quant: str = "int8") -> tuple[bytes
         row = arr[b]
         max_abs = float(np.max(np.abs(row))) if dim > 0 else 0.0
         off = b * stride
+        row_f32: npt.NDArray[np.float32] = np.asarray(row, dtype=np.float32)
         if quant == "int8":
             scale = max_abs / 127.0 if max_abs > 0.0 else 0.0
             struct.pack_into("<f", out, off, scale)
-            q: npt.NDArray[np.int8] = (
-                np.asarray(np.clip(np.asarray(np.round(row / scale), dtype=np.float32), -127, 127), dtype=np.int8)
-                if scale > 0.0
-                else np.zeros(dim, dtype=np.int8)
-            )
+            if scale > 0.0:
+                rounded = np.asarray(np.round(row_f32 / np.float32(scale)), dtype=np.float32)
+                q: npt.NDArray[np.int8] = np.asarray(np.clip(rounded, np.float32(-127.0), np.float32(127.0)), dtype=np.int8)
+            else:
+                q = np.zeros(dim, dtype=np.int8)
             out[off + 4 : off + 4 + dim] = q.tobytes()
         elif quant == "int4":
             scale = max_abs / 7.0 if max_abs > 0.0 else 0.0
             struct.pack_into("<f", out, off, scale)
-            q = (
-                np.asarray(np.clip(np.asarray(np.round(row / scale), dtype=np.float32), -8, 7), dtype=np.int8)
-                if scale > 0.0
-                else np.zeros(dim, dtype=np.int8)
-            )
+            if scale > 0.0:
+                rounded = np.asarray(np.round(row_f32 / np.float32(scale)), dtype=np.float32)
+                q = np.asarray(np.clip(rounded, np.float32(-8.0), np.float32(7.0)), dtype=np.int8)
+            else:
+                q = np.zeros(dim, dtype=np.int8)
             # Pack two signed int4 values (offset by +8 -> [0..15]) per byte: low nibble even, high nibble odd
             packed_len = (dim + 1) // 2
             for i in range(packed_len):

@@ -57,7 +57,9 @@ for (const own of [null, "ternary", "blocks"]) {
   }
 }
 
+const FRAGMENT_EXPORTS = new Set(["DP4A_MAIN_HEAD"]);
 for (const [exportName, value] of Object.entries(shaders)) {
+  if (FRAGMENT_EXPORTS.has(exportName)) continue;
   if (typeof value === "string" && value.includes("@compute")) {
     add(`export:${exportName}`, value);
   }

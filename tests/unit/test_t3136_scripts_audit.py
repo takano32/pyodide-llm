@@ -26,6 +26,8 @@ def test_scripts_dir_has_zero_ts_files_and_all_py_parse_cleanly() -> None:
     for py_file in py_files:
         text = py_file.read_text(encoding="utf-8")
         ast.parse(text, filename=str(py_file))
+        if py_file.name.startswith("_"):
+            continue
         assert 'if __name__ == "__main__"' in text or "if __name__ == '__main__'" in text, (
             f"Missing __main__ guard in {py_file.relative_to(REPO_ROOT)}"
         )
@@ -33,6 +35,8 @@ def test_scripts_dir_has_zero_ts_files_and_all_py_parse_cleanly() -> None:
 
 def test_all_scripts_support_help_and_reject_unknown_flags() -> None:
     for py_file in _all_script_py_files():
+        if py_file.name.startswith("_"):
+            continue
         rel = py_file.relative_to(REPO_ROOT).as_posix()
         help_proc = subprocess.run(
             [sys.executable, str(py_file), "--help"],

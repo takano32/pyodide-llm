@@ -9,27 +9,27 @@ from collections.abc import Callable
 from typing import Any, ClassVar, cast
 
 from engine.grammar_ir import (
-    _DIGITS,
-    _ESCAPE_CHARS,
-    _HEX_DIGITS,
-    _MAX_CONSECUTIVE_WS,
-    _MAX_GRAMMAR_CACHE_ENTRIES,
-    _MAX_NUMBER_DIGITS,
-    _MAX_SCHEMA_NODES,
-    _MAX_STACK_DEPTH,
-    _NONZERO_DIGITS,
-    _WHITESPACE,
+    DIGITS,
+    ESCAPE_CHARS,
+    HEX_DIGITS,
+    MAX_CONSECUTIVE_WS,
+    MAX_GRAMMAR_CACHE_ENTRIES,
+    MAX_NUMBER_DIGITS,
+    MAX_SCHEMA_NODES,
+    MAX_STACK_DEPTH,
+    NONZERO_DIGITS,
+    WHITESPACE,
+    Branch,
+    CompiledArray,
+    CompiledGrammarPlan,
+    CompiledLiterals,
+    CompiledNode,
+    CompiledNumber,
+    CompiledObject,
+    CompiledString,
+    CompiledUnion,
+    Frame,
     GrammarState,
-    _Branch,
-    _CompiledArray,
-    _CompiledGrammarPlan,
-    _CompiledLiterals,
-    _CompiledNode,
-    _CompiledNumber,
-    _CompiledObject,
-    _CompiledString,
-    _CompiledUnion,
-    _Frame,
 )
 from engine.grammar_schema import SchemaError, resolve_local_ref, validate_schema
 
@@ -37,7 +37,7 @@ from engine.grammar_schema import SchemaError, resolve_local_ref, validate_schem
 class JsonSchemaGrammar:
     """Incremental JSON Schema state-machine parser for constrained token decoding."""
 
-    _compiled_cache: ClassVar[OrderedDict[tuple[str, int | None], _CompiledGrammarPlan]] = OrderedDict()
+    _compiled_cache: ClassVar[OrderedDict[tuple[str, int | None], CompiledGrammarPlan]] = OrderedDict()
     _cache_hits: int = 0
     _cache_misses: int = 0
     _cache_evictions: int = 0
@@ -50,7 +50,7 @@ class JsonSchemaGrammar:
             "misses": cls._cache_misses,
             "evictions": cls._cache_evictions,
             "size": len(cls._compiled_cache),
-            "maxsize": _MAX_GRAMMAR_CACHE_ENTRIES,
+            "maxsize": MAX_GRAMMAR_CACHE_ENTRIES,
         }
 
     @classmethod
@@ -91,7 +91,7 @@ class JsonSchemaGrammar:
             type(self)._cache_hits += 1
             self.cache_hit = True
             self.schema = copy.deepcopy(cached.schema)
-            self._nodes: list[_CompiledNode | None] | tuple[_CompiledNode | None, ...] = cached.nodes
+            self._nodes: list[CompiledNode | None] | tuple[CompiledNode | None, ...] = cached.nodes
             self._ref_nodes: dict[str, int] = {}
             self._root_id = cached.root_id
             self._initial_state = cached.initial_state
@@ -111,7 +111,7 @@ class JsonSchemaGrammar:
         self._first_chars_cache = {}
 
         if cache_key is not None:
-            plan = _CompiledGrammarPlan(
+            plan = CompiledGrammarPlan(
                 schema=copy.deepcopy(self.schema),
                 nodes=tuple(self._nodes),
                 root_id=self._root_id,
@@ -121,15 +121,15 @@ class JsonSchemaGrammar:
             )
             self._nodes = plan.nodes
             type(self)._compiled_cache[cache_key] = plan
-            if len(type(self)._compiled_cache) > _MAX_GRAMMAR_CACHE_ENTRIES:
+            if len(type(self)._compiled_cache) > MAX_GRAMMAR_CACHE_ENTRIES:
                 type(self)._compiled_cache.popitem(last=False)
                 type(self)._cache_evictions += 1
 
-    def _add_node(self, node: _CompiledNode) -> int:
+    def _add_node(self, node: CompiledNode) -> int:
         if not isinstance(self._nodes, list):
             raise RuntimeError("Compiled grammar nodes are immutable and cannot be appended to")
-        if len(self._nodes) >= _MAX_SCHEMA_NODES:
-            raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
+        if len(self._nodes) >= MAX_SCHEMA_NODES:
+            raise SchemaError(f"Compiled schema node limit exceeded ({MAX_SCHEMA_NODES})")
         idx = len(self._nodes)
         self._nodes.append(node)
         return idx
@@ -140,11 +140,11 @@ class JsonSchemaGrammar:
             existing = self._ref_nodes.get(ref)
             if existing is not None:
                 if schema.get("nullable") is True:
-                    null_id = self._add_node(_CompiledLiterals(("null",)))
-                    return self._add_node(_CompiledUnion((existing, null_id)))
+                    null_id = self._add_node(CompiledLiterals(("null",)))
+                    return self._add_node(CompiledUnion((existing, null_id)))
                 return existing
-            if len(self._nodes) >= _MAX_SCHEMA_NODES:
-                raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
+            if len(self._nodes) >= MAX_SCHEMA_NODES:
+                raise SchemaError(f"Compiled schema node limit exceeded ({MAX_SCHEMA_NODES})")
             if not isinstance(self._nodes, list):
                 raise RuntimeError("Compiled grammar nodes are immutable during $ref compilation")
             slot = len(self._nodes)
@@ -157,22 +157,22 @@ class JsonSchemaGrammar:
                 raise RuntimeError(f"Compiled $ref target node {target_id} is None")
             self._nodes[slot] = target_node
             if schema.get("nullable") is True:
-                null_id = self._add_node(_CompiledLiterals(("null",)))
-                return self._add_node(_CompiledUnion((slot, null_id)))
+                null_id = self._add_node(CompiledLiterals(("null",)))
+                return self._add_node(CompiledUnion((slot, null_id)))
             return slot
 
         for union_key in ("anyOf", "oneOf"):
             if union_key in schema:
                 member_ids = [self._compile(sub) for sub in schema[union_key]]
                 if schema.get("nullable") is True:
-                    member_ids.append(self._add_node(_CompiledLiterals(("null",))))
-                return self._add_node(_CompiledUnion(tuple(member_ids)))
+                    member_ids.append(self._add_node(CompiledLiterals(("null",))))
+                return self._add_node(CompiledUnion(tuple(member_ids)))
 
         if "enum" in schema:
             lits = [json.dumps(val, ensure_ascii=False) for val in schema["enum"]]
             if schema.get("nullable") is True and "null" not in lits:
                 lits.append("null")
-            return self._add_node(_CompiledLiterals(tuple(dict.fromkeys(lits))))
+            return self._add_node(CompiledLiterals(tuple(dict.fromkeys(lits))))
 
         raw_type = schema["type"]
         types = [raw_type] if isinstance(raw_type, str) else list(raw_type)
@@ -186,27 +186,27 @@ class JsonSchemaGrammar:
                 sub["type"] = t
                 sub.pop("nullable", None)
                 sub_ids.append(self._compile(sub))
-            return self._add_node(_CompiledUnion(tuple(sub_ids)))
+            return self._add_node(CompiledUnion(tuple(sub_ids)))
 
         t = types[0]
         if t == "null":
-            return self._add_node(_CompiledLiterals(("null",)))
+            return self._add_node(CompiledLiterals(("null",)))
         if t == "boolean":
-            return self._add_node(_CompiledLiterals(("true", "false")))
+            return self._add_node(CompiledLiterals(("true", "false")))
         if t == "integer":
-            return self._add_node(_CompiledNumber(is_float=False))
+            return self._add_node(CompiledNumber(is_float=False))
         if t == "number":
-            return self._add_node(_CompiledNumber(is_float=True))
+            return self._add_node(CompiledNumber(is_float=True))
         if t == "string":
             min_len = int(schema.get("minLength", 0))
             max_len = schema.get("maxLength", self._default_max_str)
             raw_pat = schema.get("pattern")
             compiled_pat = re.compile(raw_pat) if isinstance(raw_pat, str) else None
-            return self._add_node(_CompiledString(min_length=min_len, max_length=max_len, pattern=compiled_pat))
+            return self._add_node(CompiledString(min_length=min_len, max_length=max_len, pattern=compiled_pat))
         if t == "array":
             item_id = self._compile(schema["items"])
             return self._add_node(
-                _CompiledArray(
+                CompiledArray(
                     item_id=item_id,
                     min_items=schema.get("minItems", 0),
                     max_items=schema.get("maxItems"),
@@ -220,7 +220,7 @@ class JsonSchemaGrammar:
                 prop_entries.append((key, json.dumps(key, ensure_ascii=False), cid))
             req = frozenset(schema.get("required") or ())
             return self._add_node(
-                _CompiledObject(
+                CompiledObject(
                     prop_ids=tuple(prop_entries),
                     required_keys=req,
                     key_to_schema=tuple((k, cid) for k, _, cid in prop_entries),
@@ -231,50 +231,50 @@ class JsonSchemaGrammar:
     def initial_state(self) -> GrammarState:
         return self._initial_state
 
-    def _expand_val(self, schema_id: int, rest: tuple[_Frame, ...], ws: int) -> list[_Branch]:
-        if len(rest) >= _MAX_STACK_DEPTH:
+    def _expand_val(self, schema_id: int, rest: tuple[Frame, ...], ws: int) -> list[Branch]:
+        if len(rest) >= MAX_STACK_DEPTH:
             return []
         node = self._nodes[schema_id]
         if node is None:
             return []
-        if isinstance(node, _CompiledUnion):
-            out: list[_Branch] = []
+        if isinstance(node, CompiledUnion):
+            out: list[Branch] = []
             for mid in node.member_ids:
                 out.extend(self._expand_val(mid, rest, ws))
             return out
-        if isinstance(node, _CompiledLiterals):
+        if isinstance(node, CompiledLiterals):
             return [((("lits", node.literals, 0),) + rest, ws)]
-        if isinstance(node, _CompiledString):
+        if isinstance(node, CompiledString):
             return [((("str", "open", 0, schema_id, ""),) + rest, ws)]
-        if isinstance(node, _CompiledNumber):
+        if isinstance(node, CompiledNumber):
             return [((("num", node.is_float, "start", 0),) + rest, ws)]
-        if isinstance(node, _CompiledObject):
+        if isinstance(node, CompiledObject):
             return [((("obj_start", schema_id),) + rest, ws)]
-        if isinstance(cast(object, node), _CompiledArray):
+        if isinstance(cast(object, node), CompiledArray):
             return [((("arr_start", schema_id),) + rest, ws)]
         return []
 
-    def _step_ws(self, stack: tuple[_Frame, ...], ws: int) -> list[_Branch]:
-        return [(stack, ws + 1)] if ws < _MAX_CONSECUTIVE_WS else []
+    def _step_ws(self, stack: tuple[Frame, ...], ws: int) -> list[Branch]:
+        return [(stack, ws + 1)] if ws < MAX_CONSECUTIVE_WS else []
 
-    def _step_val(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
-        if ch in _WHITESPACE:
+    def _step_val(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
-        out: list[_Branch] = []
+        out: list[Branch] = []
         for expanded in self._expand_val(top[1], rest, 0):
             out.extend(self._step_branch(expanded, ch))
         return out
 
-    def _step_lits(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_lits(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         lits: tuple[str, ...] = top[1]
         pos: int = top[2]
-        if pos == 0 and ch in _WHITESPACE:
+        if pos == 0 and ch in WHITESPACE:
             return self._step_ws(stack, ws)
         matched = tuple(s for s in lits if pos < len(s) and s[pos] == ch)
         if not matched:
             return []
         next_pos = pos + 1
-        out: list[_Branch] = []
+        out: list[Branch] = []
         if any(len(s) == next_pos for s in matched):
             out.append((rest, 0))
         continuing = tuple(s for s in matched if len(s) > next_pos)
@@ -282,17 +282,17 @@ class JsonSchemaGrammar:
             out.append(((("lits", continuing, next_pos),) + rest, 0))
         return out
 
-    def _step_str(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_str(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         phase: str = top[1]
         count: int = top[2]
         str_schema_id: int = top[3]
         buf: str = top[4]
         snode = self._nodes[str_schema_id]
-        if not isinstance(snode, _CompiledString):
-            raise RuntimeError(f"Expected _CompiledString node at {str_schema_id}, got {type(snode).__name__}")
+        if not isinstance(snode, CompiledString):
+            raise RuntimeError(f"Expected CompiledString node at {str_schema_id}, got {type(snode).__name__}")
         pat = snode.pattern
         if phase == "open":
-            if ch in _WHITESPACE:
+            if ch in WHITESPACE:
                 return self._step_ws(stack, ws)
             return [((("str", "body", 0, str_schema_id, ""),) + rest, 0)] if ch == '"' else []
         if phase == "body":
@@ -311,42 +311,42 @@ class JsonSchemaGrammar:
         if phase == "esc":
             if ch == "u":
                 return [((("str", "u1", count, str_schema_id, buf),) + rest, 0)]
-            if ch in _ESCAPE_CHARS:
+            if ch in ESCAPE_CHARS:
                 esc_map = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
                 next_buf = (buf + esc_map.get(ch, ch)) if pat is not None else ""
                 return [((("str", "body", count, str_schema_id, next_buf),) + rest, 0)]
             return []
-        if phase in ("u1", "u2", "u3", "u4") and ch in _HEX_DIGITS:
+        if phase in ("u1", "u2", "u3", "u4") and ch in HEX_DIGITS:
             nxt = {"u1": "u2", "u2": "u3", "u3": "u4", "u4": "body"}[phase]
             return [((("str", nxt, count, str_schema_id, buf),) + rest, 0)]
         return []
 
-    def _step_num_prefix(self, stack: tuple[_Frame, ...], is_float: bool, phase: str, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_num_prefix(self, stack: tuple[Frame, ...], is_float: bool, phase: str, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         if phase == "start":
-            if ch in _WHITESPACE:
+            if ch in WHITESPACE:
                 return self._step_ws(stack, ws)
             if ch == "-":
                 return [((("num", is_float, "neg", 0),) + rest, 0)]
         if ch == "0":
             return [((("num", is_float, "zero", 1),) + rest, 0)]
-        if ch in _NONZERO_DIGITS:
+        if ch in NONZERO_DIGITS:
             return [((("num", is_float, "int", 1),) + rest, 0)]
         return []
 
-    def _step_num_exp(self, is_float: bool, phase: str, digits: int, rest: tuple[_Frame, ...], ch: str) -> list[_Branch]:
+    def _step_num_exp(self, is_float: bool, phase: str, digits: int, rest: tuple[Frame, ...], ch: str) -> list[Branch]:
         if phase == "exp":
             if ch in ("+", "-"):
                 return [((("num", is_float, "exp_sign", digits),) + rest, 0)]
-            return [((("num", is_float, "exp_dig1", digits + 1),) + rest, 0)] if ch in _DIGITS else []
+            return [((("num", is_float, "exp_dig1", digits + 1),) + rest, 0)] if ch in DIGITS else []
         if phase == "exp_sign":
-            return [((("num", is_float, "exp_dig1", digits + 1),) + rest, 0)] if ch in _DIGITS else []
+            return [((("num", is_float, "exp_dig1", digits + 1),) + rest, 0)] if ch in DIGITS else []
         if phase == "exp_dig1":
-            out: list[_Branch] = [((("num", is_float, "exp_dig2", digits + 1),) + rest, 0)] if ch in _DIGITS else []
+            out: list[Branch] = [((("num", is_float, "exp_dig2", digits + 1),) + rest, 0)] if ch in DIGITS else []
             out.extend(self._step_branch((rest, 0), ch))
             return out
         return self._step_branch((rest, 0), ch)
 
-    def _step_num(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_num(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         is_float: bool = top[1]
         phase: str = top[2]
         digits: int = top[3]
@@ -355,9 +355,9 @@ class JsonSchemaGrammar:
         if phase in ("exp", "exp_sign", "exp_dig1", "exp_dig2"):
             return self._step_num_exp(is_float, phase, digits, rest, ch)
         if phase == "dot":
-            return [((("num", is_float, "frac", digits + 1),) + rest, 0)] if (ch in _DIGITS and digits < _MAX_NUMBER_DIGITS) else []
-        out: list[_Branch] = []
-        if phase in ("int", "frac") and ch in _DIGITS and digits < _MAX_NUMBER_DIGITS:
+            return [((("num", is_float, "frac", digits + 1),) + rest, 0)] if (ch in DIGITS and digits < MAX_NUMBER_DIGITS) else []
+        out: list[Branch] = []
+        if phase in ("int", "frac") and ch in DIGITS and digits < MAX_NUMBER_DIGITS:
             out.append(((("num", is_float, phase, digits + 1),) + rest, 0))
         if phase in ("zero", "int") and is_float and ch == ".":
             out.append(((("num", is_float, "dot", digits),) + rest, 0))
@@ -367,21 +367,21 @@ class JsonSchemaGrammar:
             out.extend(self._step_branch((rest, 0), ch))
         return out
 
-    def _step_obj_start(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
-        if ch in _WHITESPACE:
+    def _step_obj_start(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         return [((("obj_key_or_end", top[1], frozenset(), False),) + rest, 0)] if ch == "{" else []
 
-    def _step_obj_key_or_end(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_obj_key_or_end(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         schema_id: int = top[1]
         seen: frozenset[str] = top[2]
         must_have_key: bool = top[3]
-        if ch in _WHITESPACE:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         obj = self._nodes[schema_id]
-        if not isinstance(obj, _CompiledObject):
-            raise RuntimeError(f"Expected _CompiledObject node at {schema_id}, got {type(obj).__name__}")
-        out: list[_Branch] = []
+        if not isinstance(obj, CompiledObject):
+            raise RuntimeError(f"Expected CompiledObject node at {schema_id}, got {type(obj).__name__}")
+        out: list[Branch] = []
         if ch == "}" and not must_have_key and obj.required_keys.issubset(seen):
             out.append((rest, 0))
         if ch == '"':
@@ -390,7 +390,7 @@ class JsonSchemaGrammar:
                 out.append(((("obj_key_match", schema_id, seen, remaining, 1),) + rest, 0))
         return out
 
-    def _step_obj_key_match(self, _stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], _ws: int, ch: str) -> list[_Branch]:
+    def _step_obj_key_match(self, _stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], _ws: int, ch: str) -> list[Branch]:
         schema_id: int = top[1]
         seen: frozenset[str] = top[2]
         candidates: tuple[tuple[str, str, int], ...] = top[3]
@@ -399,7 +399,7 @@ class JsonSchemaGrammar:
         if not matched_cands:
             return []
         next_pos = pos + 1
-        out: list[_Branch] = []
+        out: list[Branch] = []
         still: list[tuple[str, str, int]] = []
         for cand in matched_cands:
             if len(cand[1]) == next_pos:
@@ -410,54 +410,54 @@ class JsonSchemaGrammar:
             out.append(((("obj_key_match", schema_id, seen, tuple(still), next_pos),) + rest, 0))
         return out
 
-    def _step_obj_colon(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
-        if ch in _WHITESPACE:
+    def _step_obj_colon(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         if ch == ":":
             schema_id, seen, child_id = top[1], top[2], top[3]
             return [((("val", child_id), ("obj_after_val", schema_id, seen)) + rest, 0)]
         return []
 
-    def _step_obj_after_val(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
-        if ch in _WHITESPACE:
+    def _step_obj_after_val(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         schema_id, seen = top[1], top[2]
         obj: object = self._nodes[int(schema_id)]
-        if not isinstance(obj, _CompiledObject):
-            raise RuntimeError(f"Expected _CompiledObject node at {schema_id}, got {type(obj).__name__}")
+        if not isinstance(obj, CompiledObject):
+            raise RuntimeError(f"Expected CompiledObject node at {schema_id}, got {type(obj).__name__}")
         if ch == "}" and obj.required_keys.issubset(seen):
             return [(rest, 0)]
         if ch == "," and any(entry[0] not in seen for entry in obj.prop_ids):
             return [((("obj_key_or_end", schema_id, seen, True),) + rest, 0)]
         return []
 
-    def _step_arr_start(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
-        if ch in _WHITESPACE:
+    def _step_arr_start(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         return [((("arr_item_or_end", top[1], 0, False),) + rest, 0)] if ch == "[" else []
 
-    def _step_arr_item_or_end(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_arr_item_or_end(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         schema_id, count, must_have_item = top[1], top[2], top[3]
-        if ch in _WHITESPACE:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         arr: object = self._nodes[int(schema_id)]
-        if not isinstance(arr, _CompiledArray):
-            raise RuntimeError(f"Expected _CompiledArray node at {schema_id}, got {type(arr).__name__}")
-        out: list[_Branch] = []
+        if not isinstance(arr, CompiledArray):
+            raise RuntimeError(f"Expected CompiledArray node at {schema_id}, got {type(arr).__name__}")
+        out: list[Branch] = []
         if ch == "]" and not must_have_item and count >= arr.min_items:
             out.append((rest, 0))
         if arr.max_items is None or count < arr.max_items:
-            item_branch: _Branch = ((("val", arr.item_id), ("arr_after_item", schema_id, count + 1)) + rest, 0)
+            item_branch: Branch = ((("val", arr.item_id), ("arr_after_item", schema_id, count + 1)) + rest, 0)
             out.extend(self._step_branch(item_branch, ch))
         return out
 
-    def _step_arr_after_item(self, stack: tuple[_Frame, ...], top: _Frame, rest: tuple[_Frame, ...], ws: int, ch: str) -> list[_Branch]:
+    def _step_arr_after_item(self, stack: tuple[Frame, ...], top: Frame, rest: tuple[Frame, ...], ws: int, ch: str) -> list[Branch]:
         schema_id, count = top[1], top[2]
-        if ch in _WHITESPACE:
+        if ch in WHITESPACE:
             return self._step_ws(stack, ws)
         arr: object = self._nodes[int(schema_id)]
-        if not isinstance(arr, _CompiledArray):
-            raise RuntimeError(f"Expected _CompiledArray node at {schema_id}, got {type(arr).__name__}")
+        if not isinstance(arr, CompiledArray):
+            raise RuntimeError(f"Expected CompiledArray node at {schema_id}, got {type(arr).__name__}")
         if ch == "]" and count >= arr.min_items:
             return [(rest, 0)]
         if ch == "," and (arr.max_items is None or count < arr.max_items):
@@ -465,7 +465,7 @@ class JsonSchemaGrammar:
         return []
 
     _STEP_HANDLERS: ClassVar[
-        dict[str, Callable[[JsonSchemaGrammar, tuple[_Frame, ...], _Frame, tuple[_Frame, ...], int, str], list[_Branch]]]
+        dict[str, Callable[[JsonSchemaGrammar, tuple[Frame, ...], Frame, tuple[Frame, ...], int, str], list[Branch]]]
     ] = {
         "val": _step_val,
         "lits": _step_lits,
@@ -481,10 +481,10 @@ class JsonSchemaGrammar:
         "arr_after_item": _step_arr_after_item,
     }
 
-    def _step_branch(self, branch: _Branch, ch: str) -> list[_Branch]:
+    def _step_branch(self, branch: Branch, ch: str) -> list[Branch]:
         stack, ws = branch
         if not stack:
-            return [((), ws + 1)] if (ch in _WHITESPACE and ws < _MAX_CONSECUTIVE_WS) else []
+            return [((), ws + 1)] if (ch in WHITESPACE and ws < MAX_CONSECUTIVE_WS) else []
         top = stack[0]
         handler = self._STEP_HANDLERS.get(top[0])
         if handler is None:
@@ -497,7 +497,7 @@ class JsonSchemaGrammar:
         cached = self._char_cache.get(key)
         if cached is not None:
             return cached
-        next_branches: set[_Branch] = set()
+        next_branches: set[Branch] = set()
         for branch in state.branches:
             next_branches.update(self._step_branch(branch, ch))
         nxt = GrammarState(frozenset(next_branches))
@@ -524,8 +524,8 @@ class JsonSchemaGrammar:
         count: int = stack[0][2]
         node_idx: int = stack[0][3]
         snode = self._nodes[node_idx]
-        if not isinstance(snode, _CompiledString):
-            raise RuntimeError(f"Expected _CompiledString node, got {type(snode).__name__}")
+        if not isinstance(snode, CompiledString):
+            raise RuntimeError(f"Expected CompiledString node, got {type(snode).__name__}")
         if snode.pattern is not None:
             return None
         max_len = snode.max_length
@@ -535,7 +535,7 @@ class JsonSchemaGrammar:
 
     _is_pure_string_body = pure_string_body_remaining
 
-    def _first_chars_val(self, top: _Frame, rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_val(self, top: Frame, rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         chars = set(ws_set)
         for expanded in self._expand_val(top[1], rest, 0):
             sub = self._allowed_first_chars_branch(expanded)
@@ -544,7 +544,7 @@ class JsonSchemaGrammar:
             chars.update(sub)
         return chars
 
-    def _first_chars_lits(self, top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_lits(self, top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         lits, pos = top[1], top[2]
         chars: set[str] = set(ws_set) if pos == 0 else set()
         for s in lits:
@@ -552,37 +552,37 @@ class JsonSchemaGrammar:
                 chars.add(s[pos])
         return chars
 
-    def _first_chars_str(self, top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_str(self, top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         phase = top[1]
         if phase == "open":
             return ws_set | {'"'}
         if phase == "body":
             return None
         if phase == "esc":
-            return set(_ESCAPE_CHARS)
+            return set(ESCAPE_CHARS)
         if phase in ("u1", "u2", "u3", "u4"):
-            return set(_HEX_DIGITS)
+            return set(HEX_DIGITS)
         return set()
 
-    def _first_chars_num(self, top: _Frame, rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_num(self, top: Frame, rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         is_float, phase, digits = top[1], top[2], top[3]
         if phase == "start":
-            return ws_set | {"-", "0"} | _NONZERO_DIGITS
+            return ws_set | {"-", "0"} | NONZERO_DIGITS
         if phase == "neg":
-            return {"0"} | _NONZERO_DIGITS
+            return {"0"} | NONZERO_DIGITS
         if phase == "dot":
-            return set(_DIGITS) if digits < _MAX_NUMBER_DIGITS else set()
+            return set(DIGITS) if digits < MAX_NUMBER_DIGITS else set()
         if phase == "exp":
-            return {"+", "-"} | _DIGITS
+            return {"+", "-"} | DIGITS
         if phase == "exp_sign":
-            return set(_DIGITS)
+            return set(DIGITS)
         if phase == "exp_dig2":
             return self._allowed_first_chars_branch((rest, 0))
         if phase not in ("zero", "int", "frac", "exp_dig1"):
             return set()
         chars: set[str] = set()
-        if (phase in ("int", "frac") and digits < _MAX_NUMBER_DIGITS) or phase == "exp_dig1":
-            chars.update(_DIGITS)
+        if (phase in ("int", "frac") and digits < MAX_NUMBER_DIGITS) or phase == "exp_dig1":
+            chars.update(DIGITS)
         if phase in ("zero", "int") and is_float:
             chars.update({".", "e", "E"})
         elif phase == "frac":
@@ -593,15 +593,15 @@ class JsonSchemaGrammar:
         chars.update(parent)
         return chars
 
-    def _first_chars_obj_start(self, _top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_obj_start(self, _top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         return ws_set | {"{"}
 
-    def _first_chars_obj_key_or_end(self, top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_obj_key_or_end(self, top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         schema_id: int = top[1]
         seen, must_have_key = top[2], top[3]
         obj = self._nodes[schema_id]
-        if not isinstance(obj, _CompiledObject):
-            raise RuntimeError(f"Expected _CompiledObject node at {schema_id}, got {type(obj).__name__}")
+        if not isinstance(obj, CompiledObject):
+            raise RuntimeError(f"Expected CompiledObject node at {schema_id}, got {type(obj).__name__}")
         chars = set(ws_set)
         if not must_have_key and obj.required_keys.issubset(seen):
             chars.add("}")
@@ -609,19 +609,19 @@ class JsonSchemaGrammar:
             chars.add('"')
         return chars
 
-    def _first_chars_obj_key_match(self, top: _Frame, _rest: tuple[_Frame, ...], _ws_set: set[str]) -> set[str] | None:
+    def _first_chars_obj_key_match(self, top: Frame, _rest: tuple[Frame, ...], _ws_set: set[str]) -> set[str] | None:
         candidates, pos = top[3], top[4]
         return {c[1][pos] for c in candidates if pos < len(c[1])}
 
-    def _first_chars_obj_colon(self, _top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_obj_colon(self, _top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         return ws_set | {":"}
 
-    def _first_chars_obj_after_val(self, top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_obj_after_val(self, top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         schema_id = int(top[1])
         seen = top[2]
         obj = self._nodes[schema_id]
-        if not isinstance(obj, _CompiledObject):
-            raise RuntimeError(f"Expected _CompiledObject node at {schema_id}, got {type(obj).__name__}")
+        if not isinstance(obj, CompiledObject):
+            raise RuntimeError(f"Expected CompiledObject node at {schema_id}, got {type(obj).__name__}")
         chars = set(ws_set)
         if obj.required_keys.issubset(seen):
             chars.add("}")
@@ -629,15 +629,15 @@ class JsonSchemaGrammar:
             chars.add(",")
         return chars
 
-    def _first_chars_arr_start(self, _top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_arr_start(self, _top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         return ws_set | {"["}
 
-    def _first_chars_arr_item_or_end(self, top: _Frame, rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_arr_item_or_end(self, top: Frame, rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         schema_id = int(top[1])
         count, must_have_item = top[2], top[3]
         arr: object = self._nodes[int(schema_id)]
-        if not isinstance(arr, _CompiledArray):
-            raise RuntimeError(f"Expected _CompiledArray node at {schema_id}, got {type(arr).__name__}")
+        if not isinstance(arr, CompiledArray):
+            raise RuntimeError(f"Expected CompiledArray node at {schema_id}, got {type(arr).__name__}")
         chars = set(ws_set)
         if not must_have_item and count >= arr.min_items:
             chars.add("]")
@@ -650,12 +650,12 @@ class JsonSchemaGrammar:
             chars.update(sub)
         return chars
 
-    def _first_chars_arr_after_item(self, top: _Frame, _rest: tuple[_Frame, ...], ws_set: set[str]) -> set[str] | None:
+    def _first_chars_arr_after_item(self, top: Frame, _rest: tuple[Frame, ...], ws_set: set[str]) -> set[str] | None:
         schema_id = int(top[1])
         count = top[2]
         arr: object = self._nodes[int(schema_id)]
-        if not isinstance(arr, _CompiledArray):
-            raise RuntimeError(f"Expected _CompiledArray node at {schema_id}, got {type(arr).__name__}")
+        if not isinstance(arr, CompiledArray):
+            raise RuntimeError(f"Expected CompiledArray node at {schema_id}, got {type(arr).__name__}")
         chars = set(ws_set)
         if count >= arr.min_items:
             chars.add("]")
@@ -664,7 +664,7 @@ class JsonSchemaGrammar:
         return chars
 
     _FIRST_CHAR_HANDLERS: ClassVar[
-        dict[str, Callable[[JsonSchemaGrammar, _Frame, tuple[_Frame, ...], set[str]], set[str] | None]]
+        dict[str, Callable[[JsonSchemaGrammar, Frame, tuple[Frame, ...], set[str]], set[str] | None]]
     ] = {
         "val": _first_chars_val,
         "lits": _first_chars_lits,
@@ -680,10 +680,10 @@ class JsonSchemaGrammar:
         "arr_after_item": _first_chars_arr_after_item,
     }
 
-    def _allowed_first_chars_branch(self, branch: _Branch) -> set[str] | None:
+    def _allowed_first_chars_branch(self, branch: Branch) -> set[str] | None:
         """Return set of allowed next chars, or None to signify 'any printable non-control char (string body)'."""
         stack, ws = branch
-        ws_set: set[str] = set(_WHITESPACE) if ws < _MAX_CONSECUTIVE_WS else set()
+        ws_set: set[str] = set(WHITESPACE) if ws < MAX_CONSECUTIVE_WS else set()
         if not stack:
             return ws_set
         top = stack[0]

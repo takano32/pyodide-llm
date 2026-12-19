@@ -292,7 +292,7 @@ def prepare_vision_inputs(
     max_pixels: int | None = None,
 ) -> dict[str, Any]:
     """T887.2: preprocess RGBA image and pack mmproj ViT float32 weights for WebGpuVisionRunner."""
-    vision = cached_mmproj(mmproj_bytes)
+    vision = _cached_mmproj(mmproj_bytes)
     rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
         int(height), int(width), 4
     )
@@ -444,7 +444,7 @@ def generate_with_image(
     if not cap["supported"]:
         raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
-    vision = cached_mmproj(mmproj_bytes)
+    vision = _cached_mmproj(mmproj_bytes)
     rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
         int(height), int(width), 4
     )
@@ -496,7 +496,7 @@ def generate_with_video(
     if not cap["supported"]:
         raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
-    vision = cached_mmproj(mmproj_bytes)
+    vision = _cached_mmproj(mmproj_bytes)
     rgb_frames = [
         np.frombuffer(raw, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
             int(height), int(width), 4

@@ -6,17 +6,17 @@ import unicodedata
 
 from engine.rag import DocumentChunk
 
-_EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
-_CAMEL_SOURCE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_CAMEL_SPLIT_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[0-9]|$)|[A-Z]?[a-z]+|[0-9]+")
-_JP_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+")
-_PROPER_TERM_RE = re.compile(
+EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
+CAMEL_SOURCE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+CAMEL_SPLIT_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[0-9]|$)|[A-Z]?[a-z]+|[0-9]+")
+JP_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+")
+PROPER_TERM_RE = re.compile(
     r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ffー]{3,}|[\u4e00-\u9fff]{3,})"
 )
-_JP_PARTICLES = frozenset({"の", "は", "が", "を", "に", "で", "と", "も", "へ", "や", "か", "ね", "よ"})
+JP_PARTICLES = frozenset({"の", "は", "が", "を", "に", "で", "と", "も", "へ", "や", "か", "ね", "よ"})
 
 # T2828: Symbolic index patterns for Python, JS/TS, and Rust definitions
-_EN_STOPWORDS = frozenset(
+EN_STOPWORDS = frozenset(
     {
         "a", "an", "and", "are", "as", "at", "be", "been", "being", "but", "by",
         "can", "could", "did", "do", "does", "for", "from", "had", "has", "have",
@@ -30,7 +30,7 @@ _EN_STOPWORDS = frozenset(
     }
 )
 
-_SYMBOL_DEF_PATTERNS: tuple[re.Pattern[str], ...] = (
+SYMBOL_DEF_PATTERNS: tuple[re.Pattern[str], ...] = (
     # Python: def / async def / class
     re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.MULTILINE),
     re.compile(r"^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(|:)", re.MULTILINE),
@@ -82,7 +82,7 @@ def tokenize_hybrid(text: str) -> list[str]:
     norm = normalize_rag_text(text)
     lower = norm.lower()
     tokens: list[str] = []
-    for m in _EN_TOKEN_RE.finditer(lower):
+    for m in EN_TOKEN_RE.finditer(lower):
         tok = m.group(0).strip("._-")
         if tok:
             tokens.append(tok)
@@ -90,17 +90,17 @@ def tokenize_hybrid(text: str) -> list[str]:
             if "-" in tok or "." in tok or "_" in tok:
                 tokens.extend(sub for sub in re.split(r"[-._]", tok) if sub and sub != tok)
     # Emit camelCase / PascalCase sub-tokens for code identifier recall
-    for m in _CAMEL_SOURCE_RE.finditer(norm):
+    for m in CAMEL_SOURCE_RE.finditer(norm):
         raw_ident = m.group(0).strip("_")
         if not raw_ident:
             continue
-        parts = [p.lower() for p in _CAMEL_SPLIT_RE.findall(raw_ident) if p]
+        parts = [p.lower() for p in CAMEL_SPLIT_RE.findall(raw_ident) if p]
         if len(parts) > 1:
             tokens.extend(p for p in parts if p != raw_ident.lower())
-    for m in _JP_SEGMENT_RE.finditer(lower):
+    for m in JP_SEGMENT_RE.finditer(lower):
         seg = m.group(0)
         if len(seg) == 1:
-            if seg not in _JP_PARTICLES:
+            if seg not in JP_PARTICLES:
                 tokens.append(seg)
             continue
         is_hiragana = "\u3040" <= seg[0] <= "\u309f"
@@ -120,7 +120,7 @@ def extract_proper_terms(text: str) -> set[str]:
     if not text:
         return set()
     norm = normalize_rag_text(text)
-    return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(norm) if len(m.group(0)) >= 2}
+    return {m.group(0).lower() for m in PROPER_TERM_RE.finditer(norm) if len(m.group(0)) >= 2}
 
 
 def split_identifier_parts(identifier: str) -> list[str]:
@@ -132,7 +132,7 @@ def split_identifier_parts(identifier: str) -> list[str]:
     for seg in re.split(r"[_.\-]+", norm):
         if not seg:
             continue
-        for p in _CAMEL_SPLIT_RE.findall(seg):
+        for p in CAMEL_SPLIT_RE.findall(seg):
             low = p.lower()
             if low:
                 parts.append(low)
@@ -145,7 +145,7 @@ def extract_code_symbols(text: str) -> set[str]:
         return set()
     norm = normalize_rag_text(text)
     symbols: set[str] = set()
-    for pat in _SYMBOL_DEF_PATTERNS:
+    for pat in SYMBOL_DEF_PATTERNS:
         for match in pat.finditer(norm):
             sym = match.group(1).strip().lower()
             if len(sym) >= 2:
@@ -159,28 +159,28 @@ def extract_query_symbol_candidates(query: str) -> set[str]:
         return set()
     norm = normalize_rag_text(query)
     candidates: set[str] = set()
-    for match in _CAMEL_SOURCE_RE.finditer(norm):
+    for match in CAMEL_SOURCE_RE.finditer(norm):
         ident = match.group(0).strip("_")
         low = ident.lower()
-        if len(low) < 2 or low.isdigit() or low in _EN_STOPWORDS:
+        if len(low) < 2 or low.isdigit() or low in EN_STOPWORDS:
             continue
         candidates.add(low)
     return candidates
 
 
-def _chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
+def chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
     return (chunk.doc_id, chunk.chunk_index)
 
 __all__ = [
-    "_CAMEL_SOURCE_RE",
-    "_CAMEL_SPLIT_RE",
-    "_EN_STOPWORDS",
-    "_EN_TOKEN_RE",
-    "_JP_PARTICLES",
-    "_JP_SEGMENT_RE",
-    "_PROPER_TERM_RE",
-    "_SYMBOL_DEF_PATTERNS",
-    "_chunk_key",
+    "CAMEL_SOURCE_RE",
+    "CAMEL_SPLIT_RE",
+    "EN_STOPWORDS",
+    "EN_TOKEN_RE",
+    "JP_PARTICLES",
+    "JP_SEGMENT_RE",
+    "PROPER_TERM_RE",
+    "SYMBOL_DEF_PATTERNS",
+    "chunk_key",
     "extract_code_symbols",
     "extract_proper_terms",
     "extract_query_symbol_candidates",

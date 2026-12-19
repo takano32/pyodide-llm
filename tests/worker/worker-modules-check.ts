@@ -84,15 +84,15 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
   const generation = fs.readFileSync(python("engine/generation.py"), "utf8");
   const stats = new Set([...(/model\.stats = \{([^}]*)\}/.exec(generation)?.[1] ?? "").matchAll(/^\s*"(\w+)":/gm)].map(([, key]) => key));
   // (T669: and those a translation's add, engine/document.py's Document.stats(): its others are generate()'s)
-  const document = /^    def stats\(self, chunks\):[^]*?(?=^    def )/m.exec(fs.readFileSync(python("engine/document.py"), "utf8"))?.[0] ?? "";
+  const document = /^    def stats\(self, chunks[^)]*\)(?:\s*->[^:]+)?:[^]*?(?=^    def )/m.exec(fs.readFileSync(python("engine/document.py"), "utf8"))?.[0] ?? "";
   for (const [, key] of document.matchAll(/"(\w+)": /g)) stats.add(key);
   same("contracts/messages.ts's Stats, to the stats of Python's generate() and a translation's", typed.keysOf("Stats"), stats);
   // the settings of an answer, which "generate" hands to Python as they are: Sampling's fields and generate()'s own
   const sampler = fs.readFileSync(python("engine/sampler.py"), "utf8");
   const sampling = /^class Sampling\b[^]*?(?=^\S)/m.exec(sampler)?.[0] ?? "";
-  const fields = new Set([...sampling.matchAll(/^    (\w+): \w+ = /gm)].map(([, key]) => key));
+  const fields = new Set([...sampling.matchAll(/^    (\w+): [^=\n]+ = /gm)].map(([, key]) => key));
   assert.ok(fields.has("temperature") && fields.size >= 6, `Sampling's fields were not read out of engine/sampler.py (${[...fields]})`);
-  const own = new Set((/^def generate\(model, ([^)]*)\)/m.exec(generation)?.[1] ?? "").split(",").map((one) => one.trim().split("=")[0].split(":")[0].trim()).filter((one) => !one.startsWith("*")));
+  const own = new Set((/^def generate\(model(?::\s*[^,]+)?, ([^)]*)\)/m.exec(generation)?.[1] ?? "").split(",").map((one) => one.trim().split("=")[0].split(":")[0].trim()).filter((one) => !one.startsWith("*")));
   // (T667: loops is a translation of a long text's, engine/document.py's: no page sends it, and the stats say loop only
   // where it was asked for)
   assert.deepEqual([...own].sort(), ["diagnostics", "echo", "loops", "prefix_cache", "prompt", "seed", "steps", "stop", "thinking"], "generate()'s own arguments are others now: say here which of them a page sends");

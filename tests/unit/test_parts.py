@@ -393,7 +393,16 @@ def test_a_step_of_generate_calls_the_parts_themselves(monkeypatch, outside, ker
     ours = {code.co_qualname for code, caller, _ in calls if caller is written and "/engine/" in code.co_filename}
     required = {parts["forward"].__qualname__, parts["draw"].__qualname__, llama.sampler.drawing.__qualname__,
                 "Tokenizer.decode", "thought_marks"}
-    optional = {"StopStringMatcher.__init__", "StopStringMatcher.active", "can_reuse_prefix", "longest_common_prefix"}
+    optional = {
+        "StopStringMatcher.__init__",
+        "StopStringMatcher.active",
+        "can_reuse_prefix",
+        "longest_common_prefix",
+        "_encode_and_validate_prompt",
+        "_prepare_prefix_cache",
+        "_flush_final_text",
+        "_record_generation_stats",
+    }
     assert required <= ours <= (required | optional), ours
     assert [code for code, caller, _ in calls if caller is written].count(llama.sampler.drawing.__code__) == 1
     assert [code for code, caller, _ in calls if caller is written].count(generation.thought_marks.__code__) == 1

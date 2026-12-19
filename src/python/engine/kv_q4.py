@@ -222,7 +222,7 @@ def kv_q4_0_attn_cpu(
         kvh = h // kv_mul
         scores = np.matmul(k_deq[:, kvh, :], q_arr[h]) * inv_sqrt
         max_s = float(np.max(scores))
-        weights = np.exp(scores - max_s)
+        weights: NDArray[np.float32] = np.asarray(np.exp(scores - max_s), dtype=np.float32)
         w_sum = float(np.sum(weights))
         if w_sum > 0.0:
             weights = weights / w_sum

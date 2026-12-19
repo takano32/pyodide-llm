@@ -28,16 +28,16 @@ from engine.worker_rpc_validation import (
     MAX_THREADS,
     RpcHandler,
     RpcResponse,
-    _empty_handlers,
-    _error_response,
-    _extract_request_id,
-    _sanitize_model_id,
-    _validate_audio_codec_params,
-    _validate_embed_params,
-    _validate_handler_response,
-    _validate_optional_generate_params,
-    _validate_optional_threads_param,
-    _validate_rerank_params,
+    empty_handlers,
+    error_response,
+    extract_request_id,
+    sanitize_model_id,
+    validate_audio_codec_params,
+    validate_embed_params,
+    validate_handler_response,
+    validate_optional_generate_params,
+    validate_optional_threads_param,
+    validate_rerank_params,
 )
 from engine.worker_state import LoadLifecycle
 
@@ -63,7 +63,7 @@ class WorkerRpcController(WorkerRpcMediaMixin):
     """Deterministic Worker RPC dispatcher backed by LoadLifecycle."""
 
     lifecycle: LoadLifecycle = field(default_factory=LoadLifecycle)
-    handlers: dict[str, RpcHandler] = field(default_factory=_empty_handlers)
+    handlers: dict[str, RpcHandler] = field(default_factory=empty_handlers)
     audio_projector: Any | None = None
     audio_codec_projector: Any | None = None
     omni_decoder_hook: Any | None = None
@@ -381,13 +381,13 @@ class WorkerRpcController(WorkerRpcMediaMixin):
             elif self.audio_codec_projector is not None:
                 from engine.audio_projectors import OmniAudioDecodeResult
 
-                rvq_tokens = response["audio_codec_tokens"]
+                rvq_tokens: Any = response["audio_codec_tokens"]
                 rvq_embs = self.audio_codec_projector.decode_to_embeddings(rvq_tokens)
-                flat_toks = (
-                    tuple(int(v) for v in rvq_tokens.ravel())
-                    if isinstance(rvq_tokens, np.ndarray)
-                    else tuple(int(v) for lvl in rvq_tokens for v in np.asarray(lvl).ravel())
-                )
+                if hasattr(rvq_tokens, "ravel"):
+                    flat_raw: list[Any] = rvq_tokens.ravel().tolist()
+                    flat_toks: tuple[int, ...] = tuple(int(v) for v in flat_raw)
+                else:
+                    flat_toks = tuple(int(v) for lvl in rvq_tokens for v in np.asarray(lvl).ravel().tolist())
                 response["omni_audio"] = OmniAudioDecodeResult(
                     codec_tokens=flat_toks,
                     sample_rate=self.audio_codec_projector.spec.sample_rate,
@@ -405,10 +405,10 @@ class WorkerRpcController(WorkerRpcMediaMixin):
 
     def _dispatch_generate(self, message: Mapping[str, Any]) -> RpcResponse:
         if self.lifecycle.state != "ready":
-            return _error_response(f"cannot generate in state {self.lifecycle.state}")
-        param_err = _validate_optional_generate_params(message)
+            return error_response(f"cannot generate in state {self.lifecycle.state}")
+        param_err = validate_optional_generate_params(message)
         if param_err is not None:
-            return _error_response(param_err)
+            return error_response(param_err)
         epoch = self.lifecycle.epoch
         self.lifecycle.mark_generating(epoch)
         handler = self.handlers.get("generate")
@@ -427,7 +427,7 @@ class WorkerRpcController(WorkerRpcMediaMixin):
                     )
                     return {"type": "done", "epoch": epoch, **result}
                 except (ValueError, TypeError) as exc:
-                    return _error_response(str(exc))
+                    return error_response(str(exc))
                 finally:
                     self.lifecycle.finish_generating(epoch)
             self.lifecycle.finish_generating(epoch)
@@ -436,13 +436,13 @@ class WorkerRpcController(WorkerRpcMediaMixin):
         eff_message, prep_err = self._prepare_generate_seq2seq(message, message)
         if prep_err is not None:
             self.lifecycle.finish_generating(epoch)
-            return _error_response(prep_err)
+            return error_response(prep_err)
         eff_message, audio_err = self._prepare_generate_audio(message, eff_message)
         if audio_err is not None:
             self.lifecycle.finish_generating(epoch)
-            return _error_response(audio_err)
+            return error_response(audio_err)
         try:
-            response = _validate_handler_response(handler(eff_message, epoch), "generate")
+            response = validate_handler_response(handler(eff_message, epoch), "generate")
             self._attach_generate_omni_audio(message, response)
             return response
         finally:
@@ -457,24 +457,24 @@ class WorkerRpcController(WorkerRpcMediaMixin):
     ) -> RpcResponse:
         err = validator(message)
         if err is not None:
-            req_id, _ = _extract_request_id(message)
-            return _error_response(err, request_id=req_id)
+            req_id, _ = extract_request_id(message)
+            return error_response(err, request_id=req_id)
         handler = self.handlers.get(cmd)
         if handler is not None:
-            return _validate_handler_response(handler(message, self.lifecycle.epoch), cmd)
+            return validate_handler_response(handler(message, self.lifecycle.epoch), cmd)
         return fallback(message, self.lifecycle.epoch)
 
     def dispatch(self, message: Mapping[str, Any]) -> RpcResponse:
         msg_obj = cast(object, message)
         if not isinstance(msg_obj, Mapping):
-            return _error_response(f"invalid worker message: expected mapping, got {type(message).__name__}")
+            return error_response(f"invalid worker message: expected mapping, got {type(message).__name__}")
         if len(message) > MAX_MESSAGE_KEYS:
-            return _error_response(f"worker message exceeds MAX_MESSAGE_KEYS ({MAX_MESSAGE_KEYS})")
+            return error_response(f"worker message exceeds MAX_MESSAGE_KEYS ({MAX_MESSAGE_KEYS})")
 
         cmd = message.get("type")
         if not isinstance(cmd, str) or cmd not in ALLOWED_COMMANDS:
             snippet = str(cmd)[:MAX_ERROR_TEXT_LEN]
-            return _error_response(f"unknown worker command: {snippet!r}")
+            return error_response(f"unknown worker command: {snippet!r}")
 
         if cmd == "stop":
             return {"type": "stopped", "epoch": self.lifecycle.cancel()}
@@ -482,12 +482,12 @@ class WorkerRpcController(WorkerRpcMediaMixin):
         if cmd == "load":
             if self.seq2seq_cross_cache is not None or self.seq2seq_self_cache is not None:
                 self.reset_seq2seq_caches()
-            model_id = _sanitize_model_id(message.get("model"))
+            model_id = sanitize_model_id(message.get("model"))
             epoch = self.lifecycle.begin_load(model_id)
             handler = self.handlers.get("load")
             if handler is None:
                 return {"type": "status", "load": epoch, "text": f"queued load {model_id}"}
-            return _validate_handler_response(handler(message, epoch), cmd)
+            return validate_handler_response(handler(message, epoch), cmd)
 
         if cmd == "reset" and (
             self.seq2seq_model is not None
@@ -500,20 +500,20 @@ class WorkerRpcController(WorkerRpcMediaMixin):
             return self._dispatch_generate(message)
 
         validated_cmds: dict[str, tuple[Callable[[Mapping[str, Any]], str | None], Callable[[Mapping[str, Any], int], RpcResponse]]] = {
-            "embed": (_validate_embed_params, self._handle_embed),
-            "rerank": (_validate_rerank_params, self._handle_rerank),
-            "audio_codec": (_validate_audio_codec_params, self._handle_audio_codec),
+            "embed": (validate_embed_params, self._handle_embed),
+            "rerank": (validate_rerank_params, self._handle_rerank),
+            "audio_codec": (validate_audio_codec_params, self._handle_audio_codec),
         }
         if cmd in validated_cmds:
             validator, fallback = validated_cmds[cmd]
             return self._dispatch_validated_command(cmd, message, validator, fallback)
 
         if cmd == "threads":
-            threads_err = _validate_optional_threads_param(message)
+            threads_err = validate_optional_threads_param(message)
             if threads_err is not None:
-                return _error_response(threads_err)
+                return error_response(threads_err)
 
         handler = self.handlers.get(cmd)
         if handler is None:
             return {"type": "ack", "command": cmd, "epoch": self.lifecycle.epoch}
-        return _validate_handler_response(handler(message, self.lifecycle.epoch), cmd)
+        return validate_handler_response(handler(message, self.lifecycle.epoch), cmd)

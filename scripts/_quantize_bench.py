@@ -8,11 +8,12 @@ import sys
 import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray as _NDArray
 
-NDArray: TypeAlias = np.ndarray[Any, Any]
+NDArray = _NDArray[Any]
 
 _SRC_PYTHON = str(Path(__file__).resolve().parent.parent / "src" / "python")
 if _SRC_PYTHON not in sys.path:

@@ -12,12 +12,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from engine.rag import DocumentChunk, SearchHit
-from engine.rag_hybrid_text import _EN_STOPWORDS, _chunk_key, normalize_rag_text, tokenize_hybrid
+from engine.rag_hybrid_text import EN_STOPWORDS, chunk_key, normalize_rag_text, tokenize_hybrid
 
 if TYPE_CHECKING:
     from engine.encoder import BidirectionalEncoder, PoolingMode
 
-def _cosine_counter(a: Counter[str], b: Counter[str]) -> float:
+def cosine_counter(a: Counter[str], b: Counter[str]) -> float:
     if not a or not b:
         return 0.0
     common = a.keys() & b.keys()
@@ -30,7 +30,7 @@ def _cosine_counter(a: Counter[str], b: Counter[str]) -> float:
     return float(dot_val / denom) if denom > 1e-12 else 0.0
 
 
-def _cosine_dense(a: Sequence[float], b: Sequence[float]) -> float:
+def cosine_dense(a: Sequence[float], b: Sequence[float]) -> float:
     n = min(len(a), len(b))
     if n == 0:
         return 0.0
@@ -47,7 +47,7 @@ def _cosine_dense(a: Sequence[float], b: Sequence[float]) -> float:
     return float(dot_val / denom) if denom > 1e-12 else 0.0
 
 
-def _chunk_similarity(
+def chunk_similarity(
     a: DocumentChunk,
     b: DocumentChunk,
     *,
@@ -60,14 +60,14 @@ def _chunk_similarity(
         va = vector_lookup(a)
         vb = vector_lookup(b)
         if va is not None and vb is not None:
-            return max(0.0, min(1.0, _cosine_dense(va, vb)))
-    ka = _chunk_key(a)
-    kb = _chunk_key(b)
+            return max(0.0, min(1.0, cosine_dense(va, vb)))
+    ka = chunk_key(a)
+    kb = chunk_key(b)
     if ka not in tf_cache:
         tf_cache[ka] = Counter(tokenize_hybrid(a.text))
     if kb not in tf_cache:
         tf_cache[kb] = Counter(tokenize_hybrid(b.text))
-    return _cosine_counter(tf_cache[ka], tf_cache[kb])
+    return cosine_counter(tf_cache[ka], tf_cache[kb])
 
 
 def deduplicate_near_duplicate_hits(
@@ -85,7 +85,7 @@ def deduplicate_near_duplicate_hits(
     kept: list[SearchHit] = []
     for cand in sorted(hits, key=lambda h: h.score, reverse=True):
         is_dup = any(
-            _chunk_similarity(cand.chunk, prev.chunk, tf_cache=tf_cache, vector_lookup=vector_lookup)
+            chunk_similarity(cand.chunk, prev.chunk, tf_cache=tf_cache, vector_lookup=vector_lookup)
             >= similarity_threshold
             for prev in kept
         )
@@ -130,7 +130,7 @@ def select_mmr_hits(
         best_mmr = -1e18
         for idx in sorted(remaining):
             max_sim = max(
-                _chunk_similarity(
+                chunk_similarity(
                     deduped[idx].chunk,
                     deduped[sel].chunk,
                     tf_cache=tf_cache,
@@ -174,7 +174,7 @@ def evaluate_mmr_diversity(
         pairs = 0
         for i in range(len(items)):
             for j in range(i + 1, len(items)):
-                total += _chunk_similarity(
+                total += chunk_similarity(
                     items[i].chunk,
                     items[j].chunk,
                     tf_cache=tf_cache,
@@ -196,15 +196,15 @@ def evaluate_mmr_diversity(
     }
 
 
-_FOLLOWUP_EN_RE = re.compile(
+FOLLOWUP_EN_RE = re.compile(
     r"\b(?:it|its|it's|that|those|this|these|they|them|their|theirs|such|former|latter|same)\b",
     re.IGNORECASE,
 )
-_FOLLOWUP_JP_RE = re.compile(
+FOLLOWUP_JP_RE = re.compile(
     r"(?:それら|これら|あれら|それ|これ|あれ|その|この|あの|そこ|ここ|あそこ|さっき|先ほど|前述|上記)"
 )
-_JP_KEYWORD_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]{2,16}|[\u30a0-\u30ffー]{2,16}")
-_JP_STOPWORDS = frozenset(
+JP_KEYWORD_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]{2,16}|[\u30a0-\u30ffー]{2,16}")
+JP_STOPWORDS = frozenset(
     {
         "それ", "これ", "あれ", "どれ", "その", "この", "あの", "そこ", "ここ", "あそこ",
         "それら", "これら", "あれら", "さっき", "先ほど", "前述", "上記", "同じ",
@@ -213,11 +213,11 @@ _JP_STOPWORDS = frozenset(
 )
 
 
-def _needs_followup_expansion(query: str) -> bool:
-    return bool(_FOLLOWUP_EN_RE.search(query) or _FOLLOWUP_JP_RE.search(query))
+def needs_followup_expansion(query: str) -> bool:
+    return bool(FOLLOWUP_EN_RE.search(query) or FOLLOWUP_JP_RE.search(query))
 
 
-def _extract_salient_terms(text: str) -> list[str]:
+def extract_salient_terms(text: str) -> list[str]:
     norm = normalize_rag_text(text)
     terms: list[str] = []
     # Preserve original casing for proper IDs while filtering stopwords case-insensitively.
@@ -225,12 +225,12 @@ def _extract_salient_terms(text: str) -> list[str]:
         tok = m.group(0).strip("._-")
         if len(tok) < 2 or tok.isdigit():
             continue
-        if tok.lower() in _EN_STOPWORDS:
+        if tok.lower() in EN_STOPWORDS:
             continue
         terms.append(tok)
-    for m in _JP_KEYWORD_RE.finditer(norm):
+    for m in JP_KEYWORD_RE.finditer(norm):
         seg = m.group(0)
-        if seg in _JP_STOPWORDS:
+        if seg in JP_STOPWORDS:
             continue
         terms.append(seg)
     return terms
@@ -247,17 +247,17 @@ def expand_followup_query(
     clean_query = normalize_rag_text(query).strip()
     if not clean_query or not history or max_terms <= 0:
         return clean_query
-    if not _needs_followup_expansion(clean_query):
+    if not needs_followup_expansion(clean_query):
         return clean_query
 
     q_lower = clean_query.lower()
-    seen: set[str] = {tok.lower() for tok in _extract_salient_terms(clean_query)}
+    seen: set[str] = {tok.lower() for tok in extract_salient_terms(clean_query)}
     selected: list[str] = []
 
     # Walk recent history turns newest-first so immediate context takes priority.
     recent_turns = [t for t in history[-6:] if t and t.strip()]
     for turn in reversed(recent_turns):
-        for term in _extract_salient_terms(turn):
+        for term in extract_salient_terms(turn):
             low = term.lower()
             if low in seen or low in q_lower:
                 continue
@@ -271,7 +271,7 @@ def expand_followup_query(
     return f"{clean_query} {' '.join(selected)}"
 
 
-def _hash_token_id(token: str, vocab_size: int, *, reserve_low: int = 4) -> int:
+def hash_token_id(token: str, vocab_size: int, *, reserve_low: int = 4) -> int:
     """Deterministically map a string token into ``[low, vocab_size - 1]``."""
     if vocab_size <= 1:
         return 0
@@ -301,7 +301,7 @@ def default_encoder_tokenize(
         return [cls_id]
     reserve = 4 if vocab_size > 4 else 0
     body_limit = max(1, max_length - 2) if max_length >= 3 else max_length
-    body = [_hash_token_id(tok, vocab_size, reserve_low=reserve) for tok in tokens[:body_limit]]
+    body = [hash_token_id(tok, vocab_size, reserve_low=reserve) for tok in tokens[:body_limit]]
     if max_length >= 3:
         return [cls_id, *body, sep_id]
     return body[:max_length]
@@ -324,8 +324,8 @@ def default_pair_tokenize(
     cls_id = min(cls_token_id, vocab_size - 1)
     sep_id = min(sep_token_id, vocab_size - 1)
     reserve = 4 if vocab_size > 4 else 0
-    q_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(query)]
-    d_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(document)]
+    q_toks = [hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(query)]
+    d_toks = [hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(document)]
     if max_length < 4:
         combined = (q_toks + d_toks)[:max_length]
         return combined if combined else [cls_id]
@@ -389,16 +389,16 @@ def make_encoder_embed_fn(
     return _embed
 
 __all__ = [
-    "_FOLLOWUP_EN_RE",
-    "_FOLLOWUP_JP_RE",
-    "_JP_KEYWORD_RE",
-    "_JP_STOPWORDS",
-    "_chunk_similarity",
-    "_cosine_counter",
-    "_cosine_dense",
-    "_extract_salient_terms",
-    "_hash_token_id",
-    "_needs_followup_expansion",
+    "FOLLOWUP_EN_RE",
+    "FOLLOWUP_JP_RE",
+    "JP_KEYWORD_RE",
+    "JP_STOPWORDS",
+    "chunk_similarity",
+    "cosine_counter",
+    "cosine_dense",
+    "extract_salient_terms",
+    "hash_token_id",
+    "needs_followup_expansion",
     "deduplicate_near_duplicate_hits",
     "default_encoder_tokenize",
     "default_pair_tokenize",

@@ -308,17 +308,6 @@ def _record_generation_stats(
     }
 
 
-def _init_sampler_step(model: Any, sampling: Sampling, rng: Any) -> tuple[Any, Any, list[int]]:
-    draw = (
-        model.sampler.drawing(sampling, rng, model.tokenizer.containing(sampling.dry_sequence_breakers))
-        if sampling.dry
-        else model.sampler.drawing(sampling, rng)
-    )
-    on_gpu = model.gpu_steps(sampling, rng) if model.gpu_steps is not None else None
-    stops = sorted(model.stop_tokens)
-    return draw, on_gpu, stops
-
-
 def _choose_step_tokens(
     model: Any,
     token: int,
@@ -368,28 +357,7 @@ def _choose_step_tokens(
 
 
 def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, seed: Any = None, echo: bool = True, thinking: int = 0, loops: bool = False, prefix_cache: bool = True, stop: Any = None, diagnostics: Any = None, **settings: Any) -> Iterator[str]:
-    """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
-    BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
-    wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
-    names (temperature, topp, repetition_penalty, top_k, min_p, presence_penalty, and T668's DRY: dry_multiplier and
-    the rest), which says what each is and refuses what it cannot be. None of them is read here: the samplers have them.
-
-    thinking (T520): the budget of a thought, in tokens (0: none). A model that has the marks of a thought in its
-    vocabulary (mark_of()) is followed in and out of it (the format may open it: a prompt that ends in <think>, or in
-    harmony's analysis channel: thought_marks()); once a thought has this many tokens and is still open, the closing
-    mark is written in place of the next draws, as llama.cpp's reasoning budget does, and the model goes on to its answer. The stats say how long the thought was (thought: None
-    where there was none) and whether the budget closed it (thought_cut).
-
-    loops (T667): end the run where what it wrote falls into a loop (engine/repetition.py: a translation of a long
-    text asks for it, engine/document.py; an answer does not, and nothing of it is kept for one). The stats then say
-    where (loop: how many characters of the text written are worth keeping, where it ended in a loop; None where it
-    did not).
-
-    model: who writes, a Llama (whose generate() this is). Its parts are read off it as a run needs them and not
-    handed over once, since a test or a tool may have put another in a part's place after the model was made: the
-    tokenizer (with specials, bos, stop_tokens and seq_len), the forward pass (forward(); forward_many() and
-    prompt_block() for a prompt's blocks, gpu_steps() and token_block() for steps on the GPU, where there are)
-    and the sampler (its drawing()). What the run took is left in its stats."""
+    """Yield generated text piece by piece (T359/T520/T666/T667/T668); records run metrics on `model.stats`."""
     sampling = Sampling(**settings)
     prompt_tokens, steps = _encode_and_validate_prompt(model, prompt, steps, thinking)
     opens, closes, inside = thought_marks(model, prompt)
@@ -413,7 +381,8 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
     run = model._run
     prepend = getattr(model, "add_bos", True) or not prompt_tokens
     first, rest = (model.bos, prompt_tokens) if prepend else (prompt_tokens[0], prompt_tokens[1:])
-    token, count, sampled, forced = first, 0, 0, 0
+    token: int = int(first)
+    count = sampled = forced = 0
     history: list[int] = [first]
     written: list[int] = []
     start = sampling_start = time.perf_counter()
@@ -430,11 +399,12 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
                     yield first_text
         reused = _prepare_prefix_cache(model, [first, *rest], rest, prefix_cache)
         fed = [first, *rest[:-1]] if model.forward_many is not None and rest else []
-        blocks, pos, kv_len = len(fed), reused, reused
+        blocks: int = len(fed)
+        pos = kv_len = reused
         for p in range(reused):
             next_token = rest[p]
             text = utf8.decode(model.tokenizer.decode(token, next_token, model.bos))
-            token = next_token
+            token = int(next_token)
             history.append(token)
             forced += 1
             count += 1
@@ -452,12 +422,30 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
             if draw is None and pos >= blocks:
                 if blocks:
                     sampling_start = time.perf_counter()
-                draw, on_gpu, stops = _init_sampler_step(model, sampling, rng)
-            chosen, kv_len, cut, sampling_start = _choose_step_tokens(
-                model, token, pos, steps, blocks, fed, rest, history, written,
-                draw, on_gpu, stops, thinking, inside, thought, closes_seq, closing_queue,
-                cut, sampling_start, diagnostics,
-            )
+                draw = (
+                    model.sampler.drawing(sampling, rng, model.tokenizer.containing(sampling.dry_sequence_breakers))
+                    if sampling.dry
+                    else model.sampler.drawing(sampling, rng)
+                )
+                on_gpu = model.gpu_steps(sampling, rng) if model.gpu_steps is not None else None
+                stops = sorted(model.stop_tokens)
+            if (
+                pos >= len(rest)
+                and not closing_queue
+                and not (thinking and inside and thought is not None and thought >= thinking)
+                and on_gpu is None
+                and diagnostics is None
+            ):
+                if draw is None:
+                    raise RuntimeError("Token sampler draw function is not initialized")
+                chosen = [draw(model.forward(token, pos), history, written)]
+                kv_len = pos + 1
+            else:
+                chosen, kv_len, cut, sampling_start = _choose_step_tokens(
+                    model, token, pos, steps, blocks, fed, rest, history, written,
+                    draw, on_gpu, stops, thinking, inside, thought, closes_seq, closing_queue,
+                    cut, sampling_start, diagnostics,
+                )
             ended = False
             for next_token in chosen:
                 if should_cancel is not None and should_cancel():
@@ -471,11 +459,12 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
                         ended = True
                         break
                 text = utf8.decode(model.tokenizer.decode(token, next_token, model.bos))
-                token = next_token
+                token = int(next_token)
                 history.append(token)
                 if drawn:
                     written.append(token)
-                    inside, thought = _update_thought_state(written, inside, thought, opens_seq, closes_seq)
+                    if opens_seq is not None or closes_seq is not None:
+                        inside, thought = _update_thought_state(written, inside, thought, opens_seq, closes_seq)
                 else:
                     forced += 1
                 count += 1

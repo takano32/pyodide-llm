@@ -243,8 +243,8 @@ def test_all_archives_meet_minimum_15_percent_headroom() -> None:
 
 
 def test_unwired_14_modules_excluded_from_main_archives_and_unreferenced_in_src() -> None:
-    assert len(pa.UNWIRED_MODULE_CLASSIFICATION) == 14
-    assert len(pa.ARCHIVE_EXCLUDED_MODULES) == 14
+    assert len(pa.UNWIRED_MODULE_CLASSIFICATION) == 13
+    assert len(pa.ARCHIVE_EXCLUDED_MODULES) == 13
 
     engine_names = set(pa.names(SRC_PYTHON, "llm.py", "engine"))
     converter_names = set(pa.names(SRC_PYTHON, "llama2_convert.py", "convert"))

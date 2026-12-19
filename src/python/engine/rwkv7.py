@@ -280,8 +280,9 @@ def rwkv7_time_mix_step(
 
     g = (w["g2"] @ _sigmoid(w["g1"] @ xg)).astype(np.float32)
 
-    kk_raw = (k.reshape(-1) * w["k_k"]).reshape(cfg.n_heads, cfg.head_dim)
-    kk = (kk_raw / np.sqrt(np.sum(kk_raw * kk_raw, axis=-1, keepdims=True) + np.float32(1e-12))).astype(np.float32)
+    kk_raw = np.asarray((k.reshape(-1) * w["k_k"]).reshape(cfg.n_heads, cfg.head_dim), dtype=np.float32)
+    kk_sq = np.asarray(np.sum(kk_raw * kk_raw, axis=-1, keepdims=True), dtype=np.float32)
+    kk = np.asarray(kk_raw / np.sqrt(kk_sq + np.float32(1e-12)), dtype=np.float32)
 
     k_a = w["k_a"].reshape(cfg.n_heads, cfg.head_dim)
     k_tilde = (k * (np.float32(1.0) + (a - np.float32(1.0)) * k_a)).astype(np.float32)
@@ -290,10 +291,12 @@ def rwkv7_time_mix_step(
     state.wkv_state[layer_idx] = next_s
 
     # Per-head residual bonus ((r * k_tilde * r_k).sum(-1) * v)
-    bonus = np.sum(r * k_tilde * w["r_k"], axis=-1, keepdims=True) * v
+    bonus_prod: NDArray[Any] = np.asarray(r * k_tilde * w["r_k"], dtype=np.float32)
+    bonus_sum: NDArray[Any] = np.asarray(np.sum(bonus_prod, axis=-1, keepdims=True), dtype=np.float32)
+    bonus = np.asarray(bonus_sum * v, dtype=np.float32)
     y_norm = _group_norm_heads(y.reshape(-1), w["ln_x_w"], w["ln_x_b"], cfg.n_heads, eps=cfg.group_norm_eps)
-    y_combined = (y_norm + bonus.reshape(-1)) * g
-    return (x + (w["w_o"] @ y_combined)).astype(np.float32)
+    y_combined = np.asarray((y_norm + bonus.reshape(-1)) * g, dtype=np.float32)
+    return np.asarray(x + (w["w_o"] @ y_combined), dtype=np.float32)
 
 
 def rwkv7_time_mix_sequence(

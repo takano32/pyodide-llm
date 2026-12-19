@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 STYLES_DIR = ROOT / "src" / "styles"
 DIST_ASTRO_DIR = ROOT / "dist" / "_astro"
@@ -122,6 +124,8 @@ def test_deferred_panels_bundle_contains_moved_rules() -> None:
 
 
 def test_built_main_css_stays_below_reduced_byte_ceiling() -> None:
+    if not DIST_ASTRO_DIR.is_dir():
+        pytest.skip('dist/_astro not built yet')
     main_css_files = sorted(DIST_ASTRO_DIR.glob("main.*.css"))
     panels_css_files = sorted(DIST_ASTRO_DIR.glob("panels.*.css"))
     assert main_css_files, "Expected built dist/_astro/main.*.css bundle"

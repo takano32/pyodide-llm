@@ -318,6 +318,7 @@ const LATER: Record<string, [string, string][]> = {
     ['import("./context-meter.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./shortcuts.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./branches.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("./thermal-badge.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./checkpoint-transfer.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./opfs-repair.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./compare.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],

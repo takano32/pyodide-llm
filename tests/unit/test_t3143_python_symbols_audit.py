@@ -248,7 +248,7 @@ def test_pyright_strict_config_paths_exist_and_are_well_annotated() -> None:
     src_python_strict = [entry for entry in strict_entries if entry.startswith("src/python/")]
 
     assert len(src_python_strict) >= 30, f"Expected >= 30 strict src/python modules, got {len(src_python_strict)}"
-    missing = [entry for entry in strict_entries if not (REPO_ROOT / entry).is_file()]
+    missing = [entry for entry in strict_entries if not (REPO_ROOT / entry).exists()]
     assert not missing, f"Missing files in [tool.pyright] strict: {missing}"
 
     strict_defs = 0

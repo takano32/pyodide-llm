@@ -133,7 +133,7 @@ class ProxyScope:
 
 
 @contextmanager
-def proxy_scope(*, strict: bool = True, max_tracked: int | None = None) -> Generator[ProxyScope, None, None]:
+def proxy_scope(*, strict: bool = True, max_tracked: int | None = None) -> Generator[ProxyScope]:
     """Convenience context manager wrapping `ProxyScope`."""
     scope = ProxyScope(strict=strict, max_tracked=max_tracked)
     with scope:

@@ -347,7 +347,8 @@ export function planBufferShards(params: {
   const { rows, rowBytes: n, maxStorageBufferBindingSize, maxBufferSize, minStorageBufferOffsetAlignment = 256, pieceBytes } = params;
   if (!Number.isInteger(rows) || rows < 1) throw new Error(`piecesOf: invalid rows (${rows})`);
   if (!Number.isFinite(n) || n <= 0) throw new Error(`piecesOf: invalid row bytes (${n})`);
-  const bytes = Math.min(maxStorageBufferBindingSize, maxBufferSize, pieceBytes ?? Infinity);
+  const limit = Math.min(maxStorageBufferBindingSize, maxBufferSize);
+  const bytes = Math.min(limit, pieceBytes ?? Infinity);
   const align = minStorageBufferOffsetAlignment / 4;
   if (!Number.isFinite(align) || align < 1 || !Number.isInteger(align)) {
     throw new Error(`piecesOf: invalid minStorageBufferOffsetAlignment (${minStorageBufferOffsetAlignment})`);

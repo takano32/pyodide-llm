@@ -315,8 +315,16 @@ def test_ssm_and_recurrent_step_prefill_parity() -> None:
 def test_webkit_gpudevice_cleanup_and_wasm64_opfs_invariants() -> None:
     device_ts = (ROOT / "src/runtime/gpu/device.ts").read_text(encoding="utf-8")
     pipeline_cache_ts = (ROOT / "src/runtime/gpu/pipeline-cache.ts").read_text(encoding="utf-8")
-    memory_ts = (ROOT / "src/runtime/forward/memory.ts").read_text(encoding="utf-8")
-    opfs_ts = (ROOT / "src/runtime/kept/opfs.ts").read_text(encoding="utf-8")
+    memory_ts = (
+        (ROOT / "src/runtime/forward/memory.ts").read_text(encoding="utf-8")
+        + "\n"
+        + (ROOT / "src/runtime/forward/memory-policy.ts").read_text(encoding="utf-8")
+    )
+    opfs_ts = (
+        (ROOT / "src/runtime/kept/opfs.ts").read_text(encoding="utf-8")
+        + "\n"
+        + (ROOT / "src/runtime/kept/opfs-plan.ts").read_text(encoding="utf-8")
+    )
 
     # GPUDevice cleanup & intentional destroy guard
     for token in (

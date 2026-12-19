@@ -406,7 +406,7 @@ def atomic_checkpoint_path(
     dtype: str | None = None,
     variant: str | None = None,
     token: str | None = None,
-) -> Generator[Path, None, None]:
+) -> Generator[Path]:
     """T1591: Exclusively reserve a unique staging path and atomically replace `target` on success."""
     final_path = Path(target)
     if not isinstance(cast(object, target), (str, Path)) or not str(target).strip() or not final_path.name or final_path.name in (".", ".."):

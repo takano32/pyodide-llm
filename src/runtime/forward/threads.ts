@@ -268,7 +268,8 @@ function recordSearchToken(state: ThreadPoolState, count: number, milliseconds: 
   const faster = candidateMs < bestMs * BETTER;
   state.searchLog.push({ best, candidate, times, faster, whileGpu });
   // T114: every verdict, so that a device's choice can be followed afterwards (the page writes it to the console)
-  state.onCompared?.({ best, candidate, bestMs, candidateMs, faster, whileGpu, tokens: times[best].length + times[candidate].length });
+  const onCompared = state.onCompared;
+  onCompared?.({ best, candidate, bestMs, candidateMs, faster, whileGpu, tokens: times[best].length + times[candidate].length });
   if (!faster) return passSearchCandidate(state);
   Object.assign(cur, { best: candidate, moved: true, far: false });
   pickNextCandidate(state);

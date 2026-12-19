@@ -25,11 +25,12 @@ import struct
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray as _NDArray
 
-NDArray: TypeAlias = np.ndarray[Any, Any]
+NDArray = _NDArray[Any]
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:

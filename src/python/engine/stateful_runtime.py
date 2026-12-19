@@ -271,11 +271,12 @@ class StatefulLayerBase(ABC):
         arrays = snap.get("arrays")
         if not isinstance(arrays, Mapping):
             raise TypeError("Snapshot missing 'arrays' mapping")
+        arrays_map = cast(Mapping[str, Any], arrays)
         current = self.state_arrays()
         for name, dst in current.items():
-            if name not in arrays:
+            if name not in arrays_map:
                 raise KeyError(f"Snapshot missing state array {name!r}")
-            src = np.asarray(arrays[name], dtype=dst.dtype)
+            src: NDArray[Any] = np.asarray(arrays_map[name], dtype=dst.dtype)
             if src.shape != dst.shape:
                 raise ValueError(f"Snapshot array {name!r} shape {src.shape} != {dst.shape}")
             dst[...] = src

@@ -590,7 +590,7 @@ def opened(hf: Mapping[str, Any], make: Mapping[str, Any]) -> Generator[Any, Any
 _DEFAULT_OPENED = opened
 
 
-def conduct(hf: Mapping[str, Any], **make: Any) -> Generator[Any, Any, None]:
+def conduct(hf: Mapping[str, Any], **make: Any) -> Generator[Any, Any, Any]:
     """The whole conversion of one model, as a generator of requests."""
     on_state = make.pop("on_state", None)
     on_progress = make.pop("on_progress", None)

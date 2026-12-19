@@ -647,29 +647,32 @@ class LlamaForwardMixin(StatefulForwardMixin):
             logits_e = self.moe_router[l] @ xb
             if self.moe_router_bias is not None:
                 logits_e = logits_e + self.moe_router_bias[l]
+            weights: NDArray[np.float32]
             if self.moe.get("router") == "sigmoid":
-                scores = np.float32(1.0) / (
-                    np.float32(1.0) + np.exp(np.clip(-logits_e, np.float32(-80.0), np.float32(80.0)))
+                scores = np.asarray(
+                    np.float32(1.0)
+                    / (np.float32(1.0) + np.exp(np.clip(-logits_e, np.float32(-80.0), np.float32(80.0)))),
+                    dtype=np.float32,
                 )
                 order = np.argsort(-scores, kind="stable")[:top_k]
-                weights = scores[order].astype(np.float32, copy=True)
+                weights = np.asarray(scores[order], dtype=np.float32).copy()
             else:
                 shifted = logits_e - np.max(logits_e)
-                probs = np.exp(shifted)
-                probs /= np.sum(probs)
+                probs = np.asarray(np.exp(shifted), dtype=np.float32)
+                probs = np.asarray(probs / np.float32(np.sum(probs)), dtype=np.float32)
                 order = np.argsort(-probs, kind="stable")[:top_k]
-                weights = probs[order].astype(np.float32, copy=True)
+                weights = np.asarray(probs[order], dtype=np.float32).copy()
             if self.moe["norm_topk"]:
                 denom = float(np.sum(weights))
                 if denom > 0.0:
-                    weights /= np.float32(denom)
+                    weights = np.asarray(weights / np.float32(denom), dtype=np.float32)
             routed_scale = self.moe.get("routed_scaling_factor")
             if routed_scale is not None and float(routed_scale) != 1.0:
-                weights = (weights * np.float32(routed_scale)).astype(np.float32, copy=False)
+                weights = np.asarray(weights * np.float32(routed_scale), dtype=np.float32)
             swiglu_limit = self.moe.get("swiglu_limit")
             swiglu_alpha = self.moe.get("swiglu_alpha", GPT_OSS_SWIGLU_ALPHA)
             hb_out = np.zeros_like(x, dtype=np.float32)
-            for eid, weight in zip(order, weights, strict=False):
+            for eid, weight in zip(order.tolist(), weights.tolist(), strict=False):
                 e = int(eid)
                 gate_v = self.moe_w1[l, e] @ xr
                 up_v = self.moe_w3[l, e] @ xr

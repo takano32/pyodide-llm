@@ -147,14 +147,14 @@ class Document:
         self.retries = self.cut = self.written = 0
         self.began, self.first = time.perf_counter(), None
 
-    def out(self, text: str) -> Generator[str, None, None]:
+    def out(self, text: str) -> Generator[str]:
         if text:
             self.written += len(text)
             if self.first is None:
                 self.first = time.perf_counter()
             yield text
 
-    def withdraw(self, start: int) -> Generator[Withdrawn, None, None]:
+    def withdraw(self, start: int) -> Generator[Withdrawn]:
         """take back what was written after start"""
         if self.written > start:
             yield Withdrawn(self.written - start)
@@ -235,7 +235,7 @@ class Document:
             self.pairs.append((source, translation))
             self.costs.append(self.count(source) + self.count(translation) + HISTORY_PAIR)
 
-    def piece(self, index: int, text: str, level: int = 0) -> Generator[str | Withdrawn | Cut, None, None]:
+    def piece(self, index: int, text: str, level: int = 0) -> Generator[str | Withdrawn | Cut]:
         """text translated (of the chunk index); where it runs away, taken back and translated again in the pieces of
         the first finer way from level (FINER) that cuts it in more than one, or, where none does, cut (last())"""
         start = self.written
@@ -267,7 +267,7 @@ class Document:
         start: int,
         reason: str,
         keep: int | None,
-    ) -> Generator[str | Withdrawn | Cut, None, None]:
+    ) -> Generator[str | Withdrawn | Cut]:
         """text that no finer way cuts, whose translation from start ran away for reason: translated once more with the
         penalized settings where there are, and what still ran away cut after its loop's first time (or kept as far as
         it ran) and marked"""
@@ -311,7 +311,7 @@ def translate_document(
     told: Callable[[int, int, str], Any] | None = None,
     penalized: Mapping[str, Any] | None = PENALIZED,
     **settings: Any,
-) -> Generator[str | Withdrawn | Cut, None, None]:
+) -> Generator[str | Withdrawn | Cut]:
     """Yield the translation of text, piece by piece as it is written."""
     tokenizer = model.tokenizer
     glossary_list = list(glossary) if glossary else []

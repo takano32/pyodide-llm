@@ -5,16 +5,16 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-_WHITESPACE = frozenset({" ", "\t", "\n", "\r"})
-_DIGITS = frozenset("0123456789")
-_NONZERO_DIGITS = frozenset("123456789")
-_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
-_ESCAPE_CHARS = frozenset('"\\/bfnrtu')
-_MAX_CONSECUTIVE_WS = 4
-_MAX_NUMBER_DIGITS = 24
-_MAX_STACK_DEPTH = 48
-_MAX_SCHEMA_NODES = 1024
-_MAX_GRAMMAR_CACHE_ENTRIES = 128
+WHITESPACE = frozenset({" ", "\t", "\n", "\r"})
+DIGITS = frozenset("0123456789")
+NONZERO_DIGITS = frozenset("123456789")
+HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+ESCAPE_CHARS = frozenset('"\\/bfnrtu')
+MAX_CONSECUTIVE_WS = 4
+MAX_NUMBER_DIGITS = 24
+MAX_STACK_DEPTH = 48
+MAX_SCHEMA_NODES = 1024
+MAX_GRAMMAR_CACHE_ENTRIES = 128
 
 
 
@@ -24,42 +24,42 @@ _MAX_GRAMMAR_CACHE_ENTRIES = 128
 
 
 @dataclass(frozen=True)
-class _CompiledObject:
+class CompiledObject:
     prop_ids: tuple[tuple[str, str, int], ...]  # (raw_key, json_encoded_key, child_schema_id)
     required_keys: frozenset[str]
     key_to_schema: tuple[tuple[str, int], ...]
 
 
 @dataclass(frozen=True)
-class _CompiledArray:
+class CompiledArray:
     item_id: int
     min_items: int
     max_items: int | None
 
 
 @dataclass(frozen=True)
-class _CompiledString:
+class CompiledString:
     min_length: int = 0
     max_length: int | None = None
     pattern: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
-class _CompiledNumber:
+class CompiledNumber:
     is_float: bool
 
 
 @dataclass(frozen=True)
-class _CompiledLiterals:
+class CompiledLiterals:
     literals: tuple[str, ...]  # canonical JSON-encoded strings
 
 
 @dataclass(frozen=True)
-class _CompiledUnion:
+class CompiledUnion:
     member_ids: tuple[int, ...]
 
 
-_CompiledNode = _CompiledObject | _CompiledArray | _CompiledString | _CompiledNumber | _CompiledLiterals | _CompiledUnion
+CompiledNode = CompiledObject | CompiledArray | CompiledString | CompiledNumber | CompiledLiterals | CompiledUnion
 
 
 # Stack frame tuples (plain tuples for fast hashing and equality):
@@ -76,16 +76,16 @@ _CompiledNode = _CompiledObject | _CompiledArray | _CompiledString | _CompiledNu
 # ("arr_item_or_end", schema_id, count, must_have_item)
 # ("arr_after_item", schema_id, count)
 
-_Frame = tuple[Any, ...]
+Frame = tuple[Any, ...]
 # Branch is (stack_tuple, ws_count)
-_Branch = tuple[tuple[_Frame, ...], int]
+Branch = tuple[tuple[Frame, ...], int]
 
 
 @dataclass(frozen=True)
 class GrammarState:
     """Immutable state of the incremental JSON Schema parser."""
 
-    branches: frozenset[_Branch]
+    branches: frozenset[Branch]
 
     def is_complete(self) -> bool:
         """True if at least one active branch has completed a valid root JSON value."""
@@ -102,36 +102,36 @@ class GrammarState:
 
 
 @dataclass(frozen=True)
-class _CompiledGrammarPlan:
+class CompiledGrammarPlan:
     """Immutable compiled schema IR and shared automaton transition caches."""
 
     schema: dict[str, Any]
-    nodes: tuple[_CompiledNode | None, ...]
+    nodes: tuple[CompiledNode | None, ...]
     root_id: int
     initial_state: GrammarState
     char_cache: dict[tuple[GrammarState, str], GrammarState]
     first_chars_cache: dict[GrammarState, frozenset[str]]
 
 __all__ = [
+    "Branch",
+    "CompiledArray",
+    "CompiledGrammarPlan",
+    "CompiledLiterals",
+    "CompiledNode",
+    "CompiledNumber",
+    "CompiledObject",
+    "CompiledString",
+    "CompiledUnion",
+    "DIGITS",
+    "ESCAPE_CHARS",
+    "Frame",
     "GrammarState",
-    "_Branch",
-    "_CompiledArray",
-    "_CompiledGrammarPlan",
-    "_CompiledLiterals",
-    "_CompiledNode",
-    "_CompiledNumber",
-    "_CompiledObject",
-    "_CompiledString",
-    "_CompiledUnion",
-    "_DIGITS",
-    "_ESCAPE_CHARS",
-    "_Frame",
-    "_HEX_DIGITS",
-    "_MAX_CONSECUTIVE_WS",
-    "_MAX_GRAMMAR_CACHE_ENTRIES",
-    "_MAX_NUMBER_DIGITS",
-    "_MAX_SCHEMA_NODES",
-    "_MAX_STACK_DEPTH",
-    "_NONZERO_DIGITS",
-    "_WHITESPACE",
+    "HEX_DIGITS",
+    "MAX_CONSECUTIVE_WS",
+    "MAX_GRAMMAR_CACHE_ENTRIES",
+    "MAX_NUMBER_DIGITS",
+    "MAX_SCHEMA_NODES",
+    "MAX_STACK_DEPTH",
+    "NONZERO_DIGITS",
+    "WHITESPACE",
 ]
