@@ -61,14 +61,25 @@ if (header) {
     { once: true },
   );
 }
-void import("../styles/chat/panels.css");
-void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
-void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
-void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());
-void import("./context-meter.ts").then(({ mountContextMeterUI }) => mountContextMeterUI());
-void import("./shortcuts.ts").then(({ mountKeyboardShortcuts }) => mountKeyboardShortcuts());
-void import("./branches.ts").then(({ mountBranchesAndTemplatesUI }) => mountBranchesAndTemplatesUI());
-void import("./thermal-badge.ts").then(({ mountThermalBadgeUI }) => mountThermalBadgeUI());
+// T3164.2.1: Yield non-critical secondary panel imports past initial paint to cut TBT.
+const scheduleSecondaryPanels = (task: () => void): void => {
+  const ric = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
+  if (typeof ric === "function") {
+    ric(() => task(), { timeout: 600 });
+  } else {
+    setTimeout(task, 0);
+  }
+};
+scheduleSecondaryPanels(() => {
+  void import("../styles/chat/panels.css");
+  void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
+  void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
+  void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());
+  void import("./context-meter.ts").then(({ mountContextMeterUI }) => mountContextMeterUI());
+  void import("./shortcuts.ts").then(({ mountKeyboardShortcuts }) => mountKeyboardShortcuts());
+  void import("./branches.ts").then(({ mountBranchesAndTemplatesUI }) => mountBranchesAndTemplatesUI());
+  void import("./thermal-badge.ts").then(({ mountThermalBadgeUI }) => mountThermalBadgeUI());
+});
 
 // T1014: Load settings-only management modules on first #settings open / trigger click.
 let managementPanelsLoaded = false;

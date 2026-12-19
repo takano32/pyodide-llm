@@ -53,7 +53,11 @@ async function siteWorker() {
   const page = await textOf(site!);
   for (const script of new Set(page.match(/_astro\/[\w.-]+\.js/g) ?? [])) {
     const worker = /\bworker\.[\w-]{6,}\.js/.exec(await textOf(new URL(String(script), site!)))?.[0];
-    if (worker) return textOf(new URL(`_astro/${worker}`, site!).href);
+    if (worker) {
+      const body = await textOf(new URL(`_astro/${worker}`, site!).href);
+      const builtChunk = /\bworker-built\.[\w-]{6,}\.js/.exec(body)?.[0];
+      return builtChunk ? `${body}\n${await textOf(new URL(`_astro/${builtChunk}`, site!).href)}` : body;
+    }
   }
   return null;  // (no bundled worker: the built files are at the site's root)
 }

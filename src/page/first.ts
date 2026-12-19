@@ -12,7 +12,7 @@ import { loadingAwake, root, worker } from "./receiver.ts";
 import { urlLooked } from "./choose.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 
-(async () => {
+const bootOpeningModel = async (): Promise<void> => {
   // T3155.2.1: Hydrate the opening catalog model's full recipe from the lazy recipes.json chunk.
   if (model.id !== "local") {
     const hydrated = await loadModelEntryAsync(model.id);
@@ -32,6 +32,13 @@ import type { ToWorker } from "../runtime/contracts/messages.ts";
     loadingAwake.start();
     worker.postMessage({ type: "init", root, search: location.search, model: weighed(model), load: loads, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
   }
-})();
+};
+// T3164.2.1: Start heavy recipe hydration and worker boot after initial paint to avoid main-thread TBT spikes.
+const firstRic = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
+if (typeof firstRic === "function") {
+  firstRic(() => { void bootOpeningModel(); }, { timeout: 400 });
+} else {
+  setTimeout(() => { void bootOpeningModel(); }, 0);
+}
 
 activeModelId.value = model.id;
