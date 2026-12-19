@@ -55,9 +55,13 @@ export async function showKept() {
   const catalogModels = models.length > 0 ? await loadCatalogEntriesAsync() : [];
   keptEntries = models.length > 0 ? keptOf(models, catalogModels.filter((entry): entry is Remote => !!entry.hf).map((entry) => weighed(entry))) : new Set();
   keptModelIds.value = keptEntries;
+  if (keptEntries.size > 0) populateAllHfModelOptions();
   for (const option of select.querySelectorAll("option")) {
-    const entry = CATALOG_INDEX.models.find(({ id }) => id === option.value);
-    if (entry?.group === "hf") option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
+    const entry = catalogIndexById.get(option.value);
+    if (entry?.group === "hf") {
+      const desired = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
+      if (option.textContent !== desired) option.textContent = desired;
+    }
   }
   const partials = await listPartials().catch((error): Awaited<ReturnType<typeof listPartials>> => {
     console.warn(`kept: partial conversions could not be listed (${String(error)}): shown as none`);
@@ -229,18 +233,60 @@ export async function keptAsBlocks(entry: Unlisted) {
   return keptWithBlocks(entry, await listed());
 }
 
+const catalogIndexById = new Map(CATALOG_INDEX.models.map((entry) => [entry.id, entry]));
+
+// T3164.2.2: Populate initial <select id="model"> with site/original/active options only (~15 nodes)
+// and defer the remaining ~2,140 Hugging Face <option> elements until interaction or post-load settle
+// so initial layout avoids measuring 2,154 option strings synchronously.
+let hfGroupEl: HTMLOptGroupElement | null = null;
+let otherOptionEl: HTMLOptionElement | null = null;
+let allHfOptionsPopulated = false;
+const initialHfIds = new Set<string>();
+
+export function populateAllHfModelOptions(): void {
+  if (allHfOptionsPopulated || !hfGroupEl) return;
+  allHfOptionsPopulated = true;
+  const frag = document.createDocumentFragment();
+  for (const entry of CATALOG_INDEX.models) {
+    if (entry.group !== "hf" || initialHfIds.has(entry.id)) continue;
+    const suffix = keptEntries.has(entry.id) ? " · kept in this browser" : "";
+    frag.append(new Option(`${entry.name} — ${entry.note}${suffix}`, entry.id));
+  }
+  if (otherOptionEl && otherOptionEl.parentNode === hfGroupEl) {
+    hfGroupEl.insertBefore(frag, otherOptionEl);
+  } else {
+    hfGroupEl.append(frag);
+  }
+}
+
 // three groups: what the site was built with, the unquantized originals, and what comes from Hugging Face
 for (const [group, label] of Object.entries(CATALOG_GROUPS)) {
   const options = document.createElement("optgroup");
   options.label = label;
-  for (const { id, name, note } of CATALOG_INDEX.models.filter((entry) => entry.group === group)) {
-    options.append(new Option(`${name} — ${note}`, id));
-  }
   if (group === "hf") {
-    options.append(new Option(OTHER_REPOSITORY, OTHER));  // T88, T309
+    hfGroupEl = options;
+    const activeEntry = catalogIndexById.get(model.id);
+    if (activeEntry?.group === "hf") {
+      initialHfIds.add(activeEntry.id);
+      options.append(new Option(`${activeEntry.name} — ${activeEntry.note}`, activeEntry.id));
+    }
+    otherOptionEl = new Option(OTHER_REPOSITORY, OTHER);  // T88, T309
+    options.append(otherOptionEl);
+  } else {
+    for (const { id, name, note } of CATALOG_INDEX.models) {
+      if (entryGroupMatches(group, id)) {
+        options.append(new Option(`${name} — ${note}`, id));
+      }
+    }
   }
   select.append(options);
 }
+function entryGroupMatches(group: string, id: string): boolean {
+  return catalogIndexById.get(id)?.group === group;
+}
+select.addEventListener("pointerdown", populateAllHfModelOptions, { once: true, passive: true });
+select.addEventListener("focus", populateAllHfModelOptions, { once: true });
+select.addEventListener("keydown", populateAllHfModelOptions, { once: true, passive: true });
 showKept();
 if (fromUrl) {
   select.add(new Option(`${fromUrl.name} — ${fromUrl.note}`, "local"));

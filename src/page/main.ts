@@ -4,7 +4,7 @@ import "./address.ts";
 import "./remembered.ts";
 import "./opening.ts";
 import "./model.ts";
-import "./list.ts";
+import { populateAllHfModelOptions } from "./list.ts";
 import "./settings.ts";
 import "./draw.ts";
 import "./isolation.ts";
@@ -50,6 +50,7 @@ const scheduleSecondaryPanels = (task: () => void): void => {
   }
 };
 scheduleSecondaryPanels(() => {
+  populateAllHfModelOptions();
   void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
 });
 mountStatusIndicator(document.getElementById("status"));
