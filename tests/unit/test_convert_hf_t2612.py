@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import pickle
 import struct
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -170,7 +169,9 @@ def test_conversion_and_manifest_are_deterministic_and_idempotent(tmp_path: Path
     assert convert_hf.main(["--verify-manifest", str(manifest_path)]) == 1
 
 
-def test_cli_argument_validation_rejects_invalid_flags_and_values(tmp_path: Path) -> None:
+def test_cli_argument_validation_rejects_invalid_flags_and_values(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     model_dir = _make_synthetic_llama_dir(tmp_path / "model")
 
     bad_invocations = [
@@ -183,14 +184,10 @@ def test_cli_argument_validation_rejects_invalid_flags_and_values(tmp_path: Path
         (["--unknown-flag"], "unrecognized arguments"),
     ]
     for argv, expected_err in bad_invocations:
-        proc = subprocess.run(
-            [sys.executable, str(SCRIPT_PATH), *argv],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert proc.returncode == 2, f"expected exit 2 for {argv}, got {proc.returncode}"
-        assert expected_err in proc.stderr
+        with pytest.raises(SystemExit) as exc:
+            convert_hf.main(argv)
+        assert exc.value.code == 2, f"expected exit 2 for {argv}, got {exc.value.code}"
+        assert expected_err in capsys.readouterr().err
 
 
 def test_cli_error_handling_for_missing_dirs_configs_weights_and_manifests(

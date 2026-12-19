@@ -14,7 +14,7 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 DEFAULT_ALLOWED_MODULES: frozenset[str] = frozenset(
     {
@@ -127,7 +127,8 @@ class ExecutionResult:
 
 def _normalize_mount_path(raw_path: str) -> str:
     """Normalize a virtual attachment path and reject traversal/backslash/NUL escapes."""
-    if not isinstance(raw_path, str) or not raw_path.strip():
+    raw_path_obj = cast(object, raw_path)
+    if not isinstance(raw_path_obj, str) or not raw_path_obj.strip():
         raise SandboxSecurityError("Attachment path must be a non-empty string")
     if "\x00" in raw_path or "\\" in raw_path:
         raise SandboxSecurityError(f"Unsafe attachment path: {raw_path!r}")
@@ -147,7 +148,8 @@ def _prepare_ro_mounts(
     if not ro_mounts:
         return {}
     snapshots: dict[str, bytes] = {}
-    for raw_name, source in ro_mounts.items():
+    for raw_name, raw_source in ro_mounts.items():
+        source = cast(object, raw_source)
         key = _normalize_mount_path(raw_name)
         if isinstance(source, bytes):
             snapshots[key] = source
@@ -404,9 +406,11 @@ def _make_safe_builtins(
             newline: str | None = None,
         ) -> io.StringIO | io.BytesIO:
             del buffering
-            if not isinstance(file, str):
+            file_obj = cast(object, file)
+            if not isinstance(file_obj, str):
                 raise SandboxSecurityError("Only string attachment paths are allowed in sandbox open()")
-            if not isinstance(mode, str) or mode not in _READ_ONLY_MODES:
+            mode_obj = cast(object, mode)
+            if not isinstance(mode_obj, str) or mode_obj not in _READ_ONLY_MODES:
                 raise SandboxSecurityError(
                     f"Mounted attachments are read-only; disallowed open() mode: {mode!r}"
                 )
@@ -690,7 +694,8 @@ def reset_sandbox_state(
         return _DEFAULT_SANDBOX_SESSION.reset()
     if isinstance(target, SandboxSession):
         return target.reset()
-    if isinstance(target, dict):
+    raw_target = cast(object, target)
+    if isinstance(raw_target, dict):
         cleared = sorted(k for k in target if k != "__builtins__")
         preserved_builtins = target.get("__builtins__")
         target.clear()

@@ -18,63 +18,118 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
 import struct
 import sys
-import time
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 import numpy as np
 
-# the format and the arithmetic are shared with the converter, which also writes int8 directly
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
-from convert.imatrix import (
-    MIXED_PRECISION_PROFILES,
-    ImatrixCollector,
-    ImatrixData,
-    build_mixed_precision_plan,
-    read_imatrix,
-    read_mixed_precision_plan,
-    resolve_importance,
-    resolve_layer_precision,
-    validate_mixed_precision_plan,
-)
-from convert.superblocks import (
-    pack_q6_k,
-    q4_k,
-    q6_k,
-    quantize_int6_imatrix,
-    quantize_int8_imatrix,
-    quantize_q4_k_imatrix,
-)
-from engine.packing import unpack6
-from llama2_convert import Writer
-from llm import dtype_of, file_size, placed, tensor_rows
+NDArray: TypeAlias = np.ndarray[Any, Any]
 
-BENCH_FORMATS = ("int8", "int6", "q4_k", "q6_k")
-DEFAULT_MAX_PPL_DELTA_PCT: dict[str, float] = {
-    "int8": 1.0,
-    "int6": 2.0,
-    "q6_k": 2.0,
-    "q4_k": 10.0,
-}
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+# the format and the arithmetic are shared with the converter, which also writes int8 directly
+_SRC_PYTHON = str(Path(__file__).resolve().parent.parent / "src" / "python")
+if _SRC_PYTHON not in sys.path:
+    sys.path.insert(0, _SRC_PYTHON)
+
+import llama2_convert as _l2c
+import llm as _llm_mod
+from _quantize_bench import (
+    BENCH_FORMATS as BENCH_FORMATS,
+)
+from _quantize_bench import (
+    DEFAULT_MAX_PPL_DELTA_PCT as DEFAULT_MAX_PPL_DELTA_PCT,
+)
+from _quantize_bench import (
+    compute_perplexity as compute_perplexity,
+)
+from _quantize_bench import (
+    pack_q6_k as pack_q6_k,
+)
+from _quantize_bench import (
+    q4_k as q4_k,
+)
+from _quantize_bench import (
+    q6_k as q6_k,
+)
+from _quantize_bench import (
+    quantize_dequantize_matrix as quantize_dequantize_matrix,
+)
+from _quantize_bench import (
+    quantize_int6_imatrix as quantize_int6_imatrix,
+)
+from _quantize_bench import (
+    quantize_int8_imatrix as quantize_int8_imatrix,
+)
+from _quantize_bench import (
+    quantize_mixed_precision_weights as quantize_mixed_precision_weights,
+)
+from _quantize_bench import (
+    quantize_q4_k_imatrix as quantize_q4_k_imatrix,
+)
+from _quantize_bench import (
+    resolve_importance as resolve_importance,
+)
+from _quantize_bench import (
+    run_ppl_bench as run_ppl_bench,
+)
+from convert.imatrix import (
+    MIXED_PRECISION_PROFILES as MIXED_PRECISION_PROFILES,
+)
+from convert.imatrix import (
+    ImatrixCollector as ImatrixCollector,
+)
+from convert.imatrix import (
+    ImatrixData as ImatrixData,
+)
+from convert.imatrix import (
+    build_mixed_precision_plan as build_mixed_precision_plan,
+)
+from convert.imatrix import (
+    read_imatrix as read_imatrix,
+)
+from convert.imatrix import (
+    read_mixed_precision_plan as read_mixed_precision_plan,
+)
+from convert.imatrix import (
+    resolve_layer_precision as resolve_layer_precision,
+)
+from convert.imatrix import (
+    validate_mixed_precision_plan as validate_mixed_precision_plan,
+)
+from engine.packing import unpack6 as unpack6
+
+_l2c_any: Any = _l2c
+_llm_any: Any = _llm_mod
+Writer: Any = _l2c_any.Writer
+dtype_of: Callable[[Any], str] = _llm_any.dtype_of
+file_size: Callable[..., int] = _llm_any.file_size
+placed: Callable[..., list[Any]] = _llm_any.placed
+tensor_rows: Callable[..., list[Any]] = _llm_any.tensor_rows
 
 
 class File:
     """The Writer's sink: the checkpoint straight to a file, a tensor at a time. The file is made when the Writer
     opens it, after the dtype was found to suit the rows (int6 refuses rows that are not whole groups of 32)."""
 
-    def __init__(self, path):
-        self.path, self.f = path, None
+    def __init__(self, path: str | Path) -> None:
+        self.path: str | Path = path
+        self.f: io.BufferedWriter | None = None
 
-    def open(self, size, header, dtype, form):
-        self.f = open(self.path, "wb")  # noqa: SIM115 (closed in close())
+    def open(self, size: int, header: Any, dtype: Any, form: Any) -> None:
+        del header, dtype, form
+        self.f = io.BufferedWriter(io.FileIO(self.path, "wb"))
         self.f.truncate(size)
 
-    def write(self, offset, raw):
+    def write(self, offset: int, raw: NDArray) -> None:
         assert self.f is not None
         self.f.seek(offset)
         self.f.write(raw.tobytes())
@@ -125,293 +180,6 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _dequantize_packed_int6(packed: np.ndarray, scales: np.ndarray, rows: int, cols: int) -> np.ndarray:
-    """Unpack 6-bit packed bytes via engine.packing.unpack6 with group-32 float32 scales."""
-    vals = unpack6(np.asarray(packed, dtype=np.uint8).reshape(-1)).reshape(rows, cols // 32, 32).astype(np.float32)
-    sc = np.asarray(scales, dtype=np.float32).reshape(rows, cols // 32, 1)
-    return (vals * sc).reshape(rows, cols)
-
-
-def quantize_dequantize_matrix(
-    weight: np.ndarray,
-    fmt: str,
-    *,
-    importance: np.ndarray | None = None,
-) -> np.ndarray:
-    """Round-trip a 2D float32 weight matrix through int8, int6, q4_k, or q6_k (optionally imatrix-weighted)."""
-    w = np.asarray(weight, dtype=np.float32)
-    if w.ndim != 2:
-        raise ValueError(f"Expected 2D matrix, got shape {w.shape}")
-    rows, cols = w.shape
-    fmt_key = fmt.lower()
-    if fmt_key == "int8":
-        q, sc = quantize_int8_imatrix(w, importance)
-        return (q.reshape(rows, cols // 32, 32).astype(np.float32) * sc.reshape(rows, cols // 32, 1)).reshape(rows, cols)
-    if fmt_key == "int6":
-        packed, sc = quantize_int6_imatrix(w, importance)
-        return _dequantize_packed_int6(packed, sc, rows, cols)
-    if fmt_key == "q4_k":
-        raw = quantize_q4_k_imatrix(w, importance)
-        blocks = np.frombuffer(raw.tobytes(), dtype=np.uint8).reshape(rows * (cols // 256), 144)
-        return q4_k(blocks).reshape(rows, cols).astype(np.float32)
-    if fmt_key == "q6_k":
-        raw = pack_q6_k(w)
-        blocks = np.frombuffer(raw.tobytes(), dtype=np.uint8).reshape(rows * (cols // 256), 210)
-        return q6_k(blocks).reshape(rows, cols).astype(np.float32)
-    raise ValueError(f"Unsupported benchmark quantization format: {fmt!r} (expected one of {BENCH_FORMATS})")
-
-
-def quantize_mixed_precision_weights(
-    weights: Mapping[str, np.ndarray],
-    plan: Mapping[str, Any],
-    *,
-    imatrix: ImatrixData | None = None,
-    skip_names: Collection[str] = ("embed", "token_embd.weight"),
-) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
-    """Apply a standardized mixed-precision plan across a dictionary of 2D weight matrices."""
-    valid_plan = validate_mixed_precision_plan(plan)
-    skip_set = set(skip_names)
-    q_weights: dict[str, np.ndarray] = {}
-    layer_dtypes: dict[str, str] = {}
-    dtype_counts: dict[str, int] = {}
-    matched_layers = 0
-    fallback_layers = 0
-
-    for name, mat in weights.items():
-        if name in skip_set or np.asarray(mat).ndim != 2:
-            q_weights[name] = mat
-            continue
-        dt, matched = resolve_layer_precision(valid_plan, name)
-        if matched:
-            matched_layers += 1
-        else:
-            fallback_layers += 1
-        imp_vec: np.ndarray | None = None
-        if imatrix is not None:
-            imp_vec, _ = resolve_importance(imatrix, name, int(np.asarray(mat).shape[-1]))
-        q_weights[name] = quantize_dequantize_matrix(mat, dt, importance=imp_vec)
-        layer_dtypes[name] = dt
-        dtype_counts[dt] = dtype_counts.get(dt, 0) + 1
-
-    return q_weights, {
-        "profile": valid_plan["profile"],
-        "matched_layers": matched_layers,
-        "fallback_layers": fallback_layers,
-        "layer_dtypes": layer_dtypes,
-        "dtype_counts": dict(sorted(dtype_counts.items())),
-        "estimated_bits_per_weight": valid_plan["estimated_bits_per_weight"],
-    }
-
-
-def _rmsnorm(x: np.ndarray, eps: float = 1e-5) -> np.ndarray:
-    return x / np.sqrt(np.mean(x * x, axis=-1, keepdims=True) + eps)
-
-
-def _silu(x: np.ndarray) -> np.ndarray:
-    return x / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
-
-
-def _forward_tiny_lm(weights: dict[str, np.ndarray], token_ids: Sequence[int]) -> np.ndarray:
-    """Deterministic 2-layer SwiGLU transformer forward pass returning logits [T, V]."""
-    x = weights["embed"][np.asarray(token_ids, dtype=np.int64)]  # [T, D]
-    t_len, dim = x.shape
-    scale = 1.0 / math.sqrt(float(dim))
-    causal_mask = np.triu(np.full((t_len, t_len), -1e9, dtype=np.float32), k=1)
-
-    for layer in range(2):
-        h = _rmsnorm(x)
-        q = h @ weights[f"l{layer}.wq"].T
-        k = h @ weights[f"l{layer}.wk"].T
-        v = h @ weights[f"l{layer}.wv"].T
-        scores = (q @ k.T) * scale + causal_mask
-        scores = scores - np.max(scores, axis=-1, keepdims=True)
-        probs = np.exp(scores)
-        probs = probs / np.sum(probs, axis=-1, keepdims=True)
-        attn = (probs @ v) @ weights[f"l{layer}.wo"].T
-        x = x + attn
-
-        h2 = _rmsnorm(x)
-        gate = _silu(h2 @ weights[f"l{layer}.w1"].T)
-        up = h2 @ weights[f"l{layer}.w3"].T
-        x = x + (gate * up) @ weights[f"l{layer}.w2"].T
-
-    return _rmsnorm(x) @ weights["lm_head"].T
-
-
-def compute_perplexity(logits: np.ndarray, target_ids: Sequence[int]) -> float:
-    """Compute autoregressive perplexity exp(mean(cross_entropy)) over [T, V] logits."""
-    if len(target_ids) == 0:
-        raise ValueError("target_ids must be non-empty")
-    arr = np.asarray(logits, dtype=np.float64)
-    if arr.shape[0] != len(target_ids):
-        raise ValueError(f"logits length {arr.shape[0]} != target_ids length {len(target_ids)}")
-    shifted = arr - np.max(arr, axis=-1, keepdims=True)
-    log_probs = shifted - np.log(np.sum(np.exp(shifted), axis=-1, keepdims=True))
-    nll = -log_probs[np.arange(len(target_ids)), np.asarray(target_ids, dtype=np.int64)]
-    return float(math.exp(float(np.mean(nll))))
-
-
-def _collect_tiny_lm_imatrix(weights: Mapping[str, np.ndarray], token_ids: Sequence[int]) -> ImatrixData:
-    """Collect per-layer activation E[x^2] statistics on the synthetic tiny LM for mixed-precision benchmarking."""
-    collector = ImatrixCollector(dataset_name="bench_ppl")
-    x = weights["embed"][np.asarray(token_ids, dtype=np.int64)]
-    t_len, dim = x.shape
-    scale = 1.0 / math.sqrt(float(dim))
-    causal_mask = np.triu(np.full((t_len, t_len), -1e9, dtype=np.float32), k=1)
-
-    for layer in range(2):
-        h = _rmsnorm(x)
-        collector.observe(f"blk.{layer}.attn_q.weight", h)
-        collector.observe(f"blk.{layer}.attn_k.weight", h)
-        collector.observe(f"blk.{layer}.attn_v.weight", h)
-        q = h @ weights[f"l{layer}.wq"].T
-        k = h @ weights[f"l{layer}.wk"].T
-        v = h @ weights[f"l{layer}.wv"].T
-        scores = (q @ k.T) * scale + causal_mask
-        scores = scores - np.max(scores, axis=-1, keepdims=True)
-        probs = np.exp(scores)
-        probs = probs / np.sum(probs, axis=-1, keepdims=True)
-        attn_in = probs @ v
-        collector.observe(f"blk.{layer}.attn_output.weight", attn_in)
-        x = x + attn_in @ weights[f"l{layer}.wo"].T
-
-        h2 = _rmsnorm(x)
-        collector.observe(f"blk.{layer}.ffn_gate.weight", h2)
-        collector.observe(f"blk.{layer}.ffn_up.weight", h2)
-        gate = _silu(h2 @ weights[f"l{layer}.w1"].T)
-        up = h2 @ weights[f"l{layer}.w3"].T
-        ffn_in = gate * up
-        collector.observe(f"blk.{layer}.ffn_down.weight", ffn_in)
-        x = x + ffn_in @ weights[f"l{layer}.w2"].T
-
-    collector.observe("output.weight", _rmsnorm(x))
-    return collector.build()
-
-
-def run_ppl_bench(
-    formats: Sequence[str] = BENCH_FORMATS,
-    *,
-    max_ppl_delta_pct: float | None = None,
-    seed: int = 1146,
-    vocab_size: int = 64,
-    dim: int = 256,
-    seq_len: int = 32,
-    mixed_precision_profile: str | None = None,
-    mixed_precision_plan: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Run a fast (<1s) deterministic PPL degradation benchmark across int8, int6, Q4_K, and Q6_K (T1146)."""
-    if dim % 256 != 0:
-        raise ValueError(f"dim must be a multiple of 256 for Q4_K/Q6_K superblocks, got {dim}")
-    if seq_len < 2:
-        raise ValueError(f"seq_len must be >= 2, got {seq_len}")
-    fmt_list = [f.strip().lower() for f in formats if f.strip()]
-    if not fmt_list:
-        raise ValueError("At least one quantization format is required")
-    for fmt in fmt_list:
-        if fmt not in BENCH_FORMATS:
-            raise ValueError(f"Unsupported format {fmt!r}; expected one of {BENCH_FORMATS}")
-
-    started = time.perf_counter()
-    rng = np.random.default_rng(seed)
-    std = 1.0 / math.sqrt(float(dim))
-    base_weights: dict[str, np.ndarray] = {
-        "embed": rng.normal(0.0, std, size=(vocab_size, dim)).astype(np.float32),
-        "lm_head": rng.normal(0.0, std, size=(vocab_size, dim)).astype(np.float32),
-    }
-    for layer in range(2):
-        for proj in ("wq", "wk", "wv", "wo", "w1", "w2", "w3"):
-            base_weights[f"l{layer}.{proj}"] = rng.normal(0.0, std, size=(dim, dim)).astype(np.float32)
-
-    tokens = [int(x) for x in rng.integers(0, vocab_size, size=seq_len + 1)]
-    inputs, targets = tokens[:-1], tokens[1:]
-
-    fp32_logits = _forward_tiny_lm(base_weights, inputs)
-    fp32_ppl = compute_perplexity(fp32_logits, targets)
-
-    results: list[dict[str, Any]] = []
-    all_passed = True
-    for fmt in fmt_list:
-        t0 = time.perf_counter()
-        q_weights = {
-            name: (quantize_dequantize_matrix(mat, fmt) if name != "embed" else mat)
-            for name, mat in base_weights.items()
-        }
-        q_logits = _forward_tiny_lm(q_weights, inputs)
-        q_ppl = compute_perplexity(q_logits, targets)
-        delta_pct = ((q_ppl - fp32_ppl) / fp32_ppl) * 100.0 if fp32_ppl > 0 else 0.0
-        max_logit_err = float(np.max(np.abs(q_logits - fp32_logits)))
-        threshold = DEFAULT_MAX_PPL_DELTA_PCT[fmt] if max_ppl_delta_pct is None else float(max_ppl_delta_pct)
-        passed = math.isfinite(q_ppl) and delta_pct <= threshold
-        if not passed:
-            all_passed = False
-        results.append(
-            {
-                "format": fmt,
-                "ppl_fp32": round(fp32_ppl, 6),
-                "ppl_quant": round(q_ppl, 6),
-                "ppl_delta_pct": round(delta_pct, 4),
-                "max_allowed_delta_pct": threshold,
-                "max_logit_abs_err": round(max_logit_err, 6),
-                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-                "passed": passed,
-            }
-        )
-
-    if mixed_precision_profile is not None and mixed_precision_plan is not None:
-        raise ValueError("Cannot combine mixed_precision_profile with mixed_precision_plan.")
-
-    mixed_result: dict[str, Any] | None = None
-    if mixed_precision_profile is not None or mixed_precision_plan is not None:
-        t0 = time.perf_counter()
-        bench_im = _collect_tiny_lm_imatrix(base_weights, inputs)
-        plan = (
-            validate_mixed_precision_plan(mixed_precision_plan)
-            if mixed_precision_plan is not None
-            else build_mixed_precision_plan(bench_im, profile=str(mixed_precision_profile))
-        )
-        q_weights, mp_report = quantize_mixed_precision_weights(base_weights, plan, imatrix=bench_im)
-        q_logits = _forward_tiny_lm(q_weights, inputs)
-        q_ppl = compute_perplexity(q_logits, targets)
-        delta_pct = ((q_ppl - fp32_ppl) / fp32_ppl) * 100.0 if fp32_ppl > 0 else 0.0
-        max_logit_err = float(np.max(np.abs(q_logits - fp32_logits)))
-        threshold = (
-            DEFAULT_MAX_PPL_DELTA_PCT.get(plan["low_precision_dtype"], 10.0)
-            if max_ppl_delta_pct is None
-            else float(max_ppl_delta_pct)
-        )
-        passed = math.isfinite(q_ppl) and delta_pct <= threshold
-        if not passed:
-            all_passed = False
-        mixed_result = {
-            "format": f"mixed:{plan['profile']}",
-            "profile": plan["profile"],
-            "ppl_fp32": round(fp32_ppl, 6),
-            "ppl_quant": round(q_ppl, 6),
-            "ppl_delta_pct": round(delta_pct, 4),
-            "max_allowed_delta_pct": threshold,
-            "max_logit_abs_err": round(max_logit_err, 6),
-            "estimated_bits_per_weight": mp_report["estimated_bits_per_weight"],
-            "dtype_counts": mp_report["dtype_counts"],
-            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-            "passed": passed,
-        }
-        results.append(mixed_result)
-
-    report_out: dict[str, Any] = {
-        "seed": seed,
-        "dim": dim,
-        "vocab_size": vocab_size,
-        "seq_len": seq_len,
-        "ppl_fp32": round(fp32_ppl, 6),
-        "elapsed_ms": round((time.perf_counter() - started) * 1000.0, 2),
-        "passed": all_passed,
-        "results": results,
-    }
-    if mixed_result is not None:
-        report_out["mixed_precision"] = mixed_result
-    return report_out
-
-
 def quantize_checkpoint(
     input_path: str | Path,
     output_path: str | Path,
@@ -459,9 +227,9 @@ def quantize_checkpoint(
     rows = tensor_rows(header)
     if file_size(rows, dtype_of("float32")) != len(data):
         raise ValueError("not a float32 legacy checkpoint")
-    active_importance: list[np.ndarray | None] = [None]
+    active_importance: list[NDArray | None] = [None]
 
-    def _imatrix_quantize_rows(matrix_rows: np.ndarray, kind_name: str):
+    def _imatrix_quantize_rows(matrix_rows: NDArray, kind_name: str) -> tuple[NDArray, NDArray]:
         imp = active_importance[0]
         if kind_name == "int6":
             return quantize_int6_imatrix(matrix_rows, imp)

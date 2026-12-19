@@ -142,7 +142,7 @@ def test_unconvertible_single_source_of_truth(
 
     by_id = {m["id"]: m for m in catalog_data["models"]}
     recipes = recipes_data["recipes"]
-    assert isinstance(format_check.UNCONVERTIBLE, dict) and format_check.UNCONVERTIBLE
+    assert isinstance(format_check.UNCONVERTIBLE, dict)
     for mid, reason in format_check.UNCONVERTIBLE.items():
         assert mid in by_id, f"UNCONVERTIBLE entry {mid!r} missing from catalog/models.json"
         assert mid in recipes, f"UNCONVERTIBLE entry {mid!r} missing from catalog/generated/recipes.json"

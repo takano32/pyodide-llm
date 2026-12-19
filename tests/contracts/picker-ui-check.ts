@@ -3,6 +3,7 @@
 // native <select id="model"> + mobile CSS compatibility.
 //
 //   node tests/contracts/picker-ui-check.ts
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -87,14 +88,7 @@ assert.deepEqual(loadPinnedModels(store), []);
 const indexHtml = fs.readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
 assert.match(indexHtml, /<select id="model"/, "index.html must keep <select id=\"model\"> for ?model= and E2E");
 
-const pickerCss = [
-  "../../src/styles/picker.css",
-  "../../src/styles/tokens.css",
-  "../../src/styles/picker/modal.css",
-  "../../src/styles/picker/filters.css",
-  "../../src/styles/picker/cards.css",
-  "../../src/styles/picker/detail.css",
-].map((rel) => fs.readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8")).join("\n");
+const pickerCss = readCssBundle("src/styles/picker.css");
 assert.match(pickerCss, /\.picker-native-select\b/, "picker.css must style .picker-native-select");
 assert.match(pickerCss, /@media\s*\(max-width:\s*(?:720|820)px\)/, "picker.css must include mobile breakpoint");
 assert.match(pickerCss, /\.picker-family\s*\{[^}]*flex-shrink:\s*0;/, "picker.css must prevent .picker-family from collapsing in flex column");

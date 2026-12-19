@@ -1,28 +1,36 @@
 """T2601: Audit and resilience tests for scripts/build_benchmark_tables.py."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
-import subprocess
-import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from scripts import build_benchmark_tables as bbt
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "build_benchmark_tables.py"
 
-
-def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), *args],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = bbt.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def _sample_archive(

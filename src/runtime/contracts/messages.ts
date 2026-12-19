@@ -15,8 +15,7 @@
 // what its receiver takes (MessageEvent<ToWorker>) and by `satisfies` at every postMessage().
 // tests/worker/worker-modules-check.ts still holds the kinds and the keys the worker posts and reads to these types: it says
 // a key that is in the type and written nowhere, and a postMessage() without its `satisfies`, which tsc does not.
-import type { Dtype } from "./form.ts";
-import type { Options } from "./python.ts";
+import type { Dtype, Options } from "./form.ts";
 import type { PYTHON_OVERRIDES } from "../built/facts/overrides.ts";
 
 /** Discriminated union of model sources accepted by the worker, distinguished by `hf`, `file`, `url`, and `translation`. */

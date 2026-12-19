@@ -43,11 +43,20 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Set up Python and Node
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/setup-env
         with:
           python: '3.14'
-          node: 'true'
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
+          pip: 'numpy pytest pytest-xdist tokenizers<1 regex sentencepiece jinja2 setuptools ruff pyright'
 
       - name: Cache WASM kernels
         id: kernels-cache
@@ -55,13 +64,6 @@ jobs:
         with:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
-
-      - name: Cache node_modules
-        id: npm-cache
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
       - name: Cache test models
         id: models-cache
@@ -86,14 +88,8 @@ jobs:
           key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
       - name: Download and convert the models, compile the kernels
-        env:
-          PIP_DISABLE_PIP_VERSION_CHECK: '1'
         run: |
           t0=$(date +%s)
-          pip install --quiet --no-input numpy pytest pytest-xdist "tokenizers<1" regex sentencepiece jinja2 setuptools ruff pyright
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
           fi

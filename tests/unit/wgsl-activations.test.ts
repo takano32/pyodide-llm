@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { wgslConst, wgslFn } from "../../src/runtime/shaders/common.ts";
 import { GEGLU, GEGLU_ERF, GELU, SWIGLU } from "../../src/runtime/shaders/steps.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WGSL_PATH = path.join(ROOT, "src/runtime/shaders/wgsl/activations.wgsl");
@@ -37,7 +38,7 @@ function assertBalancedDelimiters(src: string): void {
 
 describe("wgsl/activations.wgsl", () => {
   it("matches the bundled WGSL_MODULES.activations source", () => {
-    expect(WGSL_MODULES.activations.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.activations.trim()).toBe(minifyWgsl(SOURCE));
   });
 
   it("declares module metadata, balanced delimiters, and pure helper functions without bindings", () => {

@@ -27,11 +27,17 @@
 #
 # The shortlist's file: uint64 magic, checksum, firstNum, bestNum, the length of wordToOffset (the source's vocabulary
 # and one), the length of shortLists; then wordToOffset (uint64 each) and shortLists (uint32 each: target words).
+from __future__ import annotations
+
 import re
 import struct
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Buffer
 
 import numpy as np
+from numpy.typing import NDArray
 
 VERSION = 1  # src/common/binary.cpp's BINARY_FILE_VERSION
 HEAD = 32  # the bytes of an item's head
@@ -54,8 +60,8 @@ class Item(NamedTuple):
     = shape. quant_mult is an intgemm8's (the matrix is about values / quant_mult) and None for the rest."""
     name: str
     kind: str
-    shape: tuple
-    values: np.ndarray
+    shape: tuple[int, ...]
+    values: NDArray[Any]
     quant_mult: float | None
     transposed: bool
 
@@ -63,21 +69,21 @@ class Item(NamedTuple):
 class Marian(NamedTuple):
     """A model: its binary version, its settings (special:model.yml) and its items by name, in the file's order."""
     version: int
-    config: dict
-    items: dict
+    config: dict[str, Any]
+    items: dict[str, Item]
 
-    def alphas(self):
+    def alphas(self) -> dict[str, float]:
         """A matrix's name -> the quantMult of what is multiplied with it ("<name>_QuantMultA": one float32, fixed, for
         every token). Most are a float32 [1, 1]; the output layer's (decoder_Wemb_QuantMultA, Wemb_QuantMultA) is an
         intgemm8 [1, 1], which Marian turns back into a float32 as it does every item named Wemb: int8 × (1 / its
         quantMult), in float32, as here. "none" is ja-en's none_QuantMultA."""
-        alphas = {}
+        alphas: dict[str, float] = {}
         for name, item in self.items.items():
             if not name.endswith(ALPHA) or item.shape != (1, 1):
                 continue
             if item.kind == "float32":
                 value = item.values[0, 0]
-            elif item.kind == "intgemm8":
+            elif item.kind == "intgemm8" and item.quant_mult is not None:
                 value = np.float32(item.values[0, 0]) * (np.float32(1) / np.float32(item.quant_mult))
             else:
                 continue
@@ -85,18 +91,18 @@ class Marian(NamedTuple):
         return alphas
 
 
-def needs(kind, count):
+def needs(kind: str, count: int) -> int:
     """The bytes of data an item of this kind and so many elements holds, before its 0s."""
     return {"float32": 4 * count, "int8": count, "intgemm8": count + 4}[kind]
 
 
-def read_marian(data):
+def read_marian(data: Buffer) -> Marian:
     """A Marian model from its file's bytes; ValueError, saying what was not read, when they are not one."""
     view = memoryview(data).cast("B")
     size = len(view)
     at = 0
 
-    def take(form, what):
+    def take(form: str, what: str) -> tuple[Any, ...]:
         nonlocal at
         length = struct.calcsize(form)
         if at + length > size:
@@ -109,7 +115,7 @@ def read_marian(data):
     if version != VERSION:
         raise ValueError(f"The Marian model is of binary version {version}, which is not read.")
     heads = [take("<4Q", "its items' heads") for _ in range(count)]
-    names = []
+    names: list[str] = []
     for length, *_ in heads:
         (raw,) = take(f"<{length}s", "its items' names")
         if length == 0 or raw[-1] != 0 or 0 in raw[:-1]:
@@ -125,7 +131,7 @@ def read_marian(data):
     (offset,) = take("<Q", "the length of the 0s before its data")
     take(f"<{offset}x", "the 0s before its data")
 
-    items = {}
+    items: dict[str, Item] = {}
     for name, (_, number, _, length), shape in zip(names, heads, shapes, strict=False):
         kind = KINDS.get(number)
         if kind is None:
@@ -151,10 +157,11 @@ def read_marian(data):
                              "read: a matrix is.")
         stored = (shape[1], shape[0]) if transposed else tuple(shape)
         if kind == "float32":
-            values, quant_mult = np.frombuffer(view, np.float32, elements, at).reshape(stored), None
+            values = np.frombuffer(view, np.float32, elements, at).reshape(stored)
+            quant_mult: float | None = None
         else:
-            values = np.frombuffer(view, np.int8, elements, at).reshape(stored)
-            quant_mult = struct.unpack_from("<f", view, at + elements)[0] if kind == "intgemm8" else None
+            values: NDArray[Any] = np.frombuffer(view, np.int8, elements, at).reshape(stored)
+            quant_mult = float(struct.unpack_from("<f", view, at + elements)[0]) if kind == "intgemm8" else None
         items[name] = Item(name, kind, tuple(shape), values, quant_mult, transposed)
         at += length
     if at != size:
@@ -169,7 +176,7 @@ INTEGER = re.compile(r"-?[0-9]+$")
 FLOAT = re.compile(r"-?(?:[0-9]+\.[0-9]*|\.[0-9]+|[0-9]+)(?:[eE][-+]?[0-9]+)?$")
 
 
-def scalar(text):
+def scalar(text: str) -> bool | list[Any] | str | int | float:
     """One of YAML's plain values as Marian writes them: true and false, integers, floats, "" and [], or text."""
     text = text.strip()
     if text in ("true", "false"):
@@ -185,10 +192,11 @@ def scalar(text):
     return text
 
 
-def settings(text):
+def settings(text: str) -> dict[str, Any]:
     """special:model.yml as a dict. Only what Marian writes there is read: "key: value" at the left, and a key with
     nothing after it followed by its list as "  - value" lines; any other line is a ValueError that names it."""
-    config, listing = {}, None
+    config: dict[str, Any] = {}
+    listing: str | None = None
     for line in text.split("\n"):
         if not line.strip():
             continue
@@ -212,15 +220,15 @@ class Shortlist(NamedTuple):
     checksum: int
     first: int
     best: int
-    offsets: np.ndarray
-    targets: np.ndarray
+    offsets: NDArray[np.uint64]
+    targets: NDArray[np.uint32]
 
-    def of(self, word):
+    def of(self, word: int) -> NDArray[np.uint32]:
         """The target words a source word adds."""
         return self.targets[int(self.offsets[word]):int(self.offsets[word + 1])]
 
 
-def read_shortlist(data):
+def read_shortlist(data: Buffer) -> Shortlist:
     """A binary shortlist from its file's bytes; ValueError, saying what was not read, when they are not one."""
     view = memoryview(data).cast("B")
     size = len(view)

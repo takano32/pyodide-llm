@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -132,12 +133,12 @@ def resolve_audio_codec_spec(name: str | AudioCodecSpec) -> AudioCodecSpec:
 
 
 def validate_token_ids(
-    tokens: np.ndarray | Sequence[Any],
+    tokens: NDArray[Any] | Sequence[Any],
     *,
     codebook_size: int | None = None,
     expected_ndim: int | None = None,
     name: str = "tokens",
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Validate discrete token IDs as a non-empty integer array with optional bounds checks."""
     arr = np.asarray(tokens)
     if arr.size == 0:
@@ -162,12 +163,12 @@ def validate_token_ids(
 
 
 def validate_codebook(
-    codebook: np.ndarray | Sequence[Sequence[float]],
+    codebook: NDArray[Any] | Sequence[Sequence[float]],
     *,
     expected_size: int | None = None,
     expected_dim: int | None = None,
     name: str = "codebook",
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Validate a single 2D codebook table ``(codebook_size, dim)`` as finite float32."""
     raw = np.asarray(codebook)
     if raw.ndim != 2 or raw.shape[0] <= 0 or raw.shape[1] <= 0:
@@ -191,13 +192,13 @@ def validate_codebook(
 
 
 def _normalize_codebooks(
-    codebooks: np.ndarray | Sequence[np.ndarray],
+    codebooks: NDArray[Any] | Sequence[NDArray[Any]],
     *,
     spec: AudioCodecSpec | None = None,
-) -> list[np.ndarray]:
+) -> list[NDArray[Any]]:
     """Validate and normalize codebooks into a list of 2D float32 arrays."""
     if isinstance(codebooks, np.ndarray) and codebooks.ndim == 3:
-        raw_list: list[np.ndarray] = [codebooks[i] for i in range(codebooks.shape[0])]
+        raw_list: list[NDArray[Any]] = [codebooks[i] for i in range(codebooks.shape[0])]
     elif isinstance(codebooks, Sequence) and not isinstance(codebooks, (str, bytes)):
         raw_list = [np.asarray(cb) for cb in codebooks]
     else:
@@ -210,7 +211,7 @@ def _normalize_codebooks(
 
     expected_size = spec.codebook_size if spec is not None else None
     expected_dim = spec.codebook_dim if spec is not None else None
-    validated: list[np.ndarray] = []
+    validated: list[NDArray[Any]] = []
     for idx, raw_cb in enumerate(raw_list):
         cb = validate_codebook(
             raw_cb,
@@ -225,11 +226,11 @@ def _normalize_codebooks(
 
 
 def lookup_codebook(
-    tokens: np.ndarray | Sequence[Any],
-    codebook: np.ndarray | Sequence[Sequence[float]],
+    tokens: NDArray[Any] | Sequence[Any],
+    codebook: NDArray[Any] | Sequence[Sequence[float]],
     *,
     name: str = "tokens",
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Lookup embeddings from a single 2D codebook with strict bounds validation."""
     cb = validate_codebook(codebook, name="codebook")
     ids = validate_token_ids(tokens, codebook_size=cb.shape[0], name=name)
@@ -237,11 +238,11 @@ def lookup_codebook(
 
 
 def align_multiscale_tokens(
-    level_tokens: Sequence[np.ndarray | Sequence[int]],
+    level_tokens: Sequence[NDArray[Any] | Sequence[int]],
     *,
     scale_ratios: Sequence[int],
     codebook_size: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Upsample and align hierarchical multi-scale token levels onto the finest frame grid.
 
     Each level ``k`` with ratio ``r_k`` must have length ``base_frames * r_k`` where
@@ -265,7 +266,7 @@ def align_multiscale_tokens(
                 f"scale_ratios[{idx}]={r} must evenly divide max_ratio={max_ratio}."
             )
 
-    validated_levels: list[np.ndarray] = []
+    validated_levels: list[NDArray[Any]] = []
     base_frames: int | None = None
     for idx, (toks, r) in enumerate(zip(level_tokens, ratios, strict=True)):
         ids = validate_token_ids(
@@ -289,7 +290,8 @@ def align_multiscale_tokens(
             )
         validated_levels.append(ids)
 
-    assert base_frames is not None
+    if base_frames is None:
+        raise RuntimeError("No audio codec levels were validated")
     target_len = base_frames * max_ratio
     aligned = np.empty((len(validated_levels), target_len), dtype=np.int64)
     for idx, (ids, r) in enumerate(zip(validated_levels, ratios, strict=True)):
@@ -299,11 +301,11 @@ def align_multiscale_tokens(
 
 
 def upsample_snac_tokens(
-    level_tokens: Sequence[np.ndarray | Sequence[int]],
+    level_tokens: Sequence[NDArray[Any] | Sequence[int]],
     *,
     scale_ratios: Sequence[int] | None = None,
     codebook_size: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Upsample SNAC hierarchical tokens (default 1:2:4 ratios) onto the finest grid."""
     snac_spec = AUDIO_CODECS["snac"]
     ratios = snac_spec.scale_ratios if scale_ratios is None else tuple(scale_ratios)
@@ -316,15 +318,15 @@ def upsample_snac_tokens(
 
 
 def decode_rvq_tokens(
-    tokens: np.ndarray | Sequence[np.ndarray | Sequence[int]],
-    codebooks: np.ndarray | Sequence[np.ndarray],
+    tokens: NDArray[Any] | Sequence[NDArray[Any] | Sequence[int]],
+    codebooks: NDArray[Any] | Sequence[NDArray[Any]],
     *,
     spec: AudioCodecSpec | str | None = None,
-    weights: Sequence[float] | np.ndarray | None = None,
+    weights: Sequence[float] | NDArray[Any] | None = None,
     scale_ratios: Sequence[int] | None = None,
-    output_proj: np.ndarray | None = None,
-    output_bias: np.ndarray | None = None,
-) -> np.ndarray:
+    output_proj: NDArray[Any] | None = None,
+    output_bias: NDArray[Any] | None = None,
+) -> NDArray[Any]:
     """Decode discrete RVQ token IDs by codebook lookup and residual summation.
 
     Supports both uniform-rate 2D token arrays ``(n_quantizers, n_frames)`` (e.g.
@@ -343,12 +345,14 @@ def decode_rvq_tokens(
             f"{codec_spec.num_codebooks}, got {len(cb_list)}."
         )
 
+    raw_tokens: object = cast(object, tokens)
     if (
-        not isinstance(tokens, np.ndarray)
-        and isinstance(tokens, Sequence)
-        and not isinstance(tokens, (str, bytes))
+        not isinstance(raw_tokens, np.ndarray)
+        and isinstance(raw_tokens, Sequence)
+        and not isinstance(raw_tokens, (str, bytes))
     ):
-        n_q = len(tokens)
+        token_seq = cast(Sequence[NDArray[Any] | Sequence[int]], tokens)
+        n_q = len(token_seq)
         if n_q == 0:
             raise ValueError("tokens must not be empty.")
         if n_q > len(cb_list):
@@ -362,7 +366,7 @@ def decode_rvq_tokens(
         else:
             eff_ratios = (1,) * n_q
         aligned_ids = align_multiscale_tokens(
-            tokens,
+            token_seq,
             scale_ratios=eff_ratios,
             codebook_size=codec_spec.codebook_size if codec_spec is not None else None,
         )
@@ -450,7 +454,7 @@ def init_synthetic_codebooks(
     codebook_dim: int | None = None,
     seed: int = 0,
     scale: float = 0.05,
-) -> list[np.ndarray]:
+) -> list[NDArray[Any]]:
     """Generate deterministic float32 synthetic codebooks matching a codec specification."""
     spec = resolve_audio_codec_spec(codec_or_spec)
     n_cb = spec.num_codebooks if num_codebooks is None else int(num_codebooks)

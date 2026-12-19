@@ -1,4 +1,5 @@
 // src/page/multitab-sync.ts (T943.2): BroadcastChannel real-time cross-tab synchronization,
+import { getDomElement } from "./dom-registry.ts";
 // active large-model inference warning banner, and safe unload-request / unload-ack handshake.
 
 export const BROADCAST_CHANNEL_NAME = "pyodide-llm:tabs";
@@ -297,9 +298,9 @@ export function getTabSync(): TabSyncClient {
 
 /** T943.2.2: Mount active-inference multi-tab warning banner and unload handshake button */
 export function mountMultiTabBannerUI(): void {
-  const banner = document.getElementById("multitab-banner");
-  const textEl = document.getElementById("multitab-banner-text");
-  const unloadBtn = document.getElementById("multitab-unload-btn");
+  const banner = getDomElement("multitab-banner");
+  const textEl = getDomElement("multitab-banner-text");
+  const unloadBtn = getDomElement("multitab-unload-btn");
   if (!banner || !textEl || !(unloadBtn instanceof HTMLButtonElement)) return;
 
   let activeTargetTabId: string | null = null;

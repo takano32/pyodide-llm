@@ -33,6 +33,8 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "grids_iq1s",
         "hf_mirror",
         "imatrix",
+        "imatrix_io",
+        "imatrix_profiles",
         "lora",
         "manifest",
         "mlx",

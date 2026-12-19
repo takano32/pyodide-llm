@@ -1,4 +1,5 @@
 // src/page/image.ts (T284, T887.3.1, T922, T1231): multimodal attachment bar UI preview,
+import { getDynamicElement } from "./dom-registry.ts";
 // clipboard paste, drag-and-drop, queue management, and public facade.
 import { $, $el } from "./dom.ts";
 import { onLocaleChange, t } from "./i18n.ts";
@@ -58,8 +59,7 @@ const label = $("image-name");
 const clear = $el("image-clear", HTMLButtonElement);
 
 function getOptionalEl(id: string): HTMLElement | null {
-  if (typeof document === "undefined" || typeof document.getElementById !== "function") return null;
-  const el = document.getElementById(id);
+  const el = getDynamicElement(id);
   return el instanceof HTMLElement ? el : null;
 }
 
@@ -147,7 +147,7 @@ function renderPreviews(): void {
   }
   const listEl = getOptionalEl("image-previews");
   if (!listEl || typeof document.createElement !== "function") return;
-  listEl.innerHTML = "";
+  listEl.replaceChildren();
   listEl.hidden = pendingFiles.length === 0;
 
   pendingFiles.forEach((file, idx) => {

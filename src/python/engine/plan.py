@@ -25,7 +25,10 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import math
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -42,6 +45,7 @@ from engine.layout import (
     TABLE,
     WIDE,
     WIDE_KEPT,
+    Dims,
     check_shared_windows,
     linear_widths,
     local_layers,
@@ -72,11 +76,11 @@ class Settings(NamedTuple):
     after they are divided by the root of a head's size, a Gemma 2's; 0, as they are)."""
     int8: bool
     kv_start: int
-    disable: tuple = ()
+    disable: tuple[str, ...] = ()
     rotary: int = 0
     parallel_residual: bool = False
     rms_norm_eps: float = RMS_EPS
-    unturned: tuple = ()
+    unturned: tuple[int, ...] = ()
     rotated: Any = None
     tables: Any = None
     tiled: bool = False
@@ -84,12 +88,12 @@ class Settings(NamedTuple):
     local_tables: Any = None
     softcap: float = 0.0
     score_softcap: float = 0.0
-    logit_scale: float = 1.0
+    logit_scale: float | None = 1.0
     clip_qkv: float = 0.0
     activations: str = "7"
 
 
-def layer_facts(dims, settings):
+def layer_facts(dims: Dims, settings: Settings) -> list[dict[str, Any]]:
     """For every layer, what an engine has to know of it: {"kind": ATTENTION, or the layout's kind of a layer that
     keeps a state, "place": its place among the layers of its kind, which is where its tensors are in the file's stacks
     and its keys and values or its state in the engine, "rope": whether RoPE turns its q and k, "window": how many of
@@ -115,45 +119,75 @@ def layer_facts(dims, settings):
     wide, double = dims.layers(WIDE), dims.layers(DOUBLE)
     narrow, single = dims.layers(NARROW), dims.layers(SINGLE)
     kept = {per: dims.layers(per) for per in (NARROW_KEPT, WIDE_KEPT)}
-    attending, sources = dims.layers(ATTENDING), dict(zip(*dims.sharing.values(), strict=False)) if dims.sharing else {}
-    facts = []
+    attending = dims.layers(ATTENDING)
+    sources: dict[int, int] = dict(zip(*dims.sharing.values(), strict=False)) if dims.sharing else {}
+    facts: list[dict[str, Any]] = []
     for layer, (state, place) in enumerate(dims.slots):
         here, head = not state and layer in local["layers"], dims.head_of(layer)
-        facts.append({"kind": dims.stateful_kind if state else ATTENTION, "place": place,
-                      "rope": turning and not state and layer not in unturned,
-                      "window": local["window"] if here else 0, "local": here,
-                      "head": head, "kv_heads": dims.kv_heads_of(layer),
-                      "rotary": head if here else (int(settings.rotary) or head),
-                      "wide": layer in wide, "stack": wide.index(layer) if layer in wide else (narrow.index(layer) if layer in narrow else place),
-                      "double": layer in double, "ffn": double.index(layer) if layer in double else single.index(layer),
-                      **sharing(layer, place, state, kept[WIDE_KEPT if layer in wide else NARROW_KEPT], attending, sources)})
+        facts.append({
+            "kind": dims.stateful_kind if state else ATTENTION,
+            "place": place,
+            "rope": turning and not state and layer not in unturned,
+            "window": local["window"] if here else 0,
+            "local": here,
+            "head": head,
+            "kv_heads": dims.kv_heads_of(layer),
+            "rotary": head if here else (int(settings.rotary) or head),
+            "wide": layer in wide,
+            "stack": wide.index(layer) if layer in wide else (narrow.index(layer) if layer in narrow else place),
+            "double": layer in double,
+            "ffn": double.index(layer) if layer in double else single.index(layer),
+            **sharing(layer, place, state, kept[WIDE_KEPT if layer in wide else NARROW_KEPT], attending, sources),
+        })
     return facts
 
 
-def sharing(layer, place, state, kept, attending, sources):
+def sharing(
+    layer: int,
+    place: int,
+    state: bool,
+    kept: Sequence[int],
+    attending: Sequence[int],
+    sources: Mapping[int, int],
+) -> dict[str, int]:
     """T330: a layer's "kept" and "reads" (layer_facts())"""
     if state:
         return {"kept": place, "reads": place}
     return {"kept": kept.index(layer) if layer in kept else -1, "reads": attending.index(sources.get(layer, layer))}
 
 
-def plan_widths(dims):
+def plan_widths(dims: Dims) -> dict[str, Any]:
     """The widths an engine sizes its buffers by, which are not in the header: "q" (q and the attention's output: the
     heads together), "kv" (k and v), "linear" (of a linear-attention layer: "mixed", what the convolution runs over;
     "keys", q or k; "read", v, which the output matrix reads; None where there are no such layers) and "rotated" (the
     widths of what the model's matrices read, each of which a rotated basis has its signs for, T237)."""
-    linear = dims.linear and dict(zip(("mixed", "keys", "read"), linear_widths(dims.linear), strict=False))
+    linear_cfg: Any = getattr(dims, "linear", None)
+    linear = dict(zip(("mixed", "keys", "read"), linear_widths(linear_cfg), strict=False)) if linear_cfg else None
     # (T331: of the widest heads, where a model's layers differ in theirs)
     # (T331: of the widest heads and the widest FFN, where a model's layers differ in theirs)
     head, hidden = max(dims.head_size, dims.wide_head), 2 * dims.hidden_dim if dims.double else dims.hidden_dim
     if dims.moe is not None:
         hidden = max(hidden, dims.moe["expert_dim"], dims.moe["shared_dim"])
-    kv = max(dims.n_kv_heads * dims.head_size, dims.wide_kv_heads * dims.wide_head) if dims.wide else dims.n_kv_heads * dims.head_size
-    return {"q": dims.n_heads * head, "kv": kv, "linear": linear,
-            "rotated": rotated_widths(dims.dim, dims.n_heads * head, hidden, dims.linear)}
+    kv = (
+        max(dims.n_kv_heads * dims.head_size, dims.wide_kv_heads * dims.wide_head)
+        if dims.wide
+        else dims.n_kv_heads * dims.head_size
+    )
+    return {
+        "q": dims.n_heads * head,
+        "kv": kv,
+        "linear": linear,
+        "rotated": rotated_widths(dims.dim, dims.n_heads * head, hidden, linear_cfg),
+    }
 
 
-def forward_plan(dims, dtype, read, settings=None, **said):
+def forward_plan(
+    dims: Dims,
+    dtype: str,
+    read: Callable[[int, int], Any],
+    settings: Settings | None = None,
+    **said: Any,
+) -> dict[str, Any]:
     """The plan of a model for an engine outside Python (forward.ts's createForward()), a dict.
 
     What the file is: dims (engine/layout.py's Dims: the header and the form), dtype (a name of DTYPES), and read(offset,
@@ -168,10 +202,15 @@ def forward_plan(dims, dtype, read, settings=None, **said):
     record has them by (engine/layout.py's Layout): "layer_norm", "gated_ffn" and (T261) "activation". forward.ts reads these and no name
     of an architecture ("arch" is there for a person who looks at a plan). What the rows say is no key here, as it is
     no field there: a bias, the norms of a head, the table of positions are read where the plan has their tensors."""
-    settings = Settings(**said) if settings is None else settings
-    int8, disable, rotated, tables = settings.int8, settings.disable, settings.rotated, settings.tables
-    layers = layer_facts(dims, settings)
-    if settings.local_tables is None and any(layer["local"] for layer in layers):
+    resolved_settings = Settings(**said) if settings is None else settings
+    int8, disable, rotated, tables = (
+        resolved_settings.int8,
+        resolved_settings.disable,
+        resolved_settings.rotated,
+        resolved_settings.tables,
+    )
+    layers = layer_facts(dims, resolved_settings)
+    if resolved_settings.local_tables is None and any(layer["local"] for layer in layers):
         # (T510: a plan of local layers without their tables, which no file has, would have the engine turn them by
         # none; Llama always hands them in, so this is a caller's mistake, never a visitor's)
         raise ValueError("A plan of a model with local layers needs their RoPE tables: local_tables=.")
@@ -179,19 +218,23 @@ def forward_plan(dims, dtype, read, settings=None, **said):
     # (the classifier of a model that has no other is its embedding, under both names)
     held.setdefault("wcls", held["token_embedding_table"])
     tensors = {name: tensor.plan() for name, tensor in held.items()}
-    derived = {}
+    derived: dict[str, bytes] = {}
     if tables is not None:
-        derived = {name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
-                   for name, table in zip(("freq_cis_real", "freq_cis_imag"), tables, strict=False)}
-    if settings.local_tables is not None:
+        derived = {
+            name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
+            for name, table in zip(("freq_cis_real", "freq_cis_imag"), tables, strict=False)
+        }
+    if resolved_settings.local_tables is not None:
         # T261: the tables of the local layers, at every dtype (no file has them)
-        derived.update({name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
-                        for name, table in zip(("local_cis_real", "local_cis_imag"), settings.local_tables, strict=False)})
+        derived.update({
+            name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
+            for name, table in zip(("local_cis_real", "local_cis_imag"), resolved_settings.local_tables, strict=False)
+        })
     if rotated is not None:
         # T237: the signs of every width, with the transform's 1 / sqrt(block) in them (what the kernel multiplies by)
         scale = np.float32(1.0 / math.sqrt(rotated["block"]))
         derived.update({f"signs.{width}": (signs * scale).tobytes() for width, signs in rotated["signs"].items()})
-    channels = []
+    channels: list[int] = []
     # (T237: not in a rotated basis, where the classifier reads R of its input: the rotation spreads a channel
     # over its block, and a column of the stored matrix is no channel's)
     # (T363.5: nor of a classifier the form gave a kind that is no dtype's packing: llama.cpp's blocks are multiplied
@@ -201,46 +244,64 @@ def forward_plan(dims, dtype, read, settings=None, **said):
         raw = read(held["rms_final_weight"].offset, dims.dim * 4)
         weight = np.frombuffer(bytes(plain(raw)), dtype=np.float32)
         channels = [int(c) for c in outlier_channels(weight, min(OUTLIER_CHANNELS, dims.dim))]
-    activations = str(settings.activations or "7")
+    activations = str(resolved_settings.activations or "7")
     if activations not in ACTIVATIONS:
         raise ValueError(f"Unsupported activations: {activations!r} (expected one of {', '.join(ACTIVATIONS)})")
-    return {"arch": dims.arch, "dim": dims.dim, "hidden_dim": dims.hidden_dim, "n_layers": dims.n_layers,
-            "n_heads": dims.n_heads, "n_kv_heads": dims.n_kv_heads, "head_size": dims.head_size,
-            "vocab_size": dims.vocab_size, "seq_len": dims.seq_len, "rotary": int(settings.rotary) or dims.head_size,
-            "parallel_residual": bool(settings.parallel_residual), "kv_start": settings.kv_start,
-            "rms_norm_eps": settings.rms_norm_eps,
-            "shared_classifier": dims.shared, "int8": bool(int8),
-            "relaxed": "relaxed" not in disable, "activations": activations, "tensors": tensors, "derived": derived, "outliers": channels,
-            # T229, T260: the layers that keep a state, under their kind's name (a Qwen3.5's "linear", an LFM2's
-            # "convolution"): every kind of the table, None where the model has none of it (T639.6: from the table)
-            **{name: getattr(dims, name) for name in stateful_kinds()},
-            # T255: the layers RoPE leaves alone
-            "unturned": list(unturned_layers(dims.arch, dims.n_layers, settings.unturned)),
-            # T237: the block of a rotated basis (0: the model's own basis); its signs are in derived
-            "rotated": rotated["block"] if rotated else 0,
-            # T110: the keys and values of an int8 model may be float16 (forward.ts uses that on a shared memory)
-            "half_kv": bool(int8) and "kv16" not in disable,
-            # T363.5: a linear-attention layer's output matrix has its columns in llama.cpp's order of the value heads
-            "tiled": bool(settings.tiled),
-            # T363.5: some rows are stored in kinds of their own (the form's "kinds")
-            "own_kinds": dims.kinds is not None,
-            # T359.5: every layer's kind, its place among its kind and whether RoPE turns it; and the widths
-            "layers": layers, "widths": plan_widths(dims),
-            # T375.2: the kind of the norms (LayerNorms, of a weight and a bias; else RMSNorms) and of the FFN (gated:
-            # three matrices and a SiLU; else GPT-2's two, their biases and a GELU), which are two facts
-            "layer_norm": bool(dims.layout.layer_norm), "gated_ffn": bool(dims.layout.gated_ffn),
-            # T261: the FFN's activation, "silu" or "gelu" (a third fact: a Gemma's gated FFN has GPT-2's GELU)
-            "activation": dims.layout.activation,
-            # T331: a fourth, the heads of v are normalized (a Gemma 4's, without a weight); and the logits are capped
-            # (softcap * tanh(logits / softcap); 0: as they are)
-            "value_norm": bool(dims.layout.value_norm), "softcap": float(settings.softcap or 0.0),
-            # T612: the attention's scores are capped too (score_softcap * tanh(scores / score_softcap), after the root
-            # of a head's size; 0: as they are)
-            "score_softcap": float(settings.score_softcap or 0.0),
-            "logit_scale": float(1.0 if settings.logit_scale is None else settings.logit_scale),
-            # T3064: OLMo 1 / OLMoE optional QKV clamping [-clip_qkv, clip_qkv] (0: disabled)
-            "clip_qkv": float(settings.clip_qkv or 0.0),
-            "moe": dims.moe,
-            "sparse_attn": dims.sparse_attn,
-            "gated_residual": dims.gated_residual,
-            "ngram_ple": dims.ngram_ple}
+    return {
+        "arch": dims.arch,
+        "dim": dims.dim,
+        "hidden_dim": dims.hidden_dim,
+        "n_layers": dims.n_layers,
+        "n_heads": dims.n_heads,
+        "n_kv_heads": dims.n_kv_heads,
+        "head_size": dims.head_size,
+        "vocab_size": dims.vocab_size,
+        "seq_len": dims.seq_len,
+        "rotary": int(resolved_settings.rotary) or dims.head_size,
+        "parallel_residual": bool(resolved_settings.parallel_residual),
+        "kv_start": resolved_settings.kv_start,
+        "rms_norm_eps": resolved_settings.rms_norm_eps,
+        "shared_classifier": dims.shared,
+        "int8": bool(int8),
+        "relaxed": "relaxed" not in disable,
+        "activations": activations,
+        "tensors": tensors,
+        "derived": derived,
+        "outliers": channels,
+        # T229, T260: the layers that keep a state, under their kind's name (a Qwen3.5's "linear", an LFM2's
+        # "convolution"): every kind of the table, None where the model has none of it (T639.6: from the table)
+        **{name: getattr(dims, name) for name in stateful_kinds()},
+        # T255: the layers RoPE leaves alone
+        "unturned": list(unturned_layers(dims.arch, dims.n_layers, resolved_settings.unturned)),
+        # T237: the block of a rotated basis (0: the model's own basis); its signs are in derived
+        "rotated": rotated["block"] if rotated else 0,
+        # T110: the keys and values of an int8 model may be float16 (forward.ts uses that on a shared memory)
+        "half_kv": bool(int8) and "kv16" not in disable,
+        # T363.5: a linear-attention layer's output matrix has its columns in llama.cpp's order of the value heads
+        "tiled": bool(resolved_settings.tiled),
+        # T363.5: some rows are stored in kinds of their own (the form's "kinds")
+        "own_kinds": dims.kinds is not None,
+        # T359.5: every layer's kind, its place among its kind and whether RoPE turns it; and the widths
+        "layers": layers,
+        "widths": plan_widths(dims),
+        # T375.2: the kind of the norms (LayerNorms, of a weight and a bias; else RMSNorms) and of the FFN (gated:
+        # three matrices and a SiLU; else GPT-2's two, their biases and a GELU), which are two facts
+        "layer_norm": bool(dims.layout.layer_norm),
+        "gated_ffn": bool(dims.layout.gated_ffn),
+        # T261: the FFN's activation, "silu" or "gelu" (a third fact: a Gemma's gated FFN has GPT-2's GELU)
+        "activation": dims.layout.activation,
+        # T331: a fourth, the heads of v are normalized (a Gemma 4's, without a weight); and the logits are capped
+        # (softcap * tanh(logits / softcap); 0: as they are)
+        "value_norm": bool(dims.layout.value_norm),
+        "softcap": float(resolved_settings.softcap or 0.0),
+        # T612: the attention's scores are capped too (score_softcap * tanh(scores / score_softcap), after the root
+        # of a head's size; 0: as they are)
+        "score_softcap": float(resolved_settings.score_softcap or 0.0),
+        "logit_scale": float(1.0 if resolved_settings.logit_scale is None else resolved_settings.logit_scale),
+        # T3064: OLMo 1 / OLMoE optional QKV clamping [-clip_qkv, clip_qkv] (0: disabled)
+        "clip_qkv": float(resolved_settings.clip_qkv or 0.0),
+        "moe": dims.moe,
+        "sparse_attn": dims.sparse_attn,
+        "gated_residual": dims.gated_residual,
+        "ngram_ple": dims.ngram_ple,
+    }

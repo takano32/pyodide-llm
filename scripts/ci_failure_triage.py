@@ -18,6 +18,7 @@ import subprocess
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import cast
 
 CATEGORY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
@@ -161,8 +162,9 @@ def format_text_report(findings: list[FailureFinding]) -> str:
     if not findings:
         return "ci_failure_triage: no failures found"
     summary = summarize_findings(findings)
-    counts = summary["by_category"]
-    assert isinstance(counts, dict)
+    raw_counts = summary["by_category"]
+    assert isinstance(raw_counts, dict)
+    counts = cast(dict[str, int], raw_counts)
     header = f"ci_failure_triage: {len(findings)} failure(s) — " + ", ".join(
         f"{cat}={cnt}" for cat, cnt in counts.items()
     )

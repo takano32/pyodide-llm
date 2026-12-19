@@ -1,10 +1,9 @@
-// shaders/extended-kernels-1.ts (T3087): Standalone TypeScript wiring for the first batch of
+// shaders/extended-kernels-1.ts (T3087, T3160.3.1): Standalone TypeScript wiring for the first batch of
 // extended WebGPU compute kernels from src/python/engine/gpu_extended_shaders.py:
 // - depthwise_causal_conv1d (LFM2/LFM3/Mamba2)
 // - wkv7_step (RWKV-7 Generalized Delta Rule)
 // - bitnet_ternary_dequant_dot (BitNet 2-bit packed ternary dequant-dot)
-//
-// Deliberately standalone (no edits to shared index/bundle files) to avoid conflicts with T3088.
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export type ExtendedKernel1Name =
   | "depthwise_causal_conv1d"
@@ -45,153 +44,12 @@ function ek1AssertNonNegativeU32(value: number, label: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// WGSL source templates (verbatim parity with engine/gpu_extended_shaders.py)
+// WGSL source templates (bundled from src/runtime/shaders/wgsl/*.wgsl)
 // ---------------------------------------------------------------------------
 
-export const DEPTHWISE_CAUSAL_CONV1D = `struct Conv1dParams {
-    seq_len: u32,
-    channels: u32,
-    kernel_size: u32,
-    flags: u32, // bit 0: has_bias, bit 1: apply_silu
-};
-
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> weight: array<f32>;
-@group(0) @binding(2) var<storage, read> bias: array<f32>;
-@group(0) @binding(3) var<storage, read_write> out: array<f32>;
-@group(0) @binding(4) var<uniform> params: Conv1dParams;
-
-fn silu(v: f32) -> f32 {
-    return v / (1.0 + exp(-clamp(v, -80.0, 80.0)));
-}
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let idx = gid.x;
-    let total = params.seq_len * params.channels;
-    if (idx >= total) {
-        return;
-    }
-    let t = idx / params.channels;
-    let c = idx % params.channels;
-    var acc = 0.0;
-    if ((params.flags & 1u) != 0u) {
-        acc = bias[c];
-    }
-    let w_base = c * params.kernel_size;
-    for (var k: u32 = 0u; k < params.kernel_size; k = k + 1u) {
-        let offset = i32(t) - i32(params.kernel_size - 1u - k);
-        if (offset >= 0) {
-            acc = acc + x[u32(offset) * params.channels + c] * weight[w_base + k];
-        }
-    }
-    if ((params.flags & 2u) != 0u) {
-        acc = silu(acc);
-    }
-    out[idx] = acc;
-}`;
-
-export const WKV7_STEP = `struct Wkv7Params {
-    n_heads: u32,
-    head_dim: u32,
-    _pad0: u32,
-    _pad1: u32,
-};
-
-@group(0) @binding(0) var<storage, read_write> state: array<f32>;
-@group(0) @binding(1) var<storage, read> w: array<f32>;
-@group(0) @binding(2) var<storage, read> kk: array<f32>;
-@group(0) @binding(3) var<storage, read> a_vec: array<f32>;
-@group(0) @binding(4) var<storage, read> v: array<f32>;
-@group(0) @binding(5) var<storage, read> k_tilde: array<f32>;
-@group(0) @binding(6) var<storage, read> r: array<f32>;
-@group(0) @binding(7) var<storage, read_write> y: array<f32>;
-@group(0) @binding(8) var<uniform> params: Wkv7Params;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let row = gid.x;
-    let total_rows = params.n_heads * params.head_dim;
-    if (row >= total_rows) {
-        return;
-    }
-    let h = row / params.head_dim;
-    let i = row % params.head_dim;
-    let d = params.head_dim;
-    let h_base = h * d;
-    let s_base = (h * d + i) * d;
-
-    // Dot product of previous state row with normalized key kk.
-    var s_dot_kk = 0.0;
-    for (var j: u32 = 0u; j < d; j = j + 1u) {
-        s_dot_kk = s_dot_kk + state[s_base + j] * kk[h_base + j];
-    }
-
-    // Generalized Delta Rule:
-    // S_t[i, j] = S_{t-1}[i, j] * w[j] - (S_{t-1} @ kk)[i] * (kk[j] * a[j]) + v[i] * k_tilde[j]
-    let vi = v[h_base + i];
-    var yi = 0.0;
-    for (var j: u32 = 0u; j < d; j = j + 1u) {
-        let idx = s_base + j;
-        let updated = state[idx] * w[h_base + j]
-            - s_dot_kk * (kk[h_base + j] * a_vec[h_base + j])
-            + vi * k_tilde[h_base + j];
-        state[idx] = updated;
-        yi = yi + updated * r[h_base + j];
-    }
-    y[h_base + i] = yi;
-}`;
-
-export const BITNET_TERNARY_DEQUANT_DOT = `struct BitnetParams {
-    num_elems: u32,
-    scale: f32,
-    _pad0: u32,
-    _pad1: u32,
-};
-
-@group(0) @binding(0) var<storage, read> packed_codes: array<u32>;
-@group(0) @binding(1) var<storage, read> x: array<f32>;
-@group(0) @binding(2) var<storage, read_write> out: array<f32>;
-@group(0) @binding(3) var<uniform> params: BitnetParams;
-
-var<workgroup> wg_sums: array<f32, 64>;
-
-// 2-bit ternary code mapping: 0 -> -1, 1 -> 0, 2 -> +1, 3 -> 0.
-fn decode_ternary(code: u32) -> f32 {
-    if (code == 0u) {
-        return -1.0;
-    }
-    if (code == 2u) {
-        return 1.0;
-    }
-    return 0.0;
-}
-
-@compute @workgroup_size(64)
-fn main(@builtin(local_invocation_id) lid: vec3<u32>, @builtin(workgroup_id) wid: vec3<u32>) {
-    if (wid.x != 0u) {
-        return;
-    }
-    var acc = 0.0;
-    let n = params.num_elems;
-    for (var i: u32 = lid.x; i < n; i = i + 64u) {
-        let word = packed_codes[i / 16u];
-        let shift = (i % 16u) * 2u;
-        let code = (word >> shift) & 3u;
-        acc = acc + decode_ternary(code) * x[i];
-    }
-    wg_sums[lid.x] = acc;
-    workgroupBarrier();
-    for (var stride: u32 = 32u; stride > 0u; stride = stride >> 1u) {
-        if (lid.x < stride) {
-            wg_sums[lid.x] = wg_sums[lid.x] + wg_sums[lid.x + stride];
-        }
-        workgroupBarrier();
-    }
-    if (lid.x == 0u) {
-        out[0] = wg_sums[0] * params.scale;
-    }
-}`;
+export const DEPTHWISE_CAUSAL_CONV1D: string = WGSL_MODULES.depthwise_causal_conv1d;
+export const WKV7_STEP: string = WGSL_MODULES.wkv7_step;
+export const BITNET_TERNARY_DEQUANT_DOT: string = WGSL_MODULES.bitnet_ternary_dequant_dot;
 
 export function depthwiseCausalConv1dWgsl(): string {
   return DEPTHWISE_CAUSAL_CONV1D;

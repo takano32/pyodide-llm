@@ -45,6 +45,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "generation",
         "gpu_extended_shaders",
         "gpu_layouts",
+        "gpu_load_plan",
         "gpu_placement",
         "gpu_plan",
         "gpu_shaders",
@@ -73,6 +74,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "mcp_client",
         "mcp_protocol",
         "mcp_server",
+        "memory_opfs_plan",
         "mla",
         "mmproj",
         "mmproj_budget",
@@ -126,6 +128,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "ui_opfs_plan",
         "ui_panels",
         "video",
+        "worker_load_plan",
         "worker_rpc",
         "worker_state",
     }

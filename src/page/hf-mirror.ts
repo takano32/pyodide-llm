@@ -1,4 +1,5 @@
 // src/page/hf-mirror.ts (T948.2.1, T948.2.2, T948.2.3):
+import { getDomElement } from "./dom-registry.ts";
 // Custom Hugging Face mirror (?hf_endpoint= & settings input) with strict scheme validation,
 // source badge display, and one-click reset back to default huggingface.co.
 
@@ -129,10 +130,10 @@ export function mountHfMirrorUI(): { getEndpoint: () => string } {
     return { getEndpoint: () => current };
   }
 
-  const input = document.getElementById("hf-endpoint");
-  const badge = document.getElementById("hf-mirror-badge");
-  const resetBtn = document.getElementById("hf-mirror-reset");
-  const errEl = document.getElementById("hf-mirror-error");
+  const input = getDomElement("hf-endpoint");
+  const badge = getDomElement("hf-mirror-badge");
+  const resetBtn = getDomElement("hf-mirror-reset");
+  const errEl = getDomElement("hf-mirror-error");
 
   const render = (): void => {
     const custom = isCustomMirror(current);
@@ -180,15 +181,23 @@ export function mountHfMirrorUI(): { getEndpoint: () => string } {
   return { getEndpoint: () => current };
 }
 
-
 export const RETRYABLE_HF_STATUSES = new Set([429, 502, 503, 504]);
+
+export type HfRetryFetchResult = {
+  ok: boolean;
+  status: number;
+  headers?: { get(name: string): string | null };
+  arrayBuffer(): Promise<ArrayBuffer>;
+};
 
 export type HfRetryOptions = {
   revision?: string;
   endpoints?: readonly string[];
   maxRetries?: number;
   baseDelayMs?: number;
-  fetchFn?: (url: string) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; arrayBuffer(): Promise<ArrayBuffer> }>;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  fetchFn?: (url: string, init?: { signal?: AbortSignal }) => Promise<HfRetryFetchResult>;
   sleepFn?: (ms: number) => Promise<void>;
 };
 
@@ -200,16 +209,69 @@ function parseRetryAfterMs(headers?: { get(name: string): string | null }): numb
   return Math.min(sec * 1000, 5000);
 }
 
-/** T1129: Fetch a Hugging Face file with 429/502/503/504 backoff retry and mirror failover. */
+function abortError(signal: AbortSignal): Error {
+  if (signal.reason instanceof Error) return signal.reason;
+  return new DOMException(
+    typeof signal.reason === "string" && signal.reason ? signal.reason : "The operation was aborted.",
+    "AbortError",
+  );
+}
+
+function createAttemptSignal(
+  callerSignal?: AbortSignal,
+  timeoutMs?: number,
+): { signal?: AbortSignal; cleanup: () => void } {
+  const hasTimeout = typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0;
+  if (!callerSignal && !hasTimeout) {
+    return { signal: undefined, cleanup: () => {} };
+  }
+  if (callerSignal && !hasTimeout) {
+    return { signal: callerSignal, cleanup: () => {} };
+  }
+  if (!callerSignal && hasTimeout && typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return { signal: AbortSignal.timeout(timeoutMs), cleanup: () => {} };
+  }
+  const controller = new AbortController();
+  const onCallerAbort = (): void => {
+    controller.abort(callerSignal?.reason);
+  };
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort(callerSignal.reason);
+    } else {
+      callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+  }
+  const timer = hasTimeout
+    ? setTimeout(() => {
+        controller.abort(new DOMException(`HF fetch timed out after ${timeoutMs}ms`, "TimeoutError"));
+      }, timeoutMs)
+    : undefined;
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      if (timer !== undefined) clearTimeout(timer);
+      if (callerSignal) callerSignal.removeEventListener("abort", onCallerAbort);
+    },
+  };
+}
+
+/** T1129: Fetch a Hugging Face file with 429/502/503/504 backoff retry, network/timeout failover, and abort support. */
 export async function fetchHfWithMirrorRetry(
   repoId: string,
   filename: string,
   options: HfRetryOptions = {},
 ): Promise<{ data: Uint8Array; endpoint: string }> {
+  if (options.signal?.aborted) {
+    throw abortError(options.signal);
+  }
+
   const revision = options.revision ?? "main";
   const maxRetries = options.maxRetries ?? 2;
   const baseDelayMs = options.baseDelayMs ?? 50;
-  const fetchFn = options.fetchFn ?? ((url: string) => fetch(url));
+  const fetchFn =
+    options.fetchFn ??
+    ((url: string, init?: { signal?: AbortSignal }) => (init?.signal ? fetch(url, { signal: init.signal }) : fetch(url)));
   const sleepFn = options.sleepFn ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
   const rawEndpoints = options.endpoints && options.endpoints.length > 0 ? options.endpoints : [DEFAULT_HF_ENDPOINT];
@@ -220,14 +282,44 @@ export async function fetchHfWithMirrorRetry(
   }
 
   let lastStatus = 0;
+  let lastError: unknown = null;
   for (const ep of validated) {
     const url = resolveHfUrl(repoId, filename, revision, ep);
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      const resp = await fetchFn(url);
-      if (resp.ok || resp.status === 200 || resp.status === 206) {
-        return { data: new Uint8Array(await resp.arrayBuffer()), endpoint: ep };
+      if (options.signal?.aborted) {
+        throw abortError(options.signal);
       }
+      let resp: HfRetryFetchResult | null = null;
+      let retryDelayMs: number | null = null;
+      const { signal: attemptSignal, cleanup } = createAttemptSignal(options.signal, options.timeoutMs);
+      try {
+        resp = attemptSignal ? await fetchFn(url, { signal: attemptSignal }) : await fetchFn(url);
+        if (resp.ok || resp.status === 200 || resp.status === 206) {
+          return { data: new Uint8Array(await resp.arrayBuffer()), endpoint: ep };
+        }
+      } catch (err) {
+        if (options.signal?.aborted) {
+          throw err;
+        }
+        resp = null;
+        lastError = err;
+        lastStatus = 0;
+        if (attempt < maxRetries) {
+          retryDelayMs = baseDelayMs * 2 ** attempt;
+        }
+      } finally {
+        cleanup();
+      }
+
+      if (resp === null) {
+        if (retryDelayMs !== null) {
+          await sleepFn(retryDelayMs);
+        }
+        continue;
+      }
+
       lastStatus = resp.status;
+      lastError = null;
       if (!RETRYABLE_HF_STATUSES.has(resp.status)) {
         throw new Error(`HF fetch failed with non-retryable HTTP ${resp.status} for ${url}`);
       }
@@ -239,5 +331,9 @@ export async function fetchHfWithMirrorRetry(
     }
   }
 
-  throw new Error(`HF fetch failed after exhausting mirrors [${validated.join(", ")}] (last HTTP ${lastStatus})`);
+  const detail =
+    lastError !== null
+      ? `last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`
+      : `last HTTP ${lastStatus}`;
+  throw new Error(`HF fetch failed after exhausting mirrors [${validated.join(", ")}] (${detail})`);
 }

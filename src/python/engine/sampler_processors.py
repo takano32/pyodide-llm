@@ -5,9 +5,14 @@
 # T668: DRY's penalty (dry_penalties()) takes its form from llama.cpp's llama_sampler_dry_apply()
 # (src/llama-sampler.cpp, https://github.com/ggml-org/llama.cpp, commit b1b770d9, 2026-11-21),
 # under the MIT License, Copyright (c) 2023-2026 The ggml authors.
+from __future__ import annotations
+
 import math
+from collections.abc import Collection, Iterable, Sequence
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 REPETITION_WINDOW = 64
 NOT_FINITE = "The model computed logits that are not finite numbers (NaN or infinity), so no token can be drawn: its weights are broken or its numbers overflowed."
@@ -17,7 +22,7 @@ MAX_STOP_STRINGS = 16
 MAX_STOP_STRING_CHARS = 256
 
 
-def dry_cap(base):
+def dry_cap(base: float) -> int:
     """T668: the largest exponent of DRY's penalty for a float32 base (0: none), llama.cpp's max_exponent: the
     logarithm of the largest float32 over the base's, in float32 (llama.cpp's logf() may differ from the float32 of
     the float64 logarithm in the last bit: only a quotient on a whole number would tell), where the base is more than
@@ -25,7 +30,13 @@ def dry_cap(base):
     return int(np.float32(F32_MAX_LOG) / np.float32(math.log(base))) if base > CAPPED_BASE else 0
 
 
-def dry_penalties(window, breaking, multiplier, base, allowed):
+def dry_penalties(
+    window: Sequence[int],
+    breaking: Collection[int],
+    multiplier: float,
+    base: float,
+    allowed: int,
+) -> dict[int, np.float32]:
     """T668: DRY's penalty of each token it penalizes, {token: the float32 taken off its logit}, after the tokens of
     window (the latest written, the oldest first). breaking: the tokens that are sequence breakers. multiplier and
     base are float32 (as the kernel takes them), allowed a whole number.
@@ -71,7 +82,7 @@ def dry_penalties(window, breaking, multiplier, base, allowed):
             left, right = k, i - 1
         repeats[k] = min(n, limit)
     # (3) the longest run each token would carry on
-    longest = {}
+    longest: dict[int, int] = {}
     for k in range(1, count):
         if repeats[k] >= allowed:
             token = back[k - 1]
@@ -79,7 +90,7 @@ def dry_penalties(window, breaking, multiplier, base, allowed):
                 longest[token] = repeats[k]
     # (4) the penalties
     most = dry_cap(base)
-    penalties = {}
+    penalties: dict[int, np.float32] = {}
     for token, run in longest.items():
         if token in breaking:
             continue
@@ -93,12 +104,12 @@ def dry_penalties(window, breaking, multiplier, base, allowed):
     return penalties
 
 
-def dry_window(written, last):
+def dry_window(written: Sequence[int], last: int) -> Sequence[int]:
     """T668: the tokens written that DRY looks at: the latest last of them (-1: all)"""
     return written if last < 0 else written[max(len(written) - last, 0):]
 
 
-def greedy(logits):
+def greedy(logits: NDArray[Any]) -> int:
     """Greedy argmax sampling: take the token with the highest probability. NumPy's argmax takes a NaN for the
     largest, so the logit it picks is finite exactly when the largest one is (T195)."""
     token = int(np.argmax(logits))
@@ -107,14 +118,14 @@ def greedy(logits):
     return token
 
 
-def apply_logit_mask(logits, mask):
+def apply_logit_mask(logits: NDArray[Any], mask: ArrayLike) -> NDArray[Any]:
     """Apply a grammar/constraint logit mask in-place (T916).
 
     Accepts either a boolean array (True = allowed, False = disallowed -> -inf)
     or a float additive mask (0.0 = allowed, -inf = disallowed).
     Raises ValueError if the mask disallows every token.
     """
-    arr = np.asarray(mask)
+    arr: NDArray[Any] = np.asarray(mask)
     if arr.shape != logits.shape:
         raise ValueError(f"logit mask shape {arr.shape} does not match logits shape {logits.shape}")
     if arr.dtype == np.bool_:
@@ -129,7 +140,7 @@ def apply_logit_mask(logits, mask):
     return logits
 
 
-def apply_frequency_penalty(logits, written, penalty):
+def apply_frequency_penalty(logits: NDArray[Any], written: Sequence[int], penalty: float) -> NDArray[Any]:
     """T959.1.1: subtract frequency_penalty * count(token in recent written) from logits in-place."""
     if penalty == 0.0 or not written:
         return logits
@@ -139,7 +150,7 @@ def apply_frequency_penalty(logits, written, penalty):
     return logits
 
 
-def apply_logit_bias(logits, logit_bias):
+def apply_logit_bias(logits: NDArray[Any], logit_bias: Sequence[tuple[int, float]]) -> NDArray[Any]:
     """T959.1.1: add per-token additive bias to logits in-place, ignoring out-of-vocabulary ids."""
     if not logit_bias:
         return logits
@@ -150,7 +161,13 @@ def apply_logit_bias(logits, logit_bias):
     return logits
 
 
-def apply_xtc(candidates, probabilities, xtc_probability, xtc_threshold, rng):
+def apply_xtc(
+    candidates: NDArray[Any],
+    probabilities: NDArray[Any],
+    xtc_probability: float,
+    xtc_threshold: float,
+    rng: np.random.Generator,
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """T959.1.4: Exclude Top Choices (XTC) sampler step.
 
     With probability xtc_probability, excludes all candidates whose probability is at least xtc_threshold
@@ -177,7 +194,14 @@ def apply_xtc(candidates, probabilities, xtc_probability, xtc_threshold, rng):
     return kept_candidates, kept_probs
 
 
-def sample_mirostat_v2(logits, temperature, tau, eta, mu_state, rng):
+def sample_mirostat_v2(
+    logits: NDArray[Any],
+    temperature: float,
+    tau: float,
+    eta: float,
+    mu_state: list[float],
+    rng: np.random.Generator,
+) -> int:
     """T959.1.3: Mirostat v2 adaptive target-entropy sampler (Basu et al. 2021 / llama.cpp)."""
     best = logits.max()
     if not math.isfinite(best):
@@ -192,7 +216,7 @@ def sample_mirostat_v2(logits, temperature, tau, eta, mu_state, rng):
     kept_probs = sorted_probs[:keep]
     kept_probs = kept_probs / kept_probs.sum()
     cumulative = np.cumsum(kept_probs)
-    chosen_idx = min(int(np.searchsorted(cumulative, rng.random() * cumulative[-1], side="right")), keep - 1)
+    chosen_idx = min(int(np.searchsorted(cumulative, float(rng.random() * cumulative[-1]), side="right")), keep - 1)
     observed = -math.log2(max(float(kept_probs[chosen_idx]), 1e-12))
     mu_state[0] = max(0.0, mu_state[0] - eta * (observed - tau))
     return int(kept_tokens[chosen_idx])
@@ -205,8 +229,9 @@ class StopStringMatcher:
     emitting all earlier characters immediately and stopping cleanly on the earliest match.
     """
 
-    def __init__(self, stops=None):
+    def __init__(self, stops: str | Iterable[Any] | None = None) -> None:
         cleaned: list[str] = []
+        raw_list: list[Any]
         if isinstance(stops, str):
             raw_list = [stops]
         elif stops is None:
@@ -261,93 +286,104 @@ class StopStringMatcher:
         return rem
 
 
-def normalize_sampling_params(raw: dict, vocab_size: int | None = None) -> dict:
+_FLOAT_SAMPLING_BOUNDS: tuple[tuple[str, float, float, float], ...] = (
+    ("temperature", 0.0, 2.0, 0.0),
+    ("topp", 0.0, 1.0, 0.9),
+    ("repetition_penalty", 0.1, 10.0, 1.0),
+    ("min_p", 0.0, 1.0, 0.0),
+    ("presence_penalty", 0.0, 2.0, 0.0),
+    ("frequency_penalty", 0.0, 2.0, 0.0),
+    ("mirostat_tau", 0.1, 20.0, 5.0),
+    ("mirostat_eta", 0.001, 1.0, 0.1),
+    ("xtc_probability", 0.0, 1.0, 0.0),
+    ("xtc_threshold", 0.001, 0.5, 0.1),
+)
+
+
+def _clamp_finite_float(val: Any, low: float, high: float, default: float) -> float:
+    if isinstance(val, bool):
+        return default
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(num):
+        return default
+    return min(max(num, low), high)
+
+
+def _clamp_int_range(val: Any, low: int, high: int, default: int) -> int:
+    if isinstance(val, bool):
+        return default
+    try:
+        num = float(val)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(num):
+        return default
+    return min(max(int(round(num)), low), high)
+
+
+def _normalize_logit_bias_param(raw_bias: object, vocab_size: int | None) -> tuple[tuple[int, float], ...]:
+    pairs: list[Any] = (
+        list(cast(dict[Any, Any], raw_bias).items())
+        if isinstance(raw_bias, dict)
+        else (list(cast(Sequence[Any], raw_bias)) if isinstance(raw_bias, (list, tuple)) else [])
+    )
+    clean_bias: dict[int, float] = {}
+    for entry in pairs:
+        if not isinstance(entry, (list, tuple)):
+            continue
+        entry_seq = cast(Sequence[Any], entry)
+        if len(entry_seq) != 2:
+            continue
+        raw_tid, raw_val = entry_seq
+        if isinstance(raw_tid, bool) or isinstance(raw_val, bool):
+            continue
+        try:
+            tid = int(raw_tid.strip()) if isinstance(raw_tid, str) else int(raw_tid)
+            val = float(raw_val)
+        except (TypeError, ValueError):
+            continue
+        if tid < 0 or (vocab_size is not None and tid >= vocab_size) or not math.isfinite(val):
+            continue
+        clean_bias[tid] = min(max(val, -100.0), 100.0)
+    return tuple(sorted(clean_bias.items()))
+
+
+def _normalize_stop_param(raw_stop: object) -> list[str]:
+    raw_stops: list[Any] = (
+        [raw_stop]
+        if isinstance(raw_stop, str)
+        else (list(cast(Sequence[Any], raw_stop)) if isinstance(raw_stop, (list, tuple)) else [])
+    )
+    clean_stops: list[str] = []
+    for s in raw_stops:
+        if isinstance(s, str) and s and s not in clean_stops:
+            clean_stops.append(s[:MAX_STOP_STRING_CHARS])
+            if len(clean_stops) >= MAX_STOP_STRINGS:
+                break
+    return clean_stops
+
+
+def normalize_sampling_params(raw: dict[str, Any], vocab_size: int | None = None) -> dict[str, Any]:
     """T959.2.3: safely normalize untrusted sampling parameters (URL / OpenAI-compatible API).
 
     Clamps out-of-range numeric values, drops negative or out-of-vocabulary logit_bias ids,
     sanitizes stop strings, and preserves valid keys for Sampling / generate().
     """
-    if not isinstance(raw, dict):
+    if not isinstance(cast(object, raw), dict):
         return {}
-
-    def _finite_float(val, low: float, high: float, default: float) -> float:
-        if isinstance(val, bool):
-            return default
-        try:
-            num = float(val)
-        except (TypeError, ValueError):
-            return default
-        if not math.isfinite(num):
-            return default
-        return min(max(num, low), high)
-
-    def _int_range(val, low: int, high: int, default: int) -> int:
-        if isinstance(val, bool):
-            return default
-        try:
-            num = float(val)
-        except (TypeError, ValueError):
-            return default
-        if not math.isfinite(num):
-            return default
-        return min(max(int(round(num)), low), high)
-
-    out: dict = {}
-    if "temperature" in raw:
-        out["temperature"] = _finite_float(raw["temperature"], 0.0, 2.0, 0.0)
-    if "topp" in raw:
-        out["topp"] = _finite_float(raw["topp"], 0.0, 1.0, 0.9)
-    if "repetition_penalty" in raw:
-        val = raw["repetition_penalty"]
-        out["repetition_penalty"] = _finite_float(val, 0.1, 10.0, 1.0) if not isinstance(val, bool) else 1.0
+    out: dict[str, Any] = {}
+    for key, low, high, default in _FLOAT_SAMPLING_BOUNDS:
+        if key in raw:
+            out[key] = _clamp_finite_float(raw[key], low, high, default)
     if "top_k" in raw:
-        out["top_k"] = _int_range(raw["top_k"], 0, 1 << 20, 0)
-    if "min_p" in raw:
-        out["min_p"] = _finite_float(raw["min_p"], 0.0, 1.0, 0.0)
-    if "presence_penalty" in raw:
-        out["presence_penalty"] = _finite_float(raw["presence_penalty"], 0.0, 2.0, 0.0)
-    if "frequency_penalty" in raw:
-        out["frequency_penalty"] = _finite_float(raw["frequency_penalty"], 0.0, 2.0, 0.0)
+        out["top_k"] = _clamp_int_range(raw["top_k"], 0, 1 << 20, 0)
     if "mirostat_mode" in raw:
-        mode = _int_range(raw["mirostat_mode"], 0, 2, 0)
-        out["mirostat_mode"] = 2 if mode == 2 else 0
-    if "mirostat_tau" in raw:
-        out["mirostat_tau"] = _finite_float(raw["mirostat_tau"], 0.1, 20.0, 5.0)
-    if "mirostat_eta" in raw:
-        out["mirostat_eta"] = _finite_float(raw["mirostat_eta"], 0.001, 1.0, 0.1)
-    if "xtc_probability" in raw:
-        out["xtc_probability"] = _finite_float(raw["xtc_probability"], 0.0, 1.0, 0.0)
-    if "xtc_threshold" in raw:
-        out["xtc_threshold"] = _finite_float(raw["xtc_threshold"], 0.001, 0.5, 0.1)
+        out["mirostat_mode"] = 2 if _clamp_int_range(raw["mirostat_mode"], 0, 2, 0) == 2 else 0
     if "logit_bias" in raw:
-        rb = raw["logit_bias"]
-        pairs = list(rb.items()) if isinstance(rb, dict) else (list(rb) if isinstance(rb, (list, tuple)) else [])
-        clean_bias: dict[int, float] = {}
-        for entry in pairs:
-            if not isinstance(entry, (list, tuple)) or len(entry) != 2:
-                continue
-            raw_tid, raw_val = entry
-            if isinstance(raw_tid, bool) or isinstance(raw_val, bool):
-                continue
-            try:
-                tid = int(raw_tid.strip()) if isinstance(raw_tid, str) else int(raw_tid)
-                val = float(raw_val)
-            except (TypeError, ValueError):
-                continue
-            if tid < 0 or (vocab_size is not None and tid >= vocab_size) or not math.isfinite(val):
-                continue
-            clean_bias[tid] = min(max(val, -100.0), 100.0)
-        out["logit_bias"] = tuple(sorted(clean_bias.items()))
+        out["logit_bias"] = _normalize_logit_bias_param(raw["logit_bias"], vocab_size)
     if "stop" in raw:
-        rs = raw["stop"]
-        raw_stops = [rs] if isinstance(rs, str) else (list(rs) if isinstance(rs, (list, tuple)) else [])
-        clean_stops: list[str] = []
-        for s in raw_stops:
-            if isinstance(s, str) and s and s not in clean_stops:
-                clean_stops.append(s[:MAX_STOP_STRING_CHARS])
-                if len(clean_stops) >= MAX_STOP_STRINGS:
-                    break
-        out["stop"] = clean_stops
+        out["stop"] = _normalize_stop_param(raw["stop"])
     return out
-
-

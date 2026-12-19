@@ -5,10 +5,15 @@ import hashlib
 import json
 import struct
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
+from engine.kv_q4 import (
+    pack_q4_0_bytes,
+    unpack_q4_0_bytes,
+)
 from engine.kv_q8 import (
     Q8_0_BLOCK_SIZE,
     KvMode,
@@ -71,10 +76,11 @@ def non_rewindable_reason(model: Any) -> str | None:
         for facts in layers:
             if not isinstance(facts, dict):
                 continue
-            kind = facts.get("kind", "attention")
+            facts_dict = cast(dict[str, Any], facts)
+            kind = facts_dict.get("kind", "attention")
             if kind != "attention":
                 return f"non_attention_layer:{kind}"
-            window = int(facts.get("window", 0) or 0)
+            window = int(facts_dict.get("window", 0) or 0)
             if window > 0:
                 return "sliding_window_layer"
     if external is None and (getattr(model, "key_cache", None) is None or getattr(model, "value_cache", None) is None):
@@ -91,10 +97,11 @@ def _zero_cache_from(cache: Any, pos: int) -> None:
     if hasattr(cache, "truncate") and callable(cache.truncate):
         cache.truncate(pos)
     elif isinstance(cache, np.ndarray):
-        if pos < cache.shape[2]:
-            cache[:, :, pos:] = 0
+        cache_arr = cast(NDArray[Any], cache)
+        if pos < cache_arr.shape[2]:
+            cache_arr[:, :, pos:] = 0
     elif isinstance(cache, list):
-        for entry in cache:
+        for entry in cast(list[Any], cache):
             if entry is not None and pos < entry.shape[1]:
                 entry[:, pos:] = 0
 
@@ -117,8 +124,10 @@ def truncate_kv_cache(model: Any, pos: int) -> int:
         if value_cache is not None:
             _zero_cache_from(value_cache, pos)
     indexer_k_cache = getattr(model, "indexer_k_cache", None)
-    if isinstance(indexer_k_cache, np.ndarray) and indexer_k_cache.ndim >= 2 and pos < indexer_k_cache.shape[1]:
-        indexer_k_cache[:, pos:] = 0
+    if isinstance(indexer_k_cache, np.ndarray):
+        idx_arr = cast(NDArray[Any], indexer_k_cache)
+        if idx_arr.ndim >= 2 and pos < idx_arr.shape[1]:
+            idx_arr[:, pos:] = 0
     if pos == 0:
         for state_name in getattr(model, "states", ()):
             arr = getattr(model, state_name, None)
@@ -150,23 +159,29 @@ def compute_prefix_hash(tokens: Sequence[int]) -> str:
     return h.hexdigest()
 
 
-def _iter_kv_layers(key_cache: Any, value_cache: Any) -> list[tuple[np.ndarray | None, np.ndarray | None]]:
+def _iter_kv_layers(key_cache: Any, value_cache: Any) -> list[tuple[NDArray[Any] | None, NDArray[Any] | None]]:
     if isinstance(key_cache, np.ndarray) and isinstance(value_cache, np.ndarray):
-        return [(key_cache[i], value_cache[i]) for i in range(key_cache.shape[0])]
+        k_arr = cast(NDArray[Any], key_cache)
+        v_arr = cast(NDArray[Any], value_cache)
+        return [(k_arr[i], v_arr[i]) for i in range(k_arr.shape[0])]
     if isinstance(key_cache, list) and isinstance(value_cache, list):
-        if len(key_cache) != len(value_cache):
+        k_list = cast(list[NDArray[Any] | None], key_cache)
+        v_list = cast(list[NDArray[Any] | None], value_cache)
+        if len(k_list) != len(v_list):
             raise ValueError("key_cache and value_cache layer counts differ")
-        return list(zip(key_cache, value_cache, strict=True))
+        return list(zip(k_list, v_list, strict=True))
     raise TypeError("key_cache and value_cache must both be 4D ndarrays or lists of layer arrays")
 
 
-def _encode_tensor(arr: np.ndarray, mode: KvMode, block_size: int) -> bytes:
+def _encode_tensor(arr: NDArray[Any], mode: KvMode, block_size: int) -> bytes:
     if mode == "fp32":
         return np.ascontiguousarray(arr, dtype="<f4").tobytes()
     if mode == "fp16":
         return np.ascontiguousarray(arr, dtype="<f2").tobytes()
     if mode == "q8_0":
         return pack_q8_0_bytes(arr, block_size=block_size)
+    if mode == "q4_0":
+        return pack_q4_0_bytes(arr, block_size=block_size)
     raise ValueError(f"unsupported snapshot mode: {mode!r}")
 
 
@@ -182,22 +197,27 @@ def _encoded_tensor_bytes(shape: tuple[int, ...], mode: KvMode, block_size: int)
     if mode == "q8_0":
         n_blocks = (head_size + block_size - 1) // block_size
         return outer * n_blocks * (2 + block_size)
+    if mode == "q4_0":
+        n_blocks = (head_size + block_size - 1) // block_size
+        return outer * n_blocks * (2 + block_size // 2)
     raise ValueError(f"unsupported snapshot mode: {mode!r}")
 
 
-def _decode_tensor(raw: memoryview, shape: tuple[int, ...], mode: KvMode, block_size: int) -> np.ndarray:
+def _decode_tensor(raw: memoryview, shape: tuple[int, ...], mode: KvMode, block_size: int) -> NDArray[Any]:
     if mode == "fp32":
         return np.frombuffer(raw, dtype="<f4").reshape(shape).astype(np.float32, copy=True)
     if mode == "fp16":
         return np.frombuffer(raw, dtype="<f2").reshape(shape).astype(np.float32, copy=True)
     if mode == "q8_0":
         return unpack_q8_0_bytes(raw, shape, block_size=block_size)
+    if mode == "q4_0":
+        return unpack_q4_0_bytes(raw, shape, block_size=block_size)
     raise ValueError(f"unsupported snapshot mode: {mode!r}")
 
 
 def serialize_kv_snapshot(
-    key_cache: np.ndarray | list[np.ndarray | None],
-    value_cache: np.ndarray | list[np.ndarray | None],
+    key_cache: NDArray[Any] | list[NDArray[Any] | None],
+    value_cache: NDArray[Any] | list[NDArray[Any] | None],
     tokens: Sequence[int],
     *,
     model_version: str,
@@ -206,7 +226,7 @@ def serialize_kv_snapshot(
     block_size: int = Q8_0_BLOCK_SIZE,
 ) -> bytes:
     """T910.2.1: serialize active KV prefix `[0, len(tokens))` with version and hash metadata."""
-    if mode not in ("fp32", "fp16", "q8_0"):
+    if mode not in ("fp32", "fp16", "q8_0", "q4_0"):
         raise ValueError(f"unsupported KV snapshot mode: {mode!r}")
     token_list = [int(t) for t in tokens]
     n_tokens = len(token_list)
@@ -262,12 +282,16 @@ def parse_kv_snapshot_header(raw: bytes | bytearray | memoryview) -> tuple[dict[
         raise KvSnapshotError(f"corrupt KV snapshot JSON header: {exc}") from exc
     if not isinstance(header, dict):
         raise KvSnapshotError("KV snapshot header must be a JSON object")
-    tokens = header.get("tokens")
-    if not isinstance(tokens, list) or len(tokens) != header.get("n_tokens"):
+    header_dict = cast(dict[str, Any], header)
+    tokens = header_dict.get("tokens")
+    if not isinstance(tokens, list):
         raise KvSnapshotError("KV snapshot tokens list does not match n_tokens")
-    if header.get("prefix_hash") != compute_prefix_hash(tokens):
+    token_list = cast(list[int], tokens)
+    if len(token_list) != header_dict.get("n_tokens"):
+        raise KvSnapshotError("KV snapshot tokens list does not match n_tokens")
+    if header_dict.get("prefix_hash") != compute_prefix_hash(token_list):
         raise KvSnapshotMismatchError("KV snapshot prefix_hash does not match tokens")
-    return header, payload_offset
+    return header_dict, payload_offset
 
 
 def deserialize_kv_snapshot(
@@ -276,7 +300,7 @@ def deserialize_kv_snapshot(
     expected_model_version: str | None = None,
     expected_tokenizer_hash: str | None = None,
     expected_prefix_hash: str | None = None,
-) -> tuple[dict[str, Any], list[np.ndarray | None], list[np.ndarray | None]]:
+) -> tuple[dict[str, Any], list[NDArray[Any] | None], list[NDArray[Any] | None]]:
     """T910.2.1: validate and deserialize a KV snapshot into `(header, keys_per_layer, values_per_layer)`."""
     header, offset = parse_kv_snapshot_header(raw)
     if expected_model_version is not None and header.get("model_version") != expected_model_version:
@@ -293,7 +317,7 @@ def deserialize_kv_snapshot(
         )
 
     mode = header.get("mode")
-    if mode not in ("fp32", "fp16", "q8_0"):
+    if mode not in ("fp32", "fp16", "q8_0", "q4_0"):
         raise KvSnapshotError(f"unsupported snapshot mode: {mode!r}")
     block_size = int(header.get("block_size", Q8_0_BLOCK_SIZE))
     n_tokens = int(header["n_tokens"])
@@ -302,10 +326,10 @@ def deserialize_kv_snapshot(
         raise KvSnapshotError("KV snapshot header missing layers metadata")
 
     view = memoryview(raw)
-    keys: list[np.ndarray | None] = []
-    values: list[np.ndarray | None] = []
+    keys: list[NDArray[Any] | None] = []
+    values: list[NDArray[Any] | None] = []
     cursor = offset
-    for layer_info in layers_meta:
+    for layer_info in cast(list[dict[str, Any] | None], layers_meta):
         if layer_info is None:
             keys.append(None)
             values.append(None)

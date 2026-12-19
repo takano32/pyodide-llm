@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { GATED_RESIDUAL_MIX, gatedResidualParams } from "../../src/runtime/shaders/gated-residual.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/gated_residual.wgsl");
 const WGSL_SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -53,7 +54,7 @@ function runGatedResidualCpu(
 
 describe("gated_residual.wgsl source & bundle parity (T1860)", () => {
   it("matches WGSL_MODULES.gated_residual (GATED_RESIDUAL_MIX) and has balanced syntax", () => {
-    expect(WGSL_SOURCE.trim()).toBe(GATED_RESIDUAL_MIX.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(GATED_RESIDUAL_MIX.trim());
     expect(WGSL_SOURCE).toContain("// @module gated_residual");
     assertBalancedDelimiters(WGSL_SOURCE);
   });

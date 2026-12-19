@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 
@@ -33,7 +33,7 @@ _VALID_ROUTER_ACTS: Final[frozenset[str]] = frozenset({"sigmoid", "softmax"})
 def _require_int(value: object, *, field: str, min_value: int = 0) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
         raise ValueError(f"{field}: expected integer, got {type(value).__name__}")
-    parsed = int(value)
+    parsed = int(cast(int, value))
     if parsed < min_value:
         raise ValueError(f"{field}: value {parsed} is below minimum {min_value}")
     return parsed
@@ -42,7 +42,7 @@ def _require_int(value: object, *, field: str, min_value: int = 0) -> int:
 def _require_float(value: object, *, field: str, positive: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError(f"{field}: expected finite float, got {type(value).__name__}")
-    parsed = float(value)
+    parsed = float(cast(float, value))
     if not math.isfinite(parsed):
         raise ValueError(f"{field}: must be finite, got {parsed!r}")
     if positive and parsed <= 0.0:
@@ -52,15 +52,15 @@ def _require_float(value: object, *, field: str, positive: bool = False) -> floa
 
 def _require_bool_tuple(value: object, *, field: str) -> tuple[bool, ...]:
     if isinstance(value, (str, bytes, bytearray, Mapping)) or not isinstance(value, Iterable):
-        raise ValueError(f"{field}: expected iterable of booleans, got {type(value).__name__}")
+        raise ValueError(f"{field}: expected iterable of booleans, got {type(cast(object, value)).__name__}")
     out: list[bool] = []
-    for idx, item in enumerate(value):
+    for idx, item in enumerate(cast(Iterable[Any], value)):
         if isinstance(item, bool):
             out.append(item)
-        elif isinstance(item, (int, np.integer)) and int(item) in (0, 1):
-            out.append(bool(item))
+        elif isinstance(item, (int, np.integer)) and int(cast(int, item)) in (0, 1):
+            out.append(bool(cast(int, item)))
         else:
-            raise ValueError(f"{field}[{idx}]: expected boolean, got {type(item).__name__}")
+            raise ValueError(f"{field}[{idx}]: expected boolean, got {type(cast(object, item)).__name__}")
     return tuple(out)
 
 
@@ -131,7 +131,7 @@ class Llama4Config:
 
     @classmethod
     def from_dict(cls, cfg: Mapping[str, Any]) -> Llama4Config:
-        if not isinstance(cfg, Mapping):
+        if not isinstance(cast(object, cfg), Mapping):
             raise TypeError(f"Llama4Config.from_dict: expected mapping, got {type(cfg).__name__}")
         return cls(
             dim=_require_int(cfg["dim"], field="dim", min_value=1),
@@ -198,11 +198,11 @@ def llama4_layer_forward_step(
     cache: Llama4KvCache,
 ) -> np.ndarray[Any, np.dtype[np.float32]]:
     """Run one Llama 4 decoder layer (iRoPE/Chunked Attention + Shared/Routed MoE or Dense SwiGLU)."""
-    if not isinstance(cfg, Llama4Config):
+    if not isinstance(cast(object, cfg), Llama4Config):
         raise TypeError(f"cfg must be Llama4Config, got {type(cfg).__name__}")
-    if not isinstance(cache, Llama4KvCache):
+    if not isinstance(cast(object, cache), Llama4KvCache):
         raise TypeError(f"cache must be Llama4KvCache, got {type(cache).__name__}")
-    if not isinstance(layer_weights, Mapping):
+    if not isinstance(cast(object, layer_weights), Mapping):
         raise TypeError(f"layer_weights must be a mapping, got {type(layer_weights).__name__}")
 
     safe_pos = _require_int(pos, field="pos", min_value=0)
@@ -309,11 +309,11 @@ def llama4_forward_step(
     cache: Llama4KvCache,
 ) -> np.ndarray[Any, np.dtype[np.float32]]:
     """Run full Llama 4 forward step from token ID to vocabulary logits."""
-    if not isinstance(cfg, Llama4Config):
+    if not isinstance(cast(object, cfg), Llama4Config):
         raise TypeError(f"cfg must be Llama4Config, got {type(cfg).__name__}")
-    if not isinstance(cache, Llama4KvCache):
+    if not isinstance(cast(object, cache), Llama4KvCache):
         raise TypeError(f"cache must be Llama4KvCache, got {type(cache).__name__}")
-    if not isinstance(model_weights, Mapping):
+    if not isinstance(cast(object, model_weights), Mapping):
         raise TypeError(f"model_weights must be a mapping, got {type(model_weights).__name__}")
 
     _require_keys(model_weights, ("embed_tokens", "layers", "final_norm", "lm_head"), context="model_weights")
@@ -327,11 +327,14 @@ def llama4_forward_step(
         raise IndexError(f"token_id {safe_token} out of range for vocab_size={embed_tokens.shape[0]}")
 
     layers = model_weights["layers"]
-    if not isinstance(layers, Sequence) or len(layers) < cfg.n_layers:
+    if not isinstance(layers, Sequence):
+        raise ValueError(f"model_weights['layers'] must have at least {cfg.n_layers} layers")
+    layers_seq = cast(Sequence[Mapping[str, Any]], layers)
+    if len(layers_seq) < cfg.n_layers:
         raise ValueError(f"model_weights['layers'] must have at least {cfg.n_layers} layers")
 
     x = embed_tokens[safe_token].copy()
     for layer_idx in range(cfg.n_layers):
-        x = llama4_layer_forward_step(x, safe_pos, layer_idx, cfg, layers[layer_idx], cache)
+        x = llama4_layer_forward_step(x, safe_pos, layer_idx, cfg, layers_seq[layer_idx], cache)
     x_norm = rmsnorm(x, model_weights["final_norm"], eps=cfg.rms_norm_eps).astype(np.float32)
     return (model_weights["lm_head"] @ x_norm).astype(np.float32)

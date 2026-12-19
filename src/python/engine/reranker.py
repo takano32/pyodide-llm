@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.embeddings import cosine_similarity
 from engine.encoder import BidirectionalEncoder
@@ -44,7 +46,7 @@ class RankedDocument:
     logit: float | None = None
 
 
-def sigmoid(x: np.ndarray) -> np.ndarray:
+def sigmoid(x: NDArray[Any]) -> NDArray[Any]:
     """Numerically stable element-wise sigmoid in float32."""
     x64 = np.asarray(x, dtype=np.float64)
     out = np.where(
@@ -56,9 +58,9 @@ def sigmoid(x: np.ndarray) -> np.ndarray:
 
 
 def _rank_scores(
-    scores: np.ndarray,
+    scores: NDArray[Any],
     *,
-    logits: np.ndarray | None = None,
+    logits: NDArray[Any] | None = None,
     texts: Sequence[str] | None = None,
     top_k: int | None = None,
 ) -> list[RankedDocument]:
@@ -86,8 +88,8 @@ class CrossEncoderReranker:
     def __init__(
         self,
         encoder: BidirectionalEncoder,
-        head_weight: np.ndarray,
-        head_bias: float | np.ndarray = 0.0,
+        head_weight: NDArray[Any],
+        head_bias: float | NDArray[Any] = 0.0,
     ) -> None:
         self.encoder = encoder
         w = np.asarray(head_weight, dtype=np.float32)
@@ -110,11 +112,11 @@ class CrossEncoderReranker:
 
     def score_logits(
         self,
-        pair_input_ids: Sequence[Sequence[int]] | np.ndarray,
+        pair_input_ids: Sequence[Sequence[int]] | NDArray[Any],
         *,
-        attention_mask: np.ndarray | None = None,
-        token_type_ids: np.ndarray | None = None,
-    ) -> np.ndarray:
+        attention_mask: NDArray[Any] | None = None,
+        token_type_ids: NDArray[Any] | None = None,
+    ) -> NDArray[Any]:
         """Compute raw scalar relevance logits for one or more ``(query, doc)`` pairs."""
         pooled = self.encoder.encode(
             pair_input_ids,
@@ -128,12 +130,12 @@ class CrossEncoderReranker:
 
     def score(
         self,
-        pair_input_ids: Sequence[Sequence[int]] | np.ndarray,
+        pair_input_ids: Sequence[Sequence[int]] | NDArray[Any],
         *,
-        attention_mask: np.ndarray | None = None,
-        token_type_ids: np.ndarray | None = None,
+        attention_mask: NDArray[Any] | None = None,
+        token_type_ids: NDArray[Any] | None = None,
         apply_sigmoid: bool = True,
-    ) -> np.ndarray:
+    ) -> NDArray[Any]:
         """Return relevance scores (probabilities when ``apply_sigmoid=True``)."""
         logits = self.score_logits(
             pair_input_ids,
@@ -144,11 +146,11 @@ class CrossEncoderReranker:
 
     def rerank(
         self,
-        pair_input_ids: Sequence[Sequence[int]] | np.ndarray,
+        pair_input_ids: Sequence[Sequence[int]] | NDArray[Any],
         *,
         texts: Sequence[str] | None = None,
-        attention_mask: np.ndarray | None = None,
-        token_type_ids: np.ndarray | None = None,
+        attention_mask: NDArray[Any] | None = None,
+        token_type_ids: NDArray[Any] | None = None,
         top_k: int | None = None,
         apply_sigmoid: bool = True,
     ) -> list[RankedDocument]:
@@ -173,10 +175,10 @@ def format_qwen3_reranker_prompt(
 
 
 def qwen3_reranker_score(
-    logits: np.ndarray,
+    logits: NDArray[Any],
     yes_token_id: int,
     no_token_id: int,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Compute Qwen3-Reranker probability ``P(yes | yes, no) = sigmoid(logit_yes - logit_no)``.
 
     Supports 1D ``(vocab,)`` -> ``(1,)`` and 2D ``(batch, vocab)`` -> ``(batch,)`` logits.
@@ -207,7 +209,7 @@ class Qwen3Reranker:
         *,
         yes_token_id: int,
         no_token_id: int,
-        logit_fn: Callable[[Sequence[int]], np.ndarray] | None = None,
+        logit_fn: Callable[[Sequence[int]], NDArray[Any]] | None = None,
     ) -> None:
         if yes_token_id < 0 or no_token_id < 0:
             raise ValueError("yes_token_id and no_token_id must be non-negative")
@@ -217,13 +219,13 @@ class Qwen3Reranker:
         self.no_token_id = no_token_id
         self.logit_fn = logit_fn
 
-    def score_from_logits(self, logits: np.ndarray) -> np.ndarray:
+    def score_from_logits(self, logits: NDArray[Any]) -> NDArray[Any]:
         """Compute calibrated ``P(yes | yes, no)`` scores directly from final-token logits."""
         return qwen3_reranker_score(logits, self.yes_token_id, self.no_token_id)
 
     def rerank_logits(
         self,
-        logits: np.ndarray,
+        logits: NDArray[Any],
         *,
         texts: Sequence[str] | None = None,
         top_k: int | None = None,
@@ -256,8 +258,8 @@ class Qwen3Reranker:
 
 
 def rerank_by_cosine(
-    query_embedding: np.ndarray,
-    document_embeddings: np.ndarray,
+    query_embedding: NDArray[Any],
+    document_embeddings: NDArray[Any],
     *,
     texts: Sequence[str] | None = None,
     top_k: int | None = None,

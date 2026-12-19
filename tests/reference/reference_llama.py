@@ -48,6 +48,7 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "lib"))
 import llama2_convert
 from conducting import Fetched
 from convert.conduct import candidates_of
@@ -66,6 +67,7 @@ from reference import (
     options_shown,
     within,
 )
+from reference_common import deinterleave_pairs
 
 # more than 64 tokens, English and Japanese, with numbers after one space and after several (T254: where MiniCPM5's
 # two-stage split is not Llama 3's), a number of more than three digits and a contraction
@@ -211,9 +213,8 @@ def engine_cache(llama, count):
     count, head size). The engine turns RoPE's pairs adjacent (the first of a pair is the first half of a head in
     transformers' order and the second the second half), and the values it holds as they are."""
     keys = llama.key_cache[:, :, :count]
-    layers, heads, positions, size = keys.shape
-    turned = keys.reshape(layers, heads, positions, size // 2, 2)
-    keys = np.concatenate([turned[..., 0], turned[..., 1]], axis=-1)
+    layers = keys.shape[0]
+    keys = deinterleave_pairs(keys)
     return [(keys[layer], llama.value_cache[layer, :, :count].copy()) for layer in range(layers)]
 
 

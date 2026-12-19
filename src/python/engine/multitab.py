@@ -14,7 +14,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 __all__ = [
     "ACTIVE_INFERENCE_LOCK",
@@ -131,20 +131,22 @@ def _check_payload_value(value: object, *, depth: int, path: str, errors: list[s
             errors.append(f"Payload float at {path} must be finite, got {value!r}")
         return
     if isinstance(value, dict):
-        if len(value) > MAX_PAYLOAD_KEYS:
+        value_dict = cast(dict[Any, Any], value)
+        if len(value_dict) > MAX_PAYLOAD_KEYS:
             errors.append(f"Payload mapping at {path} exceeds {MAX_PAYLOAD_KEYS} keys")
             return
-        for k, v in value.items():
+        for k, v in value_dict.items():
             if not isinstance(k, str) or not k:
                 errors.append(f"Payload keys at {path} must be non-empty strings")
                 return
             _check_payload_value(v, depth=depth + 1, path=f"{path}.{k}", errors=errors)
         return
     if isinstance(value, (list, tuple)):
-        if len(value) > MAX_PAYLOAD_KEYS:
+        value_seq = cast(list[Any] | tuple[Any, ...], value)
+        if len(value_seq) > MAX_PAYLOAD_KEYS:
             errors.append(f"Payload sequence at {path} exceeds {MAX_PAYLOAD_KEYS} items")
             return
-        for idx, item in enumerate(value):
+        for idx, item in enumerate(value_seq):
             _check_payload_value(item, depth=depth + 1, path=f"{path}[{idx}]", errors=errors)
         return
     errors.append(f"Unsupported payload value type at {path}: {type(value).__name__}")
@@ -161,7 +163,7 @@ def opfs_write_lock_name(model_id: str) -> str:
 
 def parse_lock_name(lock_name: str) -> dict[str, str]:
     """Parse a canonical lock name into its kind and optional model_id."""
-    if not isinstance(lock_name, str):
+    if not isinstance(cast(object, lock_name), str):
         raise TypeError(f"lock_name must be a string, got {type(lock_name).__name__}")
     if "\x00" in lock_name:
         raise ValueError(f"Unknown or malformed lock name: {lock_name!r}")
@@ -192,7 +194,7 @@ def make_tab_event(
     timestamp_ms: int | None = None,
 ) -> dict[str, Any]:
     """Construct a canonical BroadcastChannel event message."""
-    if not isinstance(event_type, str):
+    if not isinstance(cast(object, event_type), str):
         raise TypeError(f"event_type must be a string, got {type(event_type).__name__}")
     if event_type not in TAB_EVENT_TYPES:
         raise ValueError(f"Unsupported tab event type: {event_type!r}")
@@ -218,7 +220,7 @@ def make_tab_event(
     if ok is not None:
         event["ok"] = _validate_bool(ok, "ok")
     if payload is not None:
-        if not isinstance(payload, dict):
+        if not isinstance(cast(object, payload), dict):
             raise TypeError(f"payload must be a dict, got {type(payload).__name__}")
         payload_errors: list[str] = []
         _check_payload_value(payload, depth=0, path="payload", errors=payload_errors)
@@ -234,12 +236,13 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
     errors: list[str] = []
     if not isinstance(event, dict):
         return False, ["Event must be a JSON object"]
+    ev = cast(dict[str, Any], event)
 
-    ev_type = event.get("type")
+    ev_type = ev.get("type")
     if not isinstance(ev_type, str) or ev_type not in TAB_EVENT_TYPES:
         errors.append(f"Invalid event type: {ev_type!r}")
 
-    tab_id = event.get("tabId")
+    tab_id = ev.get("tabId")
     if (
         not isinstance(tab_id, str)
         or "\x00" in tab_id
@@ -248,12 +251,12 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
     ):
         errors.append("Missing non-empty string 'tabId'")
 
-    ts = event.get("ts")
+    ts = ev.get("ts")
     if isinstance(ts, bool) or not isinstance(ts, int) or ts < 0:
         errors.append("Missing non-negative integer 'ts'")
 
     if ev_type in ("model-saved", "model-deleted", "inference-active", "inference-idle"):
-        mid = event.get("modelId")
+        mid = ev.get("modelId")
         if (
             not isinstance(mid, str)
             or "\x00" in mid
@@ -261,8 +264,8 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
             or len(mid.strip()) > MAX_IDENTIFIER_LEN
         ):
             errors.append(f"Event {ev_type!r} requires non-empty string 'modelId'")
-    elif "modelId" in event and event["modelId"] is not None:
-        mid = event["modelId"]
+    elif "modelId" in ev and ev["modelId"] is not None:
+        mid = ev["modelId"]
         if (
             not isinstance(mid, str)
             or "\x00" in mid
@@ -272,7 +275,7 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
             errors.append("Optional 'modelId' must be a non-empty string")
 
     if ev_type in ("unload-request", "unload-ack"):
-        req_id = event.get("requestId")
+        req_id = ev.get("requestId")
         if (
             not isinstance(req_id, str)
             or "\x00" in req_id
@@ -280,8 +283,8 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
             or len(req_id.strip()) > MAX_IDENTIFIER_LEN
         ):
             errors.append(f"Event {ev_type!r} requires non-empty string 'requestId'")
-    elif "requestId" in event and event["requestId"] is not None:
-        req_id = event["requestId"]
+    elif "requestId" in ev and ev["requestId"] is not None:
+        req_id = ev["requestId"]
         if (
             not isinstance(req_id, str)
             or "\x00" in req_id
@@ -290,8 +293,8 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
         ):
             errors.append("Optional 'requestId' must be a non-empty string")
 
-    if "targetTabId" in event and event["targetTabId"] is not None:
-        target_id = event["targetTabId"]
+    if "targetTabId" in ev and ev["targetTabId"] is not None:
+        target_id = ev["targetTabId"]
         if (
             not isinstance(target_id, str)
             or "\x00" in target_id
@@ -300,15 +303,15 @@ def validate_tab_event(event: Any) -> tuple[bool, list[str]]:
         ):
             errors.append("Optional 'targetTabId' must be a non-empty string")
 
-    if "ok" in event and event["ok"] is not None and not isinstance(event["ok"], bool):
+    if "ok" in ev and ev["ok"] is not None and not isinstance(ev["ok"], bool):
         errors.append("Optional 'ok' must be a boolean")
 
-    if "payload" in event and event["payload"] is not None:
-        payload = event["payload"]
+    if "payload" in ev and ev["payload"] is not None:
+        payload = ev["payload"]
         if not isinstance(payload, dict):
             errors.append("Optional 'payload' must be a JSON object")
         else:
-            _check_payload_value(payload, depth=0, path="payload", errors=errors)
+            _check_payload_value(cast(dict[str, Any], payload), depth=0, path="payload", errors=errors)
 
     return len(errors) == 0, errors
 
@@ -324,7 +327,8 @@ class LockLease:
     def __post_init__(self) -> None:
         parse_lock_name(self.name)
         self.owner = _validate_non_empty_str(self.owner, "owner")
-        if isinstance(self.acquired_at, bool) or not isinstance(self.acquired_at, (int, float)):
+        raw_acq = cast(object, self.acquired_at)
+        if isinstance(raw_acq, bool) or not isinstance(raw_acq, (int, float)):
             raise TypeError(
                 f"acquired_at must be a finite number, got {type(self.acquired_at).__name__}"
             )
@@ -373,7 +377,7 @@ class LockCoordinator:
             return lk
 
     def active_owner(self, name: str) -> str | None:
-        if not isinstance(name, str):
+        if not isinstance(cast(object, name), str):
             raise TypeError(f"name must be a string, got {type(name).__name__}")
         with self._guard:
             lease = self._leases.get(name)

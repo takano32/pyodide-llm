@@ -4,7 +4,7 @@
 // blocks/types.ts has what a type is and the arithmetic.
 import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
 import { groupSums } from "../kernel/math";
-import { mul_mat_vec_sb } from "./token";
+import { mul_mat_vec_sb } from "./token_relaxed";
 
 // ---- a prompt's tokens (T108), four at a time against one reading of a row: token t's activations and their scales
 // and sums at xq + t * frame and xs + t * frame, its outputs at xout + t * os. A unit's 16 weights stay in registers

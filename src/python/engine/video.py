@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 MAX_VIDEO_FRAMES: Final[int] = 256
 MAX_MROPE_TOKENS: Final[int] = 1_048_576
@@ -39,7 +40,7 @@ def _require_int(
     return value
 
 
-def _validate_frame(frame: Any, index: int) -> np.ndarray:
+def _validate_frame(frame: Any, index: int) -> NDArray[Any]:
     arr = np.asarray(frame)
     if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.number):
         raise TypeError(f"frames[{index}] must be a numeric array, got dtype {arr.dtype}")
@@ -52,9 +53,10 @@ def _validate_frame(frame: Any, index: int) -> np.ndarray:
     return arr
 
 
-def sample_video_frames(frames: Sequence[np.ndarray], max_frames: int = 8) -> list[np.ndarray]:
+def sample_video_frames(frames: Sequence[NDArray[Any]], max_frames: int = 8) -> list[NDArray[Any]]:
     """Uniformly sample up to max_frames RGB/RGBA frames, padding to an even count for temporal_patch_size=2."""
-    if isinstance(frames, (str, bytes, bytearray)) or not isinstance(frames, Sequence):
+    raw_frames: object = cast(object, frames)
+    if isinstance(raw_frames, (str, bytes, bytearray)) or not isinstance(raw_frames, Sequence):
         raise TypeError(f"frames must be a sequence of image arrays, got {type(frames).__name__}")
     if not frames:
         raise ValueError("Expected at least one video frame")
@@ -78,7 +80,7 @@ def mrope_positions(
     *,
     merge_size: int = 2,
     start_pos: int = 0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Compute 3D mRoPE position IDs of shape (3, num_merged_tokens) for (temporal, height, width) axes.
 
     For text-only tokens, all 3 axes share the same 1D position ID; for vision/video tokens,
@@ -110,13 +112,13 @@ def mrope_positions(
 
 def encode_video(
     vision: Any,
-    frames: Sequence[np.ndarray],
+    frames: Sequence[NDArray[Any]],
     *,
     max_frames: int = 8,
     max_size: int | None = None,
     on_progress: Callable[[int, int], Any] | None = None,
     should_cancel: Callable[[], bool] | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Encode a sequence of RGB/RGBA frames with a Qwen3VLVision tower into (embeddings, mrope_pos_ids)."""
     if not callable(getattr(vision, "preprocess", None)) or not callable(getattr(vision, "encode", None)):
         raise TypeError("vision must provide callable preprocess() and encode() methods")
@@ -134,7 +136,7 @@ def encode_video(
 
     sampled = sample_video_frames(frames, max_frames=max_frames)
     total_pairs = len(sampled) // 2
-    pair_embs: list[np.ndarray] = []
+    pair_embs: list[NDArray[Any]] = []
     expected_grid: tuple[int, int] | None = None
 
     for pair_idx, i in enumerate(range(0, len(sampled), 2)):
@@ -147,9 +149,12 @@ def encode_video(
         # Average consecutive frame pair for temporal_patch_size=2 projection compatibility
         blended = (f0.astype(np.float32) + f1.astype(np.float32)) * np.float32(0.5)
         pre_out = vision.preprocess(blended, max_size=max_size)
-        if not isinstance(pre_out, tuple) or len(pre_out) != 3:
+        if not isinstance(pre_out, tuple):
             raise ValueError("vision.preprocess() must return a 3-tuple (image, grid_h, grid_w)")
-        _, raw_gh, raw_gw = pre_out
+        pre_tuple = cast(tuple[Any, ...], pre_out)
+        if len(pre_tuple) != 3:
+            raise ValueError("vision.preprocess() must return a 3-tuple (image, grid_h, grid_w)")
+        _, raw_gh, raw_gw = pre_tuple
         gh = _require_int(raw_gh, "grid_h", min_value=1)
         gw = _require_int(raw_gw, "grid_w", min_value=1)
         if expected_grid is None:
@@ -177,7 +182,8 @@ def encode_video(
         if on_progress is not None:
             on_progress(pair_idx + 1, total_pairs)
 
-    assert expected_grid is not None
+    if expected_grid is None:
+        raise RuntimeError("Video frame grid dimensions were not determined")
     embeddings = np.concatenate(pair_embs, axis=0)
     pos_ids = mrope_positions(len(pair_embs), expected_grid[0], expected_grid[1], merge_size=merge_size)
     if embeddings.shape[0] != pos_ids.shape[1]:
@@ -197,22 +203,24 @@ def _require_positive_float(value: Any, name: str) -> float:
 
 
 def sample_video_frames_by_fps(
-    frames: Sequence[np.ndarray],
+    frames: Sequence[NDArray[Any]],
     *,
     source_fps: float,
     target_fps: float,
     max_frames: int = 8,
     pad_even: bool = True,
-) -> list[np.ndarray]:
+) -> list[NDArray[Any]]:
     """Sample frames from a sequence at ``target_fps`` (from ``source_fps``) capped at ``max_frames``."""
-    if isinstance(frames, (str, bytes, bytearray)) or not isinstance(frames, Sequence):
+    raw_frames: object = cast(object, frames)
+    if isinstance(raw_frames, (str, bytes, bytearray)) or not isinstance(raw_frames, Sequence):
         raise TypeError(f"frames must be a sequence of image arrays, got {type(frames).__name__}")
     if not frames:
         raise ValueError("Expected at least one video frame")
     src_fps = _require_positive_float(source_fps, "source_fps")
     tgt_fps = _require_positive_float(target_fps, "target_fps")
     limit = _require_int(max_frames, "max_frames", min_value=1, max_value=MAX_VIDEO_FRAMES)
-    if not isinstance(pad_even, bool):
+    raw_pad_even: object = cast(object, pad_even)
+    if not isinstance(raw_pad_even, bool):
         raise TypeError(f"pad_even must be bool, got {type(pad_even).__name__}")
 
     validated = [_validate_frame(frame, idx) for idx, frame in enumerate(frames)]
@@ -239,7 +247,7 @@ def validate_mrope_pos_ids(
     *,
     expected_tokens: int | None = None,
     require_monotonic_t: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Validate 3D mRoPE position IDs of shape (3, N) and return contiguous int64 array."""
     arr = np.asarray(pos_ids)
     if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.integer):
@@ -265,18 +273,19 @@ def validate_mrope_pos_ids(
 
 
 def concat_mrope_positions(
-    segments: Sequence[np.ndarray],
+    segments: Sequence[NDArray[Any]],
     *,
     start_pos: int = 0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Concatenate multiple (3, N_i) mRoPE arrays with sequential non-overlapping position offsets."""
-    if isinstance(segments, (str, bytes, bytearray)) or not isinstance(segments, Sequence):
+    raw_segments: object = cast(object, segments)
+    if isinstance(raw_segments, (str, bytes, bytearray)) or not isinstance(raw_segments, Sequence):
         raise TypeError(f"segments must be a sequence of (3, N) arrays, got {type(segments).__name__}")
     if not segments:
         raise ValueError("Expected at least one mRoPE segment")
     cursor = _require_int(start_pos, "start_pos", min_value=0)
 
-    shifted_segments: list[np.ndarray] = []
+    shifted_segments: list[NDArray[Any]] = []
     total_tokens = 0
     for idx, seg in enumerate(segments):
         validated = validate_mrope_pos_ids(seg, require_monotonic_t=True)

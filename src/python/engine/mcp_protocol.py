@@ -167,7 +167,7 @@ DECIDE_SCHEMA: dict[str, Any] = {
 }
 
 
-def _call_with_optional_cancel(handler: Callable[..., Any], arguments: dict[str, Any], token: CancelToken) -> Any:
+def call_with_optional_cancel(handler: Callable[..., Any], arguments: dict[str, Any], token: CancelToken) -> Any:
     """Invoke handler, passing `cancel_token` only if the handler accepts it."""
     sig = inspect.signature(handler)
     accepts_token = "cancel_token" in sig.parameters or any(
@@ -179,7 +179,7 @@ def _call_with_optional_cancel(handler: Callable[..., Any], arguments: dict[str,
 
 
 
-def _read_stdio_message(stream: IO[str]) -> tuple[str | None, bool]:
+def read_stdio_message(stream: IO[str]) -> tuple[str | None, bool]:
     """Read either a newline-delimited JSON message or a Content-Length framed message."""
     line = stream.readline()
     if line == "":
@@ -200,7 +200,7 @@ def _read_stdio_message(stream: IO[str]) -> tuple[str | None, bool]:
     return line, False
 
 
-def _write_stdio_message(stream: IO[str], payload: dict[str, Any], *, framed: bool = False) -> None:
+def write_stdio_message(stream: IO[str], payload: dict[str, Any], *, framed: bool = False) -> None:
     encoded = json.dumps(payload, ensure_ascii=False)
     if framed:
         byte_len = len(encoded.encode("utf-8"))
@@ -208,3 +208,7 @@ def _write_stdio_message(stream: IO[str], payload: dict[str, Any], *, framed: bo
     else:
         stream.write(encoded + "\n")
     stream.flush()
+
+_call_with_optional_cancel = call_with_optional_cancel
+_read_stdio_message = read_stdio_message
+_write_stdio_message = write_stdio_message

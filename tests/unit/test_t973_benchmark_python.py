@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +20,8 @@ from engine.benchmark_report import (
     quick_mode_budget_ok,
     summarize_samples,
 )
+
+from scripts import build_benchmark_tables
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,7 +42,7 @@ def test_t973_1_cpu_verification_helpers() -> None:
     assert res["ok"] is True and res["exact"] is True
 
 
-def test_t973_2_and_3_three_modes_report_and_static_manifest() -> None:
+def test_t973_2_and_3_three_modes_report_and_static_manifest(capsys: pytest.CaptureFixture[str]) -> None:
     for mode in BENCHMARK_MODES:
         secs = plan_benchmark_sections(mode, has_webgpu=True)
         assert "device" in secs
@@ -59,12 +59,7 @@ def test_t973_2_and_3_three_modes_report_and_static_manifest() -> None:
     assert "# Benchmark Report (quick)" in md
     assert "| 1t | 42.50 | 23.50 | pass |" in md
 
-    proc = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts/build_benchmark_tables.py")],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    manifest = json.loads(proc.stdout)
+    assert build_benchmark_tables.main([]) == 0
+    manifest = json.loads(capsys.readouterr().out)
     assert manifest["count"] == 24
     assert manifest["modes"] == ["quick", "everything", "gpu"]

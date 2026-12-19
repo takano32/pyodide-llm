@@ -1,12 +1,11 @@
 // What a model takes once loaded, the dtype it is converted to, and what the page says of a device's memory.
 import { PYTHON_BYTES } from "../runtime/built/facts/bytes.ts";
 import { PYTHON_WEIGHTS } from "../runtime/built/facts/weights.ts";
-import type { Entry } from "./builders.ts";
 import type { Dtype } from "../runtime/contracts/form.ts";
 
 // T643.1: what is read here of a model: an entry of the list, or a model the page made of a visitor's files or a link
 // (src/page/model.ts's Model), whose kinds say no more of these than an entry's do
-type Weighed = Pick<Entry, "name" | "options" | "weights" | "wide" | "needs"> & { bytes?: number; converted?: number; loaded?: number; table?: number; hf?: object; conversion?: { dtype?: Dtype } };
+type Weighed = { name: string; options?: { dtype?: Dtype }; weights?: Dtype; wide?: boolean; needs?: number; bytes?: number; converted?: number; loaded?: number; table?: number; hf?: object; conversion?: { dtype?: Dtype } };
 
 // T116, T643.6: what a model fetches from Hugging Face anew (`download`) past this many bytes is asked for before the
 // page starts it: a choice says what will be fetched, and a model remembered from the last visit, or the large GGUF of

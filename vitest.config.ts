@@ -1,10 +1,11 @@
 import os from "node:os";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
-// T3135.3.1: Files that use vi.mock() / vi.doMock() must run with isolate: true so
-// module mocks never leak across test files. All other 620+ test files are pure/isolated
-// and reuse worker threads (isolate: false), avoiding 630+ Node 26 worker startups (>600s).
-const MOCK_ISOLATED_TESTS = [
+// T3135.3.1 / T3157.2.2: Files calling vi.mock() / vi.doMock() run in the `isolated`
+// project (`isolate: true`) so module mocks never leak across files. All remaining
+// tests under `tests/**/*.test.ts` reuse Node 26 worker threads (`isolate: false`),
+// avoiding hundreds of redundant per-file worker startups.
+const MOCK_ISOLATED_TESTS: string[] = [
   "tests/unit/bench-gpu-audit.test.ts",
   "tests/unit/bench-multimodal-e2e-audit.test.ts",
   "tests/unit/chat-streaming-t3020.test.ts",
@@ -21,33 +22,29 @@ const MOCK_ISOLATED_TESTS = [
   "tests/unit/runtime-worker-translate.test.ts",
 ];
 
-const sharedConfig = {
-  environment: "node" as const,
-  pool: "threads" as const,
-  testTimeout: 30_000,
-  hookTimeout: 30_000,
-};
-
 export default defineConfig({
   test: {
-    ...sharedConfig,
+    environment: "node",
+    pool: "threads",
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     maxWorkers: Math.max(3, Math.min(6, os.availableParallelism())),
     maxConcurrency: 4,
     projects: [
       {
+        extends: true,
         test: {
-          ...sharedConfig,
           name: "isolated",
           include: MOCK_ISOLATED_TESTS,
           isolate: true,
         },
       },
       {
+        extends: true,
         test: {
-          ...sharedConfig,
           name: "shared",
           include: ["tests/**/*.test.ts"],
-          exclude: MOCK_ISOLATED_TESTS,
+          exclude: [...configDefaults.exclude, ...MOCK_ISOLATED_TESTS],
           isolate: false,
         },
       },

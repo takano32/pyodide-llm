@@ -2,7 +2,8 @@
 // Reads only active Top-K experts synchronously via FileSystemSyncAccessHandle (Rows-compatible reader), keeping
 // resident RAM bounded well below the 16 GiB Memory64 ceiling for 30B–60B MoE checkpoints.
 import { align } from "./memory.ts";
-import type { Room } from "./kinds.ts";
+import type { CachedExpertAddrs, ExpertCacheStats, Room } from "./engine-types.ts";
+export type { CachedExpertAddrs, ExpertCacheStats };
 
 export type ExpertReader = (offset: number, bytes: number, to: number) => void;
 
@@ -24,28 +25,6 @@ export type ExpertIndexEntry = {
   b3?: ExpertSpan;
 };
 
-export type CachedExpertAddrs = {
-  w1: number;
-  w1Scales: number;
-  w2: number;
-  w2Scales: number;
-  w3: number;
-  w3Scales: number;
-  b1?: number;
-  b2?: number;
-  b3?: number;
-};
-
-export type ExpertCacheStats = {
-  hits: number;
-  misses: number;
-  evictions: number;
-  prefetches: number;
-  hitRate: number;
-  resident: number;
-  capacity: number;
-  budgetBytes: number;
-};
 
 type SlotRecord = {
   slot: number;

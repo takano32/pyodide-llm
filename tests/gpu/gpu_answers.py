@@ -8,12 +8,37 @@
 # The same as the shaders: what each writes, from the bindings as they lay out. Simpler: the whole output whatever the
 # workgroups dispatched, and none of a form's tiles, f16 or subgroups.
 import math
+import sys
+from pathlib import Path
 
 import numpy as np
 from convert.grids import codebooks as grids
 from convert.superblocks import SUPERBLOCKS
 from engine.packing import quantize as quantized
 from engine.packing import unpack_ternary
+
+_LIB = Path(__file__).resolve().parents[1] / "lib"
+if _LIB.is_dir() and str(_LIB) not in sys.path:
+    sys.path.insert(0, str(_LIB))
+from reference_common import (
+    GLU_ACTIVATIONS as GLUS,
+)
+from reference_common import (
+    bidirectional_mha_attention,
+    causal_gqa_attention,
+    dequant_grouped,
+    geglu_tanh_activation,
+    gelu_erf,
+    gelu_tanh,
+    layernorm,
+    rotate_interleaved_pairs,
+    sigmoid,
+    softmax,
+    swiglu_activation,
+)
+from reference_common import (
+    rmsnorm as rmsnorm_ref,
+)
 
 GROUP = 32
 
@@ -32,21 +57,12 @@ def flash_tile(q, keys, values, heads, kv_heads, scale, window, tokens, pos, siz
     """The prompt's attention (shaders/attention.ts's flashTile): q float32 [tokens][heads][size], the keys and values
     float16 [positions][kv heads][size]; token t at pos + t attends the positions up to its own (the last window of them
     where window is not 0). -> the output, float32 [tokens][heads][size], as bytes"""
-    q = np.frombuffer(bytes(q), dtype=np.float32).astype(np.float64)
+    q = np.frombuffer(bytes(q), dtype=np.float32).astype(np.float64).reshape(tokens, heads * size)
     k, v = halves(keys), halves(values)
-    kv_dim, q_dim = kv_heads * size, heads * size
-    k, v = k[: len(k) // kv_dim * kv_dim].reshape(-1, kv_dim), v[: len(v) // kv_dim * kv_dim].reshape(-1, kv_dim)
-    out = np.zeros(tokens * q_dim)
-    for t in range(tokens):
-        seen = pos + t + 1
-        first = max(0, seen - window) if window else 0
-        for h in range(heads):
-            kv = h // (heads // kv_heads) * size
-            row = q[t * q_dim + h * size: t * q_dim + (h + 1) * size]
-            scores = np.full(seen, -np.inf)
-            scores[first:] = k[first:seen, kv: kv + size] @ (row * scale)
-            weights = np.exp(scores - scores.max())
-            out[t * q_dim + h * size: t * q_dim + (h + 1) * size] = weights @ v[:seen, kv: kv + size] / weights.sum()
+    kv_dim = kv_heads * size
+    k = k[: len(k) // kv_dim * kv_dim].reshape(-1, kv_dim)
+    v = v[: len(v) // kv_dim * kv_dim].reshape(-1, kv_dim)
+    out = causal_gqa_attention(q, k, v, heads=heads, kv_heads=kv_heads, scale=scale, window=window, pos=pos)
     return out.astype(np.float32).tobytes()
 
 
@@ -89,14 +105,14 @@ def tiled(packing, stored, scales, x, xs, y, rows, n, x_stride, y_stride, add, t
         raise ValueError(f"gpu_answers: no answer for {packing}")
     if per:
         s = np.frombuffer(bytes(scales), dtype=np.float32)[: rows * n // per].astype(np.float64).reshape(rows, n // per)
-        w = w * np.repeat(s, per, axis=1)
+        w = dequant_grouped(w, s, per, axis=1)
     y = np.frombuffer(bytes(y), dtype=np.float32).astype(np.float64).copy()
     if xs is None:
         values = np.frombuffer(bytes(x), dtype=np.float32).astype(np.float64)
         inputs = [values[t * x_stride: t * x_stride + n] for t in range(tokens)]
     else:
         codes, groups = np.frombuffer(bytes(x), dtype=np.int8).astype(np.float64), np.frombuffer(bytes(xs), dtype=np.float32).astype(np.float64)
-        inputs = [codes[t * x_stride: t * x_stride + n] * np.repeat(groups[t * x_stride // GROUP: t * x_stride // GROUP + n // GROUP], GROUP) for t in range(tokens)]
+        inputs = [dequant_grouped(codes[t * x_stride: t * x_stride + n], groups[t * x_stride // GROUP: t * x_stride // GROUP + n // GROUP], GROUP) for t in range(tokens)]
     for t, values in enumerate(inputs):
         product = w @ values
         y[t * y_stride: t * y_stride + rows] = (y[t * y_stride: t * y_stride + rows] if add else 0) + product
@@ -114,9 +130,9 @@ def embed(table, scales, state, n, first, rows):
     # (a token before the piece: u32's row wraps past rows, and nothing is written; T465.4's review)
     if rows and not 0 <= row < rows:
         return None
-    values = np.frombuffer(bytes(table), dtype=np.int8)[row * n: (row + 1) * n].astype(np.float32)
+    values = np.frombuffer(bytes(table), dtype=np.int8)[row * n: (row + 1) * n]
     d = np.frombuffer(bytes(scales), dtype=np.float32)[row * n // GROUP: (row + 1) * n // GROUP]
-    return (values * np.repeat(d, GROUP)).astype(np.float32).tobytes()
+    return dequant_grouped(values, d, GROUP, dtype=np.float32).tobytes()
 
 
 def embed_ternary(table, scales, state, n, first, rows):
@@ -126,24 +142,9 @@ def embed_ternary(table, scales, state, n, first, rows):
     row = token - first
     if rows and not 0 <= row < rows:
         return None
-    values = unpack_ternary(np.frombuffer(bytes(table), dtype=np.uint8)[row * n // 4: (row + 1) * n // 4]).astype(np.float32)
+    values = unpack_ternary(np.frombuffer(bytes(table), dtype=np.uint8)[row * n // 4: (row + 1) * n // 4])
     d = np.frombuffer(bytes(scales), dtype=np.float32)[row * n // (4 * GROUP): (row + 1) * n // (4 * GROUP)]
-    return (values * np.repeat(d, 4 * GROUP)).astype(np.float32).tobytes()
-
-
-def gelu_erf(v):
-    """(T344) the exact GELU, erf by Abramowitz and Stegun's 7.1.26, as the shaders' (llama.cpp's glu.wgsl) is written,
-    of float64s"""
-    z = np.abs(v) * 0.7071067811865476
-    t = 1.0 / (1.0 + 0.3275911 * z)
-    y = 1.0 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * np.exp(-z * z))
-    return 0.5 * v * (1.0 + np.sign(v) * y)
-
-
-# the activations of a gated FFN's output (a fused matrix's of gate and up), by the output's name
-GLUS = {"swiglu": lambda v: v / (1.0 + np.exp(-v)),
-        "geglu": lambda v: 0.5 * v * (1.0 + np.tanh(np.clip(0.7978845608028654 * (v + 0.044715 * v ** 3), -9.010913, 9.010913))),
-        "geglu_erf": gelu_erf}
+    return dequant_grouped(values, d, 4 * GROUP, dtype=np.float32).tobytes()
 
 
 def fused(norm, output, weights, scales, x, params, norm_weight, dst):
@@ -197,17 +198,8 @@ def rope_into(made, q_rows, kv_rows, size, turned, keys, values, angles, step):
     half = size // 2
     cos, sin = table[pos * size: pos * size + half], table[pos * size + half: pos * size + size]
 
-    def turn(rows):
-        out = rows.copy()
-        for at in range(0, len(rows), size):
-            for i in range(0, min(turned, size), 2):
-                c, s = cos[i // 2], sin[i // 2]
-                v0, v1 = rows[at + i], rows[at + i + 1]
-                out[at + i], out[at + i + 1] = v0 * c - v1 * s, v0 * s + v1 * c
-        return out
-
-    q = turn(made[:q_rows]).astype(np.float32)
-    k = turn(made[q_rows: q_rows + kv_rows])
+    q = rotate_interleaved_pairs(made[:q_rows], cos, sin, size, turned).astype(np.float32)
+    k = rotate_interleaved_pairs(made[q_rows: q_rows + kv_rows], cos, sin, size, turned)
     v = made[q_rows + kv_rows: q_rows + 2 * kv_rows]
     cache_k = np.frombuffer(bytes(keys), dtype=np.float16).copy()
     cache_v = np.frombuffer(bytes(values), dtype=np.float16).copy()
@@ -228,15 +220,15 @@ def matrix(weights, scales, per_row, rows, packing="int8"):
     the converter's readers, their scales inside (an IQ type's codebooks the converter's, which are the ones bound)"""
     n = per_row * GROUP
     if packing == "ternary":
-        w = unpack_ternary(np.frombuffer(bytes(weights), dtype=np.uint8)[: rows * n // 4]).astype(np.float64).reshape(rows, n)
-        s = np.frombuffer(bytes(scales), dtype=np.float32)[: rows * n // (4 * GROUP)].astype(np.float64).reshape(rows, n // (4 * GROUP))
-        return w * np.repeat(s, 4 * GROUP, axis=1)
+        w = unpack_ternary(np.frombuffer(bytes(weights), dtype=np.uint8)[: rows * n // 4]).reshape(rows, n)
+        s = np.frombuffer(bytes(scales), dtype=np.float32)[: rows * n // (4 * GROUP)].reshape(rows, n // (4 * GROUP))
+        return dequant_grouped(w, s, 4 * GROUP, axis=1)
     if packing in SUPERBLOCKS:
         _, size, read = SUPERBLOCKS[packing]
         return read(bytes(weights)[: rows * n // 256 * size]).astype(np.float64).reshape(rows, n)
-    w = np.frombuffer(bytes(weights), dtype=np.int8)[: rows * n].astype(np.float64).reshape(rows, n)
-    s = np.frombuffer(bytes(scales), dtype=np.float32)[: rows * per_row].astype(np.float64).reshape(rows, per_row)
-    return w * np.repeat(s, GROUP, axis=1)
+    w = np.frombuffer(bytes(weights), dtype=np.int8)[: rows * n].reshape(rows, n)
+    s = np.frombuffer(bytes(scales), dtype=np.float32)[: rows * per_row].reshape(rows, per_row)
+    return dequant_grouped(w, s, GROUP, axis=1)
 
 
 WINDOW = 64  # the State's recent tokens (shaders/run.ts's REPETITION_WINDOW, the CPU's)
@@ -314,8 +306,7 @@ def normed(x, weight, norm, tokens):
     size, at, eps = norm_params(norm)
     rows = np.frombuffer(bytes(x), dtype=np.float32)[: tokens * size].reshape(tokens, size)
     w = np.frombuffer(bytes(weight), dtype=np.float32)[at: at + size]
-    s = (1.0 / np.sqrt(np.mean(rows.astype(np.float64) ** 2, axis=1) + eps)).astype(np.float32)
-    return (w * (s[:, None] * rows)).astype(np.float32)
+    return rmsnorm_ref(rows, w, eps, as_float32=True)
 
 
 def rmsnorm(x, weight, norm, step):
@@ -337,9 +328,7 @@ def rms_rows(x, weight, norm, step, across, out, add):
     for token in range(tokens):
         for row in range(across):
             start = (token * across + row + first) * size
-            values = source[start: start + size]
-            s = np.float32(1.0 / math.sqrt(float(np.mean(values.astype(np.float64) ** 2)) + eps))
-            written = (w * (s * values)).astype(np.float32)
+            written = rmsnorm_ref(source[start: start + size], w, eps, as_float32=True)
             target[start: start + size] = target[start: start + size] + written if add else written
     return target.tobytes()
 
@@ -353,11 +342,8 @@ def layer_norm(x, weight, bias, norm, step, across, out):
     target = np.frombuffer(bytes(out), dtype=np.float32).copy()
     w = np.frombuffer(bytes(weight), dtype=np.float32)[at: at + size]
     b = np.frombuffer(bytes(bias), dtype=np.float32)[at: at + size]
-    for row in range(tokens * across):
-        values = source[row * size: (row + 1) * size]
-        mean = np.float32(np.mean(values.astype(np.float64)))
-        s = np.float32(1.0 / math.sqrt(float(np.mean((values - mean).astype(np.float64) ** 2)) + eps))
-        target[row * size: (row + 1) * size] = (w * (s * (values - mean)) + b).astype(np.float32)
+    count = tokens * across
+    target[: count * size] = layernorm(source[: count * size].reshape(count, size), w, b, eps, as_float32=True).reshape(-1)
     return target.tobytes()
 
 
@@ -366,8 +352,7 @@ def gelu(gate, size, step):
     n = int(np.frombuffer(bytes(size), dtype=np.uint32)[0])
     tokens = int(np.frombuffer(bytes(step), dtype=np.uint32)[0])
     out = np.frombuffer(bytes(gate), dtype=np.float32).copy()
-    v = out[: tokens * n].astype(np.float64)
-    out[: tokens * n] = 0.5 * v * (1.0 + np.tanh(np.clip(0.7978845608028654 * (v + 0.044715 * v ** 3), -9.010913, 9.010913)))
+    out[: tokens * n] = gelu_tanh(out[: tokens * n])
     return out.tobytes()
 
 
@@ -406,7 +391,7 @@ def dp4a(output, weights, scales, xq, xs, params, dst, packing="int8"):
     vector (codes times their group's scale), written as fused() writes -> dst, as bytes"""
     rows, words, per_row, second, eps, norm_at = row_params(params)
     n = per_row * GROUP
-    v = np.frombuffer(bytes(xq), dtype=np.int8)[:n].astype(np.float64) * np.repeat(np.frombuffer(bytes(xs), dtype=np.float32)[:per_row].astype(np.float64), GROUP)
+    v = dequant_grouped(np.frombuffer(bytes(xq), dtype=np.int8)[:n], np.frombuffer(bytes(xs), dtype=np.float32)[:per_row], GROUP)
     return product(False, output, weights, scales, v, params, None, dst, packing)
 
 
@@ -544,8 +529,7 @@ def swiglu(gate, up, size, step):
     """SWIGLU: each token's n values of gate, silu(gate) × up, in place -> gate, as bytes"""
     n, tokens = int(u32s(size)[0]), int(u32s(step)[0])
     g, u = f32s(gate).copy(), f32s(up).astype(np.float64)
-    v = g[: tokens * n].astype(np.float64)
-    g[: tokens * n] = v / (1.0 + np.exp(-v)) * u[: tokens * n]
+    g[: tokens * n] = swiglu_activation(g[: tokens * n], u[: tokens * n])
     return g.tobytes()
 
 
@@ -554,8 +538,7 @@ def geglu(gate, up, size, step):
     gelu() has it), in place -> gate, as bytes"""
     n, tokens = int(u32s(size)[0]), int(u32s(step)[0])
     g, u = f32s(gate).copy(), f32s(up).astype(np.float64)
-    v = g[: tokens * n].astype(np.float64)
-    g[: tokens * n] = 0.5 * v * (1.0 + np.tanh(np.clip(0.7978845608028654 * (v + 0.044715 * v ** 3), -9.010913, 9.010913))) * u[: tokens * n]
+    g[: tokens * n] = geglu_tanh_activation(g[: tokens * n], u[: tokens * n])
     return g.tobytes()
 
 
@@ -575,7 +558,7 @@ def head_gate(x, gate, size, step):
     out, g = f32s(x).copy(), f32s(gate).astype(np.float64)
     heads = n // head
     widened = np.repeat(g[: tokens * heads], head)
-    out[: tokens * n] = out[: tokens * n].astype(np.float64) / (1.0 + np.exp(-widened))
+    out[: tokens * n] = out[: tokens * n].astype(np.float64) * sigmoid(widened)
     return out.tobytes()
 
 
@@ -583,7 +566,7 @@ def output_gate(x, gate, size, step):
     """OUTPUT_GATE: each token's n values of x times sigmoid of the gate's, in place -> x, as bytes"""
     n, tokens = int(u32s(size)[0]), int(u32s(step)[0])
     out, g = f32s(x).copy(), f32s(gate).astype(np.float64)
-    out[: tokens * n] = out[: tokens * n].astype(np.float64) / (1.0 + np.exp(-g[: tokens * n]))
+    out[: tokens * n] = out[: tokens * n].astype(np.float64) * sigmoid(g[: tokens * n])
     return out.tobytes()
 
 
@@ -650,9 +633,9 @@ def embed_rows(table, scales, ids, n, first, rows, count):
         row = int(picks[token]) - first
         if rows and not 0 <= row < rows:
             continue
-        values = np.frombuffer(bytes(table), dtype=np.int8)[row * n: (row + 1) * n].astype(np.float32)
+        values = np.frombuffer(bytes(table), dtype=np.int8)[row * n: (row + 1) * n]
         d = f32s(scales)[row * n // GROUP: (row + 1) * n // GROUP]
-        out.append((values * np.repeat(d, GROUP)).astype(np.float32))
+        out.append(dequant_grouped(values, d, GROUP, dtype=np.float32))
         written.append(token)
     return (np.concatenate(out) if out else np.zeros(0, dtype=np.float32)).tobytes(), written
 
@@ -667,18 +650,13 @@ def rope(q, k, v, keys, values, angles, shape, step):
     qs, ks, vs = f32s(q).copy(), f32s(k).astype(np.float64), f32s(v)
     cache_k, cache_v = np.frombuffer(bytes(keys), dtype=np.float16).copy(), np.frombuffer(bytes(values), dtype=np.float16).copy()
     half, kv_dim = size // 2, kv_heads * size
+    q_dim = heads * size
     for token in range(tokens):
         cos, sin = table[token * size: token * size + half], table[token * size + half: (token + 1) * size]
-        for h in range(heads):
-            at = token * heads * size + h * size
-            for i in range(0, turned, 2):
-                v0, v1 = float(qs[at + i]), float(qs[at + i + 1])
-                qs[at + i], qs[at + i + 1] = v0 * cos[i // 2] - v1 * sin[i // 2], v0 * sin[i // 2] + v1 * cos[i // 2]
-        key = ks[token * kv_dim: (token + 1) * kv_dim].copy()
-        for at in range(0, kv_dim, 2):
-            if at % size < turned:
-                c, s = cos[(at % size) // 2], sin[(at % size) // 2]
-                key[at], key[at + 1] = key[at] * c - key[at + 1] * s, key[at] * s + key[at + 1] * c
+        qs[token * q_dim: (token + 1) * q_dim] = rotate_interleaved_pairs(
+            qs[token * q_dim: (token + 1) * q_dim], cos, sin, size, turned
+        ).astype(np.float32)
+        key = rotate_interleaved_pairs(ks[token * kv_dim: (token + 1) * kv_dim], cos, sin, size, turned)
         row = (pos + token) * kv_dim
         cache_k[row: row + kv_dim] = key.astype(np.float16)
         cache_v[row: row + kv_dim] = vs[token * kv_dim: (token + 1) * kv_dim].astype(np.float16)
@@ -698,9 +676,7 @@ def moe_router_topk(x, router, params):
     for t in range(tokens):
         x_row = xv[t * x_stride: t * x_stride + dim]
         logits = np.array([float(rv[layer_offset + e * dim: layer_offset + (e + 1) * dim] @ x_row) for e in range(experts)], dtype=np.float64)
-        shifted = logits - logits.max()
-        probs = np.exp(shifted)
-        probs /= probs.sum()
+        probs = softmax(logits)
         work = probs.copy()
         w_sum = 0.0
         for k in range(top_k):
@@ -727,7 +703,7 @@ def ergo_moe_router_topk(x, router, bias, params):
     for t in range(tokens):
         x_row = xv[t * x_stride: t * x_stride + dim]
         logits = np.array([float(rv[layer_offset + e * dim: layer_offset + (e + 1) * dim] @ x_row) for e in range(experts)], dtype=np.float64)
-        probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -60.0, 60.0)))
+        probs = sigmoid(logits, clip=60.0)
         sel = probs + (bv[:experts] if has_bias else 0.0)
         w_sum = 0.0
         for k in range(top_k):
@@ -766,9 +742,8 @@ def sparse_flash_attn(q, k, v, selected, params):
         scale = 1.0 / math.sqrt(head_size)
         for h in range(n_heads):
             kvh = h // kv_mul
-            scores = (kv[kvh, toks] @ qv[h]) * scale
-            weights = np.exp(scores - scores.max())
-            out[h] = (weights @ vv[kvh, toks]) / weights.sum()
+            weights = softmax((kv[kvh, toks] @ qv[h]) * scale)
+            out[h] = weights @ vv[kvh, toks]
     return out.astype(np.float32).tobytes()
 
 
@@ -791,9 +766,8 @@ def ergo_per_dim_residual(residual, sublayer, norm_out, gate, params):
     sub = f32s(sublayer).astype(np.float64)[:dim]
     nw = f32s(norm_out).astype(np.float64)[:dim]
     gw = f32s(gate).astype(np.float64)[:dim]
-    inv = 1.0 / math.sqrt(float(np.mean(sub * sub)) + eps)
-    y_norm = sub * inv * nw
-    g = 1.0 / (1.0 + np.exp(-np.clip(gw, -60.0, 60.0))) if use_sigmoid else gw
+    y_norm = rmsnorm_ref(sub, nw, eps)
+    g = sigmoid(gw, clip=60.0) if use_sigmoid else gw
     return (res + g * y_norm).astype(np.float32).tobytes()
 
 
@@ -843,9 +817,5 @@ def vit_attn(q, k, v, params):
     qf = f32s(q).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
     kf = f32s(k).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
     vf = f32s(v).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
-    scores = np.matmul(qf, kf.transpose(0, 2, 1)) / math.sqrt(head_dim)
-    scores -= scores.max(axis=-1, keepdims=True)
-    weights = np.exp(scores)
-    weights /= weights.sum(axis=-1, keepdims=True)
-    out = np.matmul(weights, vf)
+    out = bidirectional_mha_attention(qf, kf, vf)
     return out.reshape(-1).astype(np.float32).tobytes()

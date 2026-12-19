@@ -56,6 +56,7 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "lib"))
 from conducting import Directory
 from llm import Llama
 from reference import (
@@ -77,6 +78,7 @@ from reference import (
     option,
     options_shown,
 )
+from reference_common import hf_interleaved_order
 
 REPO, REVISION = "Qwen/Qwen3.5-0.8B", "2fc06364715b967f1860aea9cf38778875588b17"
 WEIGHTS = "model.safetensors-00001-of-00001.safetensors"
@@ -114,7 +116,7 @@ def engine_states(llama, count):
     """{layer: (kind, [two arrays])}"""
     out = {}
     rot = llama.rotary
-    order = np.concatenate([np.arange(0, rot, 2), np.arange(1, rot, 2)])  # the engine's index of Hugging Face's 0..rot-1
+    order = hf_interleaved_order(rot)  # the engine's index of Hugging Face's 0..rot-1
     for l, (lines, a) in enumerate(llama.slots):
         if lines:
             out[l] = ("linear", [llama.delta_state[a], llama.conv_state[a].T])

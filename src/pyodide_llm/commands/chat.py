@@ -4,9 +4,9 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
-from engine.sampler import normalize_sampling_params
+from engine import sampler as _engine_sampler
 
 from pyodide_llm.api import Model, TranslatorSession, load, load_translator
 from pyodide_llm.commands import (
@@ -16,6 +16,13 @@ from pyodide_llm.commands import (
 )
 from pyodide_llm.commands import (
     emit_json as _emit_json,
+)
+
+__all__ = ["_cmd_chat", "_cmd_translate", "cmd_chat", "cmd_translate"]
+
+_normalize_sampling_params: Callable[[dict[str, Any]], dict[str, Any]] = cast(
+    Callable[[dict[str, Any]], dict[str, Any]],
+    cast(Any, _engine_sampler).normalize_sampling_params,
 )
 
 
@@ -44,7 +51,7 @@ def _load_chat_model(
     return model_loader(model_path, tok_path), "checkpoint", model_path
 
 
-def _cmd_chat(
+def cmd_chat(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
@@ -53,7 +60,7 @@ def _cmd_chat(
     model_loader: Callable[..., Model] = load,
 ) -> int:
     model, model_format, model_path = _load_chat_model(args, model_loader)
-    norm = normalize_sampling_params(
+    norm: dict[str, Any] = _normalize_sampling_params(
         {
             "temperature": args.temperature,
             "topp": args.topp,
@@ -116,7 +123,7 @@ def _cmd_chat(
     return EXIT_OK
 
 
-def _cmd_translate(
+def cmd_translate(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
@@ -166,3 +173,7 @@ def _cmd_translate(
             stdout,
         )
     return EXIT_OK
+
+
+_cmd_chat = cmd_chat
+_cmd_translate = cmd_translate

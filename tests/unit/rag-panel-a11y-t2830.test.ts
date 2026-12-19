@@ -136,47 +136,41 @@ describe("T2830: RAG attached document list keyboard a11y, bulk clear, and total
   it("mounts list ARIA attributes, keyboard Delete removal, and bulk Clear all focus behavior", () => {
     type Listener = (event: unknown) => void;
 
-    class MockButton {
-      attrs = new Map<string, string>();
-      focused = false;
-      constructor(attrs: Record<string, string>) {
-        for (const [k, v] of Object.entries(attrs)) {
-          this.attrs.set(k, v);
-        }
-      }
-      getAttribute(name: string): string | null {
-        return this.attrs.get(name) ?? null;
-      }
-      hasAttribute(name: string): boolean {
-        return this.attrs.has(name);
-      }
-      focus(): void {
-        this.focused = true;
-      }
-    }
-
     class MockElement {
+      tagName: string;
+      className = "";
+      title = "";
+      textContent = "";
+      type = "";
       attrs = new Map<string, string>();
       listeners = new Map<string, Listener[]>();
+      children: MockElement[] = [];
       hidden = false;
       focused = false;
       value = "";
-      private _innerHTML = "";
-      buttons: MockButton[] = [];
 
-      get innerHTML(): string {
-        return this._innerHTML;
+      constructor(tagName = "div") {
+        this.tagName = tagName.toLowerCase();
       }
-      set innerHTML(val: string) {
-        this._innerHTML = val;
-        const nextButtons: MockButton[] = [];
-        for (const m of val.matchAll(/data-rag-remove="([^"]+)"/g)) {
-          if (m[1]) nextButtons.push(new MockButton({ "data-rag-remove": m[1] }));
-        }
-        if (val.includes('data-rag-clear-all="1"')) {
-          nextButtons.push(new MockButton({ "data-rag-clear-all": "1" }));
-        }
-        this.buttons = nextButtons;
+
+      get buttons(): MockButton[] {
+        const out: MockButton[] = [];
+        const walk = (el: MockElement): void => {
+          if (el instanceof MockButton) out.push(el);
+          for (const child of el.children) walk(child);
+        };
+        for (const child of this.children) walk(child);
+        return out;
+      }
+      append(...nodes: MockElement[]): void {
+        for (const n of nodes) this.children.push(n);
+      }
+      appendChild(node: MockElement): MockElement {
+        this.children.push(node);
+        return node;
+      }
+      replaceChildren(...nodes: MockElement[]): void {
+        this.children = [...nodes];
       }
       setAttribute(name: string, value: string): void {
         this.attrs.set(name, value);
@@ -202,6 +196,15 @@ describe("T2830: RAG attached document list keyboard a11y, bulk clear, and total
       }
       focus(): void {
         this.focused = true;
+      }
+    }
+
+    class MockButton extends MockElement {
+      constructor(attrs: Record<string, string> = {}) {
+        super("button");
+        for (const [k, v] of Object.entries(attrs)) {
+          this.attrs.set(k, v);
+        }
       }
     }
 
@@ -233,6 +236,7 @@ describe("T2830: RAG attached document list keyboard a11y, bulk clear, and total
       Object.defineProperty(globalThis, "document", {
         value: {
           getElementById: (id: string) => byId.get(id) ?? null,
+          createElement: (tag: string) => (tag.toLowerCase() === "button" ? new MockButton() : new MockElement(tag)),
         },
         configurable: true,
       });
@@ -241,9 +245,12 @@ describe("T2830: RAG attached document list keyboard a11y, bulk clear, and total
       expect(listEl.getAttribute("role")).toBe("list");
       expect(listEl.getAttribute("aria-label")).toBe("Attached documents");
 
-      // Populate initial list state by rendering current docs
+      // Populate initial list state by triggering remove buttons matching current docs
       const initialDocs = localRagStore.listDocuments();
-      listEl.innerHTML = renderRagDocChips(initialDocs);
+      listEl.replaceChildren(
+        ...initialDocs.map((d) => new MockButton({ "data-rag-remove": d.docId })),
+        new MockButton({ "data-rag-clear-all": "1" }),
+      );
       expect(listEl.buttons).toHaveLength(3);
 
       // Press Delete on first remove button -> removes alpha.md and focuses remaining button
@@ -264,7 +271,7 @@ describe("T2830: RAG attached document list keyboard a11y, bulk clear, and total
       listEl.dispatch("click", { target: listEl.buttons[1] });
       expect(localRagStore.listDocuments()).toEqual([]);
       expect(listEl.hidden).toBe(true);
-      expect(listEl.innerHTML).toBe("");
+      expect(listEl.children).toHaveLength(0);
       expect(fileInput.focused).toBe(true);
     } finally {
       localRagStore.clearAll();

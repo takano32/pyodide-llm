@@ -6,10 +6,16 @@ import json
 import math
 import warnings
 from collections.abc import Container, Mapping
-from typing import Any
+from typing import Any, cast
 
 from engine.layers import rope_magnitude
 
+from convert._shared_helpers import (
+    is_finite_number as _is_finite_number,
+)
+from convert._shared_helpers import (
+    is_positive_int as _is_positive_int,
+)
 from convert.families import (
     FAMILIES,
     family_of,
@@ -18,7 +24,11 @@ from convert.families import (
     normalize_model_type,
     unwrap_text_config,
 )
-from convert.families.family import head_size, positive, refuse, rotary_dim, yarn  # noqa: F401
+from convert.families.family import head_size as head_size
+from convert.families.family import positive as positive
+from convert.families.family import refuse as refuse
+from convert.families.family import rotary_dim as rotary_dim
+from convert.families.family import yarn as yarn
 
 ConfigDict = dict[str, Any]
 
@@ -32,21 +42,14 @@ _REQUIRED_INT_KEYS: tuple[str, ...] = (
 )
 
 
-def _is_positive_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value > 0
-
-
-def _is_finite_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
-
-
 def _require_config_dict(config: Any) -> ConfigDict:
     """Validate that a parsed config.json value is a JSON-object mapping with string keys."""
     if not isinstance(config, Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
-    if not all(isinstance(key, str) for key in config):
+    mapping = cast(Mapping[Any, Any], config)
+    if not all(isinstance(key, str) for key in mapping):
         refuse("its config.json contains non-string keys")
-    return config if isinstance(config, dict) else dict(config)
+    return cast(ConfigDict, mapping) if isinstance(mapping, dict) else dict(cast(Mapping[str, Any], mapping))
 
 
 def _reject_json_constant(token: str) -> Any:
@@ -55,7 +58,7 @@ def _reject_json_constant(token: str) -> Any:
 
 def load_config_json(raw: str | bytes | bytearray) -> ConfigDict:
     """Parse raw config.json text/bytes into a validated JSON-object dict, rejecting malformed JSON or NaN/Inf."""
-    if not isinstance(raw, (str, bytes, bytearray)):
+    if not isinstance(cast(object, raw), (str, bytes, bytearray)):
         refuse(f"its config.json payload must be str or bytes (got {type(raw).__name__})")
     try:
         text = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw
@@ -86,29 +89,34 @@ def normalize(config: Mapping[str, Any]) -> ConfigDict:
         canonical_unwrapped = normalize_model_type(unwrapped_type)
         if canonical_unwrapped is not None and canonical_unwrapped != unwrapped_type:
             config_dict = {**config_dict, "model_type": canonical_unwrapped}
-    config_dict = family_of(config_dict).before(config_dict)
-    if not isinstance(config_dict, dict):
-        refuse(f"its normalized config is not a JSON object (got {type(config_dict).__name__})")
+    raw_after_before = family_of(config_dict).before(config_dict)
+    if not isinstance(raw_after_before, dict):
+        refuse(f"its normalized config is not a JSON object (got {type(raw_after_before).__name__})")
+    config_dict = cast(ConfigDict, raw_after_before)
     after_before_type = config_dict.get("model_type")
     canonical_after_before = normalize_model_type(after_before_type)
     if canonical_after_before is not None and canonical_after_before != after_before_type:
         config_dict = {**config_dict, "model_type": canonical_after_before}
     rope = config_dict.get("rope_parameters")
     if isinstance(rope, dict):
-        if not all(isinstance(key, str) for key in rope):
+        rope_dict = cast(dict[Any, Any], rope)
+        if not all(isinstance(key, str) for key in rope_dict):
             refuse("its config.json has non-string keys in rope_parameters")
+        rope_str = cast(dict[str, Any], rope_dict)
         # transformers 5 writes rope_theta, rope_scaling and GPT-NeoX's rotary_pct as one rope_parameters. Unread,
         # such a config.json ran at theta 10000, unscaled and rotating whole heads, and wrote nonsense (the review
         # of T106): the old names are what this file reads
-        scaling = {key: value for key, value in rope.items() if key not in ("rope_theta", "partial_rotary_factor")}
-        raw_theta = rope.get("rope_theta")
+        scaling: dict[str, Any] = {
+            key: value for key, value in rope_str.items() if key not in ("rope_theta", "partial_rotary_factor")
+        }
+        raw_theta = rope_str.get("rope_theta")
         if raw_theta is None:
             raw_theta = config_dict.get("rope_theta")
         config_dict = {**config_dict, "rope_theta": 10000.0 if raw_theta is None else raw_theta}
         if scaling.get("rope_type", scaling.get("type", "default")) != "default":
             config_dict["rope_scaling"] = scaling
-        if "partial_rotary_factor" in rope:
-            config_dict["rotary_pct"] = rope["partial_rotary_factor"]
+        if "partial_rotary_factor" in rope_str:
+            config_dict["rotary_pct"] = rope_str["partial_rotary_factor"]
     # (the family again: before() may have given the config the model_type of what it holds, a Qwen3.5's text_config)
     result = family_of(config_dict).after(yarn_attention(yarn_contexts(config_dict)))
     return _require_config_dict(result)
@@ -125,10 +133,13 @@ def yarn_contexts(config: Mapping[str, Any]) -> ConfigDict:
     has it as a field of its own (Phi-3's), which no family here is (LlamaConfig sets it after the standardizing).
     Twice is once."""
     config_dict = _require_config_dict(config)
-    scaling = config_dict.get("rope_scaling")
-    if not isinstance(scaling, dict) or scaling.get("rope_type", scaling.get("type")) != "yarn":
+    raw_scaling = config_dict.get("rope_scaling")
+    if not isinstance(raw_scaling, dict):
         return config_dict
-    scaling_copy: dict[str, Any] = dict(scaling)
+    scaling_dict = cast(dict[str, Any], raw_scaling)
+    if scaling_dict.get("rope_type", scaling_dict.get("type")) != "yarn":
+        return config_dict
+    scaling_copy: dict[str, Any] = dict(scaling_dict)
     context = config_dict.get("max_position_embeddings")
     original = scaling_copy.setdefault("original_max_position_embeddings", context)
     if "factor" in scaling_copy and scaling_copy["factor"] is None and positive(original) and positive(context):
@@ -148,20 +159,22 @@ def yarn_attention(config: Mapping[str, Any]) -> ConfigDict:
     on the page's path (docs/notes/t259-deepseek-yarn-2026-11-20.md). Only alone: with an attention_factor or an mscale
     the engines part ways, and check_config() refuses it by its name as before. Twice is once."""
     config_dict = _require_config_dict(config)
-    scaling = config_dict.get("rope_scaling")
+    raw_scaling = config_dict.get("rope_scaling")
+    if not isinstance(raw_scaling, dict):
+        return config_dict
+    scaling_dict = cast(dict[str, Any], raw_scaling)
     if (
-        not isinstance(scaling, dict)
-        or scaling.get("rope_type", scaling.get("type")) != "yarn"
-        or not positive(scaling.get("attn_factor"))
-        or not positive(scaling.get("factor"))
-        or any(scaling.get(key) is not None for key in ("attention_factor", "mscale", "mscale_all_dim"))
+        scaling_dict.get("rope_type", scaling_dict.get("type")) != "yarn"
+        or not positive(scaling_dict.get("attn_factor"))
+        or not positive(scaling_dict.get("factor"))
+        or any(scaling_dict.get(key) is not None for key in ("attention_factor", "mscale", "mscale_all_dim"))
     ):
         return config_dict
-    rest = {key: value for key, value in scaling.items() if key != "attn_factor"}
-    if scaling["attn_factor"] == 1:
+    rest: dict[str, Any] = {key: value for key, value in scaling_dict.items() if key != "attn_factor"}
+    if scaling_dict["attn_factor"] == 1:
         # (the review of T259: it says nothing, and a GGUF of the same yarn that says no attn_factor is the same model)
         return {**config_dict, "rope_scaling": rest}
-    magnitude = rope_magnitude(rest) * scaling["attn_factor"]
+    magnitude = rope_magnitude(rest) * float(scaling_dict["attn_factor"])
     if not math.isfinite(magnitude) or magnitude <= 0:
         return config_dict
     return {**config_dict, "rope_scaling": {**rest, "attention_factor": magnitude}}
@@ -211,13 +224,22 @@ def check_config(config: Mapping[str, Any]) -> None:
     if raw_rope_params is not None:
         if not isinstance(raw_rope_params, dict):
             refuse(f"its config.json has a malformed rope_parameters ({type(raw_rope_params).__name__})")
-        if not all(isinstance(key, str) for key in raw_rope_params):
+        if not all(isinstance(key, str) for key in cast(dict[Any, Any], raw_rope_params)):
             refuse("its config.json has non-string keys in rope_parameters")
     size = head_size(config_dict)
     # a head of another size than dim / n_heads (T124) only where q and o are matrices of their own: a Llama's.
     # GPT-2's c_attn and GPT-NeoX's query_key_value are cut into heads of dim / n_heads
-    assert family is not None
+    if cast(object, family) is None:
+        raise ValueError("Model family could not be determined from config.json")
     divides = not dim % n_heads and size == dim // n_heads
+    explicit_head_dim = bool(
+        config_dict.get("head_dim")
+        or (
+            config_dict.get("q_lora_rank") is None
+            and _is_positive_int(config_dict.get("qk_nope_head_dim"))
+            and _is_positive_int(config_dict.get("qk_rope_head_dim"))
+        )
+    )
     # (T694: a number of key-value heads a layer, a list as a GGUF may say them, is no number the engine reads; a
     # family that reads one a kind has made it its own names before this, families/gemma4.py)
     if (
@@ -225,17 +247,19 @@ def check_config(config: Mapping[str, Any]) -> None:
         or size % 2
         or not _is_positive_int(n_kv_heads)
         or n_heads % n_kv_heads
-        or not (divides or (config_dict.get("head_dim") and family.free_heads))
+        or not (divides or (explicit_head_dim and family.free_heads))
     ):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
-    scaling = config_dict.get("rope_scaling")
-    if scaling is not None:
-        if not isinstance(scaling, dict):
-            refuse(f"its config.json has a malformed rope_scaling ({type(scaling).__name__})")
-        if not all(isinstance(key, str) for key in scaling):
+    raw_scaling = config_dict.get("rope_scaling")
+    scaling_map: dict[str, Any] | None = None
+    if raw_scaling is not None:
+        if not isinstance(raw_scaling, dict):
+            refuse(f"its config.json has a malformed rope_scaling ({type(raw_scaling).__name__})")
+        if not all(isinstance(key, str) for key in cast(dict[Any, Any], raw_scaling)):
             refuse("its config.json has non-string keys in rope_scaling")
-    if scaling:
-        rope_kind = scaling.get("rope_type", scaling.get("type"))
+        scaling_map = cast(dict[str, Any], raw_scaling)
+    if scaling_map:
+        rope_kind = scaling_map.get("rope_type", scaling_map.get("type"))
         if not isinstance(rope_kind, str) or not family.scaled or rope_kind not in family.scalings:
             # Llama 3's, the linear one and yarn are the kinds the RoPE tables know (llm.rope_frequencies), and a
             # Phi-3's longrope (T258: its family's scalings)

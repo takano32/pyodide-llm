@@ -36,17 +36,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node and Python
-        uses: ./.github/actions/setup
-        with:
-          python: '3.14'
-
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
         with:
           path: node_modules
           key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Set up Node and Python
+        uses: ./.github/actions/setup-env
+        with:
+          python: '3.14'
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
+          pip: 'numpy'
+          python-facts: 'true'
 
       - name: Get Playwright version
         id: pw-version
@@ -60,21 +64,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw-version.outputs.version }}-chromium
 
-      - name: The facts of the Python the list reads
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          python -m pip install --quiet numpy
-          python scripts/python_facts.py
-
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and Chromium
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright-core install-deps chromium
           else

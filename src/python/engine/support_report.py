@@ -8,7 +8,7 @@ import math
 import re
 from collections import deque
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 __all__ = [
     "DiagnosticRingBuffer",
@@ -427,7 +427,7 @@ def _validate_optional_dict(value: object, name: str) -> dict[str, Any]:
         return {}
     if not isinstance(value, dict):
         raise TypeError(f"{name} must be a dict or None, got {type(value).__name__}")
-    return value
+    return cast(dict[str, Any], value)
 
 
 def _validate_optional_sequence(value: object, name: str) -> list[Any]:
@@ -435,7 +435,7 @@ def _validate_optional_sequence(value: object, name: str) -> list[Any]:
         return []
     if not isinstance(value, (list, tuple)):
         raise TypeError(f"{name} must be a list, tuple, or None, got {type(value).__name__}")
-    return list(value)
+    return list(cast(list[Any] | tuple[Any, ...], value))
 
 
 def _non_negative_number_or_none(value: object) -> int | float | None:
@@ -488,7 +488,7 @@ def sanitize_value(value: Any, *, depth: int = 0) -> Any:
         return redact_sensitive_text(value)
     if isinstance(value, dict):
         cleaned: dict[str, Any] = {}
-        for k, v in value.items():
+        for k, v in cast(dict[Any, Any], value).items():
             if len(cleaned) >= MAX_DICT_KEYS:
                 break
             key = str(k).replace("\x00", "")
@@ -497,7 +497,10 @@ def sanitize_value(value: Any, *, depth: int = 0) -> Any:
             cleaned[key] = sanitize_value(v, depth=cur_depth + 1)
         return cleaned
     if isinstance(value, (list, tuple)):
-        return [sanitize_value(item, depth=cur_depth + 1) for item in value[:MAX_RING_EVENTS]]
+        return [
+            sanitize_value(item, depth=cur_depth + 1)
+            for item in cast(list[Any] | tuple[Any, ...], value)[:MAX_RING_EVENTS]
+        ]
     return redact_sensitive_text(str(value))
 
 
@@ -524,7 +527,7 @@ class DiagnosticRingBuffer:
             if ts
             else datetime.now(UTC).isoformat(timespec="milliseconds")
         )
-        normalized_level = level.lower() if isinstance(level, str) else "error"
+        normalized_level = level.lower() if isinstance(cast(object, level), str) else "error"
         entry: dict[str, Any] = {
             "ts": ts_clean,
             "source": redact_sensitive_text(source, max_chars=64),
@@ -595,10 +598,10 @@ def parse_browser_ua(user_agent: str) -> dict[str, str]:
 
 def summarize_gpu_adapter(webgpu: dict[str, Any] | None) -> dict[str, Any]:
     """T1453: Normalize WebGPU adapter metadata into a compact, bug-report-ready summary."""
-    gpu = sanitize_value(webgpu or {}) if isinstance(webgpu, dict) else {}
+    gpu: dict[str, Any] = cast(dict[str, Any], sanitize_value(webgpu or {})) if isinstance(webgpu, dict) else {}
     available = bool(gpu.get("available", False))
     info = gpu.get("adapter_info")
-    info_dict = info if isinstance(info, dict) else {}
+    info_dict: dict[str, Any] = cast(dict[str, Any], info) if isinstance(info, dict) else {}
     vendor = str(info_dict.get("vendor") or "").strip()
     architecture = str(info_dict.get("architecture") or "").strip()
     device = str(info_dict.get("device") or "").strip()
@@ -629,7 +632,7 @@ def recent_events_timeline(
     limit: int = RECENT_TIMELINE_LIMIT,
 ) -> list[dict[str, Any]]:
     """T1453: Return the most recent N (default 10) sanitized internal events in chronological order."""
-    if isinstance(limit, bool) or not isinstance(limit, int):
+    if isinstance(limit, bool) or not isinstance(cast(object, limit), int):
         raise TypeError(f"limit must be an integer, got {type(limit).__name__}")
     items = _validate_optional_sequence(timeline, "timeline")
     if limit <= 0 or not items:
@@ -641,34 +644,35 @@ def recent_events_timeline(
         if not isinstance(clean, dict):
             out.append({"ts": "", "source": "internal", "level": "info", "detail": redact_sensitive_text(str(clean))})
             continue
-        level = str(clean.get("level") or "info").lower()
+        clean_dict = cast(dict[str, Any], clean)
+        level = str(clean_dict.get("level") or "info").lower()
         if level not in _VALID_LEVELS:
             level = "info"
         entry: dict[str, Any] = {
-            "ts": redact_sensitive_text(str(clean.get("ts") or ""), max_chars=64),
-            "source": redact_sensitive_text(str(clean.get("source") or "internal"), max_chars=64),
+            "ts": redact_sensitive_text(str(clean_dict.get("ts") or ""), max_chars=64),
+            "source": redact_sensitive_text(str(clean_dict.get("source") or "internal"), max_chars=64),
             "level": level,
-            "detail": redact_sensitive_text(str(clean.get("detail") or clean.get("event") or "")),
+            "detail": redact_sensitive_text(str(clean_dict.get("detail") or clean_dict.get("event") or "")),
         }
-        if clean.get("code"):
-            entry["code"] = redact_sensitive_text(str(clean["code"]), max_chars=64)
+        if clean_dict.get("code"):
+            entry["code"] = redact_sensitive_text(str(clean_dict["code"]), max_chars=64)
         out.append(entry)
     return out
 
 
 def format_support_report_markdown(report: dict[str, Any]) -> str:
     """T1453: Render a concise Markdown bug-report block with browser UA, GPU adapter, and last 10 events."""
-    if not isinstance(report, dict):
+    if not isinstance(cast(object, report), dict):
         raise TypeError(f"report must be a dict, got {type(report).__name__}")
     raw_env = report.get("environment")
-    env: dict[str, Any] = raw_env if isinstance(raw_env, dict) else {}
+    env: dict[str, Any] = cast(dict[str, Any], raw_env) if isinstance(raw_env, dict) else {}
     raw_gpu = report.get("webgpu")
-    gpu: dict[str, Any] = raw_gpu if isinstance(raw_gpu, dict) else {}
+    gpu: dict[str, Any] = cast(dict[str, Any], raw_gpu) if isinstance(raw_gpu, dict) else {}
     raw_model = report.get("model")
-    model: dict[str, Any] = raw_model if isinstance(raw_model, dict) else {}
+    model: dict[str, Any] = cast(dict[str, Any], raw_model) if isinstance(raw_model, dict) else {}
     raw_adapter = gpu.get("adapter_summary")
     adapter_summary: dict[str, Any] = (
-        raw_adapter if isinstance(raw_adapter, dict) else summarize_gpu_adapter(gpu)
+        cast(dict[str, Any], raw_adapter) if isinstance(raw_adapter, dict) else summarize_gpu_adapter(gpu)
     )
     parsed_ua = parse_browser_ua(str(env.get("user_agent") or ""))
     browser = redact_sensitive_text(str(env.get("browser") or parsed_ua.get("browser", "unknown")), max_chars=128)
@@ -681,7 +685,7 @@ def format_support_report_markdown(report: dict[str, Any]) -> str:
         raw_events = recent_events_timeline(
             report.get("timeline") if isinstance(report.get("timeline"), list) else []
         )
-    events = raw_events[:RECENT_TIMELINE_LIMIT]
+    events: list[Any] = cast(list[Any], raw_events)[:RECENT_TIMELINE_LIMIT]
 
     lines = [
         "### Diagnostic Summary",
@@ -694,7 +698,7 @@ def format_support_report_markdown(report: dict[str, Any]) -> str:
         category = str(model.get("category") or classify_model_family(model_family))
         raw_badges = model.get("capability_badges")
         badges = (
-            [redact_sensitive_text(str(b), max_chars=32) for b in raw_badges if b]
+            [redact_sensitive_text(str(b), max_chars=32) for b in cast(list[Any], raw_badges) if b]
             if isinstance(raw_badges, list)
             else family_capability_badges(model_family, category=category)
         )
@@ -709,13 +713,14 @@ def format_support_report_markdown(report: dict[str, Any]) -> str:
                 detail_str = redact_sensitive_text(str(ev))
                 lines.append(f"  - `-` [INFO] `internal`: {detail_str}")
                 continue
-            ts = redact_sensitive_text(str(ev.get("ts") or "-"), max_chars=64)
-            lvl = str(ev.get("level") or "info").upper()
+            ev_dict = cast(dict[str, Any], ev)
+            ts = redact_sensitive_text(str(ev_dict.get("ts") or "-"), max_chars=64)
+            lvl = str(ev_dict.get("level") or "info").upper()
             if lvl.lower() not in _VALID_LEVELS:
                 lvl = "INFO"
-            src = redact_sensitive_text(str(ev.get("source") or "internal"), max_chars=64)
-            code = f" [{redact_sensitive_text(str(ev['code']), max_chars=64)}]" if ev.get("code") else ""
-            detail = redact_sensitive_text(str(ev.get("detail") or ""))
+            src = redact_sensitive_text(str(ev_dict.get("source") or "internal"), max_chars=64)
+            code = f" [{redact_sensitive_text(str(ev_dict['code']), max_chars=64)}]" if ev_dict.get("code") else ""
+            detail = redact_sensitive_text(str(ev_dict.get("detail") or ""))
             lines.append(f"  - `{ts}` [{lvl}] `{src}`{code}: {detail}")
     return "\n".join(lines)
 
@@ -739,7 +744,7 @@ def build_support_report(
     model_in = _validate_optional_dict(model, "model")
     timeline_in = _validate_optional_sequence(timeline, "timeline")
     errors_in = _validate_optional_sequence(recent_errors, "recent_errors")
-    if generated_at is not None and not isinstance(generated_at, str):
+    if generated_at is not None and not isinstance(cast(object, generated_at), str):
         raise TypeError(f"generated_at must be a string or None, got {type(generated_at).__name__}")
 
     env = sanitize_value(env_in)

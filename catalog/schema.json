@@ -446,6 +446,7 @@
     "SharedEntry": {
       "type": "object",
       "required": [
+        "group",
         "id",
         "name",
         "note",
@@ -546,6 +547,12 @@
             "bytes"
           ],
           "properties": {
+            "group": {
+              "enum": [
+                "site",
+                "original"
+              ]
+            },
             "source": {
               "type": "string",
               "minLength": 1
@@ -637,6 +644,12 @@
             "bytes"
           ],
           "properties": {
+            "group": {
+              "enum": [
+                "site",
+                "original"
+              ]
+            },
             "source": {
               "type": "string",
               "minLength": 1
@@ -666,6 +679,12 @@
             "bytes"
           ],
           "properties": {
+            "group": {
+              "enum": [
+                "site",
+                "original"
+              ]
+            },
             "source": {
               "type": "string",
               "minLength": 1

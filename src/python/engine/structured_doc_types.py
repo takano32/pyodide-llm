@@ -169,4 +169,6 @@ def restore_placeholders(text: str, mapping: Mapping[str, str]) -> str:
     return result
 
 GLOSSARY_HEADERS = _GLOSSARY_HEADERS
+I18N_PLACEHOLDER_RE = _I18N_PLACEHOLDER_RE
+SUBTITLE_TAG_RE = _SUBTITLE_TAG_RE
 make_token = _make_token

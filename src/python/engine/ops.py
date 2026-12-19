@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-import numpy as np
+from numpy.typing import NDArray
 
 from engine.classic_ops import (
     DEFAULT_ALIBI_BIAS_MAX,
@@ -46,7 +46,7 @@ __all__ = [
     "xielu",
 ]
 
-ACTIVATIONS: dict[str, Callable[[Any], np.ndarray]] = {
+ACTIVATIONS: dict[str, Callable[[Any], NDArray[Any]]] = {
     "silu": silu,
     "swish": silu,
     "gelu": gelu,
@@ -60,10 +60,10 @@ ACTIVATIONS: dict[str, Callable[[Any], np.ndarray]] = {
 
 
 def resolve_activation(
-    activation: str | Callable[[Any], np.ndarray],
+    activation: str | Callable[[Any], NDArray[Any]],
     *,
     xielu_params: Mapping[str, float] | None = None,
-) -> Callable[[Any], np.ndarray]:
+) -> Callable[[Any], NDArray[Any]]:
     """Resolve an activation name or callable into a callable float32 activation function."""
     if callable(activation):
         return activation

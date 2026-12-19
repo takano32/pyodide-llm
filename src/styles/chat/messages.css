@@ -40,37 +40,12 @@ a { color: var(--accent); }
 .markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--line); border-radius: 4px; padding: 0 3px; }
 .markdown pre { white-space: pre; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .markdown pre code { background: none; padding: 0; }
-/* T990: Sticky code-block copy button always visible during mobile horizontal scroll */
-.markdown .code-block-wrap { position: relative; max-width: 100%; margin: 0 0 0.6em; }
-.markdown .code-block-wrap pre { margin: 0; padding-top: 42px; }
-.markdown .code-block-wrap .shiki-block { max-width: 100%; overflow-x: auto; }
-.markdown .code-toolbar { position: sticky; top: 4px; left: 0; right: 0; display: flex; justify-content: flex-end; height: 0; overflow: visible; pointer-events: none; z-index: 2; }
-.markdown .code-copy-btn { pointer-events: auto; position: sticky; right: 6px; min-width: 36px; min-height: 36px; padding: 4px 10px; margin: 4px 6px 0 0; font: inherit; font-size: 0.74rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
-.markdown .code-copy-btn:hover { color: var(--text); border-color: var(--accent); }
-.markdown .code-copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* T991: Prevent KaTeX display formulas from widening #chat; allow smooth horizontal scrolling */
-.markdown .katex-block,
-.markdown .katex-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-block: 2px; }
-.markdown .katex-display > .katex { max-width: 100%; }
-.markdown .katex-inline { max-width: 100%; overflow-x: auto; vertical-align: middle; }
-/* T992: Responsive horizontal scroll wrapper for Markdown tables */
-.markdown .md-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 0.6em; border-radius: 6px; }
-.markdown .md-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.markdown .md-table-wrap > table { margin: 0; min-width: 100%; width: max-content; }
 .markdown table { border-collapse: collapse; font-size: 0.9em; }
 .markdown :is(th, td) { border: 1px solid var(--line); padding: 4px 8px; overflow-wrap: break-word; word-break: normal; }
 /* T520: a thought, folded above its answer: one quiet line that opens into what the model thought */
 .thought > summary { color: var(--muted); font-size: 0.8rem; }
 .thought > div { color: var(--muted); font-size: 0.85em; border-left: 2px solid var(--line); padding-left: 8px; margin-top: 4px; }
 .thought:has(+ .answer:not(:empty)) { margin-bottom: 0.6em; }
-/* T76: the benchmark's table, in the model's bubble */
-.bench .bubble { white-space: normal; }
-.bench-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-.bench table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.bench th, .bench td { text-align: left; padding: 3px 12px 3px 0; vertical-align: top; }
-.bench th { font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
-.bench td:nth-child(2) { text-align: right; white-space: nowrap; }  /* a number never breaks; the names may */
-.bench-actions a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 /* The meta line and the status line open into their numbers. Closed they must look exactly as they did before,
    so the disclosure triangle goes away and the summary keeps the colour of the line. */
 .meta > summary, #load > summary { color: inherit; list-style: none; min-width: 0; overflow-wrap: anywhere; }
@@ -93,10 +68,6 @@ a { color: var(--accent); }
 #load:not(.measured) > summary { cursor: default; pointer-events: none; }
 
 footer { position: relative; padding: 8px 16px 14px; }
-/* T993: Floating jump-to-bottom button when user scrolls up during streaming */
-.scroll-to-bottom-btn { position: absolute; right: 16px; bottom: calc(100% + 10px); z-index: 25; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 1rem; font-weight: 600; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); cursor: pointer; }
-.scroll-to-bottom-btn:hover { border-color: var(--accent); color: var(--accent); }
-.scroll-to-bottom-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .scroll-to-bottom-btn[hidden] { display: none; }
 #status { display: flex; align-items: center; gap: 10px; min-height: 1.4em; font-size: 0.75rem; color: var(--muted); padding: 0 6px 6px; }
 progress { flex: 1; height: 6px; accent-color: var(--accent); }
@@ -109,34 +80,4 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 }
 
 /* T1000: Keep chat controls non-selectable so long-press text selection stays unobstructed */
-.markdown .code-copy-btn, .scroll-to-bottom-btn, #cancel-load { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-
-/* T1372: One-click JA<->EN translation handoff button (mobile tap target & focus visibility) */
-.quick-translate-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  min-height: 36px;
-  padding: 0.35rem 0.65rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.quick-translate-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-@media (max-width: 600px) {
-  .quick-translate-btn {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0.45rem 0.75rem;
-  }
-}
-
-/* T1457: subtle 1-line execution mode hint after first completed inference */
-.first-inference-hint { margin: 0.25rem 0 0; padding-inline: 6px; font-size: 0.72rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+#cancel-load { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

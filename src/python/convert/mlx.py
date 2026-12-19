@@ -13,9 +13,10 @@ import json
 import math
 import struct
 from collections.abc import Iterator, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 MAX_SAFETENSORS_HEADER_BYTES: int = 100 * 1024 * 1024
 _SUPPORTED_MLX_BITS: frozenset[int] = frozenset({2, 4, 8})
@@ -55,7 +56,7 @@ def _validate_quant_params(bits: object, group_size: object, *, require_packing_
     return bits, group_size
 
 
-def _as_finite_f32_array(value: object, *, name: str) -> np.ndarray:
+def _as_finite_f32_array(value: object, *, name: str) -> NDArray[Any]:
     if value is None:
         raise ValueError(f"{name} must not be None")
     raw = np.asarray(value)
@@ -69,17 +70,20 @@ def _as_finite_f32_array(value: object, *, name: str) -> np.ndarray:
     return arr
 
 
-def _read_safetensors_array(raw: memoryview, info: Mapping[str, Any]) -> np.ndarray:
-    if not isinstance(info, Mapping):
+def _read_safetensors_array(raw: memoryview, info: Mapping[str, Any]) -> NDArray[Any]:
+    if not isinstance(cast(object, info), Mapping):
         raise ValueError(f"Invalid MLX safetensors tensor entry: expected mapping, got {type(info).__name__}")
     for required_key in ("data_offsets", "dtype", "shape"):
         if required_key not in info:
             raise ValueError(f"Missing required MLX safetensors field: {required_key!r}")
 
     offsets = info["data_offsets"]
-    if not isinstance(offsets, Sequence) or isinstance(offsets, (str, bytes, bytearray)) or len(offsets) != 2:
+    if not isinstance(offsets, Sequence) or isinstance(offsets, (str, bytes, bytearray)):
         raise ValueError(f"Invalid MLX safetensors data_offsets: {offsets!r}")
-    start_raw, end_raw = offsets[0], offsets[1]
+    offsets_seq = cast(Sequence[Any], offsets)
+    if len(offsets_seq) != 2:
+        raise ValueError(f"Invalid MLX safetensors data_offsets: {offsets!r}")
+    start_raw, end_raw = offsets_seq[0], offsets_seq[1]
     if isinstance(start_raw, bool) or not isinstance(start_raw, int) or isinstance(end_raw, bool) or not isinstance(end_raw, int):
         raise ValueError(f"Invalid MLX safetensors data_offsets types: {offsets!r}")
     if start_raw < 0 or end_raw < start_raw or end_raw > len(raw):
@@ -93,7 +97,7 @@ def _read_safetensors_array(raw: memoryview, info: Mapping[str, Any]) -> np.ndar
     if not isinstance(shape_raw, Sequence) or isinstance(shape_raw, (str, bytes, bytearray)):
         raise ValueError(f"Invalid MLX safetensors shape: {shape_raw!r}")
     dims: list[int] = []
-    for dim in shape_raw:
+    for dim in cast(Sequence[Any], shape_raw):
         if isinstance(dim, bool) or not isinstance(dim, int) or dim < 0:
             raise ValueError(f"Invalid MLX safetensors shape dimension: {dim!r}")
         dims.append(dim)
@@ -119,18 +123,18 @@ def _read_safetensors_array(raw: memoryview, info: Mapping[str, Any]) -> np.ndar
 
 
 def dequantize_mlx_affine(
-    weight_u32: np.ndarray,
-    scales: np.ndarray,
-    biases: np.ndarray,
+    weight_u32: NDArray[Any],
+    scales: NDArray[Any],
+    biases: NDArray[Any],
     *,
     group_size: int = 64,
     bits: int = 4,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize MLX packed uint32 affine weights to float32: w = q * scale + bias."""
     bits, group_size = _validate_quant_params(bits, group_size, require_packing_multiple=False)
     per_word = 32 // bits
     mask = np.uint32((1 << bits) - 1)
-    if weight_u32 is None:
+    if cast(object, weight_u32) is None:
         raise ValueError("weight_u32 must not be None")
     raw_w = np.asarray(weight_u32)
     if not np.issubdtype(raw_w.dtype, np.integer):
@@ -165,11 +169,11 @@ def dequantize_mlx_affine(
 
 
 def quantize_mlx_affine(
-    mat: np.ndarray,
+    mat: NDArray[Any],
     *,
     group_size: int = 64,
     bits: int = 4,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     """Quantize a float32 tensor into MLX affine (weight_u32, scales_f32, biases_f32) format."""
     bits, group_size = _validate_quant_params(bits, group_size, require_packing_multiple=True)
     per_word = 32 // bits
@@ -194,7 +198,8 @@ def quantize_mlx_affine(
         raise ValueError("Cannot MLX-quantize weights: non-finite scale range overflow")
     scales = np.where(raw_scales > 0, raw_scales, np.float32(1.0))
     biases = mins.astype(np.float32)
-    q = np.clip(np.round((grouped - biases[..., None]) / scales[..., None]), 0, qmax).astype(np.uint32)
+    rounded: NDArray[np.float32] = np.asarray(np.round((grouped - biases[..., None]) / scales[..., None]), dtype=np.float32)
+    q: NDArray[np.uint32] = np.clip(rounded, 0.0, qmax).astype(np.uint32)
     q = q.reshape(*arr.shape[:-1], cols // per_word, per_word)
     shifts = np.arange(per_word, dtype=np.uint32) * np.uint32(bits)
     packed = np.bitwise_or.reduce(q << shifts, axis=-1).astype(np.uint32)
@@ -203,18 +208,18 @@ def quantize_mlx_affine(
 
 def mlx_to_hf_name(name: str) -> str:
     """Normalize MLX language-model tensor names to standard Hugging Face names."""
-    if not isinstance(name, str):
+    if not isinstance(cast(object, name), str):
         raise TypeError(f"mlx_to_hf_name: expected str, got {type(name).__name__}")
     if name.startswith("language_model."):
         return name[len("language_model.") :]
     return name
 
 
-def normalize_mlx_tensor(hf_name: str, arr: np.ndarray) -> np.ndarray:
+def normalize_mlx_tensor(hf_name: str, arr: NDArray[Any]) -> NDArray[Any]:
     """Adjust MLX-specific tensor layouts (such as conv1d [C, K, 1] -> HF [C, 1, K])."""
-    if not isinstance(hf_name, str):
+    if not isinstance(cast(object, hf_name), str):
         raise TypeError(f"normalize_mlx_tensor: expected str hf_name, got {type(hf_name).__name__}")
-    if not isinstance(arr, np.ndarray):
+    if not isinstance(cast(object, arr), np.ndarray):
         raise TypeError(f"normalize_mlx_tensor: expected numpy.ndarray, got {type(arr).__name__}")
     if hf_name.endswith("conv1d.weight") and arr.ndim == 3 and arr.shape[2] == 1 and arr.shape[1] > 1:
         return np.ascontiguousarray(arr.transpose(0, 2, 1))
@@ -226,7 +231,7 @@ class MlxSafetensorsReader:
 
     def __init__(self, raw: bytes | bytearray | memoryview, *, group_size: int = 64, bits: int = 4) -> None:
         self.bits, self.group_size = _validate_quant_params(bits, group_size, require_packing_multiple=True)
-        if not isinstance(raw, (bytes, bytearray, memoryview)):
+        if not isinstance(cast(object, raw), (bytes, bytearray, memoryview)):
             raise TypeError(f"MlxSafetensorsReader: expected bytes-like buffer, got {type(raw).__name__}")
         view = memoryview(raw)
         if len(view) < 8:
@@ -245,7 +250,7 @@ class MlxSafetensorsReader:
         self._by_hf: dict[str, str] = {}
         self._quantized: set[str] = set()
         for key, entry in self.header.items():
-            if not isinstance(key, str):
+            if not isinstance(cast(object, key), str):
                 raise ValueError(f"Invalid MLX safetensors header key: {key!r}")
             if key == "__metadata__":
                 continue
@@ -269,7 +274,7 @@ class MlxSafetensorsReader:
     def __contains__(self, hf_name: object) -> bool:
         return isinstance(hf_name, str) and hf_name in self._by_hf
 
-    def read(self, hf_name: str) -> np.ndarray:
+    def read(self, hf_name: str) -> NDArray[Any]:
         mlx_key = self._by_hf[hf_name]
         if hf_name in self._quantized:
             prefix = mlx_key[: -len(".weight")]
@@ -284,16 +289,16 @@ class MlxSafetensorsReader:
 
 def resolve_mlx_quant_params(config: Mapping[str, Any] | None) -> tuple[int, int]:
     """Extract validated `(bits, group_size)` from MLX `config.json` (`quantization` or `quantization_config`)."""
-    if config is not None and not isinstance(config, Mapping):
+    if config is not None and not isinstance(cast(object, config), Mapping):
         raise TypeError(f"resolve_mlx_quant_params: expected mapping or None, got {type(config).__name__}")
     q: Mapping[str, Any] = {}
     if isinstance(config, Mapping):
         raw_q = config.get("quantization")
         raw_qc = config.get("quantization_config")
         if isinstance(raw_q, Mapping):
-            q = raw_q
+            q = cast(Mapping[str, Any], raw_q)
         elif isinstance(raw_qc, Mapping):
-            q = raw_qc
+            q = cast(Mapping[str, Any], raw_qc)
     bits_raw = q.get("bits", 4)
     group_raw = q.get("group_size", 64)
     bits = _parse_strict_int(bits_raw, field="bits")
@@ -310,7 +315,7 @@ def is_mlx_quantized(config: Mapping[str, Any] | None, header: Mapping[str, Any]
     if not isinstance(header, Mapping):
         return False
     has_pairs = any(
-        isinstance(k, str) and k.endswith(".weight") and f"{k[:-7]}.scales" in header and f"{k[:-7]}.biases" in header
+        isinstance(cast(object, k), str) and k.endswith(".weight") and f"{k[:-7]}.scales" in header and f"{k[:-7]}.biases" in header
         for k in header
         if k != "__metadata__"
     )
@@ -318,11 +323,12 @@ def is_mlx_quantized(config: Mapping[str, Any] | None, header: Mapping[str, Any]
         return False
     if isinstance(config, Mapping):
         raw_q = config.get("quantization")
-        q = raw_q if isinstance(raw_q, Mapping) else config.get("quantization_config")
+        q: Any = cast(Any, raw_q) if isinstance(raw_q, Mapping) else config.get("quantization_config")
         if isinstance(q, Mapping):
+            q_map = cast(Mapping[str, Any], q)
             try:
-                bits = _parse_strict_int(q.get("bits", 4), field="bits")
-                group_size = _parse_strict_int(q.get("group_size", 64), field="group_size")
+                bits = _parse_strict_int(q_map.get("bits", 4), field="bits")
+                group_size = _parse_strict_int(q_map.get("group_size", 64), field="group_size")
             except ValueError:
                 return False
             return bits in _SUPPORTED_MLX_BITS and group_size > 0 and group_size % (32 // bits) == 0

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_DIR = path.resolve(process.cwd(), "src/runtime/shaders/wgsl");
 
@@ -30,9 +31,9 @@ describe("T1875: src/runtime/shaders/wgsl-bundle.ts 1-to-1 parity and WGSL integ
     for (const [key, bundled] of Object.entries(WGSL_MODULES)) {
       const filePath = path.join(WGSL_DIR, `${key}.wgsl`);
       expect(fs.existsSync(filePath), `missing disk file for ${key}`).toBe(true);
-      const diskNormalized = fs.readFileSync(filePath, "utf8").replace(/\r\n/g, "\n").trimEnd();
+      const diskMinified = minifyWgsl(fs.readFileSync(filePath, "utf8"));
       const bundleNormalized = bundled.replace(/\r\n/g, "\n").trimEnd();
-      expect(bundleNormalized, `content mismatch for ${key}`).toBe(diskNormalized);
+      expect(bundleNormalized, `content mismatch for ${key}`).toBe(diskMinified);
     }
   });
 
@@ -40,7 +41,8 @@ describe("T1875: src/runtime/shaders/wgsl-bundle.ts 1-to-1 parity and WGSL integ
     for (const [key, wgsl] of Object.entries(WGSL_MODULES)) {
       expect(typeof wgsl, `${key} type`).toBe("string");
       expect(wgsl.trim().length, `${key} non-empty`).toBeGreaterThan(50);
-      expect(wgsl, `${key} @module header`).toMatch(new RegExp(`^// @module ${key}$`, "m"));
+      const diskRaw = fs.readFileSync(path.join(WGSL_DIR, `${key}.wgsl`), "utf8");
+      expect(diskRaw, `${key} @module header`).toMatch(new RegExp(`^// @module ${key}$`, "m"));
       expect(wgsl, `${key} no unresolved template`).not.toContain("${");
       const code = stripLineComments(wgsl);
       expect(code, `${key} no NaN interpolation`).not.toMatch(/\bNaN\b/);

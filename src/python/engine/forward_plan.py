@@ -11,7 +11,7 @@ from __future__ import annotations
 import operator
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from engine.layout import LAYOUTS
 
@@ -50,7 +50,8 @@ def _align(n: int, step: int = ALIGN_BYTES) -> int:
 
 def architecture_of(arch: str) -> dict[str, Any]:
     """Return canonical architecture descriptor from engine.layout.LAYOUTS SSOT."""
-    if not isinstance(arch, str) or not arch.strip():
+    raw_arch = cast(object, arch)
+    if not isinstance(raw_arch, str) or not raw_arch.strip():
         raise ValueError(f"arch must be a non-empty string, got {arch!r}")
     lay = LAYOUTS.get(arch, LAYOUTS["llama"])
     return {
@@ -67,7 +68,8 @@ def architecture_of(arch: str) -> dict[str, Any]:
 
 def sizes_of_form(header: Sequence[int], form: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Derive canonical layer/head/FFN dimensions from a 7-int checkpoint header + form."""
-    if header is None or isinstance(header, (str, bytes, bytearray)) or not isinstance(header, Sequence):
+    raw_header = cast(object, header)
+    if raw_header is None or isinstance(raw_header, (str, bytes, bytearray)) or not isinstance(raw_header, Sequence):
         raise ValueError(f"header must be a 7-int sequence, got {type(header).__name__}")
     if len(header) < 7:
         raise ValueError(f"Expected 7-int header, got {len(header)}")
@@ -81,10 +83,11 @@ def sizes_of_form(header: Sequence[int], form: Mapping[str, Any] | None = None) 
         raise ValueError("header[5] (vocab) must be non-zero")
     seq_len = _require_int(header[6], "header[6] (seq_len)", min_value=1, max_value=MAX_PLAN_SEQ_LEN)
 
-    if form is None:
+    raw_form = cast(object, form)
+    if raw_form is None:
         cfg: Mapping[str, Any] = {}
-    elif isinstance(form, Mapping):
-        cfg = form
+    elif isinstance(raw_form, Mapping):
+        cfg = cast(Mapping[str, Any], raw_form)
     else:
         raise ValueError(f"form must be a mapping or None, got {type(form).__name__}")
 
@@ -102,12 +105,12 @@ def sizes_of_form(header: Sequence[int], form: Mapping[str, Any] | None = None) 
         head_dim = _require_int(raw_head_dim, "form.head_dim", min_value=1)
 
     kv_dim = n_kv_heads * head_dim
-    double_layers = cfg.get("double") or []
+    double_layers: Any = cfg.get("double") or []
     raw_moe = cfg.get("moe")
     if raw_moe is None:
         moe: Mapping[str, Any] = {}
     elif isinstance(raw_moe, Mapping):
-        moe = raw_moe
+        moe = cast(Mapping[str, Any], raw_moe)
     else:
         raise ValueError(f"form.moe must be a mapping or None, got {type(raw_moe).__name__}")
 
@@ -140,7 +143,8 @@ def plan_memory_footprint(
     max_seq_len: int | None = None,
 ) -> dict[str, int]:
     """Compute load-time KV-cache and scratch workspace byte budgets."""
-    if not isinstance(half_kv, bool):
+    raw_half_kv = cast(object, half_kv)
+    if not isinstance(raw_half_kv, bool):
         raise ValueError(f"half_kv must be a bool, got {half_kv!r}")
     sz = sizes_of_form(header, form)
     seq = (
@@ -229,11 +233,13 @@ class GpuRecoveryPlanner:
     def __post_init__(self) -> None:
         self.max_retries = _require_int(self.max_retries, "max_retries", min_value=0)
         self.retries = _require_int(self.retries, "retries", min_value=0)
-        if not isinstance(self.fell_back_to_cpu, bool):
+        raw_fell_back = cast(object, self.fell_back_to_cpu)
+        if not isinstance(raw_fell_back, bool):
             raise ValueError(f"fell_back_to_cpu must be a bool, got {self.fell_back_to_cpu!r}")
 
     def on_device_lost(self, reason: str = "unknown") -> dict[str, Any]:
-        if not isinstance(reason, str):
+        raw_reason = cast(object, reason)
+        if not isinstance(raw_reason, str):
             raise ValueError(f"reason must be a string, got {reason!r}")
         if self.fell_back_to_cpu or self.retries >= self.max_retries:
             self.fell_back_to_cpu = True

@@ -12,7 +12,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from engine.dtypes import KINDS
 from engine.layout import placed
@@ -120,10 +120,10 @@ class ExpertSlotIndex:
         _require_int(self.layer, "layer", min_value=0)
         _require_int(self.expert, "expert", min_value=0)
         for field_name, span in (("w1", self.w1), ("w2", self.w2), ("w3", self.w3)):
-            if not isinstance(span, ExpertSpan):
+            if not isinstance(cast(object, span), ExpertSpan):
                 raise TypeError(f"{field_name} must be ExpertSpan, got {type(span).__name__}")
         for field_name, opt_span in (("b1", self.b1), ("b2", self.b2), ("b3", self.b3)):
-            if opt_span is not None and not isinstance(opt_span, ExpertSpan):
+            if opt_span is not None and not isinstance(cast(object, opt_span), ExpertSpan):
                 raise TypeError(f"{field_name} must be ExpertSpan or None, got {type(opt_span).__name__}")
 
     @property
@@ -170,14 +170,14 @@ class ExpertIndex:
                 f"exceeds total_bytes ({self.total_bytes})"
             )
 
-        if not isinstance(self.slots, tuple):
+        if not isinstance(cast(object, self.slots), tuple):
             raise TypeError(f"slots must be tuple[ExpertSlotIndex, ...], got {type(self.slots).__name__}")
         if not self.slots:
             raise ValueError("ExpertIndex.slots must not be empty")
 
         seen_keys: set[tuple[int, int]] = set()
         for slot in self.slots:
-            if not isinstance(slot, ExpertSlotIndex):
+            if not isinstance(cast(object, slot), ExpertSlotIndex):
                 raise TypeError(f"slots entries must be ExpertSlotIndex, got {type(slot).__name__}")
             if not (0 <= slot.layer < self.n_layers):
                 raise ValueError(f"slot.layer {slot.layer} out of range [0, {self.n_layers})")
@@ -297,7 +297,8 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
 
 def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
     """Build an ExpertIndex from placed checkpoint rows for a Sparse MoE model."""
-    if isinstance(rows, (str, bytes, bytearray)) or not isinstance(rows, Sequence):
+    raw_rows: object = cast(object, rows)
+    if isinstance(raw_rows, (str, bytes, bytearray)) or not isinstance(raw_rows, Sequence):
         raise TypeError(f"rows must be a sequence of checkpoint rows, got {type(rows).__name__}")
     if not rows:
         raise ValueError("build_expert_index requires non-empty checkpoint rows.")
@@ -315,7 +316,7 @@ def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
             raise ValueError(
                 f"Expected 4D {name} shape (layers, experts, rows, cols), got {p.row.shape}"
             )
-        if any(isinstance(d, bool) or not isinstance(d, int) or d <= 0 for d in p.row.shape):
+        if any(isinstance(cast(object, d), bool) or not isinstance(cast(object, d), int) or d <= 0 for d in p.row.shape):
             raise ValueError(f"Expected positive integer dimensions for {name}, got {p.row.shape}")
 
     n_layers, experts, expert_dim, dim = w1_p.row.shape
@@ -385,7 +386,7 @@ def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
 
 def serialize_expert_index(index: ExpertIndex) -> str:
     """Serialize ExpertIndex to compact JSON for OPFS sidecar storage."""
-    if not isinstance(index, ExpertIndex):
+    if not isinstance(cast(object, index), ExpertIndex):
         raise TypeError(f"index must be ExpertIndex, got {type(index).__name__}")
     payload = asdict(index)
     for slot in payload["slots"]:
@@ -398,43 +399,47 @@ def serialize_expert_index(index: ExpertIndex) -> str:
 def _parse_span_dict(raw_span: Any, label: str) -> ExpertSpan:
     if not isinstance(raw_span, dict):
         raise ValueError(f"{label} must be a JSON object, got {type(raw_span).__name__}")
-    keys = set(raw_span.keys())
-    if keys != _SPAN_KEYS:
+    span_map = cast(dict[str, Any], raw_span)
+    keys: set[str] = set(span_map.keys())
+    if frozenset(keys) != _SPAN_KEYS:
         missing = sorted(_SPAN_KEYS - keys)
         extra = sorted(keys - _SPAN_KEYS)
         raise ValueError(f"{label} keys mismatch: missing={missing}, extra={extra}")
     return ExpertSpan(
-        offset=_require_int(raw_span["offset"], f"{label}.offset", min_value=0),
-        bytes=_require_int(raw_span["bytes"], f"{label}.bytes", min_value=0),
-        scales_offset=_require_int(raw_span["scales_offset"], f"{label}.scales_offset", min_value=0),
-        scales_bytes=_require_int(raw_span["scales_bytes"], f"{label}.scales_bytes", min_value=0),
-        kind=_require_non_empty_str(raw_span["kind"], f"{label}.kind"),
-        group=_require_int(raw_span["group"], f"{label}.group", min_value=0),
+        offset=_require_int(span_map["offset"], f"{label}.offset", min_value=0),
+        bytes=_require_int(span_map["bytes"], f"{label}.bytes", min_value=0),
+        scales_offset=_require_int(span_map["scales_offset"], f"{label}.scales_offset", min_value=0),
+        scales_bytes=_require_int(span_map["scales_bytes"], f"{label}.scales_bytes", min_value=0),
+        kind=_require_non_empty_str(span_map["kind"], f"{label}.kind"),
+        group=_require_int(span_map["group"], f"{label}.group", min_value=0),
     )
 
 
 def deserialize_expert_index(raw: str) -> ExpertIndex:
     """Deserialize ExpertIndex JSON back into typed dataclasses."""
-    if not isinstance(raw, str):
+    if not isinstance(cast(object, raw), str):
         raise TypeError(f"raw must be str, got {type(raw).__name__}")
     if not raw.strip():
         raise ValueError("raw ExpertIndex JSON must not be empty")
 
-    data = json.loads(raw)
-    if not isinstance(data, dict):
-        raise ValueError(f"ExpertIndex JSON root must be an object, got {type(data).__name__}")
+    data_obj: Any = json.loads(raw)
+    if not isinstance(data_obj, dict):
+        raise ValueError(f"ExpertIndex JSON root must be an object, got {type(data_obj).__name__}")
+    data = cast(dict[str, Any], data_obj)
     missing_top = sorted(_INDEX_KEYS - set(data.keys()))
     if missing_top:
         raise ValueError(f"ExpertIndex JSON missing required keys: {missing_top}")
 
-    raw_slots = data["slots"]
-    if not isinstance(raw_slots, list):
-        raise ValueError(f"ExpertIndex JSON 'slots' must be a list, got {type(raw_slots).__name__}")
+    raw_slots_obj: Any = data["slots"]
+    if not isinstance(raw_slots_obj, list):
+        raise ValueError(f"ExpertIndex JSON 'slots' must be a list, got {type(raw_slots_obj).__name__}")
+    raw_slots = cast(list[Any], raw_slots_obj)
 
     parsed_slots: list[ExpertSlotIndex] = []
-    for i, entry in enumerate(raw_slots):
-        if not isinstance(entry, dict):
-            raise ValueError(f"slots[{i}] must be a JSON object, got {type(entry).__name__}")
+    for i, entry_obj in enumerate(raw_slots):
+        if not isinstance(entry_obj, dict):
+            raise ValueError(f"slots[{i}] must be a JSON object, got {type(entry_obj).__name__}")
+        entry = cast(dict[str, Any], entry_obj)
         missing_slot = sorted(_SLOT_KEYS - set(entry.keys()))
         if missing_slot:
             raise ValueError(f"slots[{i}] missing required keys: {missing_slot}")
@@ -539,7 +544,7 @@ class ExpertCache:
         clock: Callable[[], float] = time.perf_counter,
         max_memory_bytes: int | None = None,
     ) -> None:
-        if not isinstance(index, ExpertIndex):
+        if not isinstance(cast(object, index), ExpertIndex):
             raise TypeError(f"index must be ExpertIndex, got {type(index).__name__}")
         cap = _require_int(capacity_slots, "capacity_slots", min_value=1)
         if not callable(reader):
@@ -582,7 +587,7 @@ class ExpertCache:
                 f"Storage read [{off}, {off + size}) exceeds ExpertIndex.total_bytes ({self.index.total_bytes})"
             )
         buf = self._reader(off, size)
-        if not isinstance(buf, (bytes, bytearray, memoryview)):
+        if not isinstance(cast(object, buf), (bytes, bytearray, memoryview)):
             raise TypeError(
                 f"OPFS/storage reader must return bytes-like object, got {type(buf).__name__}"
             )
@@ -642,10 +647,12 @@ class ExpertCache:
 
     def benchmark_trace(self, trace: Sequence[tuple[int, int]]) -> ExpertCacheTelemetry:
         """Replay a sequence of `(layer, expert)` routing requests and return telemetry."""
-        if isinstance(trace, (str, bytes, bytearray)) or not isinstance(trace, Sequence):
+        raw_trace: object = cast(object, trace)
+        if isinstance(raw_trace, (str, bytes, bytearray)) or not isinstance(raw_trace, Sequence):
             raise TypeError(f"trace must be a sequence of (layer, expert) pairs, got {type(trace).__name__}")
         for idx, item in enumerate(trace):
-            if isinstance(item, (str, bytes, bytearray)) or not isinstance(item, Sequence) or len(item) != 2:
+            raw_item: object = cast(object, item)
+            if isinstance(raw_item, (str, bytes, bytearray)) or not isinstance(raw_item, Sequence) or len(item) != 2:
                 raise ValueError(f"trace[{idx}] must be a (layer, expert) pair, got {item!r}")
             layer, expert = item[0], item[1]
             self.fetch(layer, expert)

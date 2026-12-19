@@ -2,8 +2,8 @@
 // (T177), a worker asked once, the watch for a section that says nothing, and the words the sections share.
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 import "./isolation.ts";
-import { MODELS } from "../models.ts";
-import type { Site } from "../models.ts";
+import { loadCatalogEntriesAsync } from "../models/catalog-index.ts";
+import type { Site } from "../models/builders.ts";
 import { $ } from "./dom.ts";
 import { cellsOf, SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
@@ -99,6 +99,73 @@ export function rendered(markdown: string) {
     }
   }
   return html.join("");
+}
+
+function appendInlineNodes(parent: HTMLElement, text: string): void {
+  const tokenRe = /\*\*(.+?)\*\*|<sub>(.*?)<\/sub>/g;
+  let lastIndex = 0;
+  let match = tokenRe.exec(text);
+  while (match) {
+    if (match.index > lastIndex) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    if (match[1] !== undefined) {
+      const strong = document.createElement("strong");
+      strong.textContent = match[1];
+      parent.appendChild(strong);
+    } else if (match[2] !== undefined) {
+      const small = document.createElement("small");
+      small.textContent = match[2];
+      parent.appendChild(small);
+    }
+    lastIndex = match.index + match[0].length;
+    match = tokenRe.exec(text);
+  }
+  if (lastIndex < text.length) {
+    parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+export function renderMarkdownNodes(markdown: string): HTMLElement[] {
+  const nodes: HTMLElement[] = [];
+  const lines = markdown.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (line.startsWith("|")) {
+      const head = cellsOf(line);
+      const rows: string[][] = [];
+      for (i += 2; i < lines.length && (lines[i] ?? "").startsWith("|"); i++) {
+        rows.push(cellsOf(lines[i] ?? ""));
+      }
+      i--;
+      const table = document.createElement("table");
+      if (head.length === 2) table.className = "pairs";
+      const headTr = document.createElement("tr");
+      for (const cell of head) {
+        const th = document.createElement("th");
+        appendInlineNodes(th, cell);
+        headTr.appendChild(th);
+      }
+      table.appendChild(headTr);
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const cell of row) {
+          const td = document.createElement("td");
+          appendInlineNodes(td, cell);
+          tr.appendChild(td);
+        }
+        table.appendChild(tr);
+      }
+      nodes.push(table);
+    } else if (line.startsWith("#")) {
+      continue;
+    } else if (line.trim()) {
+      const p = document.createElement("p");
+      appendInlineNodes(p, line.replace(/^- /, "· "));
+      nodes.push(p);
+    }
+  }
+  return nodes;
 }
 
 // ---- T177: the stage the running section is at (contracts/benchmark.ts's Staged). at / of where the section knows how many stages it has (the bar
@@ -208,10 +275,11 @@ export function stalled(): { promise: Promise<Result>; stop: () => void } {
   });
   return { promise, stop: () => clearInterval(timer) };
 }
-export const model = () => {
+export const model = async (): Promise<Site> => {
   const el = $("model");
   const selected = el instanceof HTMLSelectElement ? el.value : "";
-  const found = MODELS.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === selected);
+  const entries = await loadCatalogEntriesAsync();
+  const found = entries.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === selected);
   if (!found) throw new Error(`unknown benchmark model: ${selected}`);
   return found;
 };

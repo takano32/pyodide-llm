@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 MANIFEST_SCHEMA_VERSION = 1
 DEFAULT_CHUNK_SIZE = 8 * 1024 * 1024  # 8 MiB split parts
@@ -83,13 +83,14 @@ def verify_manifest(manifest_path: Path | str, *, base_dir: Path | str | None = 
     files_spec = manifest.get("files")
     if not isinstance(files_spec, dict) or not files_spec:
         raise ValueError("Invalid manifest: missing non-empty 'files' mapping")
+    files_map = cast(dict[str, dict[str, Any]], files_spec)
 
     checked_files = 0
     checked_chunks = 0
     corrupted_chunks: list[dict[str, Any]] = []
     errors: list[str] = []
 
-    for name, entry in files_spec.items():
+    for name, entry in files_map.items():
         target = root / name
         if not target.exists():
             errors.append(f"missing file: {name}")

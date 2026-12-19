@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "../unit/wgsl-minify-helper.ts";
 
 type BindingInfo = {
   group: number;
@@ -79,7 +80,7 @@ function discoverModules(): ModulePlan[] {
   for (const file of files) {
     const code = fs.readFileSync(path.join(WGSL_DIR, file), "utf8");
     const key = file.replace(/\.wgsl$/, "") as keyof typeof WGSL_MODULES;
-    assert.equal(WGSL_MODULES[key].trim(), code.trim(), `wgsl-bundle.ts entry '${key}' is out of sync with ${file}`);
+    assert.equal(WGSL_MODULES[key].trim(), minifyWgsl(code), `wgsl-bundle.ts entry '${key}' is out of sync with ${file}`);
     const plan = inspectWgslModule(file, code);
     // Validate group 0 bindings are unique and dense for compute shaders
     if (plan.entryPoint) {

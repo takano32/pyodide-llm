@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(import.meta.dirname, "../../src/runtime/shaders/wgsl/mxfp4_matmul.wgsl");
 const SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -71,7 +72,7 @@ function refMxfp4Matmul(params: {
 
 describe("wgsl/mxfp4_matmul.wgsl structure, bindings, and Dawn/naga compatibility (T1866)", () => {
   it("matches WGSL_MODULES.mxfp4_matmul and declares expected struct, bindings, and entry point", () => {
-    expect(SOURCE.trim()).toBe(WGSL_MODULES.mxfp4_matmul.trim());
+    expect(minifyWgsl(SOURCE)).toBe(WGSL_MODULES.mxfp4_matmul.trim());
     expect(SOURCE).toContain("// @module mxfp4_matmul");
 
     // 16-byte uniform struct layout (4 x u32)

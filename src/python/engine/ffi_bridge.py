@@ -9,10 +9,10 @@ Provides:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 import numpy as np
 from numpy.typing import DTypeLike, NDArray
@@ -24,7 +24,7 @@ def as_zero_copy_array(buf: Any, dtype: DTypeLike = np.float32) -> NDArray[Any]:
     """Wrap a buffer protocol object (`memoryview`, `bytearray`, Pyodide `JsBuffer`) as a zero-copy NumPy view."""
     if buf is None:
         raise TypeError("Buffer must support the buffer protocol, got None")
-    mv = buf if isinstance(buf, memoryview) else memoryview(buf)
+    mv = cast("memoryview[Any]", buf if isinstance(buf, memoryview) else memoryview(buf))
     if mv.ndim != 1 or mv.format != "B":
         mv = mv.cast("B")
     dt = np.dtype(dtype)
@@ -43,7 +43,7 @@ class ProxyLeakReport:
 
     acquired: int = 0
     released: int = 0
-    leaked_labels: list[str] = field(default_factory=list)
+    leaked_labels: list[str] = field(default_factory=list[str])
 
     @property
     def leaked_count(self) -> int:
@@ -54,10 +54,12 @@ class ProxyScope:
     """Deterministic lifecycle tracker for Pyodide `PyProxy` handles (T967.2)."""
 
     def __init__(self, *, strict: bool = True, max_tracked: int | None = None) -> None:
-        if not isinstance(strict, bool):
+        raw_strict = cast(object, strict)
+        if not isinstance(raw_strict, bool):
             raise ValueError(f"strict must be a bool, got {strict!r}")
-        if max_tracked is not None:
-            if isinstance(max_tracked, bool) or not isinstance(max_tracked, int) or max_tracked <= 0:
+        raw_max_tracked = cast(object, max_tracked)
+        if raw_max_tracked is not None:
+            if isinstance(raw_max_tracked, bool) or not isinstance(raw_max_tracked, int) or raw_max_tracked <= 0:
                 raise ValueError(f"max_tracked must be a positive integer or None, got {max_tracked!r}")
         self._strict = strict
         self._max_tracked = max_tracked
@@ -76,7 +78,8 @@ class ProxyScope:
             return proxy
         if self._max_tracked is not None and len(self._tracked) >= self._max_tracked:
             raise RuntimeError(f"ProxyScope tracking limit ({self._max_tracked}) exceeded")
-        normalized_label = label if isinstance(label, str) and label.strip() else "proxy"
+        raw_label = cast(object, label)
+        normalized_label = raw_label if isinstance(raw_label, str) and raw_label.strip() else "proxy"
         self._tracked.append((normalized_label, proxy))
         self._tracked_ids.add(pid)
         return proxy
@@ -130,7 +133,7 @@ class ProxyScope:
 
 
 @contextmanager
-def proxy_scope(*, strict: bool = True, max_tracked: int | None = None) -> Iterator[ProxyScope]:
+def proxy_scope(*, strict: bool = True, max_tracked: int | None = None) -> Generator[ProxyScope, None, None]:
     """Convenience context manager wrapping `ProxyScope`."""
     scope = ProxyScope(strict=strict, max_tracked=max_tracked)
     with scope:

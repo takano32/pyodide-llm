@@ -12,12 +12,15 @@ Reference: MiniMax-01 / Lightning Attention-2 (Qin et al., 2024/2025).
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 Float32Array = NDArray[np.float32]
+_einsum: Callable[..., NDArray[Any]] = cast(Any, np).einsum
 
 __all__ = (
     "LightningAttnState",
@@ -98,7 +101,8 @@ def _validate_slopes(slopes: ArrayLike, n_heads: int) -> Float32Array:
 def _resolve_scale(scale: float | None, d_k: int) -> float:
     if scale is None:
         return 1.0 / math.sqrt(float(d_k))
-    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not math.isfinite(scale):
+    raw_scale = cast(object, scale)
+    if isinstance(raw_scale, bool) or not isinstance(raw_scale, (int, float)) or not math.isfinite(raw_scale):
         raise ValueError(f"scale must be a finite number, got {scale!r}")
     return float(scale)
 
@@ -154,7 +158,7 @@ def lightning_attn_step(
 
     decay = np.exp(-slope_arr, dtype=np.float32).reshape(n_heads, 1, 1)
     new_kv = decay * prev_kv + k_arr[:, :, None] * v_arr[:, None, :]
-    out = np.einsum("hd,hdv->hv", q_arr, new_kv) * s_val
+    out = _einsum("hd,hdv->hv", q_arr, new_kv) * s_val
     return np.ascontiguousarray(out, dtype=np.float32), LightningAttnState(
         kv=np.ascontiguousarray(new_kv, dtype=np.float32)
     )
@@ -231,7 +235,7 @@ def lightning_attn_prefill(
         # Inter-chunk contribution from prior state: pos+1 decay steps
         inter_decay = np.exp(-slope_f64[:, None] * (positions[None, :] + 1.0)).astype(np.float32)
         # (blk, H, d_k) @ (H, d_k, d_v) -> (blk, H, d_v)
-        inter_out = np.einsum("thd,hdv->thv", qb, kv) * inter_decay.T[:, :, None]
+        inter_out = _einsum("thd,hdv->thv", qb, kv) * inter_decay.T[:, :, None]
 
         # Intra-chunk causal decay matrix M[h, i, j] = exp(-slope_h * (i - j)) for i >= j
         diff = positions[:, None] - positions[None, :]  # (blk, blk)
@@ -243,8 +247,8 @@ def lightning_attn_prefill(
             0.0,
         ).astype(np.float32)  # (H, blk, blk)
 
-        scores = np.einsum("ihd,jhd->hij", qb, kb) * decay_mat  # (H, blk, blk)
-        intra_out = np.einsum("hij,jhv->ihv", scores, vb)  # (blk, H, d_v)
+        scores = _einsum("ihd,jhd->hij", qb, kb) * decay_mat  # (H, blk, blk)
+        intra_out = _einsum("hij,jhv->ihv", scores, vb)  # (blk, H, d_v)
 
         out[start:end] = (inter_out + intra_out) * s_val
 
@@ -254,6 +258,6 @@ def lightning_attn_prefill(
             np.float32
         )  # (H, blk)
         weighted_k = kb * tail_decay.T[:, :, None]  # (blk, H, d_k)
-        kv = kv_decay * kv + np.einsum("thd,thv->hdv", weighted_k, vb)
+        kv = kv_decay * kv + _einsum("thd,thv->hdv", weighted_k, vb)
 
     return out, LightningAttnState(kv=np.ascontiguousarray(kv, dtype=np.float32))

@@ -73,6 +73,30 @@ ${WGSL_MODULES.sampling_primitives}
 // The nucleus and the draw from the probabilities gathered over the floor (probs[0 .. count), their tokens in order[]
 // in the order of their index), and the token into chosen and the state: SAMPLE's and the chunks' last stage's. The
 // shader that takes it binds probs, order, state (read_write), chosen and settings
+// Shared WGSL penalty-application and non-finite/greedy-return snippets for SAMPLE and stages.ts (T3162.2.2).
+export const applyLogitPenalty = (indent: string): string => /* wgsl */ `${indent}var value = logits[token];
+${indent}if (settings.penalty != 1.0) {
+${indent}    value = select(value * settings.penalty, value / settings.penalty, value > 0.0);
+${indent}}
+${indent}if (sampled) {
+${indent}    value = value - settings.presence;
+${indent}}
+${indent}logits[token] = value;`;
+
+export const notFiniteAndGreedyGuard = (condExpr: string, blankBetween: boolean): string => /* wgsl */ `    if (any_of(${condExpr}, t)) {
+        if (t == 0u) {
+            state.not_finite = 1u;
+            state.stopped = 1u;
+        }
+        return;
+    }${blankBetween ? "\n" : ""}
+    if (settings.temperature == 0.0) {
+        if (t == 0u) {
+            finish(argmax);
+        }
+        return;
+    }`;
+
 const SAMPLER_DRAW = /* wgsl */ `
 var<workgroup> shared_sums: array<vec4<f32>, WG_SIZE>;
 // the search's bounds, in bits, and the sum at lo: thread 0 writes them, every thread reads them by one
@@ -327,14 +351,7 @@ fn main(@builtin(local_invocation_id) lid: vec3<u32>) {
             sampled = sampled || (same && (state.history - 1u - j) % WINDOW < written);
         }
         if (!seen && token < settings.vocab) {
-            var value = logits[token];
-            if (settings.penalty != 1.0) {
-                value = select(value * settings.penalty, value / settings.penalty, value > 0.0);
-            }
-            if (sampled) {
-                value = value - settings.presence;
-            }
-            logits[token] = value;
+${applyLogitPenalty("            ")}
         }
     }
     storageBarrier();
@@ -353,20 +370,7 @@ ${largestLogit("begin", "end")}
     // T219: the step is refused where the largest logit is no finite number (T195's rule: a NaN or +inf anywhere,
     // or nothing over -3.4e38): the flag into the state, the run stopped, no token written; the CPU takes the step.
     // (argmax's NONE goes in as a flag: a value from the workgroup's memory is not uniform to WGSL's analysis either)
-    if (any_of(is_nan_magnitude(magnitude) || bitcast<u32>(best) == INFINITY_BITS || argmax == NONE, t)) {
-        if (t == 0u) {
-            state.not_finite = 1u;
-            state.stopped = 1u;
-        }
-        return;
-    }
-
-    if (settings.temperature == 0.0) {
-        if (t == 0u) {
-            finish(argmax);
-        }
-        return;
-    }
+${notFiniteAndGreedyGuard("is_nan_magnitude(magnitude) || bitcast<u32>(best) == INFINITY_BITS || argmax == NONE", true)}
 
     // softmax's exp(value - max), at the temperature; with a nucleus only over the floor (the CPU's sample kernel's)
     let nucleus = settings.topp > 0.0 && settings.topp < 1.0;

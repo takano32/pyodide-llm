@@ -1,4 +1,4 @@
-"""T3138.3.1: Unified hybrid linear-attention / SSM runtime abstraction.
+"""T3138.3.1 & T3160.2.2: Unified hybrid linear-attention / SSM runtime abstraction.
 
 Unifies constant-size O(1) recurrent and short-convolution state management across:
 - Mamba-2 (SSD + causal depthwise conv1d)
@@ -6,7 +6,8 @@ Unifies constant-size O(1) recurrent and short-convolution state management acro
 - RWKV-7 (Goose time-mixing WKV7 + channel-mixing shift state)
 - LFM3 / LFM2 short-conv (gated depthwise causal short convolution)
 
-Exposes ``StatefulLayerBase``, ``StatefulLayerRegistry``, ``HybridStatefulRuntime``,
+Exposes ``RecurrentFamilyKind``, ``RecurrentStateSpec``, ``RecurrentStateStep``,
+``StatefulLayerBase``, ``StatefulLayerRegistry``, ``HybridStatefulRuntime``,
 and ``DEFAULT_STATEFUL_REGISTRY`` for clean wiring into ``engine/modelsetup.py`` and
 ``engine/modelforward.py``.
 """
@@ -16,17 +17,28 @@ from __future__ import annotations
 import math
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
-from typing import Any, Final
+from dataclasses import dataclass
+from typing import Any, Final, Literal, Protocol, cast, runtime_checkable
 
 import numpy as np
 from numpy.typing import NDArray
 
 from engine.layers import delta_rule, l2_heads, silu, softplus
 from engine.layout import linear_widths
-from engine.mamba2 import Mamba2Config, Mamba2State, mamba2_step
-from engine.rwkv7 import Rwkv7Config, Rwkv7State, rwkv7_channel_mix_step, rwkv7_time_mix_step
+from engine.mamba2 import Mamba2Config, Mamba2State, mamba2_prefill, mamba2_step
+from engine.rwkv7 import (
+    Rwkv7Config,
+    Rwkv7State,
+    rwkv7_channel_mix_sequence,
+    rwkv7_channel_mix_step,
+    rwkv7_time_mix_sequence,
+    rwkv7_time_mix_step,
+)
 
 Float32Array = NDArray[np.float32]
+
+RecurrentFamilyKind = Literal["mamba2", "rwkv7", "lfm3"]
+RECURRENT_FAMILIES: Final[tuple[RecurrentFamilyKind, ...]] = ("mamba2", "rwkv7", "lfm3")
 
 STATEFUL_KIND_MAMBA2: Final[str] = "mamba2"
 STATEFUL_KIND_GATED_DELTANET: Final[str] = "gated_deltanet"
@@ -39,6 +51,10 @@ __all__ = [
     "HybridStatefulRuntime",
     "Lfm3ShortConvStatefulLayer",
     "Mamba2StatefulLayer",
+    "RECURRENT_FAMILIES",
+    "RecurrentFamilyKind",
+    "RecurrentStateSpec",
+    "RecurrentStateStep",
     "Rwkv7StatefulLayer",
     "STATEFUL_KIND_GATED_DELTANET",
     "STATEFUL_KIND_LFM3_SHORT_CONV",
@@ -48,6 +64,75 @@ __all__ = [
     "StatefulLayerRegistry",
     "create_stateful_layer",
 ]
+
+
+@dataclass(frozen=True)
+class RecurrentStateSpec:
+    """T3160.2.2: Unified O(1) recurrent state & WGSL dispatch descriptor matching ``stateful.ts``."""
+
+    family_kind: RecurrentFamilyKind
+    n_layers: int
+    state_bytes_per_layer: int
+    total_state_bytes: int
+    kv_cache_bytes: int
+    shader_key: str
+    state_shader_key: str | None
+    workgroup_size: int
+    binding_count: int
+    state_binding: int
+    params_u32_len: int
+    state_layout: tuple[str, ...]
+    params_u32: tuple[int, int, int, int]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "family_kind": self.family_kind,
+            "n_layers": self.n_layers,
+            "state_bytes_per_layer": self.state_bytes_per_layer,
+            "total_state_bytes": self.total_state_bytes,
+            "kv_cache_bytes": self.kv_cache_bytes,
+            "shader_key": self.shader_key,
+            "state_shader_key": self.state_shader_key,
+            "workgroup_size": self.workgroup_size,
+            "binding_count": self.binding_count,
+            "state_binding": self.state_binding,
+            "params_u32_len": self.params_u32_len,
+            "state_layout": list(self.state_layout),
+            "params_u32": list(self.params_u32),
+        }
+
+
+@runtime_checkable
+class RecurrentStateStep(Protocol):
+    """T3160.2.2: Unified O(1) recurrent state-update protocol for Mamba-2, RWKV-7, and LFM3."""
+
+    @property
+    def family_kind(self) -> RecurrentFamilyKind: ...
+
+    def state_spec(self) -> RecurrentStateSpec: ...
+
+    def state_bytes(self) -> int: ...
+
+    def reset(self) -> None: ...
+
+    def step(
+        self,
+        layer_idx: int,
+        x: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        pos: int | None = None,
+    ) -> Float32Array: ...
+
+    def step_sequence(
+        self,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array: ...
 
 
 def _require_int(value: Any, name: str, *, min_value: int = 0) -> int:
@@ -62,6 +147,17 @@ def _as_f32_1d(x: Any, name: str = "x") -> Float32Array:
     arr = np.asarray(x, dtype=np.float32).reshape(-1)
     if arr.size == 0 or not bool(np.all(np.isfinite(arr))):
         raise ValueError(f"{name} must be a non-empty finite float32 vector")
+    return arr
+
+
+def _as_f32_2d(xs: Any, expected_dim: int | None = None, name: str = "xs") -> Float32Array:
+    arr = np.asarray(xs, dtype=np.float32)
+    if arr.ndim != 2:
+        raise ValueError(f"{name} must be a 2D (seq_len, dim) float32 array, got shape {arr.shape}")
+    if expected_dim is not None and arr.shape[1] != expected_dim:
+        raise ValueError(f"{name} expected width {expected_dim}, got {arr.shape[1]}")
+    if arr.size > 0 and not bool(np.all(np.isfinite(arr))):
+        raise ValueError(f"{name} must contain only finite float32 values")
     return arr
 
 
@@ -117,12 +213,34 @@ class StatefulLayerBase(ABC):
     def step(
         self,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
     ) -> Float32Array:
         """Execute a single token step for ``layer_idx``, updating recurrent state."""
+
+    def step_sequence(
+        self,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array:
+        """Execute a `(seq_len, dim)` sequence for ``layer_idx``, updating recurrent state."""
+        _ = chunk_size
+        self._check_layer_idx(layer_idx)
+        arr = _as_f32_2d(xs, name="xs")
+        seq_len = arr.shape[0]
+        if seq_len == 0:
+            return np.empty((0, arr.shape[1]), dtype=np.float32)
+        outputs: list[Float32Array] = []
+        for t in range(seq_len):
+            token_pos = None if start_pos is None else start_pos + t
+            outputs.append(self.step(layer_idx, arr[t], weights, pos=token_pos))
+        return np.stack(outputs, axis=0).astype(np.float32, copy=False)
 
     @abstractmethod
     def state_bytes(self) -> int:
@@ -185,7 +303,7 @@ class Mamba2StatefulLayer(StatefulLayerBase):
     ) -> None:
         if isinstance(config, Mamba2Config):
             cfg = config
-        elif isinstance(config, Mapping):
+        elif isinstance(cast(object, config), Mapping):
             cfg = Mamba2Config(
                 d_model=int(config.get("d_model", config.get("dim", dim or (int(config["n_heads"]) * int(config["head_dim"]))))),
                 n_layers=int(n_layers if n_layers is not None else config.get("n_layers", 1)),
@@ -202,6 +320,27 @@ class Mamba2StatefulLayer(StatefulLayerBase):
         self.cfg = cfg
         self.state = Mamba2State(cfg)
 
+    @property
+    def family_kind(self) -> RecurrentFamilyKind:
+        return "mamba2"
+
+    def state_spec(self) -> RecurrentStateSpec:
+        return RecurrentStateSpec(
+            family_kind="mamba2",
+            n_layers=self.n_layers,
+            state_bytes_per_layer=self.cfg.state_bytes_per_layer,
+            total_state_bytes=self.state_bytes(),
+            kv_cache_bytes=0,
+            shader_key="MAMBA2_STEP",
+            state_shader_key=None,
+            workgroup_size=64,
+            binding_count=9,
+            state_binding=6,
+            params_u32_len=4,
+            state_layout=("conv_state", "ssm_state"),
+            params_u32=(self.cfg.n_heads, self.cfg.head_dim, self.cfg.state_size, self.cfg.n_groups),
+        )
+
     def reset(self) -> None:
         self.state.reset()
         self.pos = 0
@@ -209,7 +348,7 @@ class Mamba2StatefulLayer(StatefulLayerBase):
     def step(
         self,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
@@ -224,8 +363,30 @@ class Mamba2StatefulLayer(StatefulLayerBase):
             self.state.pos = self.pos
         return np.asarray(out, dtype=np.float32)
 
+    def step_sequence(
+        self,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array:
+        idx = self._check_layer_idx(layer_idx)
+        if idx == 0:
+            self.validate_pos(start_pos)
+        arr = _as_f32_2d(xs, expected_dim=self.cfg.d_model, name="xs")
+        seq_len = arr.shape[0]
+        if seq_len == 0:
+            return np.empty((0, self.cfg.d_model), dtype=np.float32)
+        out = mamba2_prefill(arr, weights, self.cfg, self.state, layer_idx=idx, chunk_size=chunk_size)
+        if idx == self.n_layers - 1:
+            self.pos += seq_len
+            self.state.pos = self.pos
+        return np.asarray(out, dtype=np.float32)
+
     def state_bytes(self) -> int:
-        return int(self.state.memory_bytes)
+        return int(self.state.state_bytes())
 
     def state_arrays(self) -> dict[str, Float32Array]:
         return {
@@ -245,7 +406,7 @@ class GatedDeltaNetStatefulLayer(StatefulLayerBase):
         n_layers: int | None = None,
         dim: int | None = None,
     ) -> None:
-        if not isinstance(config, Mapping):
+        if not isinstance(cast(object, config), Mapping):
             raise TypeError(f"GatedDeltaNet config must be Mapping, got {type(config).__name__}")
         layers = _require_int(
             n_layers if n_layers is not None else config.get("n_layers", 1),
@@ -289,7 +450,7 @@ class GatedDeltaNetStatefulLayer(StatefulLayerBase):
     def step(
         self,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
@@ -364,7 +525,7 @@ class Rwkv7StatefulLayer(StatefulLayerBase):
     ) -> None:
         if isinstance(config, Rwkv7Config):
             cfg = config
-        elif isinstance(config, Mapping):
+        elif isinstance(cast(object, config), Mapping):
             resolved_dim = int(dim if dim is not None else config["dim"])
             cfg = Rwkv7Config(
                 dim=resolved_dim,
@@ -384,6 +545,28 @@ class Rwkv7StatefulLayer(StatefulLayerBase):
         self.cfg = cfg
         self.state = Rwkv7State(cfg.n_layers, cfg.dim, cfg.n_heads, cfg.head_dim)
 
+    @property
+    def family_kind(self) -> RecurrentFamilyKind:
+        return "rwkv7"
+
+    def state_spec(self) -> RecurrentStateSpec:
+        total = self.state_bytes()
+        return RecurrentStateSpec(
+            family_kind="rwkv7",
+            n_layers=self.n_layers,
+            state_bytes_per_layer=total // self.n_layers,
+            total_state_bytes=total,
+            kv_cache_bytes=0,
+            shader_key="WKV7_STEP",
+            state_shader_key=None,
+            workgroup_size=64,
+            binding_count=9,
+            state_binding=0,
+            params_u32_len=4,
+            state_layout=("att_x_prev", "wkv_state", "ffn_x_prev"),
+            params_u32=(self.cfg.n_heads, self.cfg.head_dim, 0, 0),
+        )
+
     def reset(self) -> None:
         self.state.reset()
         self.pos = 0
@@ -391,7 +574,7 @@ class Rwkv7StatefulLayer(StatefulLayerBase):
     def step(
         self,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
@@ -410,8 +593,35 @@ class Rwkv7StatefulLayer(StatefulLayerBase):
             self.state.pos = self.pos
         return np.asarray(out, dtype=np.float32)
 
+    def step_sequence(
+        self,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array:
+        idx = self._check_layer_idx(layer_idx)
+        if idx == 0:
+            self.validate_pos(start_pos)
+        arr = _as_f32_2d(xs, expected_dim=self.cfg.dim, name="xs")
+        seq_len = arr.shape[0]
+        if seq_len == 0:
+            return np.empty((0, self.cfg.dim), dtype=np.float32)
+        csize = 64 if chunk_size is None else _require_int(chunk_size, "chunk_size", min_value=1)
+        if "att" in weights and "ffn" in weights:
+            out = rwkv7_time_mix_sequence(arr, idx, self.cfg, weights["att"], self.state, chunk_size=csize)
+            out = rwkv7_channel_mix_sequence(out, idx, weights["ffn"], self.state, chunk_size=csize)
+        else:
+            out = rwkv7_time_mix_sequence(arr, idx, self.cfg, weights, self.state, chunk_size=csize)
+        if idx == self.n_layers - 1:
+            self.pos += seq_len
+            self.state.pos = self.pos
+        return np.asarray(out, dtype=np.float32)
+
     def state_bytes(self) -> int:
-        return int(self.state.memory_bytes)
+        return int(self.state.state_bytes())
 
     def state_arrays(self) -> dict[str, Float32Array]:
         return {
@@ -432,7 +642,7 @@ class Lfm3ShortConvStatefulLayer(StatefulLayerBase):
         n_layers: int | None = None,
         dim: int | None = None,
     ) -> None:
-        if not isinstance(config, Mapping):
+        if not isinstance(cast(object, config), Mapping):
             raise TypeError(f"LFM3 short-conv config must be Mapping, got {type(config).__name__}")
         layers = _require_int(
             n_layers if n_layers is not None else config.get("n_layers", 1),
@@ -447,6 +657,28 @@ class Lfm3ShortConvStatefulLayer(StatefulLayerBase):
             (self.n_layers, max(0, self.taps - 1), self.dim), dtype=np.float32
         )
 
+    @property
+    def family_kind(self) -> RecurrentFamilyKind:
+        return "lfm3"
+
+    def state_spec(self) -> RecurrentStateSpec:
+        total = self.state_bytes()
+        return RecurrentStateSpec(
+            family_kind="lfm3",
+            n_layers=self.n_layers,
+            state_bytes_per_layer=total // self.n_layers,
+            total_state_bytes=total,
+            kv_cache_bytes=0,
+            shader_key="SHORT_CONV",
+            state_shader_key="CONV_STATE",
+            workgroup_size=64,
+            binding_count=6,
+            state_binding=2,
+            params_u32_len=4,
+            state_layout=("conv_state",),
+            params_u32=(self.dim, self.taps, 0, 0),
+        )
+
     def reset(self) -> None:
         self.conv_state.fill(0.0)
         self.pos = 0
@@ -454,7 +686,7 @@ class Lfm3ShortConvStatefulLayer(StatefulLayerBase):
     def step(
         self,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
@@ -478,6 +710,54 @@ class Lfm3ShortConvStatefulLayer(StatefulLayerBase):
             self.pos += 1
         return out.astype(np.float32, copy=False)
 
+    def step_sequence(
+        self,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array:
+        idx = self._check_layer_idx(layer_idx)
+        if idx == 0:
+            self.validate_pos(start_pos)
+        arr = _as_f32_2d(xs, expected_dim=self.dim, name="xs")
+        seq_len = arr.shape[0]
+        if seq_len == 0:
+            return np.empty((0, self.dim), dtype=np.float32)
+        csize = 64 if chunk_size is None else _require_int(chunk_size, "chunk_size", min_value=1)
+        win_t = np.asarray(weights["win"], dtype=np.float32).T
+        if win_t.shape != (self.dim, 3 * self.dim):
+            raise ValueError(f"win must have shape ({3 * self.dim}, {self.dim}), got {win_t.T.shape}")
+        conv_taps = np.asarray(weights["conv"], dtype=np.float32)
+        if conv_taps.ndim != 2 or conv_taps.shape[1] != self.dim:
+            raise ValueError(f"conv taps must be 2D (taps, {self.dim}), got {conv_taps.shape}")
+        wout_t = np.asarray(weights["wout"], dtype=np.float32).T
+        k_minus_1 = self.conv_state.shape[1]
+        kernel = conv_taps.shape[0]
+        out = np.empty((seq_len, self.dim), dtype=np.float32)
+
+        for start in range(0, seq_len, csize):
+            end = min(start + csize, seq_len)
+            clen = end - start
+            mixed = arr[start:end] @ win_t
+            b_gate = mixed[:, : self.dim]
+            c_gate = mixed[:, self.dim : 2 * self.dim]
+            u_val = mixed[:, 2 * self.dim :]
+            bu = np.asarray(b_gate * u_val, dtype=np.float32)
+            padded = np.concatenate([self.conv_state[idx], bu], axis=0) if k_minus_1 > 0 else bu
+            conv_out = np.zeros((clen, self.dim), dtype=np.float32)
+            for k in range(kernel):
+                conv_out += padded[k : k + clen] * conv_taps[k][None, :]
+            if k_minus_1 > 0:
+                self.conv_state[idx][...] = padded[-k_minus_1:]
+            out[start:end] = ((c_gate * conv_out) @ wout_t).astype(np.float32)
+
+        if idx == self.n_layers - 1:
+            self.pos += seq_len
+        return out
+
     def state_bytes(self) -> int:
         return int(self.conv_state.nbytes)
 
@@ -499,9 +779,11 @@ class StatefulLayerRegistry:
         *,
         aliases: Iterable[str] = (),
     ) -> None:
-        if not isinstance(kind, str) or not kind.strip():
+        raw_kind: object = cast(object, kind)
+        if not isinstance(raw_kind, str) or not kind.strip():
             raise ValueError("kind must be a non-empty string")
-        if not isinstance(cls, type) or not issubclass(cls, StatefulLayerBase):
+        raw_cls: object = cast(object, cls)
+        if not isinstance(raw_cls, type) or not issubclass(raw_cls, StatefulLayerBase):
             raise TypeError(f"cls must be a subclass of StatefulLayerBase, got {cls!r}")
         canonical = kind.strip().lower()
         self._classes[canonical] = cls
@@ -578,9 +860,11 @@ class HybridStatefulRuntime:
                 self.add(name, layer)
 
     def add(self, name: str, layer: StatefulLayerBase) -> None:
-        if not isinstance(name, str) or not name.strip():
+        raw_name: object = cast(object, name)
+        if not isinstance(raw_name, str) or not name.strip():
             raise ValueError("name must be a non-empty string")
-        if not isinstance(layer, StatefulLayerBase):
+        raw_layer: object = cast(object, layer)
+        if not isinstance(raw_layer, StatefulLayerBase):
             raise TypeError(f"layer must be StatefulLayerBase, got {type(layer).__name__}")
         self._layers[name] = layer
 
@@ -608,12 +892,24 @@ class HybridStatefulRuntime:
         self,
         name: str,
         layer_idx: int,
-        x: np.ndarray,
+        x: NDArray[Any],
         weights: Mapping[str, Any],
         *,
         pos: int | None = None,
     ) -> Float32Array:
         return self.get(name).step(layer_idx, x, weights, pos=pos)
+
+    def step_sequence(
+        self,
+        name: str,
+        layer_idx: int,
+        xs: NDArray[Any],
+        weights: Mapping[str, Any],
+        *,
+        start_pos: int | None = None,
+        chunk_size: int | None = None,
+    ) -> Float32Array:
+        return self.get(name).step_sequence(layer_idx, xs, weights, start_pos=start_pos, chunk_size=chunk_size)
 
     def state_bytes(self) -> int:
         return sum(layer.state_bytes() for layer in self._layers.values())

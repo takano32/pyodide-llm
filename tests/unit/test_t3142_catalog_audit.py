@@ -339,7 +339,7 @@ def test_hf_japanese_gpt_neox_3_6b_bos_and_format_config(catalog_data: dict[str,
     # T3090 invariant: remains in UNMEASURED (not LENIENT), synced with CARDS / CARDS_SPIECE / CARD_REPLACES
     assert mid in format_check.UNMEASURED
     assert mid not in format_check.LENIENT
-    assert set(format_check.UNCONVERTIBLE) == {"hf-deepseek-coder-v2-lite-base-q4"}
+    assert format_check.UNCONVERTIBLE == {}
     assert format_check.CARDS[mid] == entry["template"]
     assert mid in format_check.CARDS_SPIECE
     assert [list(pair) for pair in format_check.CARD_REPLACES[mid]] == entry["options"]["replaced"]

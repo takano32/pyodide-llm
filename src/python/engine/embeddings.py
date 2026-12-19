@@ -11,9 +11,10 @@ import hashlib
 import math
 import re
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 __all__ = [
     "MAX_EMBEDDING_DIM",
@@ -34,12 +35,12 @@ MAX_HASH_TEXT_CHARS: int = 1_000_000
 _WORD_RE = re.compile(r"[A-Za-z0-9_]+|[\u3040-\u30ff\u3400-\u9fff]")
 
 
-def _require_finite_array(arr: np.ndarray, label: str) -> None:
+def _require_finite_array(arr: NDArray[Any], label: str) -> None:
     if arr.size > 0 and not np.all(np.isfinite(arr)):
         raise ValueError(f"{label} contains non-finite values (NaN/Inf).")
 
 
-def _validate_token_ids(token_ids: Sequence[int] | np.ndarray) -> list[int]:
+def _validate_token_ids(token_ids: Sequence[int] | NDArray[Any]) -> list[int]:
     if isinstance(token_ids, (str, bytes, bytearray)):
         raise TypeError(f"token_ids must be a 1D sequence of integers, got {type(token_ids).__name__}")
     if isinstance(token_ids, np.ndarray):
@@ -50,12 +51,12 @@ def _validate_token_ids(token_ids: Sequence[int] | np.ndarray) -> list[int]:
         if token_ids.size > MAX_TOKEN_IDS:
             raise ValueError(f"token_ids length {token_ids.size} exceeds MAX_TOKEN_IDS ({MAX_TOKEN_IDS})")
         ids = [int(t) for t in token_ids.tolist()]
-    elif isinstance(token_ids, Sequence):
+    elif isinstance(cast(object, token_ids), Sequence):
         if len(token_ids) > MAX_TOKEN_IDS:
             raise ValueError(f"token_ids length {len(token_ids)} exceeds MAX_TOKEN_IDS ({MAX_TOKEN_IDS})")
-        ids = []
+        ids: list[int] = []
         for idx, tok in enumerate(token_ids):
-            if isinstance(tok, bool) or not isinstance(tok, (int, np.integer)):
+            if isinstance(tok, bool) or not isinstance(cast(object, tok), (int, np.integer)):
                 raise ValueError(f"token_ids[{idx}] must be an integer, got {tok!r}")
             ids.append(int(tok))
     else:
@@ -67,9 +68,9 @@ def _validate_token_ids(token_ids: Sequence[int] | np.ndarray) -> list[int]:
     return ids
 
 
-def l2_normalize(vectors: np.ndarray, *, eps: float = 1e-12) -> np.ndarray:
+def l2_normalize(vectors: NDArray[Any], *, eps: float = 1e-12) -> NDArray[Any]:
     """L2-normalize a 1D (D,) or 2D (N, D) float32 array without producing NaNs."""
-    if isinstance(eps, bool) or not isinstance(eps, (int, float)) or not math.isfinite(float(eps)) or float(eps) < 0.0:
+    if isinstance(eps, bool) or not isinstance(cast(object, eps), (int, float)) or not math.isfinite(float(eps)) or float(eps) < 0.0:
         raise ValueError(f"eps must be a finite non-negative float, got {eps!r}")
     eps_f64 = float(eps)
 
@@ -98,9 +99,9 @@ def l2_normalize(vectors: np.ndarray, *, eps: float = 1e-12) -> np.ndarray:
 
 
 def mean_pool(
-    hidden_states: np.ndarray,
-    attention_mask: np.ndarray | None = None,
-) -> np.ndarray:
+    hidden_states: NDArray[Any],
+    attention_mask: NDArray[Any] | None = None,
+) -> NDArray[Any]:
     """Mean-pool token hidden states with optional binary/float attention mask.
 
     Supports shapes:
@@ -164,11 +165,11 @@ def mean_pool(
 
 
 def extract_embedding(
-    hidden_states: np.ndarray,
+    hidden_states: NDArray[Any],
     *,
-    attention_mask: np.ndarray | None = None,
+    attention_mask: NDArray[Any] | None = None,
     normalize: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Extract L2-normalized mean-pooled embedding(s) from hidden states."""
     pooled = mean_pool(hidden_states, attention_mask=attention_mask)
     if normalize:
@@ -178,11 +179,11 @@ def extract_embedding(
 
 def extract_model_embedding(
     model: Any,
-    token_ids: Sequence[int] | np.ndarray,
+    token_ids: Sequence[int] | NDArray[Any],
     *,
-    attention_mask: np.ndarray | None = None,
+    attention_mask: NDArray[Any] | None = None,
     normalize: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Extract an embedding from a local model exposing hidden states or token embeddings."""
     ids = _validate_token_ids(token_ids)
     if hasattr(model, "encode_hidden") and callable(model.encode_hidden):
@@ -206,14 +207,14 @@ def extract_model_embedding(
     raise TypeError("Model must provide encode_hidden(), hidden_states(), or embed_tokens")
 
 
-def hash_embed(text: str, *, dim: int = 256) -> np.ndarray:
+def hash_embed(text: str, *, dim: int = 256) -> NDArray[Any]:
     """Deterministic pure-NumPy hashed word + char-trigram embedding (L2-normalized).
 
     Works for both Latin and Japanese/CJK text without requiring external weights.
     """
-    if not isinstance(text, str):
+    if not isinstance(cast(object, text), str):
         raise TypeError(f"hash_embed expects str text, got {type(text).__name__}")
-    if isinstance(dim, bool) or not isinstance(dim, int) or dim <= 0:
+    if isinstance(dim, bool) or not isinstance(cast(object, dim), int) or dim <= 0:
         raise ValueError("dim must be positive")
     if dim > MAX_EMBEDDING_DIM:
         raise ValueError(f"dim {dim} exceeds MAX_EMBEDDING_DIM ({MAX_EMBEDDING_DIM})")
@@ -244,7 +245,7 @@ def hash_embed(text: str, *, dim: int = 256) -> np.ndarray:
     return l2_normalize(vec)
 
 
-def cosine_similarity(query: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+def cosine_similarity(query: NDArray[Any], matrix: NDArray[Any]) -> NDArray[Any]:
     """Compute cosine similarity between a 1D query vector and a 2D (N, D) matrix."""
     q_raw = np.asarray(query, dtype=np.float32)
     if q_raw.ndim != 1:

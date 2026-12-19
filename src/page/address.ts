@@ -1,5 +1,5 @@
 // src/page/address.ts (T355): what the page's address says: which model, how it is weighed (?bits=), whether to measure.
-import { weightsFor } from "../models.ts";
+import { weightsFor } from "../models/memory.ts";
 import { contextAsked } from "../runtime/kept.ts";
 import { REPOSITORY, REVISION, SAFETENSORS, noteOf } from "./repository.ts";
 import type { Model, Unlisted } from "./model.ts";

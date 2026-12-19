@@ -1,4 +1,4 @@
-// shaders/superblocks.ts (T642.1): llama.cpp's blocks of 256 weights on the GPU, one table of the types, SUPERBLOCKS: of
+// shaders/superblocks.ts (T642.1, T3160.3.1): llama.cpp's blocks of 256 weights on the GPU, one table of the types, SUPERBLOCKS: of
 // each, the WGSL that reads its blocks as the checkpoint holds them (with what every type shares: BLOCK_COMMON) and
 // JavaScript's reading of them (the checks' answer). The GPU's reader of the types src/python/convert/superblocks.py
 // reads for the converter. Moved out of prompt.ts (T642.1): the prompt's DP4A tile (prompt.ts), a token's matrix
@@ -9,25 +9,21 @@ import { floatOfHalf } from "./halves.ts";
 import { wgslFn } from "./common.ts";
 import type { BlockPacking } from "./common.ts";
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
-// ---- T547.2.3, T547.3.3: llama.cpp's blocks of 256 weights (as src/python/convert/superblocks.py and
-// tests/kernels/blocks-model.ts read them) on the GPU, as the checkpoint holds them: a type a row of SUPERBLOCKS. A block is
-// eight groups of 32 weights (the activations' groups), each two halves of 16; a weight is a half's scale times its
-// small integer q, less the half's min (Q4_K: d s q - dmin m; Q2_K: d (sc & 15) q - dmin (sc >> 4)). So a row's group
-// adds, for each half, the scale times the integers' dot (DP4A) less the min times the activations' sum of the half,
-// which a token takes once (the dot of its 16 int8 with ones, an integer: never a float16, as d s Σqx and dmin m Σx
-// cancel). Written from the layouts here (the arithmetic of ggml-vulkan's mul_mmq_funcs.glsl and of ggml-webgpu's
-// blocks, a group's scales beside the integers' dot, without their lines). What every type shares, BLOCK_COMMON (b, the
-// weights' words; a block and what is read of it need not start at a word: Q2_K's dmin at byte 82 does not, nor do
-// most IQ types' blocks), and each type's two
-// functions: blk_values(block, g, col), half col of group g as packed int8 (q, 0 up), and blk_scales(block, g), the
-// group's (scale, min) of each half, of the block whose first byte is block
-// T1049: K/IQ superblock WGSL helper functions extracted to src/runtime/shaders/wgsl/{superblocks_helpers,superblocks_iq,dp4a,dequant}.wgsl
+// T1049, T3160.3.1: K/IQ/extended superblock WGSL decoders extracted to src/runtime/shaders/wgsl/{superblocks_helpers,superblocks_iq,dp4a,dequant}.wgsl
 const BLK_READ = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_byte");
 const BLK_WORD = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_word");
 const BLK_DOT = wgslFn(WGSL_MODULES.dp4a, "blk_sum", "blk_dot", "BLK");
 const BLOCK_COMMON = BLK_READ + BLK_DOT;
 const BLK_F16 = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_u16", "blk_f16");
 const K_BITS = BLK_WORD + wgslFn(WGSL_MODULES.superblocks_helpers, "blk_bits");
+const sbFn = (name: string, asName?: string): string => {
+  const fn = wgslFn(WGSL_MODULES.superblocks_helpers, name);
+  return asName ? fn.replace(`fn ${name}(`, `fn ${asName}(`) : fn;
+};
+const sbCode = (valuesFn: string, scalesFn: string, extraFns: readonly string[] = []): string =>
+  (extraFns.length ? wgslFn(WGSL_MODULES.superblocks_helpers, ...extraFns) : "") +
+  sbFn(valuesFn, "blk_values") +
+  sbFn(scalesFn, "blk_scales");
 export const IQ_WORDS = { IQ2XXS: 0, IQ2XS: 512, IQ2S: 1536, IQ3XXS: 3584, IQ3S: 3840, IQ1S: 4352, IQ4NL: 8448 };
 export const CODEBOOK_BYTES = 33808;
 const IQ_SEVEN = wgslFn(WGSL_MODULES.dequant, "iq_seven");
@@ -84,37 +80,9 @@ function readBlocks(blocks: Uint8Array, bytes: number, codebooks: Uint8Array, re
 // drawn float16 bits put where a block has its float16 scales; weights: the blocks' weights, float32 at each step)
 type Superblock = { bytes: number; helpers: string; codebooks: boolean; code: string;
   scale(block: Uint8Array, at: number, bits: number): void; weights(blocks: Uint8Array, codebooks?: Uint8Array): Float32Array };
-// Each type: its bytes, the WGSL its reading takes besides (helpers, T547.3.4: the K types' K_BITS, or the IQ types'
-// IQ_GRID, which reads the codebooks: codebooks), its WGSL (code) and JavaScript's reading of its blocks (T547.3.3:
-// scale and weights, the checks' answer, above). The key hashes the texts the makers make of code and helpers alone;
-// tests/contracts/device-key-check.ts holds that no piece of scale and weights moves a key (T642.1: until then the two were
-// two tables, BLOCK_READS and BLOCK_WEIGHTS).
-// Q4_K: 144 bytes. Bytes 0 to 3: d and dmin; 4 to 15: the 6-bit s and m of the eight groups (llama.cpp's
-// get_scale_min_k4: group g < 4 has s = byte g & 63 and m = byte g + 4 & 63, the others have their low four bits in byte
-// g + 4 and their top two in bytes g - 4 and g); 16 on: the 4-bit q, of every 32 bytes the low halves the weights of a
-// group and the high halves the next group's. Both halves of a group have its s and m.
-// Q2_K: 84 bytes. Bytes 0 to 15: a byte a half (16 weights), its scale the low four bits and its min the top four; 16
-// to 79: the 2-bit q, of every 32 bytes the bits at 0 the weights of a group, at 2 the next group's, at 4 and at 6 the
-// two after (128 weights); 80 to 83: d and dmin.
+
 export const SUPERBLOCKS = {
-  Q4_K: { bytes: 144, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  return blk_bits(block + 16u + 32u * (g / 2u) + 16u * col, 4u * (g % 2u), 0x0F0F0F0Fu);
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  var s: u32;
-  var m: u32;
-  if (g < 4u) {
-    s = blk_byte(block + 4u + g) & 63u;
-    m = blk_byte(block + 8u + g) & 63u;
-  } else {
-    s = (blk_byte(block + 8u + g) & 15u) | ((blk_byte(block + g) >> 6u) << 4u);
-    m = (blk_byte(block + 8u + g) >> 4u) | ((blk_byte(block + 4u + g) >> 6u) << 4u);
-  }
-  let scale = blk_f16(block) * f32(s);
-  let least = blk_f16(block + 2u) * f32(m);
-  return vec4<f32>(scale, least, scale, least);
-}`,
+  Q4_K: { bytes: 144, helpers: BLK_F16 + K_BITS, codebooks: false, code: sbCode("q4_k_blk_values", "k_blk_scales"),
     scale: at16(0, 2),
     weights(blocks: Uint8Array) {
       if (blocks.length % 144 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 144`);
@@ -133,17 +101,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
       return out;
     },
   },
-  Q2_K: { bytes: 84, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  return blk_bits(block + 16u + 32u * (g / 4u) + 16u * col, 2u * (g % 4u), 0x03030303u);
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block + 80u);
-  let dmin = blk_f16(block + 82u);
-  let first = blk_byte(block + 2u * g);
-  let second = blk_byte(block + 2u * g + 1u);
-  return vec4<f32>(d * f32(first & 15u), dmin * f32(first >> 4u), d * f32(second & 15u), dmin * f32(second >> 4u));
-}`,
+  Q2_K: { bytes: 84, helpers: BLK_F16 + K_BITS, codebooks: false, code: sbCode("q2_k_blk_values", "q2_k_blk_scales"),
     scale: at16(80, 82),
     weights(blocks: Uint8Array) {
       if (blocks.length % 84 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 84`);
@@ -161,23 +119,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   },
   // T693.2: Q3_K, 110 bytes: hmask[32], qs[64], scales[12], d. Sixteen groups of 16, each a signed 6-bit scale (s - 32)
   // times d; a weight is its 3-bit value less 4 (in -4 to 3, packed as signed int8 so min is 0).
-  Q3_K: { bytes: 110, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let low = blk_bits(block + 32u + 32u * (g / 4u) + 16u * col, 2u * (g % 4u), 0x03030303u);
-  let high = blk_bits(block + 16u * col, g, 0x01010101u) << vec4<u32>(2u);
-  let q = low | high;
-  return vec4<u32>(pack4xI8(unpack4xI8(q[0]) - vec4<i32>(4)), pack4xI8(unpack4xI8(q[1]) - vec4<i32>(4)),
-    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(4)), pack4xI8(unpack4xI8(q[3]) - vec4<i32>(4)));
-}
-fn q3_scale(block: u32, k: u32) -> f32 {
-  let low = select(blk_byte(block + 96u + k - 8u) >> 4u, blk_byte(block + 96u + k) & 15u, k < 8u);
-  let high = (blk_byte(block + 104u + (k & 3u)) >> (2u * (k >> 2u))) & 3u;
-  return f32(i32(low | (high << 4u)) - 32);
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block + 108u);
-  return vec4<f32>(d * q3_scale(block, 2u * g), 0.0, d * q3_scale(block, 2u * g + 1u), 0.0);
-}`,
+  Q3_K: { bytes: 110, helpers: BLK_F16 + K_BITS, codebooks: false, code: sbCode("q3_k_blk_values", "q3_k_blk_scales", ["q3_scale"]),
     scale: at16(108),
     weights(blocks: Uint8Array) {
       if (blocks.length % 110 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 110`);
@@ -200,26 +142,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     },
   },
   // T693.2: Q5_K, 176 bytes: d, dmin, scales[12], qh[32], qs[128]. Q4_K with a fifth bit in qh[32].
-  Q5_K: { bytes: 176, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let low = blk_bits(block + 48u + 32u * (g / 2u) + 16u * col, 4u * (g % 2u), 0x0F0F0F0Fu);
-  let high = blk_bits(block + 16u + 16u * col, g, 0x01010101u) << vec4<u32>(4u);
-  return low | high;
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  var s: u32;
-  var m: u32;
-  if (g < 4u) {
-    s = blk_byte(block + 4u + g) & 63u;
-    m = blk_byte(block + 8u + g) & 63u;
-  } else {
-    s = (blk_byte(block + 8u + g) & 15u) | ((blk_byte(block + g) >> 6u) << 4u);
-    m = (blk_byte(block + 8u + g) >> 4u) | ((blk_byte(block + 4u + g) >> 6u) << 4u);
-  }
-  let scale = blk_f16(block) * f32(s);
-  let least = blk_f16(block + 2u) * f32(m);
-  return vec4<f32>(scale, least, scale, least);
-}`,
+  Q5_K: { bytes: 176, helpers: BLK_F16 + K_BITS, codebooks: false, code: sbCode("q5_k_blk_values", "k_blk_scales"),
     scale: at16(0, 2),
     weights(blocks: Uint8Array) {
       if (blocks.length % 176 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 176`);
@@ -240,22 +163,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   },
   // T693.2: Q6_K, 210 bytes: ql[128], qh[64], scales[16], d. Sixteen groups of 16, each a signed int8 scale times d;
   // a weight is its 6-bit value less 32 (in -32 to 31, packed as signed int8 so min is 0).
-  Q6_K: { bytes: 210, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let h = g / 4u;
-  let r = g % 4u;
-  let low = blk_bits(block + 64u * h + 32u * (r & 1u) + 16u * col, 4u * (r >> 1u), 0x0F0F0F0Fu);
-  let high = blk_bits(block + 128u + 32u * h + 16u * col, 2u * r, 0x03030303u) << vec4<u32>(4u);
-  let q = low | high;
-  return vec4<u32>(pack4xI8(unpack4xI8(q[0]) - vec4<i32>(32)), pack4xI8(unpack4xI8(q[1]) - vec4<i32>(32)),
-    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(32)), pack4xI8(unpack4xI8(q[3]) - vec4<i32>(32)));
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block + 208u);
-  let s0 = (i32(blk_byte(block + 192u + 2u * g)) << 24u) >> 24u;
-  let s1 = (i32(blk_byte(block + 193u + 2u * g)) << 24u) >> 24u;
-  return vec4<f32>(d * f32(s0), 0.0, d * f32(s1), 0.0);
-}`,
+  Q6_K: { bytes: 210, helpers: BLK_F16 + K_BITS, codebooks: false, code: sbCode("q6_k_blk_values", "q6_k_blk_scales"),
     scale: at16(208),
     weights(blocks: Uint8Array) {
       if (blocks.length % 210 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 210`);
@@ -292,8 +200,6 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   let scale = blk_f16(block) * (0.5 + f32(blk_word(block + 6u + 8u * g) >> 28u)) * 0.25;
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
-    // (T547.3.4: the IQ types', of the codebooks: d (s + 1/2) / 4 times the grid's value with its sign; the eighth sign
-    // of 7 their parity. No minimum: d's bytes alone take a drawn scale)
     scale: at16(0),
     weights: (blocks: Uint8Array, codebooks?: Uint8Array) => iqWeights(blocks, 66, (p, entry) => {
       const g = entry >> 2, j = entry & 3, at = p + 2 + 8 * g, aux = word(blocks, at + 4);
@@ -358,7 +264,6 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   let scale = blk_f16(block) * (0.5 + f32(blk_word(block + 66u + 4u * g) >> 28u)) * 0.5;
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
-    // (T547.3.5: and the rest of the IQ types, as convert/superblocks.py reads them)
     scale: at16(0),
     weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 98, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const d = halfAt(blocks, p);
@@ -451,7 +356,6 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   let shift = 6u * (g % 2u);
   return vec4<f32>(d * f32(2u * ((word >> shift) & 7u) + 1u), 0.0, d * f32(2u * ((word >> (shift + 3u)) & 7u) + 1u), 0.0);
 }`,
-    // (its d in the top four bits of its four words of scales, the first word's the lowest)
     scale: (block: Uint8Array, at: number, bits: number) => {
       for (let i = 0; i < 4; i++) block[at + 49 + 2 * i] = (block[at + 49 + 2 * i] & 15) | (((bits >> (4 * i)) & 15) << 4);
     },
@@ -501,8 +405,6 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 
 // ---- T3131: auxiliary/widened GGML dequantization definitions (TQ1_0, TQ2_0, Q8_1, Q8_K) matching
 // src/python/convert/superblocks.py (WIDENED) and src/python/convert/readers.py (Q8_1) bit-for-bit.
-// Kept separate from the 13-entry SUPERBLOCKS table (BlockPacking) so existing GPU pipelines,
-// device keys, and shaders-superblocks-audit-check remain unchanged.
 export type ExtendedBlockName = "TQ1_0" | "TQ2_0" | "Q8_1" | "Q8_K";
 type ExtendedBlock = {
   values: number;
@@ -531,46 +433,11 @@ const base3Trit = (byte: number, digit: number): number => {
 
 export const EXTENDED_BLOCKS = {
   // TQ1_0 (ggml type 34): 54 bytes, 256 ternary weights (-d, 0, +d).
-  // qs[0..31]: 5 trits/byte -> weights 32*n + m (0..159)
-  // qs[32..47]: 5 trits/byte -> weights 160 + 16*n + m (160..239)
-  // qh[48..51]: 4 trits/byte -> weights 240 + 4*n + m (240..255)
-  // d: float16 at bytes 52..53
   TQ1_0: {
     values: 256,
     bytes: 54,
     helpers: BLK_F16 + BLK_READ,
-    code: /* wgsl */ `
-fn blk_trit(at: u32, digit: u32) -> i32 {
-  var left = blk_byte(at);
-  for (var i = 0u; i < digit; i = i + 1u) {
-    left = (left * 3u) & 255u;
-  }
-  return i32(((left * 3u) >> 8u) & 255u) - 1;
-}
-fn tq1_0_value(block: u32, idx: u32) -> i32 {
-  if (idx < 160u) {
-    return blk_trit(block + (idx % 32u), idx / 32u);
-  }
-  if (idx < 240u) {
-    let j = idx - 160u;
-    return blk_trit(block + 32u + (j % 16u), j / 16u);
-  }
-  let j = idx - 240u;
-  return blk_trit(block + 48u + (j % 4u), j / 4u);
-}
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let base = 32u * g + 16u * col;
-  return vec4<u32>(
-    pack4xI8(vec4<i32>(tq1_0_value(block, base), tq1_0_value(block, base + 1u), tq1_0_value(block, base + 2u), tq1_0_value(block, base + 3u))),
-    pack4xI8(vec4<i32>(tq1_0_value(block, base + 4u), tq1_0_value(block, base + 5u), tq1_0_value(block, base + 6u), tq1_0_value(block, base + 7u))),
-    pack4xI8(vec4<i32>(tq1_0_value(block, base + 8u), tq1_0_value(block, base + 9u), tq1_0_value(block, base + 10u), tq1_0_value(block, base + 11u))),
-    pack4xI8(vec4<i32>(tq1_0_value(block, base + 12u), tq1_0_value(block, base + 13u), tq1_0_value(block, base + 14u), tq1_0_value(block, base + 15u))),
-  );
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block + 52u);
-  return vec4<f32>(d, 0.0, d, 0.0);
-}`,
+    code: sbCode("tq1_0_blk_values", "tq1_0_blk_scales", ["blk_trit", "tq1_0_value"]),
     scale: at16(52),
     weights(blocks: Uint8Array) {
       if (blocks.length % 54 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 54`);
@@ -591,26 +458,11 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     },
   },
   // TQ2_0 (ggml type 35): 66 bytes, 256 weights from 2-bit codes (q - 1) * d.
-  // qs[0..63]: two 32-byte halves; bits 2*l..2*l+1 of byte (32*h + m) hold weight (128*h + 32*l + m).
-  // d: float16 at bytes 64..65
   TQ2_0: {
     values: 256,
     bytes: 66,
     helpers: BLK_F16 + K_BITS,
-    code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let q = blk_bits(block + 32u * (g / 4u) + 16u * col, 2u * (g % 4u), 0x03030303u);
-  return vec4<u32>(
-    pack4xI8(unpack4xI8(q[0]) - vec4<i32>(1)),
-    pack4xI8(unpack4xI8(q[1]) - vec4<i32>(1)),
-    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(1)),
-    pack4xI8(unpack4xI8(q[3]) - vec4<i32>(1)),
-  );
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block + 64u);
-  return vec4<f32>(d, 0.0, d, 0.0);
-}`,
+    code: sbCode("tq2_0_blk_values", "tq2_0_blk_scales"),
     scale: at16(64),
     weights(blocks: Uint8Array) {
       if (blocks.length % 66 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 66`);
@@ -635,15 +487,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     values: 32,
     bytes: 36,
     helpers: BLK_F16 + BLK_WORD,
-    code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let at = block + 4u + 16u * col;
-  return vec4<u32>(blk_word(at), blk_word(at + 4u), blk_word(at + 8u), blk_word(at + 12u));
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = blk_f16(block);
-  return vec4<f32>(d, 0.0, d, 0.0);
-}`,
+    code: sbCode("q8_1_blk_values", "q8_1_blk_scales"),
     scale: at16(0),
     weights(blocks: Uint8Array) {
       if (blocks.length % 36 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 36`);
@@ -663,15 +507,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     values: 256,
     bytes: 292,
     helpers: BLK_WORD,
-    code: /* wgsl */ `
-fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let at = block + 4u + 32u * g + 16u * col;
-  return vec4<u32>(blk_word(at), blk_word(at + 4u), blk_word(at + 8u), blk_word(at + 12u));
-}
-fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let d = bitcast<f32>(blk_word(block));
-  return vec4<f32>(d, 0.0, d, 0.0);
-}`,
+    code: sbCode("q8_k_blk_values", "q8_k_blk_scales"),
     scale: atF32FromHalf(0),
     weights(blocks: Uint8Array) {
       if (blocks.length % 292 !== 0) throw new Error(`extended block weights: blocks length (${blocks.length}) must be a multiple of 292`);

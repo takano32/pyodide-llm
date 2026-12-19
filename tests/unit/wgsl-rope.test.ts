@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROPE } from "../../src/runtime/shaders/steps.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(
   new URL("../../src/runtime/shaders/wgsl/rope.wgsl", import.meta.url).pathname,
@@ -21,7 +22,7 @@ function hasBalancedDelimiters(src: string, open: string, close: string): boolea
 
 describe("WGSL audit: src/runtime/shaders/wgsl/rope.wgsl (T1869)", () => {
   it("matches WGSL_MODULES.rope verbatim and has valid WESL metadata and balanced delimiters", () => {
-    expect(WGSL_SOURCE.trim()).toBe(WGSL_MODULES.rope.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(WGSL_MODULES.rope.trim());
     expect(WGSL_SOURCE).toContain("// @module rope");
     expect(WGSL_SOURCE).toContain("// @wesl 0.1");
     expect(WGSL_SOURCE).toContain("// @exports rope_pair, pack_kv_pair");

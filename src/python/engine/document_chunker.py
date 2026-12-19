@@ -1,5 +1,3 @@
-from typing import Any
-
 # This file is under the Mozilla Public License 2.0 (the LICENSE file at the top of the repository), and its cutting
 # of a text into chunks (split() and the ways it cuts: the chunks are the same as those of the Rust function it was
 # read from, on 14,000 random texts) and (T667) its translating again of a chunk that ran away in smaller pieces
@@ -47,65 +45,59 @@ is called once for each chunk (its loop only tells where a translation falls int
 (and a Withdrawn's characters) are of characters as Python counts them, code points (a JavaScript string counts UTF-16
 units: a character past U+FFFF is 2 there), the tokens
 the model's tokenizer's, read literally (a mark typed in the text is its characters, as pfml_tokens() reads it)."""
+from __future__ import annotations
 
-from engine.tokenizer import WHITE_SPACE
+import re as _re
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass as _dataclass
+from typing import Any
 
-# T666: the most tokens of a chunk and of the history: a sixth and a third of what a context of 4096 leaves, as
-# tanakh's share theirs out (1024 and 4096, for a context of 32768), so that a full history, a chunk, the request's
-# marks and a translation of LONGER times the chunk and MORE fit in 4096 (1280 + 640 + about 60 + 2048). Measured on
-# PLaMo 3 Translate 0.8B (tests/eval/document_measure.ts): TASKS.md's T666.
+from engine.pretokenize import WHITE_SPACE
+
 CHUNK_TOKENS = 640
 HISTORY_TOKENS = 1280
-# the share of what the context leaves (after the context, the glossary and ROOM) that a chunk and the history take at
-# most, and the least that is left to share (a context and a glossary that take all of it still leave this)
 CHUNK_SHARE, HISTORY_SHARE = 6, 3
 ROOM, LEAST = 64, 384
-# the tokens a glossary's pair costs beside its two texts (its two marks), and a pair of the history (its elements'
-# marks and words)
 GLOSSARY_PAIR, HISTORY_PAIR = 2, 16
-# the characters that end a sentence wherever they are, the Latin ones that end one before whitespace (or at the end),
-# what closes a quotation or a parenthesis after them (it belongs to the sentence), and what ends a clause
 TERMINALS = "。！？．"
 LATIN_TERMINALS = ".!?"
 CLOSINGS = "」』）)\"'”’"
 JAPANESE_QUOTES = "」』"
 CLAUSES = "、，,;；:："
-# what lies between paragraphs besides newlines (on the blank line), and what the separator after one takes in
 BLANK = " \t\r"
 ASCII_SPACE = " \t\n\x0c\r"
-# a chunk's translation is no longer than this many times its tokens and MORE (tanakh's: a runaway translation stops
-# there; T667 tells it from one that is only long)
 LONGER, MORE = 3, 128
-# T667 (tanakh's): the tokens of a piece a chunk that ran away is translated again in, and how short a translation of
-# a text of SHORT_SOURCE tokens or more is where it stopped far too short (less than a SHORTER-th of them)
 RETRY_TOKENS = 256
 SHORT_SOURCE, SHORTER = 200, 4
-# T667: the sampling settings a sentence that still runs away is translated again with before it is cut (None: it is
-# cut as it ran). T668: tanakh's, llama.cpp's DRY (engine/sampler.py's Sampling) with a multiplier of 0.8, a base of
-# 1.75 and runs of 2 tokens allowed, llama.cpp's breakers, over all the tokens the run wrote (theirs looks at the
-# generated tokens alone, as many as the context holds)
-PENALIZED = {"dry_multiplier": 0.8, "dry_base": 1.75, "dry_allowed_length": 2, "dry_penalty_last_n": -1,
-                 "dry_sequence_breakers": ("\n", ":", "\"", "*")}
-# why a translation ran away: it fell into a loop, it ran out of room, it stopped far too short
+PENALIZED: dict[str, Any] = {
+    "dry_multiplier": 0.8,
+    "dry_base": 1.75,
+    "dry_allowed_length": 2,
+    "dry_penalty_last_n": -1,
+    "dry_sequence_breakers": ("\n", ":", "\"", "*"),
+}
 LOOP, LONG, SHORT = "loop", "long", "short"
 
+Span = tuple[int, int, int]
+TokenCounter = Callable[[str], int]
 
-def blank(char):
+
+def blank(char: str) -> bool:
     return char in WHITE_SPACE
 
 
-def trimmed(text, start, end):
+def trimmed(text: str, start: int, end: int) -> int:
     """where text[start:end] ends without the whitespace at its end"""
     while end > start and blank(text[end - 1]):
         end -= 1
     return end
 
 
-def paragraphs(text, start):
+def paragraphs(text: str, start: int) -> list[Span]:
     """the paragraphs of text from start: (start, end, the end of the separator after it), the end without the
     whitespace at its end and the separator to the next paragraph (or to the end of the text). A paragraph ends at an
     empty line (one of only spaces, tabs and carriage returns)."""
-    found = []
+    found: list[Span] = []
     at = start
     while at < len(text):
         if text[at] == "\n":
@@ -129,19 +121,22 @@ def paragraphs(text, start):
     return found
 
 
-def ends_sentence(text, start, end):
+def ends_sentence(text: str, start: int, end: int) -> bool:
     """whether the line text[start:end] ends a sentence: in a terminal (Latin or not) and what closes after it, or in a
     Japanese quote's closing (read from its end back, not cut out: a paragraph of many lines none of which ends a
     sentence would copy its growing front for each line)"""
     core = end
     while core > start and text[core - 1] in CLOSINGS:
         core -= 1
-    return any(char in JAPANESE_QUOTES for char in text[core:end]) or (core > start and text[core - 1] in TERMINALS + LATIN_TERMINALS)
+    return any(char in JAPANESE_QUOTES for char in text[core:end]) or (
+        core > start and text[core - 1] in TERMINALS + LATIN_TERMINALS
+    )
 
 
-def lines_after_sentences(text, start, end, separated):
+def lines_after_sentences(text: str, start: int, end: int, separated: int) -> list[Span]:
     """the parts of text[start:end] cut at the newlines after a line that ends a sentence"""
-    parts, part = [], start
+    parts: list[Span] = []
+    part = start
     at = start
     while (newline := text.find("\n", at, end)) >= 0:
         line_end = trimmed(text, part, newline)
@@ -155,10 +150,11 @@ def lines_after_sentences(text, start, end, separated):
     return [*parts, (part, end, separated)]
 
 
-def sentences(text, start, end, separated, at_newlines=False):
+def sentences(text: str, start: int, end: int, separated: int, at_newlines: bool = False) -> list[Span]:
     """the parts of text[start:end] cut after each sentence (with what closes after it; at_newlines: and after each
     newline), the whitespace after it the separator"""
-    parts, sentence = [], start
+    parts: list[Span] = []
+    sentence = start
     at = start
     while at < end:
         char = text[at]
@@ -179,13 +175,14 @@ def sentences(text, start, end, separated, at_newlines=False):
     if sentence < end:
         parts.append((sentence, end, separated))
     elif parts:
-        parts[-1] = (*parts[-1][:2], separated)
+        parts[-1] = (parts[-1][0], parts[-1][1], separated)
     return parts
 
 
-def clauses(text, start, end, separated):
+def clauses(text: str, start: int, end: int, separated: int) -> list[Span]:
     """the parts of text[start:end] cut after each comma (and the like) and at each run of whitespace"""
-    parts, part = [], start
+    parts: list[Span] = []
+    part = start
     at = start
     while at < end:
         char = text[at]
@@ -204,7 +201,7 @@ def clauses(text, start, end, separated):
     return [*parts, (part, end, separated)]
 
 
-def by_characters(text, start, end, separated, most, count):
+def by_characters(text: str, start: int, end: int, separated: int, most: int, count: TokenCounter) -> list[Span]:
     """the parts of text[start:end] cut every so many characters (as many as seven eighths of most tokens take, at the
     text's own characters to the token), with nothing between them"""
     tokens = max(count(text[start:end]), 1)
@@ -213,11 +210,20 @@ def by_characters(text, start, end, separated, most, count):
     return [(a, b, b) for a, b in zip([start, *cuts], cuts, strict=False)] + [((cuts or [start])[-1], end, separated)]
 
 
-# the ways a paragraph too long is cut, the first first: each part that is still too long is cut the next way
-CUTS = (lines_after_sentences, sentences, lambda *part: sentences(*part, at_newlines=True), clauses, by_characters)
+def _sentences_at_newlines(text: str, start: int, end: int, separated: int) -> list[Span]:
+    return sentences(text, start, end, separated, at_newlines=True)
 
 
-def refined(text, part, most, count, way=0):
+CUTS: tuple[Callable[..., list[Span]], ...] = (
+    lines_after_sentences,
+    sentences,
+    _sentences_at_newlines,
+    clauses,
+    by_characters,
+)
+
+
+def refined(text: str, part: Span, most: int, count: TokenCounter, way: int = 0) -> list[Span]:
     """the part as it is where it fits in most tokens, else its parts cut the way-th way (CUTS), each refined"""
     start, end, separated = part
     if count(text[start:end]) <= most:
@@ -225,11 +231,10 @@ def refined(text, part, most, count, way=0):
     cut = CUTS[way]
     if cut is by_characters:
         return by_characters(text, start, end, separated, most, count)
-    splitter: Any = cut
-    return [each for piece in splitter(text, start, end, separated) for each in refined(text, piece, most, count, way + 1)]
+    return [each for piece in cut(text, start, end, separated) for each in refined(text, piece, most, count, way + 1)]
 
 
-def split(text, most, count):
+def split(text: str, most: int, count: TokenCounter) -> tuple[str, list[tuple[str, str]]]:
     """text cut into chunks of at most most tokens (count(text): its number of tokens) where they can be: (the
     whitespace the text begins with, [(a chunk, the separator after it) ...]), which joined are the text again. A
     chunk is as many paragraphs (or parts of one too long) as fit, with what lies between them. Only a chunk cut at
@@ -239,13 +244,12 @@ def split(text, most, count):
         body += 1
     parts = [each for paragraph in paragraphs(text, body) for each in refined(text, paragraph, most, count)]
     counts = [count(text[start:end]) for start, end, _ in parts]
-    chunks = []
+    chunks: list[tuple[str, str]] = []
     i = 0
     while i < len(parts):
         start, end, separated = parts[i]
         estimate = counts[i]
         j = i + 1
-        # (the sum of the parts and what lies between them, counted again whole near most: a token may join two)
         while j < len(parts):
             following, following_end, following_separated = parts[j]
             guess = estimate + count(text[end:following]) + counts[j]
@@ -261,16 +265,27 @@ def split(text, most, count):
     return text[:body], chunks
 
 
-def budgets(count, context_length, context=None, glossary=(), chunk_tokens=CHUNK_TOKENS, history_tokens=HISTORY_TOKENS):
+def budgets(
+    count: TokenCounter,
+    context_length: int,
+    context: str | None = None,
+    glossary: Iterable[tuple[str, str]] | None = (),
+    chunk_tokens: int = CHUNK_TOKENS,
+    history_tokens: int = HISTORY_TOKENS,
+) -> tuple[int, int]:
     """the most tokens of a chunk and of the history: CHUNK_SHARE's and HISTORY_SHARE's share of what the context
     leaves after the context text, the glossary and ROOM (LEAST at the least), and at most chunk_tokens and
     history_tokens"""
-    fixed = (count(context) if context else 0) + sum(count(term) + count(said) + GLOSSARY_PAIR for term, said in glossary or ()) + ROOM
+    fixed = (
+        (count(context) if context else 0)
+        + sum(count(term) + count(said) + GLOSSARY_PAIR for term, said in glossary or ())
+        + ROOM
+    )
     left = max(context_length - fixed, LEAST)
     return min(left // CHUNK_SHARE, chunk_tokens), min(left // HISTORY_SHARE, history_tokens)
 
 
-def recent(pairs, costs, most):
+def recent(pairs: Sequence[tuple[str, str]], costs: Sequence[int], most: int) -> Sequence[tuple[str, str]]:
     """the latest of the pairs whose costs add up to most at the most, the earliest first (as pfml_pieces() takes
     them): taken from the latest back, until the next would be too many"""
     used, first = 0, len(pairs)
@@ -282,25 +297,29 @@ def recent(pairs, costs, most):
     return pairs[first:]
 
 
-def sentences_of(text):
+def sentences_of(text: str) -> tuple[str, list[tuple[str, str]]]:
     """T667: text cut at its sentences (in its paragraphs: a newline in one is whitespace), as split() returns its
     chunks (theirs, for a piece that ran away again)"""
     body = 0
     while body < len(text) and blank(text[body]):
         body += 1
-    return text[:body], [(text[start:end], text[end:separated]) for paragraph in paragraphs(text, body)
-                         for start, end, separated in sentences(text, *paragraph)]
+    return text[:body], [
+        (text[start:end], text[end:separated])
+        for paragraph in paragraphs(text, body)
+        for start, end, separated in sentences(text, *paragraph)
+    ]
 
 
 class Withdrawn:
     """T667: what translate_document() yields where it takes back the last characters it wrote (of a translation that
     ran away, to be translated again)"""
     __slots__ = ("characters",)
+    characters: int
 
-    def __init__(self, characters):
+    def __init__(self, characters: int) -> None:
         self.characters = characters
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Withdrawn({self.characters})"
 
 
@@ -309,15 +328,18 @@ class Cut:
     time, or as far as it ran): the page writes a mark there, in its own words. index: the chunk's; reason: LOOP,
     LONG or SHORT; source: the text whose translation was cut"""
     __slots__ = ("index", "reason", "source")
+    index: int
+    reason: str
+    source: str
 
-    def __init__(self, index, reason, source):
+    def __init__(self, index: int, reason: str, source: str) -> None:
         self.index, self.reason, self.source = index, reason, source
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Cut({self.index}, {self.reason!r}, {self.source!r})"
 
 
-def applied(pieces, mark=""):
+def applied(pieces: Iterable[Any], mark: str = "") -> str:
     """T667: the text translate_document()'s pieces write: each text added, each Withdrawn's characters taken back from
     the end of the text (never a mark), each Cut written as mark"""
     text = ""
@@ -327,12 +349,11 @@ def applied(pieces, mark=""):
         else:
             text += mark if isinstance(piece, Cut) else piece
     return text
+
+
 # ---------------------------------------------------------------------------
 # T1263: Structure-aware code (Python / TypeScript / Rust) & Markdown chunking
 # ---------------------------------------------------------------------------
-
-import re as _re
-from dataclasses import dataclass as _dataclass
 
 _PY_BOUNDARY_RE = _re.compile(r"^(?:(?:async\s+)?def\s+([A-Za-z_]\w*)|class\s+([A-Za-z_]\w*))")
 _TS_BOUNDARY_RE = _re.compile(
@@ -499,7 +520,6 @@ def chunk_structured_code(
     boundaries = find_structural_boundaries(text, resolved_kind)
     n = len(text)
 
-    # Build atomic structural units (start, end, symbol)
     units: list[tuple[int, int, str]] = []
     if not boundaries:
         units.append((0, n, ""))
@@ -511,7 +531,6 @@ def chunk_structured_code(
             if b_end > b_start:
                 units.append((b_start, b_end, sym))
 
-    # Pack adjacent units up to chunk_size; subdivide oversized units on line boundaries.
     raw_spans: list[tuple[int, int, str]] = []
     cur_start: int | None = None
     cur_end = 0
@@ -539,7 +558,6 @@ def chunk_structured_code(
     if cur_start is not None:
         raw_spans.append((cur_start, cur_end, cur_sym))
 
-    # Apply bounded overlap between consecutive structural spans when requested and non-overlapping.
     final_spans: list[tuple[int, int, str]] = []
     for idx, (s, e, sym) in enumerate(raw_spans):
         if idx > 0 and overlap > 0:

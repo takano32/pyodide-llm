@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/subgroup.wgsl");
 const WGSL_SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -179,7 +180,7 @@ const WGSL_RESERVED_WORDS = new Set([
 
 describe("subgroup.wgsl source & bundle parity (T1871)", () => {
   it("matches WGSL_MODULES.subgroup, has balanced delimiters, and no unexpanded templates", () => {
-    expect(WGSL_SOURCE.trim()).toBe(WGSL_MODULES.subgroup.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(WGSL_MODULES.subgroup.trim());
     expect(WGSL_SOURCE).toContain("// @module subgroup");
     expect(WGSL_SOURCE).toContain("// @wesl 0.1");
     expect(WGSL_SOURCE).not.toMatch(/\$\{|\{\{/);

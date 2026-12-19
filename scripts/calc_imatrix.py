@@ -13,7 +13,7 @@ import argparse
 import json
 import sys
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -44,8 +44,10 @@ def collect_from_npz(npz_path: str | Path, *, dataset_name: str = "") -> Imatrix
             raise ValueError(f"Expected a .npz archive, got non-archive numpy file: {path}")
         if not archive.files:
             raise ValueError(f"Activations archive contains zero arrays: {path}")
+        collector_any: Any = collector
+        observe: Callable[[str, np.ndarray[Any, Any]], None] = collector_any.observe
         for layer_name in sorted(archive.files):
-            collector.observe(layer_name, archive[layer_name])
+            observe(layer_name, archive[layer_name])
     return collector.build()
 
 
@@ -110,7 +112,7 @@ def collect_from_model_corpus(
     if embed_table is None and hasattr(model, "weights"):
         embed_table = getattr(model.weights, "token_embedding_table", None)
 
-    xs: list[np.ndarray] = []
+    xs: list[np.ndarray[Any, Any]] = []
     for pos, tok in enumerate(token_ids):
         if hasattr(model, "forward") and callable(model.forward):
             _ = model.forward(tok, pos)
@@ -129,13 +131,15 @@ def collect_from_model_corpus(
     act_matrix = np.stack(xs, axis=0)
     eff_dim = act_matrix.shape[-1]
     eff_hidden = hidden_dim if hidden_dim > 0 else eff_dim
+    collector_any: Any = collector
+    observe: Callable[[str, np.ndarray[Any, Any]], None] = collector_any.observe
     # Record per-layer attention & FFN projections
     for layer in range(n_layers):
         for role in ("attn_q", "attn_k", "attn_v", "attn_output", "ffn_gate", "ffn_up"):
-            collector.observe(f"blk.{layer}.{role}.weight", act_matrix)
+            observe(f"blk.{layer}.{role}.weight", act_matrix)
         if eff_hidden == eff_dim:
-            collector.observe(f"blk.{layer}.ffn_down.weight", act_matrix)
-    collector.observe("output.weight", act_matrix)
+            observe(f"blk.{layer}.ffn_down.weight", act_matrix)
+    observe("output.weight", act_matrix)
     return collector.build()
 
 

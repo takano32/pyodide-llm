@@ -4,6 +4,7 @@
 import { ENGINE } from "../shaders/engine.ts";
 import { sparseAttnParams, sparseIndexerParams, sparseIndexerProjectParams } from "../shaders/sparse-attn.ts";
 import { kvQ8_0AttnParams } from "../shaders/kv-q8-0.ts";
+import { kvQ4_0AttnParams, kvQ4_0QuantizeParams } from "../shaders/kv-q4-0.ts";
 import { ergoResidualParams, gatedResidualParams, hyperConnectionCombineParams, hyperConnectionMixParams, ngramPleStepParams } from "../shaders/gated-residual.ts";
 import {
   aggregateKeyBlocksCpu,
@@ -15,22 +16,21 @@ import type { SparseAttnGpuThresholds, SparseAttnRouteDecision } from "../forwar
 import { COPY_DST, STORAGE, UNIFORM, bind, buffer, dispatch, pipelineOf, uniform } from "./device.ts";
 import { prepareMxfp4 } from "./mxfp4.ts";
 import type { Mxfp4GpuState } from "./mxfp4.ts";
-import { capabilitiesFromPlan, selectRequiredShaderFamilies } from "./extension-capabilities.ts";
-import type { ShaderFamily } from "./extension-capabilities.ts";
 import {
-  prepareExtendedShaders,
-  prepareLlama4Attn,
-  prepareMamba2,
-  prepareMlaAttn,
-  prepareMlx4,
-  llama4AttnPass,
-  mamba2StepPass,
-  mlaAttnPass,
-  mlx4MatvecPass,
-  wkv7StepPass,
-} from "./extended-shaders.ts";
+  capabilitiesFromPlan,
+  loadExtendedShaders,
+  releaseExtensionResources,
+  selectRequiredShaderFamilies,
+} from "./lazy-extensions.ts";
+import type {
+  ChunkLoadResult,
+  DestroyableResource,
+  ExtensionChunkName,
+  ShaderFamily,
+} from "./lazy-extensions.ts";
 import type {
   ExtendedShadersGpuState,
+  ExtendedShadersSelection,
   Llama4AttnGpuState,
   Mamba2GpuState,
   MlaAttnGpuState,
@@ -145,6 +145,14 @@ export type GpuExtensionBindings = {
   mxfp4Interleaved?: { rawBuf: Bound; rows: number; cols: number; expert?: number; baseByteOffset?: number; addResidual?: boolean };
   mlx4?: { wBuf: Bound; scalesBuf: Bound; biasesBuf: Bound; rows: number; cols: number };
   kvQ8Attn?: { kQuantsBuf: Bound; kScalesBuf: Bound; vQuantsBuf: Bound; vScalesBuf: Bound };
+  kvQ4Attn?: {
+    kQuantsBuf: Bound;
+    kScalesBuf: Bound;
+    vQuantsBuf: Bound;
+    vScalesBuf: Bound;
+    kSrcBuf?: Bound;
+    vSrcBuf?: Bound;
+  };
   mlaAttn?: {
     qAbsBuf: Bound;
     qRopeBuf: Bound;
@@ -165,6 +173,13 @@ export type GpuExtensionBindings = {
   };
 };
 
+export type LazyExtensionFallback = {
+  readonly chunk: ExtensionChunkName;
+  readonly reason: string;
+  readonly userMessage: string;
+  readonly fallback: "cpu";
+};
+
 export type GpuExtensionsState = {
   families?: ShaderFamily[];
   sparseAttn?: SparseAttnGpuState;
@@ -173,11 +188,13 @@ export type GpuExtensionsState = {
   mxfp4?: Mxfp4GpuState;
   mlx4?: Mlx4GpuState;
   kvQ8Attn?: KvQ8AttnGpuState;
+  kvQ4Attn?: KvQ4AttnGpuState;
   mlaAttn?: MlaAttnGpuState;
   llama4Attn?: Llama4AttnGpuState;
   ngramPle?: NgramPleGpuState;
   mamba2?: Mamba2GpuState;
   extended?: ExtendedShadersGpuState;
+  lazyFallbacks?: readonly LazyExtensionFallback[];
   bindings?: GpuExtensionBindings;
 };
 
@@ -300,15 +317,17 @@ function sparseAttnRouteOf(state: SparseAttnGpuState, opts: SparseAttnPassOption
   });
 }
 
+function isSparseAttnRoutingActive(opts: SparseAttnPassOptions): boolean {
+  return opts.autoRoute === true || opts.forceBackend !== undefined || opts.measuredGpuToCpuRatio !== undefined;
+}
+
 /** Build ordered WebGPU compute passes for Sparse Attention (block indexer -> selected-block flash attention). */
 export function sparseAttnPasses(
   m: Model,
   state: SparseAttnGpuState,
   opts: SparseAttnPassOptions,
 ): Pass[] {
-  const routingActive =
-    opts.autoRoute === true || opts.forceBackend !== undefined || opts.measuredGpuToCpuRatio !== undefined;
-  if (routingActive && !sparseAttnRouteOf(state, opts).useGpu) {
+  if (isSparseAttnRoutingActive(opts) && !sparseAttnRouteOf(state, opts).useGpu) {
     return [];
   }
   const { spec } = state;
@@ -412,9 +431,7 @@ export function encodeSparseAttnSingleSubmit(
   state: SparseAttnGpuState,
   opts: SparseAttnPassOptions,
 ): { submitted: boolean; passes: number; reason: string } {
-  const routingActive =
-    opts.autoRoute === true || opts.forceBackend !== undefined || opts.measuredGpuToCpuRatio !== undefined;
-  const decision = routingActive ? sparseAttnRouteOf(state, opts) : { useGpu: true, reason: "direct-gpu" };
+  const decision = isSparseAttnRoutingActive(opts) ? sparseAttnRouteOf(state, opts) : { useGpu: true, reason: "direct-gpu" };
   if (!decision.useGpu) {
     return { submitted: false, passes: 0, reason: decision.reason };
   }
@@ -614,17 +631,112 @@ export function ergoResidualPass(
   ];
 }
 
+type ExtendedShadersLoadResult = Awaited<ReturnType<typeof loadExtendedShaders>>;
+export type ExtendedShadersModule = Extract<ExtendedShadersLoadResult, { ok: true }>["module"];
+export type ExtendedShadersLoader = () => Promise<ChunkLoadResult<ExtendedShadersModule>>;
+
+let cachedExtendedShaders: ExtendedShadersModule | null = null;
+let pendingExtendedShaders: Promise<ChunkLoadResult<ExtendedShadersModule>> | null = null;
+
+/** Returns true once the lazy extended-shaders chunk has been loaded into memory. */
+export function isExtendedShadersLoaded(): boolean {
+  return cachedExtendedShaders !== null;
+}
+
+/** Reset cached lazy extension chunk state (intended for tests and GPU device reset). */
+export function resetLazyExtensionCache(): void {
+  cachedExtendedShaders = null;
+  pendingExtendedShaders = null;
+}
+
+/** Lazily load and cache the extended GPU shaders module via `lazy-extensions.ts` with CPU fallback on failure. */
+export async function ensureExtendedShaders(
+  loader?: ExtendedShadersLoader,
+): Promise<ChunkLoadResult<ExtendedShadersModule>> {
+  if (loader !== undefined) {
+    const res = await loader();
+    if (res.ok) {
+      cachedExtendedShaders = res.module;
+    }
+    return res;
+  }
+  if (cachedExtendedShaders !== null) {
+    return { ok: true, chunk: "extensions", module: cachedExtendedShaders };
+  }
+  if (pendingExtendedShaders !== null) {
+    return pendingExtendedShaders;
+  }
+  const request = loadExtendedShaders()
+    .then((res) => {
+      if (res.ok) {
+        cachedExtendedShaders = res.module;
+      }
+      return res;
+    })
+    .finally(() => {
+      if (pendingExtendedShaders === request) {
+        pendingExtendedShaders = null;
+      }
+    });
+  pendingExtendedShaders = request;
+  return request;
+}
+
+async function requireExtendedShaders(loader?: ExtendedShadersLoader): Promise<ExtendedShadersModule> {
+  const res = await ensureExtendedShaders(loader);
+  if (!res.ok) {
+    throw new Error(res.userMessage);
+  }
+  return res.module;
+}
+
+function getLoadedExtendedShaders(caller: string): ExtendedShadersModule {
+  if (cachedExtendedShaders === null) {
+    throw new Error(`${caller}: extended shaders chunk is not loaded; call prepareGpuExtensions() or the corresponding prepare*() first.`);
+  }
+  return cachedExtendedShaders;
+}
+
+/** Release all GPU buffers owned by a `GpuExtensionsState` safely via `releaseExtensionResources`. */
+export function releaseGpuExtensions(state: GpuExtensionsState | null | undefined): number {
+  if (!state) return 0;
+  const resources: (DestroyableResource | null | undefined)[] = [
+    state.sparseAttn?.indexerParamsBuf,
+    state.sparseAttn?.qIndexBuf,
+    state.sparseAttn?.kCacheBuf,
+    state.sparseAttn?.blockScores,
+    state.sparseAttn?.selectedBlocks,
+    state.sparseAttn?.idxParamsBuf,
+    state.sparseAttn?.attnParamsBuf,
+    state.gatedResidual?.streamsOut,
+    state.gatedResidual?.hcMixedOut,
+    state.gatedResidual?.hcInjectOut,
+    state.ngramPle?.convState,
+    state.ngramPle?.outBuf,
+    state.ngramPle?.paramsBuf,
+    state.kvQ8Attn?.paramsBuf,
+    state.kvQ4Attn?.paramsBuf,
+    state.kvQ4Attn?.quantizeParamsBuf,
+    state.mlaAttn?.paramsBuf,
+    state.llama4Attn?.paramsBuf,
+    state.mamba2?.paramsBuf,
+  ];
+  return releaseExtensionResources(resources);
+}
+
 /** Prepare all next-gen architecture WebGPU extension states requested by the model plan. */
 export async function prepareGpuExtensions(
   m: Model,
   opts?: {
     readonly kvQ8Attn?: boolean;
+    readonly kvQ4Attn?: boolean;
     readonly mlaAttn?: boolean;
     readonly llama4Attn?: boolean;
     readonly mlx4?: boolean;
     readonly mamba2?: boolean;
     readonly rwkv7?: boolean;
     readonly extended?: boolean;
+    readonly loadExtended?: ExtendedShadersLoader;
   },
 ): Promise<GpuExtensionsState | undefined> {
   const { plan } = m;
@@ -635,6 +747,7 @@ export async function prepareGpuExtensions(
   const wantErgo = Boolean(plan.moe && (plan.moe.router === "sigmoid" || plan.moe.expert_norm));
   const wantMxfp4 = families.includes("mxfp4") || wantErgo;
   const wantKvQ8 = Boolean(opts?.kvQ8Attn);
+  const wantKvQ4 = Boolean(opts?.kvQ4Attn);
   const wantMla = Boolean(opts?.mlaAttn);
   const wantLlama4 = Boolean(opts?.llama4Attn);
   const wantMlx4 = Boolean(opts?.mlx4);
@@ -643,47 +756,109 @@ export async function prepareGpuExtensions(
   const wantMamba2 = Boolean(opts?.mamba2 || planKinds.includes("mamba2"));
   const wantExtended = Boolean(opts?.extended || opts?.rwkv7 || planKinds.includes("rwkv7"));
   if (
-    !plan.sparseAttn &&
-    !plan.gatedResidual &&
-    !wantErgo &&
-    !wantKvQ8 &&
-    !wantMla &&
-    !wantLlama4 &&
-    !wantMlx4 &&
-    !wantNgramPle &&
-    !wantMamba2 &&
-    !wantExtended
+    ![
+      plan.sparseAttn, plan.gatedResidual, wantErgo, wantKvQ8, wantKvQ4,
+      wantMla, wantLlama4, wantMlx4, wantNgramPle, wantMamba2, wantExtended,
+    ].some(Boolean)
   ) {
     return undefined;
   }
-  const [sparseAttn, gatedResidual, ergoResidual, mxfp4, mlx4, kvQ8Attn, mlaAttn, llama4Attn, ngramPle, mamba2, extended] = await Promise.all([
+  const needExtendedChunk = wantMlx4 || wantMla || wantLlama4 || wantMamba2 || wantExtended;
+  const lazyFallbacks: LazyExtensionFallback[] = [];
+  let extMod: ExtendedShadersModule | null = null;
+  if (needExtendedChunk) {
+    const extChunkRes = await ensureExtendedShaders(opts?.loadExtended);
+    if (extChunkRes.ok) {
+      extMod = extChunkRes.module;
+    } else {
+      lazyFallbacks.push({
+        chunk: extChunkRes.chunk,
+        reason: extChunkRes.reason,
+        userMessage: extChunkRes.userMessage,
+        fallback: extChunkRes.fallback,
+      });
+    }
+  }
+  const [sparseAttn, gatedResidual, ergoResidual, mxfp4, mlx4, kvQ8Attn, kvQ4Attn, mlaAttn, llama4Attn, ngramPle, mamba2, extended] = await Promise.all([
     plan.sparseAttn ? prepareSparseAttn(m, plan.sparseAttn) : Promise.resolve(undefined),
     plan.gatedResidual ? prepareGatedResidual(m, plan.gatedResidual) : Promise.resolve(undefined),
     wantErgo ? prepareErgoResidual(m) : Promise.resolve(undefined),
     wantMxfp4 ? prepareMxfp4(m) : Promise.resolve(undefined),
-    wantMlx4 ? prepareMlx4(m) : Promise.resolve(undefined),
+    wantMlx4 && extMod ? extMod.prepareMlx4(m) : Promise.resolve(undefined),
     wantKvQ8 ? prepareKvQ8Attn(m) : Promise.resolve(undefined),
-    wantMla ? prepareMlaAttn(m) : Promise.resolve(undefined),
-    wantLlama4 ? prepareLlama4Attn(m) : Promise.resolve(undefined),
+    wantKvQ4 ? prepareKvQ4Attn(m) : Promise.resolve(undefined),
+    wantMla && extMod ? extMod.prepareMlaAttn(m) : Promise.resolve(undefined),
+    wantLlama4 && extMod ? extMod.prepareLlama4Attn(m) : Promise.resolve(undefined),
     plan.ngramPle ? prepareNgramPle(m, plan.ngramPle) : Promise.resolve(undefined),
-    wantMamba2 ? prepareMamba2(m) : Promise.resolve(undefined),
-    wantExtended ? prepareExtendedShaders(m, opts?.extended ? undefined : { wkv7Step: true }) : Promise.resolve(undefined),
+    wantMamba2 && extMod ? extMod.prepareMamba2(m) : Promise.resolve(undefined),
+    wantExtended && extMod ? extMod.prepareExtendedShaders(m, opts?.extended ? undefined : { wkv7Step: true }) : Promise.resolve(undefined),
   ]);
-  return { families, sparseAttn, gatedResidual, ergoResidual, mxfp4, mlx4, kvQ8Attn, mlaAttn, llama4Attn, ngramPle, mamba2, extended };
+  return {
+    families,
+    sparseAttn,
+    gatedResidual,
+    ergoResidual,
+    mxfp4,
+    mlx4,
+    kvQ8Attn,
+    kvQ4Attn,
+    mlaAttn,
+    llama4Attn,
+    ngramPle,
+    mamba2,
+    extended,
+    ...(lazyFallbacks.length > 0 ? { lazyFallbacks } : {}),
+  };
 }
 
-export {
-  prepareExtendedShaders,
-  prepareLlama4Attn,
-  prepareMamba2,
-  prepareMlaAttn,
-  prepareMlx4,
-  llama4AttnPass,
-  mamba2StepPass,
-  mlaAttnPass,
-  mlx4MatvecPass,
-  wkv7StepPass,
-};
+export async function prepareExtendedShaders(
+  m: Model,
+  selection?: ExtendedShadersSelection,
+): Promise<ExtendedShadersGpuState> {
+  const mod = await requireExtendedShaders();
+  return mod.prepareExtendedShaders(m, selection);
+}
+
+export async function prepareLlama4Attn(m: Model): Promise<Llama4AttnGpuState> {
+  const mod = await requireExtendedShaders();
+  return mod.prepareLlama4Attn(m);
+}
+
+export async function prepareMamba2(m: Model): Promise<Mamba2GpuState> {
+  const mod = await requireExtendedShaders();
+  return mod.prepareMamba2(m);
+}
+
+export async function prepareMlaAttn(m: Model, useSubgroups?: boolean): Promise<MlaAttnGpuState> {
+  const mod = await requireExtendedShaders();
+  return mod.prepareMlaAttn(m, useSubgroups);
+}
+
+export async function prepareMlx4(m: Model): Promise<Mlx4GpuState> {
+  const mod = await requireExtendedShaders();
+  return mod.prepareMlx4(m);
+}
+
+export function llama4AttnPass(...args: Parameters<ExtendedShadersModule["llama4AttnPass"]>): Pass {
+  return getLoadedExtendedShaders("llama4AttnPass").llama4AttnPass(...args);
+}
+
+export function mamba2StepPass(...args: Parameters<ExtendedShadersModule["mamba2StepPass"]>): Pass {
+  return getLoadedExtendedShaders("mamba2StepPass").mamba2StepPass(...args);
+}
+
+export function mlaAttnPass(...args: Parameters<ExtendedShadersModule["mlaAttnPass"]>): Pass {
+  return getLoadedExtendedShaders("mlaAttnPass").mlaAttnPass(...args);
+}
+
+export function mlx4MatvecPass(...args: Parameters<ExtendedShadersModule["mlx4MatvecPass"]>): Pass {
+  return getLoadedExtendedShaders("mlx4MatvecPass").mlx4MatvecPass(...args);
+}
+
+export function wkv7StepPass(...args: Parameters<ExtendedShadersModule["wkv7StepPass"]>): Pass {
+  return getLoadedExtendedShaders("wkv7StepPass").wkv7StepPass(...args);
+}
+
 export type { ExtendedShadersGpuState, Llama4AttnGpuState, Mamba2GpuState, MlaAttnGpuState, Mlx4GpuState };
 
 export type KvQ8AttnGpuState = {
@@ -735,14 +910,83 @@ export type KvQ4AttnGpuState = {
   attnPipe: GPUComputePipeline;
   quantizePipe: GPUComputePipeline;
   paramsBuf: GPUBuffer;
+  quantizeParamsBuf: GPUBuffer;
 };
 
-/** Compile WebGPU Q4_0 KV quantize + decode attention pipelines and allocate reusable uniform buffer. */
+/** Compile WebGPU Q4_0 KV quantize + decode attention pipelines and allocate reusable uniform buffers. */
 export async function prepareKvQ4Attn(m: Model): Promise<KvQ4AttnGpuState> {
   const [attnPipe, quantizePipe] = await Promise.all([
     pipelineOf(m, ENGINE.KV_Q4_0_ATTN),
     pipelineOf(m, ENGINE.KV_Q4_0_QUANTIZE),
   ]);
   const paramsBuf = buffer(m, 32, UNIFORM | COPY_DST);
-  return { attnPipe, quantizePipe, paramsBuf };
+  const quantizeParamsBuf = buffer(m, 32, UNIFORM | COPY_DST);
+  return { attnPipe, quantizePipe, paramsBuf, quantizeParamsBuf };
+}
+
+/** T3160.1.1: Build WebGPU compute pass to quantize one token's fp32 K or V vector into a Q4_0 KV cache at `pos`. */
+export function kvQ4QuantizePass(
+  m: Model,
+  state: KvQ4AttnGpuState,
+  opts: {
+    srcBuf: Bound;
+    quantsBuf: Bound;
+    scalesBuf: Bound;
+    pos: number;
+    nKvHeads?: number;
+    headSize?: number;
+  },
+): Pass {
+  const { plan } = m;
+  const nKvHeads = opts.nKvHeads ?? plan.kvHeads;
+  const headSize = opts.headSize ?? plan.headSize;
+  const words = kvQ4_0QuantizeParams(nKvHeads, headSize, opts.pos);
+  m.device.queue.writeBuffer(state.quantizeParamsBuf, 0, words);
+  const totalBlocks = nKvHeads * (headSize >> 5);
+  const blockPairs = Math.ceil(totalBlocks / 2);
+  return [
+    state.quantizePipe,
+    bind(m, state.quantizePipe, [opts.srcBuf, opts.quantsBuf, opts.scalesBuf, state.quantizeParamsBuf]),
+    Math.ceil(blockPairs / 64),
+    1,
+  ];
+}
+
+/** T3160.1.1: Build WebGPU compute pass for single-token Q4_0 KV decode attention. */
+export function kvQ4AttnPass(
+  m: Model,
+  state: KvQ4AttnGpuState,
+  opts: {
+    qBuf: Bound;
+    kQuantsBuf: Bound;
+    kScalesBuf: Bound;
+    vQuantsBuf: Bound;
+    vScalesBuf: Bound;
+    outBuf: GPUBuffer;
+    pos: number;
+    nHeads?: number;
+    nKvHeads?: number;
+    headSize?: number;
+  },
+): Pass {
+  const { plan } = m;
+  const nHeads = opts.nHeads ?? plan.heads;
+  const nKvHeads = opts.nKvHeads ?? plan.kvHeads;
+  const headSize = opts.headSize ?? plan.headSize;
+  const words = kvQ4_0AttnParams(nHeads, nKvHeads, headSize, opts.pos);
+  m.device.queue.writeBuffer(state.paramsBuf, 0, words);
+  return [
+    state.attnPipe,
+    bind(m, state.attnPipe, [
+      opts.qBuf,
+      opts.kQuantsBuf,
+      opts.kScalesBuf,
+      opts.vQuantsBuf,
+      opts.vScalesBuf,
+      opts.outBuf,
+      state.paramsBuf,
+    ]),
+    Math.ceil(headSize / 64),
+    nHeads,
+  ];
 }

@@ -34,13 +34,13 @@ export type ClassicOpsConfig = {
   clipQkv?: number;
 };
 
-function assertPositiveInt(value: number, name: string): void {
+export function assertPositiveInt(value: number, name: string): void {
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive integer, got ${value}.`);
   }
 }
 
-function assertNonNegativeInt(value: number, name: string): void {
+export function assertNonNegativeInt(value: number, name: string): void {
   if (!Number.isInteger(value) || value < 0) {
     throw new Error(`${name} must be a non-negative integer, got ${value}.`);
   }
@@ -341,4 +341,98 @@ export function postNormResidualInPlace(
 ): void {
   for (let i = 0; i < dim; i++) F[xOff + i] = Math.fround(F[xOff + i] + F[subOff + i]);
   applyNorm(xOff);
+}
+
+// Shared forward-layer validation, linear-algebra, and state-snapshot helpers (T3162.2.2).
+export function assertAllFinite(buf: Float32Array, len: number, name: string): void {
+  for (let i = 0; i < len; i++) {
+    if (!Number.isFinite(buf[i])) {
+      throw new Error(`${name}[${i}] must be finite, got ${buf[i]}.`);
+    }
+  }
+}
+
+export function requirePositiveInt(value: number, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
+  }
+  return value;
+}
+
+export function requireNonNegativeInt(value: number, label: string): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
+  }
+  return value;
+}
+
+export function requireAlignedOffset(value: number, label: string): number {
+  const offset = requireNonNegativeInt(value, label);
+  if (offset % 4 !== 0) {
+    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
+  }
+  return offset;
+}
+
+export function checkedProduct(a: number, b: number, label: string): number {
+  const product = a * b;
+  if (!Number.isSafeInteger(product)) {
+    throw new Error(`${label} overflows safe integer bounds.`);
+  }
+  return product;
+}
+
+export function checkedSum(a: number, b: number, label: string): number {
+  const sum = a + b;
+  if (!Number.isSafeInteger(sum)) {
+    throw new Error(`${label} overflows safe integer bounds.`);
+  }
+  return sum;
+}
+
+export function requireMemoryRange(byteLength: number, offset: number, bytes: number, label: string): void {
+  const end = offset + bytes;
+  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
+    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
+  }
+}
+
+export function matvecAdd(
+  weight: Float32Array,
+  input: Float32Array,
+  rows: number,
+  cols: number,
+  out: Float32Array,
+  bias?: Float32Array | null,
+): void {
+  for (let r = 0; r < rows; r++) {
+    const rowBase = r * cols;
+    let acc = 0;
+    for (let c = 0; c < cols; c++) {
+      acc += weight[rowBase + c] * input[c];
+    }
+    if (bias) acc += bias[r];
+    out[r] = Math.fround(acc);
+  }
+}
+
+export function withRoomStateSnapshot(
+  room: { F: Float32Array; U: Uint8Array },
+  baseByte: number,
+  byteLen: number,
+  label: string,
+  fn: (start: number, end: number) => void,
+): void {
+  requireMemoryRange(room.U.byteLength, baseByte, byteLen, label);
+  const start = baseByte / 4;
+  const end = (baseByte + byteLen) / 4;
+  const snapshot = room.F.slice(start, end);
+  try {
+    fn(start, end);
+  } catch (err) {
+    if (baseByte + byteLen <= room.U.byteLength) {
+      room.F.set(snapshot, start);
+    }
+    throw err;
+  }
 }

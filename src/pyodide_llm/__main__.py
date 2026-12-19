@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable, Sequence
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from pyodide_llm.cli import EXIT_OK, main
 
@@ -29,14 +29,15 @@ __all__ = [
 
 def validate_argv(argv: Sequence[str] | None) -> list[str]:
     """Validate CLI argument sequence bounds, element types, and NUL-byte safety."""
-    raw: Sequence[Any] = sys.argv[1:] if argv is None else argv
+    raw: object = cast(object, sys.argv[1:] if argv is None else argv)
     if isinstance(raw, (str, bytes, bytearray)) or not isinstance(raw, Sequence):
         raise TypeError(f"argv must be a sequence of str, got {type(raw).__name__}")
-    if len(raw) > MAX_ARGV_COUNT:
-        raise ValueError(f"argv length ({len(raw)}) exceeds maximum ({MAX_ARGV_COUNT})")
+    raw_seq = cast(Sequence[object], raw)
+    if len(raw_seq) > MAX_ARGV_COUNT:
+        raise ValueError(f"argv length ({len(raw_seq)}) exceeds maximum ({MAX_ARGV_COUNT})")
 
     cleaned: list[str] = []
-    for idx, arg in enumerate(raw):
+    for idx, arg in enumerate(raw_seq):
         if not isinstance(arg, str):
             raise TypeError(f"argv[{idx}] must be str, got {type(arg).__name__}")
         if "\x00" in arg:

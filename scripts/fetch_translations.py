@@ -26,16 +26,17 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "tests" / "lib"))
-from fetching import download
+download: Callable[..., Path] = cast(Callable[..., Path], importlib.import_module("fetching").download)
 
 CDN = "https://firefox-settings-attachments.cdn.mozilla.net/"
 FIREFOX = "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records"
@@ -233,7 +234,8 @@ def plan_remote_settings_pair(
 
     rows: list[tuple[str, str, int, str, int, str]] = []
     for rec in matching:
-        att = rec.get("attachment") or {}
+        raw_att = rec.get("attachment")
+        att: dict[str, Any] = cast(dict[str, Any], raw_att) if isinstance(raw_att, dict) else {}
         name = str(rec.get("name", ""))
         location = str(att.get("location", ""))
         packed_size = int(att.get("size", 0))
@@ -272,12 +274,12 @@ NOTICE = build_notice(MODELS)
 def _decompress_zstd(packed_bytes: bytes) -> bytes:
     """Decompress zstd payloads using Python 3.14+ compression.zstd (lazy import)."""
     try:
-        from compression import zstd
+        zstd: Any = importlib.import_module("compression.zstd")
     except ImportError as exc:
         raise SystemExit(
             f"fetch_translations.py unpacks zstd with Python's compression.zstd, which Python 3.14 has: this is {sys.version.split()[0]}"
         ) from exc
-    return zstd.decompress(packed_bytes)
+    return bytes(zstd.decompress(packed_bytes))
 
 
 def held(data: bytes, length: int, sha256: str) -> str | None:
@@ -298,7 +300,10 @@ def fetched(folder: Path, name: str, location: str, size: int, sha256: str, leng
         target.unlink()
         raise SystemExit(f"{target}: {wrong} (deleted: the next build fetches it again)")
     folder.mkdir(parents=True, exist_ok=True)
-    packed = download(CDN + location, folder / (name + ".zst"), said=lambda error: print(f"{name}: {error}; again", file=sys.stderr))
+    def _log_retry(error: object) -> None:
+        print(f"{name}: {error}; again", file=sys.stderr)
+
+    packed: Path = download(CDN + location, folder / (name + ".zst"), said=_log_retry)
     try:
         packed_bytes = packed.read_bytes()
         if wrong := held(packed_bytes, size, sha256):

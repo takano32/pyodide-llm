@@ -73,7 +73,7 @@ jobs:
 
       - name: Set up Python
         if: inputs.only == 'all' || contains(format(',{0},', inputs.only), format(',{0},', matrix.id))
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/setup-env
         with:
           node: 'false'
           pip: numpy
@@ -112,13 +112,12 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # T628.8: src/models.ts reads Python's facts (python_facts.py writes src/runtime/built/facts/, which no checkout has)
       - name: Set up Node and Python
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/setup-env
         with:
           pip: numpy
-      # T628.8: src/models.ts reads Python's facts (python_facts.py writes src/runtime/built/facts/, which no checkout has)
-      - name: Generate Python facts
-        run: python3 scripts/python_facts.py
+          python-facts: 'true'
       - name: Plan candidate matrix
         id: plan
         env:
@@ -172,7 +171,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/setup-env
         with:
           node: 'false'
           pip: numpy

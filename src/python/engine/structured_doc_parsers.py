@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, cast
 
 from engine.structured_doc_types import (
-    _I18N_PLACEHOLDER_RE,
-    _SUBTITLE_TAG_RE,
+    I18N_PLACEHOLDER_RE,
+    SUBTITLE_TAG_RE,
     Segment,
     StructuredDocument,
-    _make_token,
+    make_token,
     protect_pattern,
 )
 
@@ -44,7 +44,7 @@ def _protect_markdown_inline(text: str) -> tuple[str, dict[str, str]]:
 
     def _stash(value: str) -> str:
         nonlocal counter
-        token = _make_token("MD", counter)
+        token = make_token("MD", counter)
         counter += 1
         mapping[token] = value
         return token
@@ -293,7 +293,7 @@ def _extract_subtitles(text: str, fmt: str) -> StructuredDocument:
             # Preserve trailing line ending of the last cue line outside translatable text
             joined = "".join(cue_lines)
             payload, suffix = _split_line_ending(joined)
-            masked, placeholders = protect_pattern(payload, _SUBTITLE_TAG_RE, prefix="TAG")
+            masked, placeholders = protect_pattern(payload, SUBTITLE_TAG_RE, prefix="TAG")
             segments.append(
                 Segment(
                     kind="translatable",
@@ -340,13 +340,15 @@ def extract_json(text: str) -> StructuredDocument:
 
     def _walk(node: Any, path: tuple[str | int, ...]) -> None:
         if isinstance(node, dict):
-            for k, v in node.items():
+            node_dict = cast(dict[Any, Any], node)
+            for k, v in node_dict.items():
                 _walk(v, (*path, str(k)))
         elif isinstance(node, list):
-            for idx, v in enumerate(node):
+            node_list = cast(list[Any], node)
+            for idx, v in enumerate(node_list):
                 _walk(v, (*path, idx))
         elif isinstance(node, str) and node.strip():
-            masked, placeholders = protect_pattern(node, _I18N_PLACEHOLDER_RE, prefix="PH")
+            masked, placeholders = protect_pattern(node, I18N_PLACEHOLDER_RE, prefix="PH")
             path_label = ".".join(str(p) for p in path)
             segments.append(
                 Segment(
@@ -369,7 +371,7 @@ def extract_json(text: str) -> StructuredDocument:
     )
 
 
-def _set_json_path(root: Any, path: tuple[str | int, ...], value: str) -> Any:
+def set_json_path(root: Any, path: tuple[str | int, ...], value: str) -> Any:
     if not path:
         return value
     curr = root
@@ -423,7 +425,7 @@ def _po_escape(text: str) -> str:
     )
 
 
-def _format_po_msgstr(keyword: str, value: str, eol: str) -> str:
+def format_po_msgstr(keyword: str, value: str, eol: str) -> str:
     if "\n" not in value:
         return f'{keyword} "{_po_escape(value)}"{eol}'
     lines = value.split("\n")
@@ -513,7 +515,7 @@ def extract_po(text: str) -> StructuredDocument:
                     segments.append(Segment(kind="raw", text=raw_text, meta={"block": "empty_msgstr"}))
                 else:
                     masked, placeholders = protect_pattern(
-                        source_str, _I18N_PLACEHOLDER_RE, prefix="PH"
+                        source_str, I18N_PLACEHOLDER_RE, prefix="PH"
                     )
                     segments.append(
                         Segment(
@@ -553,3 +555,6 @@ def extract_plain_text(text: str) -> StructuredDocument:
     return StructuredDocument(format="text", segments=segments)
 
 from engine.structured_doc_tables import chunk_delimited_table as chunk_delimited_table
+
+_set_json_path = set_json_path
+_format_po_msgstr = format_po_msgstr

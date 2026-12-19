@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = "src/runtime/shaders/wgsl/llama4_attn.wgsl";
 const RAW_WGSL = readFileSync(WGSL_PATH, "utf-8");
@@ -27,7 +28,7 @@ function assertBalancedDelimiters(code: string): void {
 
 describe("llama4_attn.wgsl (T1862 naga/Dawn compatibility & contracts)", () => {
   it("matches bundled WGSL_MODULES.llama4_attn and has balanced syntax", () => {
-    expect(RAW_WGSL.trim()).toBe(WGSL_MODULES.llama4_attn.trim());
+    expect(minifyWgsl(RAW_WGSL)).toBe(WGSL_MODULES.llama4_attn.trim());
     expect(RAW_WGSL).toContain("// @module llama4_attn");
     const code = stripLineComments(RAW_WGSL);
     assertBalancedDelimiters(code);

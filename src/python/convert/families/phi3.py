@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, Final, TypeGuard
+from typing import Any, Final, TypeGuard, cast
 
 import numpy as np
 
@@ -35,7 +35,7 @@ def _is_non_negative_int(value: Any) -> TypeGuard[int]:
 def _require_mapping(config: Any) -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse("its config is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def phi3_config(config: Mapping[str, Any]) -> dict[str, Any]:
@@ -71,14 +71,17 @@ def phi3_longrope(config: Mapping[str, Any]) -> dict[str, Any]:
     engine gets is the short factors, the attention factor and the original context. Twice is once (the attention
     factor is kept from the first time, when the context was not cut yet)."""
     cfg = _require_mapping(config)
-    scaling, context = cfg.get("rope_scaling"), cfg.get("max_position_embeddings")
-    if not isinstance(scaling, Mapping) or scaling.get("rope_type", scaling.get("type")) != "longrope":
+    raw_scaling, context = cfg.get("rope_scaling"), cfg.get("max_position_embeddings")
+    if not isinstance(raw_scaling, Mapping):
+        return dict(cfg)
+    scaling = cast(Mapping[str, Any], raw_scaling)
+    if scaling.get("rope_type", scaling.get("type")) != "longrope":
         return dict(cfg)
 
     top_original = cfg.get("original_max_position_embeddings")
     scaling_original = scaling.get("original_max_position_embeddings")
     if top_original is not None:
-        original = top_original
+        original: Any = top_original
     elif scaling_original is not None:
         original = scaling_original
     else:
@@ -88,7 +91,7 @@ def phi3_longrope(config: Mapping[str, Any]) -> dict[str, Any]:
         return dict(cfg)  # (phi3_check() refuses it)
 
     raw_factor = scaling.get("factor")
-    factor = context / original if raw_factor is None else raw_factor
+    factor: Any = context / original if raw_factor is None else raw_factor
     magnitude = scaling.get("attention_factor")
     if magnitude is None and positive(factor):
         if factor <= 1:
@@ -143,7 +146,7 @@ def phi3_check(config: Mapping[str, Any]) -> None:
     raw_scaling = cfg.get("rope_scaling")
     if raw_scaling is not None and not isinstance(raw_scaling, Mapping):
         refuse("its rope_scaling is not a mapping")
-    scaling: Mapping[str, Any] = raw_scaling if isinstance(raw_scaling, Mapping) else {}
+    scaling: Mapping[str, Any] = cast(Mapping[str, Any], raw_scaling) if isinstance(raw_scaling, Mapping) else {}
     if scaling.get("rope_type", scaling.get("type")) == "longrope":
         try:
             turned = rotary_dim(cfg)
@@ -151,8 +154,9 @@ def phi3_check(config: Mapping[str, Any]) -> None:
             refuse(f"its rotary dimensions are invalid ({exc})")
         if turned < 2:
             refuse("its longrope RoPE scaling has no rotary pairs to turn")
-        factors = scaling.get("short_factor")
-        if not isinstance(factors, list) or len(factors) != turned // 2 or not all(positive(f) for f in factors):
+        raw_factors = scaling.get("short_factor")
+        factors = cast(list[Any], raw_factors) if isinstance(raw_factors, list) else None
+        if factors is None or len(factors) != turned // 2 or not all(positive(f) for f in factors):
             refuse("its longrope RoPE scaling has no short factor for every pair it turns")
         if not positive(scaling.get("attention_factor")) or not positive(scaling.get("original_max_position_embeddings")):
             refuse("its longrope RoPE scaling names no attention factor or no original context")
@@ -189,7 +193,7 @@ def phi3_sources(d: Any, prefix: str, rotary: int) -> dict[str, SourceSpec]:
     unfused q_proj/k_proj/v_proj when prefix marks unfused QKV), and the first rotary rows of each head of q and k
     interleaved (as a Qwen3.5's, where RoPE turns part of a head; ("heads", 1, …) of the whole head is the Llama's
     "permute"); the gate and the up of gate_up_proj (or unfused gate_proj/up_proj when prefix marks unfused FFN)."""
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"Phi-3 prefix must be a str, got {type(prefix).__name__}.")
     if not _is_non_negative_int(rotary) or rotary % 2 != 0:
         raise ValueError(f"Phi-3 rotary dimension must be a non-negative even integer, got {rotary!r}.")
@@ -260,7 +264,7 @@ def phi3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dic
     (attention.sliding_window), and original_max_position_embeddings (rope.scaling.original_context_length)."""
     if not callable(key):
         raise TypeError(f"Phi-3 GGUF key accessor must be callable, got {type(key).__name__}.")
-    if not isinstance(tensors, Mapping):
+    if not isinstance(cast(object, tensors), Mapping):
         raise TypeError(f"Phi-3 GGUF tensors must be a mapping, got {type(tensors).__name__}.")
 
     config: dict[str, Any] = gguf_config(key, tensors)
@@ -315,7 +319,7 @@ def validate_phi3_layer_tensors(
     hidden_dim: int,
 ) -> None:
     """Validate presence, shapes, numeric dtypes, and finiteness of fused and unfused Phi-3 layer tensors."""
-    if not isinstance(tensors, Mapping):
+    if not isinstance(cast(object, tensors), Mapping):
         raise TypeError(f"Phi-3 tensors must be a mapping, got {type(tensors).__name__}.")
     if not _is_non_negative_int(layer):
         raise ValueError(f"Phi-3 layer index must be a non-negative integer, got {layer!r}.")

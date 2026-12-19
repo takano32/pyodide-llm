@@ -13,7 +13,7 @@ import json
 import subprocess
 import sys
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 OBSOLETE_PREFIXES: tuple[str, ...] = (
     "models-v1-",
@@ -127,7 +127,11 @@ def _fetch_caches(repo: str) -> list[CacheEntry]:
         text=True,
     )
     payload: Any = json.loads(proc.stdout)
-    raw_list = payload.get("actions_caches", []) if isinstance(payload, dict) else []
+    raw_list: list[dict[str, Any]] = (
+        cast(list[dict[str, Any]], cast(dict[str, Any], payload).get("actions_caches", []))
+        if isinstance(payload, dict)
+        else []
+    )
     return [
         CacheEntry(
             cache_id=int(item["id"]),

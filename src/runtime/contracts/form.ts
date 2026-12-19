@@ -85,3 +85,6 @@ export type Form = {
   // T3062: optional Post-Attention and Post-MLP RMSNorms (GLM-4)
   post_norm: boolean;
 };
+
+/** Model initialization/conversion options bag combining `Form` fields, optional `dtype`/`template`, and Python pass-through keys. */
+export type Options = Partial<Form> & { dtype?: Dtype; template?: string } & Record<string, unknown>;

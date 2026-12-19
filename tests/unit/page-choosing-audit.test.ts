@@ -8,6 +8,7 @@ import {
   askedFirst,
   cellularDownloadWarning,
   chosenOf,
+  chosenOfAsync,
   isMeteredOrSlowConnection,
   keptOf,
   sheetSays,
@@ -58,7 +59,7 @@ describe("T2008: src/page/choosing.ts audit (mobile, lazy-boundary, a11y, i18n, 
     expect(src).not.toMatch(/<(div|span|p|a|button|input|select|option|form|style|script)[\s>]/i);
   });
 
-  it("handles OTHER sentinel, shownForOther, and chosenOf edge cases", () => {
+  it("handles OTHER sentinel, shownForOther, and chosenOf edge cases", async () => {
     expect(OTHER).toBe("hf-other");
 
     const local = makeLocalModel();
@@ -67,7 +68,8 @@ describe("T2008: src/page/choosing.ts audit (mobile, lazy-boundary, a11y, i18n, 
     expect(shownForOther(DEFAULT_MODEL, false)).toBe(DEFAULT_MODEL.id);
     expect(shownForOther(DEFAULT_MODEL, true)).toBe(DEFAULT_MODEL.id);
 
-    expect(chosenOf(DEFAULT_MODEL.id, undefined)).toBe(DEFAULT_MODEL);
+    expect(chosenOf(DEFAULT_MODEL.id, undefined).id).toBe(DEFAULT_MODEL.id);
+    expect(await chosenOfAsync(DEFAULT_MODEL.id, undefined)).toEqual(DEFAULT_MODEL);
     expect(chosenOf("local", local)).toBe(local);
     expect(() => chosenOf("local", undefined)).toThrow("Unknown model: local");
     expect(() => chosenOf("nonexistent-model-id", local)).toThrow("Unknown model: nonexistent-model-id");

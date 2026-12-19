@@ -4,45 +4,8 @@
 //
 // Their tensors: a matrix in (win: 3 dim rows), the taps (conv) and a matrix out (wout). Their state is the
 // convolution's rows alone, taps of dim values a layer, which position 0 clears.
-import type { Kind, Layers } from "./kinds.ts";
-import type { Sizes } from "./sizes.ts";
-
-const requirePositiveInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireNonNegativeInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireAlignedOffset = (value: number, label: string): number => {
-  const offset = requireNonNegativeInt(value, label);
-  if (offset % 4 !== 0) {
-    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
-  }
-  return offset;
-};
-
-const checkedProduct = (a: number, b: number, label: string): number => {
-  const product = a * b;
-  if (!Number.isSafeInteger(product)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return product;
-};
-
-const requireMemoryRange = (byteLength: number, offset: number, bytes: number, label: string): void => {
-  const end = offset + bytes;
-  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
-    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
-  }
-};
+import { checkedProduct, requireAlignedOffset, requireMemoryRange, requireNonNegativeInt, requirePositiveInt, withRoomStateSnapshot } from "./classic-ops.ts";
+import type { Kind, Layers, Sizes } from "./engine-types.ts";
 
 const convolutionNumbers = (sizes: Sizes) => {
   const convolution = sizes?.numbers?.convolution;
@@ -170,11 +133,7 @@ export const convolution: Kind = {
           const tokens = requireNonNegativeInt(tokensCount, "token count");
           if (tokens === 0) return;
           const rows = convRows + layerIndex * convBytes;
-          requireMemoryRange(room.U.byteLength, rows, convBytes, "convolution layer rows");
-          const rowStart = rows / 4;
-          const rowEnd = (rows + convBytes) / 4;
-          const snapshot = room.F.slice(rowStart, rowEnd);
-          try {
+          withRoomStateSnapshot(room, rows, convBytes, "convolution layer rows", (rowStart, rowEnd) => {
             matmuls(xb, tokens, [[win, mixed, frameStride, layerIndex]]);
             const { F } = room;
             for (let t = 0; t < tokens; t++) {
@@ -183,12 +142,7 @@ export const convolution: Kind = {
               k.short_conv(xb + stepOffset, taps + layerIndex * convBytes, rows, mixed + stepOffset, dim, tapsCount);
             }
             matmuls(xb, tokens, [[wout, xb2, frameStride, layerIndex]]);
-          } catch (err) {
-            if (rows + convBytes <= room.U.byteLength) {
-              room.F.set(snapshot, rowStart);
-            }
-            throw err;
-          }
+          });
         };
       },
     };

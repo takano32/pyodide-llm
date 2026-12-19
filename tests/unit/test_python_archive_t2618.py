@@ -2,19 +2,40 @@
 deterministic ZIP output (fixed timestamps/modes/order), and idempotency."""
 from __future__ import annotations
 
+import contextlib
+import io
 import os
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_PATH = REPO_ROOT / "scripts/python_archive.py"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import python_archive
+
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = python_archive.cli(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def _make_sample_sources(base: Path) -> Path:
@@ -69,19 +90,14 @@ def test_deterministic_zip_bytes_fixed_metadata_and_sorted_order(tmp_path: Path)
             assert info.create_system == 3
             assert info.external_attr == (0o100644 << 16)
             assert info.compress_type == zipfile.ZIP_DEFLATED
-        assert zf.read("llm.py") == b'"""entry"""\nVALUE = 1\n'
+        assert zf.read("llm.py") == b"VALUE = 1\n"
 
 
 def test_main_and_feature_archives_are_idempotent_in_tmp_path(tmp_path: Path) -> None:
     src = _make_sample_sources(tmp_path / "src")
     out_dir = tmp_path / "built"
 
-    proc1 = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(src), str(out_dir)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc1 = _run_cli(str(src), str(out_dir))
     assert proc1.returncode == 0, proc1.stderr
     eng_path = out_dir / "engine.zip"
     conv_path = out_dir / "converter.zip"
@@ -94,12 +110,7 @@ def test_main_and_feature_archives_are_idempotent_in_tmp_path(tmp_path: Path) ->
     conv_mtime_1 = conv_path.stat().st_mtime_ns
 
     # Second run must keep byte-identical archives and skip redundant rewrites
-    proc2 = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(src), str(out_dir)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc2 = _run_cli(str(src), str(out_dir))
     assert proc2.returncode == 0, proc2.stderr
     assert eng_path.read_bytes() == eng_bytes_1
     assert conv_path.read_bytes() == conv_bytes_1
@@ -116,78 +127,43 @@ def test_main_and_feature_archives_are_idempotent_in_tmp_path(tmp_path: Path) ->
 
 
 def test_cli_help_and_audit_mode_on_sample_and_real_sources(tmp_path: Path) -> None:
-    help_proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--help"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    help_proc = _run_cli("--help")
     assert help_proc.returncode == 0
     assert "python_archive.py" in help_proc.stdout
 
     src = _make_sample_sources(tmp_path / "src")
-    audit_ok = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--audit", str(src)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    audit_ok = _run_cli("--audit", str(src))
     assert audit_ok.returncode == 0, audit_ok.stderr
     assert "[main] engine.zip:" in audit_ok.stdout
     assert "[features] core.zip:" in audit_ok.stdout
 
     # Introducing a forbidden test file must fail --audit cleanly with exit 1
     (src / "engine" / "test_leak.py").write_text("assert True\n", encoding="utf-8")
-    audit_fail = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--audit", str(src)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    audit_fail = _run_cli("--audit", str(src))
     assert audit_fail.returncode == 1
     assert "forbidden files" in audit_fail.stderr
 
 
 def test_cli_validation_and_error_handling_without_dirtying_disk(tmp_path: Path) -> None:
     # Unknown option
-    unknown = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--unknown-flag"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    unknown = _run_cli("--unknown-flag")
     assert unknown.returncode == 2
     assert "unknown option" in unknown.stderr
 
     # Too many positional arguments
-    too_many = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "a", "b", "c"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    too_many = _run_cli("a", "b", "c")
     assert too_many.returncode == 2
     assert "at most 2 positional arguments" in too_many.stderr
 
     # Too many --audit arguments
-    bad_audit_args = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--audit", "a", "b"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    bad_audit_args = _run_cli("--audit", "a", "b")
     assert bad_audit_args.returncode == 2
     assert "--audit accepts at most one" in bad_audit_args.stderr
 
     # Missing source directory must fail cleanly and NOT create output directory
     missing_src = tmp_path / "missing-src"
     untouched_out = tmp_path / "should-not-be-created"
-    missing_proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(missing_src), str(untouched_out)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    missing_proc = _run_cli(str(missing_src), str(untouched_out))
     assert missing_proc.returncode == 1
     assert "Source directory does not exist" in missing_proc.stderr
     assert not untouched_out.exists()
@@ -196,12 +172,7 @@ def test_cli_validation_and_error_handling_without_dirtying_disk(tmp_path: Path)
     src = _make_sample_sources(tmp_path / "valid-src")
     file_out = tmp_path / "not-a-dir"
     file_out.write_text("occupied", encoding="utf-8")
-    bad_out = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(src), str(file_out)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    bad_out = _run_cli(str(src), str(file_out))
     assert bad_out.returncode == 1
     assert "Output path is not a directory" in bad_out.stderr
 

@@ -3,10 +3,38 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
-from typing import NamedTuple
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, NamedTuple
 
-from engine.layout_core import GATED_DELTA, SHORT_CONVOLUTION, Stateful
+from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
+from engine.layout_core import (
+    ATTENDING,
+    CODES,
+    DOUBLE,
+    EVERY,
+    GATED_DELTA,
+    NARROW,
+    NARROW_KEPT,
+    PLE_LAYERS,
+    SHORT_CONVOLUTION,
+    SINGLE,
+    STATEFUL,
+    VECTOR,
+    WIDE,
+    WIDE_KEPT,
+    Stateful,
+    double_form,
+    form_of,
+    gated_residual_form,
+    kinds_form,
+    kinds_of,
+    moe_form,
+    ngram_ple_form,
+    shared_form,
+    slots_of,
+    sparse_attn_form,
+    wide_form,
+)
 from engine.layout_defs import (
     ACTIVATIONS,
     GELU,
@@ -19,7 +47,6 @@ from engine.layout_defs import (
     SILU,
     WHOLE,
     XIELU,
-    Dims,
     Row,
     after,
     attention,
@@ -113,7 +140,7 @@ class Layout(NamedTuple):
     and the FFN give is normalized where it has the norms for that (rms_att_post_weight, rms_ffn_post_weight), and what
     wo and w2 read where it has those (T283: rms_att_sub_weight, rms_ffn_sub_weight)."""
     # (the Dims) -> the tensors of the file as rows, in file order
-    rows: Callable
+    rows: Callable[[Dims], Sequence[Row]]
     # the kind of its layers that keep a state in place of keys and values, where it has such layers
     stateful: Stateful | None = None
     # how much of each head of q and k RoPE turns: WHOLE, PARTLY or PROPORTIONAL (the options say how many values:
@@ -299,7 +326,7 @@ LAYOUTS["codegen"] = LAYOUTS["phi"]
 LAYOUTS["granite_hybrid"] = LAYOUTS["llama"]
 
 
-def layout_of(arch):
+def layout_of(arch: object) -> Layout:
     """The architecture of this name (FORM's "arch"), and a ValueError for a name that is none's: a mistyped one was
     read as a Llama until T359.6, and ran as another model without a word."""
     layout = LAYOUTS.get(arch) if isinstance(arch, str) else None
@@ -308,7 +335,7 @@ def layout_of(arch):
     return layout
 
 
-def unturned_layers(arch, n_layers, layers):
+def unturned_layers(arch: object, n_layers: int, layers: Any) -> tuple[int, ...]:
     """The layers RoPE leaves alone (T255) of a model of this architecture with n_layers layers, in order, from what
     its options say of them (a list of Python's or of JavaScript's, or nothing): a ValueError for an architecture
     that has no such layers, or for a layer the model has not."""
@@ -323,7 +350,7 @@ def unturned_layers(arch, n_layers, layers):
 LOCAL = ("layers", "window", "rope_theta")
 
 
-def local_layers(arch, n_layers, local):
+def local_layers(arch: object, n_layers: int, local: Any) -> dict[str, Any] | None:
     """The local layers (T261) of a model of this architecture with n_layers layers, from what its options say of them
     (a dict of Python's or of JavaScript's, or nothing): {"layers": which they are, in order, "window": how many of the
     last positions each attends, its own among them, "rope_theta": the base RoPE turns their q and k by}; None for a
@@ -343,12 +370,12 @@ def local_layers(arch, n_layers, local):
     return {"layers": layers, "window": window, "rope_theta": theta} if layers else None
 
 
-def stateful_kinds():
+def stateful_kinds() -> dict[str, Stateful]:
     """The kinds of layers that keep a state, of all the architectures, by name."""
     return {layout.stateful.name: layout.stateful for layout in LAYOUTS.values() if layout.stateful is not None}
 
 
-def stateful_form(arch, form, n_layers):
+def stateful_form(arch: object, form: Mapping[str, Any], n_layers: int) -> Any:
     """The numbers of the layers that keep a state of a model of this architecture and form (FORM, as form_of() gives
     it) with n_layers layers, as the kind's parse() reads them; None for an architecture whose layers all attend.
     The one place that holds a form to its architecture: a ValueError where the form does not say the layers the
@@ -362,7 +389,116 @@ def stateful_form(arch, form, n_layers):
     return kind.parse(form[kind.name], n_layers) if kind is not None else None
 
 
-def tensor_rows(header, form=None):
+class Dims:
+    """The numbers the rows' shapes are made of: the header's 7 ints, and what the form (FORM) adds to them. form: the
+    form whole, for what a layout alone reads of it."""
+
+    def __init__(self, header: Sequence[int], form: Any = None) -> None:
+        self.form = form = form_of(form)
+        (self.dim, self.hidden_dim, self.n_layers, self.n_heads, self.n_kv_heads, vocab_size,
+         self.seq_len) = (int(value) for value in header)
+        # (a negative vocabulary in the header: the classifier is a tensor of its own)
+        self.vocab_size, self.shared = abs(vocab_size), vocab_size > 0
+        self.arch, self.layout = form["arch"], layout_of(form["arch"])
+        # the size of a head where it is not dim / n_heads (T124: Qwen3 0.6B has 16 heads of 128 in a dim of 1024);
+        # q and the attention's output are n_heads * head_size wide
+        self.head_size = int(form["head_dim"]) or self.dim // self.n_heads
+        self.q_dim, self.kv_dim = self.n_heads * self.head_size, self.n_kv_heads * self.head_size
+        # the layers that keep a state, where the layout has such: their numbers under the kind's name (linear,
+        # convolution: None in a model of another kind, or of none), and the kind's name, None where every layer attends
+        kind, numbers = self.layout.stateful, stateful_form(self.arch, form, self.n_layers)
+        for name in stateful_kinds():
+            setattr(self, name, numbers if kind is not None and name == kind.name else None)
+        self.stateful_kind = kind and kind.name
+        self.slots = slots_of(kind.layers(numbers, self.n_layers) if kind is not None else [False] * self.n_layers)
+        self.kinds = kinds_form(form["kinds"])
+        # T331: the layers whose heads are of a size of their own, and those whose FFN is twice as wide (None: none)
+        self.wide, self.double = wide_form(form["wide"], self.n_layers), double_form(form["double"], self.n_layers)
+        if (self.wide or self.double) and not self.layout.wide:
+            raise ValueError(f"The architecture {self.arch!r} has no layers of heads or of an FFN of another width.")
+        self.wide_head = self.wide["head_dim"] if self.wide else 0
+        self.wide_kv_heads = self.wide.get("kv_heads", self.n_kv_heads) if self.wide else self.n_kv_heads
+        if self.n_heads % self.wide_kv_heads:
+            raise ValueError(f"{self.wide_kv_heads} wide key-value heads do not divide {self.n_heads} heads.")
+        # T329: the width of every layer's input of its own table (0: none)
+        self.moe = moe_form(form["moe"])
+        self.sparse_attn = sparse_attn_form(form["sparse_attn"])
+        self.gated_residual = gated_residual_form(form["gated_residual"])
+        self.ngram_ple = ngram_ple_form(form["ngram_ple"])
+        if self.ngram_ple and self.ngram_ple.get("weights"):
+            ple_layers = self.ngram_ple.get("layers", [self.ngram_ple["target_layer"]])
+            for layer in ple_layers:
+                if layer < 0 or layer >= self.n_layers:
+                    raise ValueError(f"A model of {self.n_layers} layers has no PLE layer {layer}.")
+        self.per_layer = int(form["per_layer"] or 0)
+        if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
+            raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")
+        # T330: the layers that read another's keys and values (None: none), of that one's size of heads and an attending
+        # one
+        # (sharing: shared is the classifier's, above)
+        self.sharing = shared_form(form["kv_shared"], self.n_layers)
+        if self.sharing:
+            if not self.layout.wide:
+                raise ValueError(f"The architecture {self.arch!r} has no layers that read another's keys and values.")
+            attending = self.layers(ATTENDING)
+            for layer, source in zip(self.sharing["layers"], self.sharing["from"], strict=False):
+                if (layer not in attending or source not in attending or self.head_of(layer) != self.head_of(source)
+                        or self.kv_heads_of(layer) != self.kv_heads_of(source)):
+                    raise ValueError(f"Layer {layer} cannot read the keys and values of layer {source}.")
+
+    def rows(self) -> list[Row]:
+        """The tensors of the checkpoint, as rows in file order: its architecture's layout, each with the kind the
+        form gives it where it gives one."""
+        rows = list(self.layout.rows(self))
+        if self.form["attn_sinks"]:
+            rows.append(self.stack("attn_sinks", VECTOR, ATTENDING, self.n_heads))
+        if self.kinds is None:
+            return rows
+        unknown = sorted(set(self.kinds) - {row.name for row in rows})
+        if unknown:
+            raise ValueError(f"This model has no tensor called {unknown[0]!r} to store in a kind of its own.")
+        rows = [row._replace(kind=self.kinds.get(row.name)) for row in rows]
+        for row in rows:
+            if isinstance(row.kind, tuple) and (row.per is None or len(row.kind) != row.shape[0]):
+                raise ValueError(f"The tensor {row.name!r} is given {len(row.kind)} kinds, one for a layer, and it is "
+                                 f"{'no stack of layers' if row.per is None else f'a stack of {row.shape[0]}'}.")
+        # (T363) the codebooks of llama.cpp's blocks, last, where a row is of such a kind
+        blocks = any(kind in BLOCKS and kind != "MXFP4" for row in rows for kind in kinds_of(row))
+        return [*rows, Row("codebooks", CODES, (CODEBOOKS,), kind=BYTES.name)] if blocks else rows
+
+    def layers(self, per: str) -> list[int]:
+        """The layers a stack covers, in the order of the stack."""
+        if per in (NARROW, WIDE):
+            wide = self.wide["layers"] if self.wide else ()
+            return [layer for layer in self.layers(ATTENDING) if (layer in wide) == (per == WIDE)]
+        if per in (NARROW_KEPT, WIDE_KEPT):
+            shared = self.sharing["layers"] if self.sharing else ()
+            return [layer for layer in self.layers(NARROW if per == NARROW_KEPT else WIDE) if layer not in shared]
+        if per in (SINGLE, DOUBLE):
+            return [layer for layer in range(self.n_layers) if (layer in (self.double or ())) == (per == DOUBLE)]
+        if per == PLE_LAYERS:
+            if not self.ngram_ple or not self.ngram_ple.get("weights"):
+                return []
+            layers = self.ngram_ple.get("layers")
+            return [int(layer) for layer in layers] if layers is not None else [int(self.ngram_ple["target_layer"])]
+        return [layer for layer, (stateful, _) in enumerate(self.slots)
+                if per == EVERY or stateful == (per == STATEFUL)]
+
+    def head_of(self, layer: int) -> int:
+        """T331: the size of a layer's heads: the form's "wide" one where the layer is of those."""
+        return self.wide_head if self.wide and layer in self.wide["layers"] else self.head_size
+
+    def kv_heads_of(self, layer: int) -> int:
+        """T332: the number of key-value heads of a layer: the form's "wide" one where it differs."""
+        return self.wide_kv_heads if self.wide and layer in self.wide["layers"] else self.n_kv_heads
+
+    def stack(self, name: str, role: str, per: str, *shape: int) -> Row:
+        """A row with one tensor of this shape for each of the layers of per."""
+        return Row(name, role, (len(self.layers(per)), *shape), per)
+
+
+
+def tensor_rows(header: Sequence[int], form: Any = None) -> list[Row]:
     """The tensors of a checkpoint with this header (7 ints) and form (FORM), as rows in file order."""
     return Dims(header, form).rows()
 

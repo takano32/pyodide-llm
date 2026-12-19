@@ -4,7 +4,7 @@
 // the list had under another id), then the one chosen on an earlier visit, then the default
 // (T511.6). It runs where index.astro imports it: before settings.ts, whose top level shows
 // the model.
-import { DEFAULT_MODEL, entryOf } from "../models.ts";
+import { DEFAULT_INDEX_MODEL as DEFAULT_MODEL, indexEntryOf as entryOf } from "../models/catalog-index.ts";
 import { fromUrl, requested } from "./address.ts";
 import { recalled } from "./remembered.ts";
 import { opensWith } from "./model.ts";

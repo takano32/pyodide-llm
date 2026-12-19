@@ -284,7 +284,7 @@ console.log(`page-parts-check: fields.ts by itself: the settings a link sets, an
 console.log(`page-parts-check: parameters.ts by itself: the names of the address, and the address of the model the page has`);
 {
   // T643.10: choosing.ts, what choosing a model decides apart from the select and the sheet (choose.ts draws it)
-  const { OTHER, shownForOther, chosenOf, askedFirst, sheetSays, keptOf } = await fresh("page/choosing.ts");
+  const { OTHER, shownForOther, chosenOf, chosenOfAsync, askedFirst, sheetSays, keptOf } = await fresh("page/choosing.ts");
   const { UNASKED_BYTES } = await import("../../src/models.ts");
   assert.equal(OTHER, "hf-other", "the select's entry that opens the sheet (index.html's option)");
   const listText = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/page/list.ts", import.meta.url)), "utf8");
@@ -293,7 +293,8 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   assert.equal(shownForOther(listed, false), listed.id, "the sheet opens over the model the page has");
   assert.equal(shownForOther(mine, true), "local", "and over the disk's model while its entry is there");
   assert.equal(shownForOther(mine, false), DEFAULT_MODEL.id, "and over the default where the disk's entry is gone");
-  assert.equal(chosenOf(listed.id, mine), listed, "an entry of the list names that model");
+  assert.equal(chosenOf(listed.id, mine).id, listed.id, "an entry of the list names that model");
+  assert.deepEqual(await chosenOfAsync(listed.id, mine), listed, "chosenOfAsync hydrates the full catalog entry");
   assert.equal(chosenOf("local", mine), mine, "local names the disk's model or the repository's");
   const large = { ...listed, name: "Big", download: UNASKED_BYTES + 1e8 }, small = { ...large, download: UNASKED_BYTES };
   assert.equal(askedFirst(large, false, undefined), `Big: ${((UNASKED_BYTES + 1e8) / 1e9).toFixed(1)} GB will be fetched from huggingface.co and converted in this browser. Go on?`,

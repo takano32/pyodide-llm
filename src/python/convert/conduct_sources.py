@@ -8,7 +8,7 @@ import os
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Final, NamedTuple, TypeGuard
+from typing import Any, Final, NamedTuple, TypeGuard, cast
 from urllib.parse import urlsplit
 
 from convert.gguf_split import (
@@ -49,7 +49,7 @@ def _coerce_path_str(value: object) -> str | None:
     if isinstance(value, str):
         return value
     if isinstance(value, os.PathLike):
-        raw = os.fspath(value)
+        raw: str | bytes = os.fspath(cast(os.PathLike[Any], value))
         return raw if isinstance(raw, str) else None
     return None
 
@@ -97,7 +97,7 @@ def validate_header_map(headers: object) -> dict[str, str]:
     if not isinstance(headers, Mapping):
         raise ValueError(f"Headers must be a mapping, got {type(headers).__name__}.")
     validated: dict[str, str] = {}
-    for raw_key, raw_val in headers.items():
+    for raw_key, raw_val in cast(Mapping[Any, Any], headers).items():
         if not isinstance(raw_key, str) or not raw_key.strip():
             raise ValueError(f"Header name must be a non-empty string, got {raw_key!r}.")
         if _has_control_chars(raw_key) or not _HEADER_NAME_RE.match(raw_key):
@@ -114,11 +114,13 @@ def validate_source_entry(hf: object) -> dict[str, Any]:
     """Validate a model source descriptor mapping before conversion orchestration."""
     if not isinstance(hf, Mapping):
         raise ValueError(f"Source entry must be a mapping, got {type(hf).__name__}.")
-    weights = hf.get("weights")
+    hf_map = cast(Mapping[str, Any], hf)
+    weights = hf_map.get("weights")
     if isinstance(weights, (list, tuple)):
-        if not weights:
+        weights_seq = cast(list[Any] | tuple[Any, ...], weights)
+        if not weights_seq:
             raise ValueError("Source entry 'weights' sequence must not be empty.")
-        for item in weights:
+        for item in weights_seq:
             coerced = _coerce_path_str(item)
             if coerced is None or not coerced.strip() or _has_control_chars(coerced):
                 raise ValueError(f"Malformed weights entry in source: {item!r}.")
@@ -128,13 +130,13 @@ def validate_source_entry(hf: object) -> dict[str, Any]:
             raise ValueError(f"Source entry must provide non-empty 'weights', got {weights!r}.")
 
     for url_field in ("url", "base_url"):
-        if url_field in hf and hf[url_field] is not None:
-            validate_source_url(hf[url_field])
+        if url_field in hf_map and hf_map[url_field] is not None:
+            validate_source_url(hf_map[url_field])
 
-    if "headers" in hf and hf["headers"] is not None:
-        validate_header_map(hf["headers"])
+    if "headers" in hf_map and hf_map["headers"] is not None:
+        validate_header_map(hf_map["headers"])
 
-    return dict(hf)
+    return dict(hf_map)
 
 
 class Lost(Exception):
@@ -210,7 +212,10 @@ def _valid_number(value: object) -> bool:
 def _valid_tokens(value: object) -> bool:
     if integral(value) and value >= 0:
         return True
-    return isinstance(value, list) and bool(value) and all(integral(one) and one >= 0 for one in value)
+    if not isinstance(value, list):
+        return False
+    items = cast(list[Any], value)
+    return bool(items) and all(integral(one) and one >= 0 for one in items)
 
 
 def _valid_boolean(value: object) -> bool:
@@ -232,10 +237,10 @@ def overridden(config: str | bytes | bytearray | None, overrides: Mapping[str, A
             return None
         if isinstance(config, (bytes, bytearray)):
             return _decode_json_text(config)
-        if not isinstance(config, str):
+        if not isinstance(cast(object, config), str):
             raise ValueError("config.json is not JSON.")
         return config
-    if not isinstance(overrides, Mapping):
+    if not isinstance(cast(object, overrides), Mapping):
         raise ValueError(f"overrides must be a mapping, got {type(overrides).__name__}.")
     for key, value in overrides.items():
         if key not in OVERRIDES:
@@ -276,7 +281,8 @@ def is_gguf(hf: Mapping[str, Any] | None) -> bool:
         return False
     w = hf.get("weights")
     if isinstance(w, (list, tuple)):
-        return len(w) > 0 and all(_is_gguf_filename(item) for item in w)
+        w_seq = cast(list[Any] | tuple[Any, ...], w)
+        return len(w_seq) > 0 and all(_is_gguf_filename(item) for item in w_seq)
     return _is_gguf_filename(w)
 
 
@@ -322,10 +328,10 @@ def shards_of(index: str | bytes | bytearray | None) -> list[str]:
         parsed = json.loads(text, parse_constant=_reject_json_constant)
         if not isinstance(parsed, dict):
             return []
-        weight_map = parsed.get("weight_map")
+        weight_map = cast(dict[str, Any], parsed).get("weight_map")
         if not isinstance(weight_map, dict):
             return []
-        names = weight_map.values()
+        names = cast(dict[str, Any], weight_map).values()
     except (ValueError, TypeError, KeyError, AttributeError):
         return []
     return sorted(
@@ -341,17 +347,17 @@ def says_a_template(tokenizer_config: str | bytes | bytearray | None) -> bool:
         parsed = json.loads(text, parse_constant=_reject_json_constant)
         if not isinstance(parsed, dict):
             return False
-        template = parsed.get("chat_template")
+        template: Any = cast(dict[str, Any], parsed).get("chat_template")
     except (ValueError, AttributeError, TypeError):
         return False
-    return template is not None and template is not False and template != 0 and template != ""
+    return bool(template is not None and template is not False and template != 0 and template != "")
 
 
 def candidates_of(hf: Mapping[str, Any] | None) -> list[str]:
     if not isinstance(hf, Mapping):
         return list(TOKENIZERS)
     vocab = vocabulary_of(hf)
-    named = (vocab.get("tokenizer") if isinstance(vocab, Mapping) else None) or hf.get("tokenizer")
+    named: Any = (cast(Mapping[str, Any], vocab).get("tokenizer") if isinstance(vocab, Mapping) else None) or hf.get("tokenizer")
     if isinstance(named, str):
         cleaned = named.strip()
         if cleaned and not _has_control_chars(cleaned):
@@ -360,7 +366,7 @@ def candidates_of(hf: Mapping[str, Any] | None) -> list[str]:
     if isinstance(named, (list, tuple)):
         cleaned_list = [
             item.strip()
-            for item in named
+            for item in cast(list[Any] | tuple[Any, ...], named)
             if isinstance(item, str) and item.strip() and not _has_control_chars(item)
         ]
         if cleaned_list:

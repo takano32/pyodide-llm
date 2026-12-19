@@ -21,30 +21,28 @@ import fs from "node:fs";
 import { cacheStorage } from "../fakes/cache.ts";
 import { runtimeUrl } from "../tree.ts";
 import { workerHarness, siteRoot } from "./worker-harness.ts";
+import {
+  createBufferWriter,
+  createCheckReporter,
+  createCountedBodyStream,
+  createRangeResponder,
+  createSequentialWriter,
+  installHangWatchdog,
+} from "../unit/runtime-test-fixtures.ts";
 const { getEventListeners } = createRequire(import.meta.url)("node:events");
 
 // the made-up network, clock, messages and context (tests/worker/worker-harness.ts, T357: the conversion's fetch list uses them too)
 const { SCALE, MiB, PART, realNow, sleep, clock, bytesOf, body, requests, messages, fetchStandIn, context, run, failure, fresh, partOf } = workerHarness();
-// a check that waits for ever (a fix undone: the version asked for ever) fails rather than hangs
-(setTimeout(() => {
-  console.error("worker-check: still waiting after 180 s");
-  process.exit(1);
-}, 180000) as any).unref?.();
+installHangWatchdog("worker-check", 180000);
 const quiet = run("QUIET_SECONDS");
-let passed = 0;
-const ok = (line: string) => {
-  passed++;
-  console.log(`ok: ${line}`);
-};
+const reporter = createCheckReporter("worker-check");
+const ok = reporter.ok;
 
 // ---- download(): the parts of this site's models (T97, T129 (3) and (4))
 {
   const model = { checkpoint: "m", bytes: 2 * PART + 1000 };
   const whole = (part: number): [number, number] => [part * PART, Math.min(model.bytes, (part + 1) * PART)];
-  const written = () => {
-    const into = new Uint8Array(model.bytes);
-    return { into, write: (offset: number, chunk: Uint8Array) => into.set(chunk, offset) };
-  };
+  const written = () => createBufferWriter(model.bytes);
   const plain = (url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal }), { status: 200 });
   const download = (signal = new AbortController().signal) => context.download(model, signal, 1);
 
@@ -296,19 +294,8 @@ const ok = (line: string) => {
 {
   const HF = "https://huggingface.co/owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors";
   let size = 3 * PART + 12345;
-  const ranged = (init: any, { delay = 0 } = {}) => {
-    const match = /bytes=(\d+)-(\d+)/.exec(init.headers.Range);
-    if (!match) throw new Error("no Range");
-    const [, from, to] = match;
-    const end = Math.min(size, Number(to) + 1);
-    return new Response(body(Number(from), end, { signal: init.signal, delay }),
-      { status: 206, headers: { "Content-Range": `bytes ${from}-${end - 1}/${size}` } });
-  };
-  const fed = () => {
-    const into = new Uint8Array(size);
-    let at = 0;
-    return { into, feed: (bytes: Uint8Array) => { into.set(bytes, at); at += bytes.length; }, at: () => at };
-  };
+  const ranged = createRangeResponder(() => size, body);
+  const fed = () => createSequentialWriter(size);
 
   fresh((_url: string, init: any) => ranged(init));
   {
@@ -367,21 +354,13 @@ const ok = (line: string) => {
   // wherever it begins; the rest is not read; the size said is the file's
   size = 3 * PART + 12345;
   for (const [begin, end] of [[0, 100], [2 * MiB, 8 * MiB], [5, 6], [size - 7, size], [size - 7, size + 100]]) {
-    let read = 0;
+    let countedStream: ReturnType<typeof createCountedBodyStream> | undefined;
     fresh((_url: string, init: any) => {
-      const whole = body(0, size, { signal: init.signal }), reader = whole.getReader();
-      const counted = new ReadableStream({
-        async pull(controller) {
-          const { done, value } = await reader.read();
-          if (done) return controller.close();
-          read += value.length;
-          controller.enqueue(value);
-        },
-        cancel: (reason) => reader.cancel(reason),
-      }, { highWaterMark: 0 });
-      return new Response(counted, { status: 200, headers: { "Content-Length": String(size) } });
+      countedStream = createCountedBodyStream(body(0, size, { signal: init.signal }));
+      return new Response(countedStream.stream, { status: 200, headers: { "Content-Length": String(size) } });
     });
     const got = await context.fetchRange(HF, begin, end, new AbortController().signal);
+    const read = countedStream?.bytesRead() ?? 0;
     assert.equal(requests.length, 1);
     assert.equal(requests[0].range, `bytes=${begin}-${end - 1}`);
     assert.deepEqual(new Uint8Array(got.bytes), bytesOf(begin, Math.min(end, size)), `the bytes ${begin} to ${end} of a file that came whole are not the file's`);
@@ -654,4 +633,4 @@ const ok = (line: string) => {
   }
 }
 
-console.log(`worker-check: ${passed} checks passed`);
+reporter.done();

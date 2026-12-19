@@ -47,6 +47,7 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "lib"))
 from conducting import Directory
 from llm import Llama, rope_frequencies
 from reference import (
@@ -67,6 +68,7 @@ from reference import (
     options_shown,
     within,
 )
+from reference_common import hf_interleaved_order
 
 # the published models: (repository, revision). Google's own, which are not gated
 MODELS = {"E2B": ("google/gemma-4-E2B-it", "3e22461f65e89153144f8adb70e3b8c2cc9845a7"),
@@ -102,7 +104,7 @@ def engine_states(llama, count):
         size, kept, held = facts["head"], facts["kept"], facts["reads"]
         if kept < 0:
             continue
-        order = np.concatenate([np.arange(0, size, 2), np.arange(1, size, 2)])  # the engine's index of Hugging Face's
+        order = hf_interleaved_order(size)  # the engine's index of Hugging Face's
         first = max(0, count - (size_kept - 1)) if l in local else 0
         out[l] = ("sliding" if l in local else "full",
                   [llama.key_cache[held][:, first:count][..., order], llama.value_cache[held][:, first:count]])

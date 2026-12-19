@@ -33,6 +33,10 @@ class FakeElement {
     if (val === "") this.children = [];
   }
 
+  replaceChildren(...nodes: FakeElement[]): void {
+    this.children = [...nodes];
+  }
+
   appendChild(child: FakeElement): FakeElement {
     this.children.push(child);
     return child;

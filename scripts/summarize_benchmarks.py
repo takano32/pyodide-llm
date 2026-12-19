@@ -8,7 +8,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BENCH_DIR = REPO_ROOT / "docs" / "notes" / "benchmarks"
@@ -42,7 +42,7 @@ class BenchmarkSummary:
 
 
 def _as_dict(val: Any) -> dict[str, Any] | None:
-    return val if isinstance(val, dict) else None
+    return cast(dict[str, Any], val) if isinstance(val, dict) else None
 
 
 def _as_float(val: Any) -> float | None:
@@ -117,31 +117,32 @@ def infer_device_label(
 
 def validate_benchmark_payload(data: Any, *, source: str = "<input>") -> dict[str, Any]:
     """Validate common schema fields of a /benchmark/ JSON export."""
-    if not isinstance(data, dict):
+    payload = _as_dict(data)
+    if payload is None:
         raise ValueError(f"{source}: top-level JSON must be an object")
-    schema_version = data.get("schemaVersion")
+    schema_version = payload.get("schemaVersion")
     if schema_version != 1:
         raise ValueError(f"{source}: unsupported schemaVersion={schema_version!r} (expected 1)")
-    device_key = data.get("deviceKey")
+    device_key = payload.get("deviceKey")
     if not isinstance(device_key, str) or not device_key.strip():
         raise ValueError(f"{source}: missing or empty 'deviceKey'")
-    exported_at = data.get("exportedAt")
+    exported_at = payload.get("exportedAt")
     if not isinstance(exported_at, str) or len(exported_at) < 10:
         raise ValueError(f"{source}: missing or invalid 'exportedAt'")
-    env = data.get("environment")
+    env = payload.get("environment")
     if not isinstance(env, dict):
         raise ValueError(f"{source}: missing 'environment' object")
-    results = data.get("results")
+    results = payload.get("results")
     if not isinstance(results, dict):
         raise ValueError(f"{source}: missing 'results' object")
-    return data
+    return payload
 
 
 def _extract_cpu_metrics(
     results: dict[str, Any],
 ) -> tuple[float | None, float | None, float | None]:
-    cpu = results.get("cpu")
-    if not isinstance(cpu, dict):
+    cpu = _as_dict(results.get("cpu"))
+    if cpu is None:
         return None, None, None
     data = _as_dict(cpu.get("data")) or cpu
     rows = data.get("threads") or data.get("rows")
@@ -149,8 +150,9 @@ def _extract_cpu_metrics(
     best_gb_s: float | None = None
     best_prefill: float | None = None
     if isinstance(rows, list):
-        for row in rows:
-            if not isinstance(row, dict):
+        for raw_row in cast(list[Any], rows):
+            row = _as_dict(raw_row)
+            if row is None:
                 continue
             tok_s = _as_float(row.get("tok_s") or row.get("tokPerSec") or row.get("toks"))
             if tok_s is None:
@@ -180,8 +182,8 @@ def _extract_cpu_metrics(
 def _extract_gpu_metrics(
     results: dict[str, Any],
 ) -> tuple[float | None, float | None, float | None]:
-    gpu = results.get("gpu")
-    if not isinstance(gpu, dict):
+    gpu = _as_dict(results.get("gpu"))
+    if gpu is None:
         return None, None, None
     data = _as_dict(gpu.get("data")) or gpu
     decode_ms = _as_float(data.get("layerDecodeMs") or data.get("decode_ms"))
@@ -193,13 +195,13 @@ def _extract_gpu_metrics(
 def _extract_nextgen_ratios(
     payload: dict[str, Any],
 ) -> tuple[float | None, float | None, float | None, float | None]:
-    ng = payload.get("nextgen")
-    if not isinstance(ng, dict):
-        results = payload.get("results")
-        if isinstance(results, dict) and isinstance(results.get("nextgen"), dict):
-            ng_sec = results["nextgen"]
+    ng = _as_dict(payload.get("nextgen"))
+    if ng is None:
+        results = _as_dict(payload.get("results"))
+        ng_sec = _as_dict(results.get("nextgen")) if results is not None else None
+        if ng_sec is not None:
             ng = _as_dict(ng_sec.get("data")) or ng_sec
-    if not isinstance(ng, dict):
+    if ng is None:
         return None, None, None, None
     ratios = _as_dict(ng.get("ratios")) or ng
     mxfp4 = _as_float(ratios.get("mxfp4"))
@@ -208,8 +210,9 @@ def _extract_nextgen_ratios(
     vit = _as_float(ratios.get("vit"))
     rows = ng.get("rows")
     if isinstance(rows, list):
-        for row in rows:
-            if not isinstance(row, dict):
+        for raw_row in cast(list[Any], rows):
+            row = _as_dict(raw_row)
+            if row is None:
                 continue
             kernel = str(row.get("kernel") or "").lower()
             ratio = _as_float(row.get("speedup"))

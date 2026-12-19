@@ -48,6 +48,7 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "lib"))
 from conducting import Directory, Missing
 from llm import Llama, gelu, rope_frequencies
 from made_up import unigram
@@ -69,6 +70,8 @@ from reference import (
     options_shown,
     within,
 )
+from reference_common import hf_interleaved_order as hf_order
+from reference_common import unrotate_interleaved_pairs as unturned
 
 # the published models: (repository, revision, the shards of its safetensors)
 MODELS = {"0.8B": ("pfnet/plamo-3-translate-0.8b", "cc8e88169807d5a272e8ff06db12eb0129b67f81", None),
@@ -131,19 +134,7 @@ def ids_of(tokenizer, text):
 # before RoPE (after the norms of the heads), in Hugging Face's order of a head; the engine keeps them all (or its
 # window's ring) turned, in its interleaved order. The engine's are turned back by its own tables (whose cos and sin
 # carry yarn's magnitude where it has one) and put in Hugging Face's order.
-def hf_order(size):
-    """the engine's index of Hugging Face's 0..size-1, the pairs of a head interleaved"""
-    return np.concatenate([np.arange(0, size, 2), np.arange(1, size, 2)])
-
-
-def unturned(keys, first, cos, sin):
-    """keys (heads, positions, size) of positions first.. turned back by the tables (cos, sin: positions by pairs)"""
-    c, s = cos[first:first + keys.shape[1]][None], sin[first:first + keys.shape[1]][None]
-    y0, y1 = keys[..., 0::2], keys[..., 1::2]
-    square = c * c + s * s
-    out = np.empty_like(keys)
-    out[..., 0::2], out[..., 1::2] = (y0 * c + y1 * s) / square, (y1 * c - y0 * s) / square
-    return out
+# hf_order and unturned are imported from tests/lib/reference_common.py.
 
 
 def engine_states(llama, count):

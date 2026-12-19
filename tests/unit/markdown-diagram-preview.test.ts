@@ -55,6 +55,12 @@ class FakeElement {
     }
   }
 
+  replaceChildren(...nodes: FakeElement[]): void {
+    this.children = [];
+    this.childNodes = [];
+    this.append(...nodes);
+  }
+
   prepend(...nodes: FakeElement[]): void {
     for (const node of [...nodes].reverse()) {
       node.parentElement = this;
@@ -339,8 +345,12 @@ describe("T1475: enhanceRenderedMarkdown diagram preview & copy-source wiring", 
       purify: mockPurify,
     });
 
-    expect(sanitizeSpy).toHaveBeenCalledTimes(1);
-    const [sanitizedInput, purifyConfig] = sanitizeSpy.mock.calls[0] ?? [];
+    // 1 SVG diagram preview + 2 Shiki code blocks sanitized via DOMPurify
+    expect(sanitizeSpy).toHaveBeenCalledTimes(3);
+    const svgCall = sanitizeSpy.mock.calls.find(
+      (call) => typeof call[1] === "object" && call[1] !== null && "ALLOW_DATA_ATTR" in call[1],
+    );
+    const [sanitizedInput, purifyConfig] = svgCall ?? [];
     expect(sanitizedInput).not.toMatch(/<script/i);
     expect(purifyConfig).toMatchObject({
       RETURN_DOM_FRAGMENT: true,

@@ -12,24 +12,10 @@ import { FLASH_Q_TILE, flashShape, flashParams, promptAttentionData, promptAtten
 import { ENGINE } from "../shaders/engine.ts";
 import { PACKINGS, packingAt, isBlock, blocksOf } from "./packings.ts";
 import { devicePromptForms } from "../shaders/key.ts";
-import type { Model } from "./device.ts";
-import type { Quantizing } from "./block.ts";
+import type { Attention, Forms, Model, Quantizing, Tiled } from "./device.ts";
 import type { PromptForm } from "../shaders/prompt.ts";
 import type { BlockPacking } from "../shaders/common.ts";
-import type { FlashShape } from "../shaders/attention.ts";
-import type { Tried } from "../contracts/gpu/protocol.ts";
 import type { TensorName } from "../contracts/plan.ts";
-
-// T368.6: this module's record, m.forms: the prompt's attention chosen here (chooseAttention() makes the record with
-// it), the tiled shader chosen (chooseMatrices(): null until then, read with a ! after it), and what each tried came to.
-// A tiled shader is one of shaders/prompt.ts's forms with its pipeline, and whether it is the one the page remembered
-// (T334.1: pipelines, the same of each size of heads the layers have, a Gemma 4's two: pipeline is that of the model's
-// heads, plan.headSize's, which a token's attention takes)
-type Attention = { name: string; pipeline: GPUComputePipeline; shape: FlashShape; pipelines: Record<number, GPUComputePipeline> };
-// (T547.2.3: blockPipelines, the pipelines of the form's texts for matrices of llama.cpp's blocks, T547.3.3: of each type
-// the model has)
-type Tiled = PromptForm & { pipeline: GPUComputePipeline; blockPipelines: Partial<Record<BlockPacking, GPUComputePipeline>>; remembered?: boolean };
-type Forms = { attention: Attention; form: Tiled | null; tried: Tried[] };
 
 // The right tiled shaders are timed together, in turn, on the model's first layer (its seven matrices by a whole block,
 // with the quantizations of a packed one): timing.ts's pairedMs, a pass of the layer a pass

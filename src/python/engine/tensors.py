@@ -23,18 +23,39 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import math
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.checkpoint import outside
 from engine.dtypes import KINDS, QUANTIZED
 from engine.layers import rope_frequencies, rope_magnitude
-from engine.layout import CODES, EMBEDDING, PARTLY, PROPORTIONAL, ROWS, TABLE, check_suited, layout_of, placed
+from engine.layout import (
+    CODES,
+    EMBEDDING,
+    PARTLY,
+    PROPORTIONAL,
+    ROWS,
+    TABLE,
+    Place,
+    Row,
+    check_suited,
+    layout_of,
+    placed,
+)
 
 
-def read_tensor(checkpoint, place, whole=True, copy=False):
+def read_tensor(
+    checkpoint: bytes | bytearray | memoryview,
+    place: Place,
+    whole: bool = True,
+    copy: bool = False,
+) -> Any:
     """A row of the file as the NumPy forward pass holds it: float32, whatever the file's kind. whole=False: as it is
     stored (a quantized row as (values in groups, a scale for each), a float16 one as float16), for a table that is
     only ever read a row at a time: a quarter or half of the memory, and whoever reads a row widens it.
@@ -44,13 +65,19 @@ def read_tensor(checkpoint, place, whole=True, copy=False):
     if place.layers:
         stacked: list[Any] = [read_tensor(checkpoint, layer, whole, copy) for layer in place.layers]
         return np.stack(stacked)
+    if not isinstance(place.kind, str):
+        raise ValueError(f"Place {place.row.name!r} has no storage kind")
     shape, count, kind = place.row.shape, math.prod(place.row.shape), KINDS[place.kind]
     if kind.group:
         # scripts/quantize.py: int8 values (or their packing), then one scale per group (a float32; T533: ternary's a
         # float16); or blocks, the scales inside
         raw = np.frombuffer(checkpoint, dtype=np.uint8, count=place.scales - place.offset, offset=place.offset)
-        scales = np.frombuffer(checkpoint, dtype=kind.scale_type, count=(place.offset + place.size - place.scales) // (kind.scale or 4),
-                               offset=place.scales)
+        scales = np.frombuffer(
+            checkpoint,
+            dtype=kind.scale_type,
+            count=(place.offset + place.size - place.scales) // (kind.scale or 4),
+            offset=place.scales,
+        )
         if not whole:
             return kind.stored(raw, scales, shape, place.group)
         return kind.floats(raw, scales, place.group).reshape(shape)
@@ -60,7 +87,13 @@ def read_tensor(checkpoint, place, whole=True, copy=False):
     return array.astype(np.float32, copy=copy).reshape(shape)
 
 
-def read_rows(checkpoint, rows, dtype, shared_weights, external):
+def read_rows(
+    checkpoint: bytes | bytearray | memoryview,
+    rows: Sequence[Row],
+    dtype: str,
+    shared_weights: bool,
+    external: bool,
+) -> dict[str, Any]:
     """Every row of a file of this dtype, by its name: where it is (a Tensor) when the weights are outside Python
     (external), an array read from checkpoint otherwise. The classifier of a model that has no other is its
     embedding, under both names."""
@@ -75,15 +108,25 @@ def read_rows(checkpoint, rows, dtype, shared_weights, external):
         # or float16 table stays as it is and Llama.embedding() widens the row it needs. (Codebooks stay bytes.)
         # (T329: and a table every layer reads a row of, which multiplies nothing)
         as_stored = (CODES, ROWS) if shared_weights else (CODES, ROWS, EMBEDDING)
-        held = {place.row.name: read_tensor(checkpoint, place, place.row.role not in as_stored, copy=dtype in QUANTIZED)
-                for place in placed(rows, dtype)
-                if place.kind is not None and (place.row.role != TABLE or dtype == "float32")}
+        held = {
+            place.row.name: read_tensor(checkpoint, place, place.row.role not in as_stored, copy=dtype in QUANTIZED)
+            for place in placed(rows, dtype)
+            if place.kind is not None and (place.row.role != TABLE or dtype == "float32")
+        }
     if shared_weights:
         held["wcls"] = held["token_embedding_table"]
     return held
 
 
-def rope_tables(arch, seq_len, head_size, rotary, dtype, theta=10000.0, scaling=None):
+def rope_tables(
+    arch: str,
+    seq_len: int,
+    head_size: int,
+    rotary: int,
+    dtype: str,
+    theta: float = 10000.0,
+    scaling: Mapping[str, Any] | None = None,
+) -> tuple[NDArray[np.float32], NDArray[np.float32]] | list[NDArray[np.float32]] | None:
     """The RoPE tables (cos, sin) of a model as its options say them, or None where they are the file's rows
     (freq_cis_real, freq_cis_imag): the one place that says where a model's tables come from (T454). The options'
     are made of theta (rope_theta) and scaling (rope_scaling: rope_frequencies() and rope_magnitude()). Only a float32
@@ -101,7 +144,10 @@ def rope_tables(arch, seq_len, head_size, rotary, dtype, theta=10000.0, scaling=
         return zeros, zeros
     if dtype == "float32" and scaling is None:
         return None
-    frequencies = lambda width: rope_frequencies(width, theta, scaling)
+
+    def frequencies(width: int) -> NDArray[Any]:
+        return rope_frequencies(width, theta, scaling)
+
     if layout.rope == PROPORTIONAL:
         # T331: the first rotary values, by the first angles of the whole head (transformers' proportional RoPE: the
         # pairs past them turn by an angle of 0, which is none)
@@ -111,17 +157,34 @@ def rope_tables(arch, seq_len, head_size, rotary, dtype, theta=10000.0, scaling=
     if layout.rope == PARTLY:
         return partial_tables(seq_len, head_size, rotary, frequencies, magnitude)
     angles = np.arange(seq_len)[:, None] * frequencies(head_size)
-    return tuple((turn(angles) * magnitude).astype(np.float32) for turn in (np.cos, np.sin))
+    return (
+        np.asarray(np.cos(angles) * magnitude, dtype=np.float32),
+        np.asarray(np.sin(angles) * magnitude, dtype=np.float32),
+    )
 
 
-def local_tables(seq_len, head_size, theta, frequencies):
+def local_tables(
+    seq_len: int,
+    head_size: int,
+    theta: float,
+    frequencies: Callable[[int, float], NDArray[Any]],
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     """The RoPE tables (cos, sin) of a model's local layers (T261: engine/layout.py's local_layers()), which no file
     has: whole heads turned by the base theta. frequencies(width, theta): the angle per position of each pair."""
     angles = np.arange(seq_len)[:, None] * frequencies(head_size, theta)
-    return tuple(turn(angles).astype(np.float32) for turn in (np.cos, np.sin))
+    return (
+        np.asarray(np.cos(angles), dtype=np.float32),
+        np.asarray(np.sin(angles), dtype=np.float32),
+    )
 
 
-def partial_tables(seq_len, head_size, rotary, frequencies, magnitude=1.0):
+def partial_tables(
+    seq_len: int,
+    head_size: int,
+    rotary: int,
+    frequencies: Callable[[int], NDArray[Any]],
+    magnitude: float = 1.0,
+) -> list[NDArray[np.float32]]:
     """The RoPE tables of a model that turns the first rotary values of a head only: the angles of that part, in
     tables of the shape the file has (the rest is never read). magnitude: what cos and sin are multiplied by (T258: a
     Phi-4 mini's longrope attention factor; 1 for the others)."""

@@ -14,8 +14,23 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    llama_gguf_map as _llama_gguf_map,
+)
+from convert.families._common import (
+    llama_hf_map as _llama_hf_map,
+)
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_pos_float as _require_pos_float,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.gpt2 import GPT2, gpt2_sources
 from convert.families.llama import LLAMA
@@ -50,40 +65,6 @@ class ClassicExtraFamilySpec:
     uses_ssm: bool = False
     uses_granite_scaling: bool = False
     tokenizer_kind: str | None = None
-
-
-def _llama_hf_map(prefix: str = "model.layers.{i}.") -> dict[str, str]:
-    return {
-        "embed_tokens": "model.embed_tokens.weight",
-        "attn_norm": f"{prefix}input_layernorm.weight",
-        "q_proj": f"{prefix}self_attn.q_proj.weight",
-        "k_proj": f"{prefix}self_attn.k_proj.weight",
-        "v_proj": f"{prefix}self_attn.v_proj.weight",
-        "o_proj": f"{prefix}self_attn.o_proj.weight",
-        "ffn_norm": f"{prefix}post_attention_layernorm.weight",
-        "gate_proj": f"{prefix}mlp.gate_proj.weight",
-        "up_proj": f"{prefix}mlp.up_proj.weight",
-        "down_proj": f"{prefix}mlp.down_proj.weight",
-        "output_norm": "model.norm.weight",
-        "lm_head": "lm_head.weight",
-    }
-
-
-def _llama_gguf_map() -> dict[str, str]:
-    return {
-        "embed_tokens": "token_embd.weight",
-        "attn_norm": "blk.{i}.attn_norm.weight",
-        "q_proj": "blk.{i}.attn_q.weight",
-        "k_proj": "blk.{i}.attn_k.weight",
-        "v_proj": "blk.{i}.attn_v.weight",
-        "o_proj": "blk.{i}.attn_output.weight",
-        "ffn_norm": "blk.{i}.ffn_norm.weight",
-        "gate_proj": "blk.{i}.ffn_gate.weight",
-        "up_proj": "blk.{i}.ffn_up.weight",
-        "down_proj": "blk.{i}.ffn_down.weight",
-        "output_norm": "output_norm.weight",
-        "lm_head": "output.weight",
-    }
 
 
 def _phi_hf_map() -> dict[str, str]:
@@ -405,28 +386,9 @@ GRANITE_HYBRID: Final[Family] = LLAMA._replace(
 )
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
-def _require_pos_float(value: Any, name: str, model_type: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) <= 0.0:
-        refuse(f"{model_type} requires positive number {name}, got {value!r}")
-    return float(value)
-
-
 def normalize_classic_extra_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a classic-extra HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     model_type = str(config.get("model_type", "")).strip()
     if model_type not in CLASSIC_EXTRA_FAMILY_SPECS:
@@ -565,7 +527,7 @@ def normalize_classic_extra_config(config: Mapping[str, Any]) -> dict[str, Any]:
             else _require_pos_int(mamba_num_heads_raw, "mamba_num_heads", model_type)
         )
         layer_types_raw = config.get("layer_types")
-        layer_types = [str(lt) for lt in layer_types_raw] if isinstance(layer_types_raw, (list, tuple)) else []
+        layer_types = [str(lt) for lt in cast(list[Any] | tuple[Any, ...], layer_types_raw)] if isinstance(layer_types_raw, (list, tuple)) else []
         result["mamba_d_state"] = mamba_d_state
         result["mamba_d_conv"] = mamba_d_conv
         result["mamba_num_heads"] = mamba_num_heads
@@ -587,7 +549,8 @@ def classic_extra_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str,
             f"unknown classic_extra model_type {model_type!r}; "
             f"expected one of {sorted(CLASSIC_EXTRA_FAMILY_SPECS)}"
         )
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     spec = CLASSIC_EXTRA_FAMILY_SPECS[model_type]
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}

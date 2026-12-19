@@ -1,5 +1,8 @@
 """T1201: Acyclic layout facade re-exporting `engine.layout_core` primitives and `engine.layouts` tables."""
+from __future__ import annotations
+
 import math
+from collections.abc import Sequence
 from typing import NamedTuple
 
 from engine.dtypes import BLOCKS as BLOCKS
@@ -192,7 +195,7 @@ from engine.layouts import (
 )
 
 
-def kind_of(row, dtype):
+def kind_of(row: Row, dtype: str) -> str | tuple[str, ...] | None:
     """How a row is stored in a file of this dtype, by a name of KINDS; None: it is left out. The row's own kind
     where the form gave it one (FORM's "kinds"; a tuple, one for each layer of a stack). Otherwise it follows the file's dtype by its role: every matrix is
     the file's, the vectors of a quantized file are float32 and it has no RoPE tables. This is the one place that
@@ -216,18 +219,18 @@ class Place(NamedTuple):
     size: int
     group: int = 0
     scales: int = 0
-    layers: tuple = ()
+    layers: tuple[Place, ...] = ()
 
     @property
-    def parts(self):
+    def parts(self) -> tuple[Place, ...]:
         return self.layers or (self,)
 
 
-def placed(rows, dtype, offset=28):
+def placed(rows: Sequence[Row], dtype: str, offset: int = 28) -> list[Place]:
     """A Place for every row, in file order: the header's 28 bytes, then one tensor after the other."""
     if offset < 0:
         raise ValueError(f"layout offset must be non-negative, got {offset}")
-    places = []
+    places: list[Place] = []
     for row in rows:
         kind, count = kind_of(row, dtype), math.prod(row.shape)
         if kind is None:
@@ -237,8 +240,8 @@ def placed(rows, dtype, offset=28):
             place = Place(row, kind, offset, sum(layer.size for layer in layers), layers=layers)
         elif kind not in KINDS:
             raise ValueError(f"Unknown storage kind: {kind!r}")
-        elif KINDS[kind].group:
-            group = KINDS[kind].group(row.shape[-1])
+        elif (group_fn := KINDS[kind].group) is not None:
+            group = group_fn(row.shape[-1])
             values, scales = KINDS[kind].stored_bytes(count, group)
             place = Place(row, kind, offset, values + scales, group, offset + values)
         else:
@@ -248,25 +251,25 @@ def placed(rows, dtype, offset=28):
     return places
 
 
-def file_size(rows, dtype):
+def file_size(rows: Sequence[Row], dtype: str) -> int:
     """The bytes of a checkpoint of these rows and this dtype."""
     return 28 + sum(place.size for place in placed(rows, dtype))
 
 
-def unsuited(rows, dtype):
+def unsuited(rows: Sequence[Row], dtype: str) -> list[str]:
     """The kinds of a file of this dtype that cannot hold their rows: a packed kind needs rows of whole groups (T542: and
     a tensor that ends on 4 bytes, where the next one begins)."""
     return [part.kind for place in placed(rows, dtype) if place.kind for part in place.parts
-            if not KINDS[part.kind].suits(part.row.shape[-1])
-            or not KINDS[part.kind].ends_aligned(math.prod(part.row.shape), part.row.shape[-1])]
+            if isinstance(part.kind, str) and (not KINDS[part.kind].suits(part.row.shape[-1])
+            or not KINDS[part.kind].ends_aligned(math.prod(part.row.shape), part.row.shape[-1]))]
 
 
-def suited(rows, dtype):
+def suited(rows: Sequence[Row], dtype: str) -> bool:
     """Whether a file of this dtype can hold these rows."""
     return not unsuited(rows, dtype)
 
 
-def check_suited(rows, dtype):
+def check_suited(rows: Sequence[Row], dtype: str) -> None:
     for kind in unsuited(rows, dtype):
         raise ValueError(KINDS[kind].unsuited)
 

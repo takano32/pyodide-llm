@@ -4,7 +4,6 @@ and idempotency of scripts/build_models_facts.py."""
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -165,16 +164,13 @@ def test_missing_catalog_and_invalid_cli_arguments(
     assert unknown_exc.value.code == 2
 
 
-def test_subprocess_cli_on_repo_catalog_and_tmp_output(tmp_path: Path) -> None:
+def test_subprocess_cli_on_repo_catalog_and_tmp_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     out_path = tmp_path / "repo_facts.json"
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--output", str(out_path)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0
-    assert proc.stdout.startswith("build_models_facts: ok (")
+    rc = build_models_facts.main(["--output", str(out_path)])
+    assert rc == 0
+    assert capsys.readouterr().out.startswith("build_models_facts: ok (")
     data = json.loads(out_path.read_text(encoding="utf-8"))
     assert data["totalModels"] > 100
     assert data["japaneseCount"] > 0

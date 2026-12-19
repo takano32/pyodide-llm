@@ -17,7 +17,7 @@ Covers 13 open VLM / multimodal / Any-to-Any families:
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Literal, TypeGuard
+from typing import Any, Literal, TypeGuard, cast
 
 from convert.families.classic import GEMMA
 from convert.families.cohere import COHERE2
@@ -210,7 +210,7 @@ def _is_positive_number(value: Any) -> TypeGuard[int | float]:
 
 def classify_open_vlm_tensor_key(key: str) -> OpenVlmTensorKind:
     """Classify an open VLM / Any-to-Any tensor key into discrete_token, audio, vision, text, or unknown."""
-    if not isinstance(key, str) or not key:
+    if not isinstance(cast(object, key), str) or not key:
         return "unknown"
     if key.startswith(OPEN_VLM_DISCRETE_TOKEN_PREFIXES):
         return "discrete_token"
@@ -239,7 +239,7 @@ def split_open_vlm_tensor_keys(keys: Iterable[str]) -> dict[OpenVlmTensorKind, l
 
 def strip_open_vlm_text_prefix(key: str) -> str:
     """Normalize a nested open VLM text-backbone tensor key to canonical Hugging Face `model.*` naming."""
-    if not isinstance(key, str):
+    if not isinstance(cast(object, key), str):
         return key
     for prefix in (
         "language_model.model.",
@@ -265,27 +265,36 @@ def _parse_image_size(raw: Any) -> tuple[int, int] | None:
         return None
     if _is_positive_int(raw):
         return (raw, raw)
-    if isinstance(raw, (list, tuple)) and len(raw) == 2 and all(_is_positive_int(x) for x in raw):
-        return (int(raw[0]), int(raw[1]))
+    if isinstance(raw, (list, tuple)):
+        raw_seq = cast(list[Any] | tuple[Any, ...], raw)
+        if len(raw_seq) == 2 and all(_is_positive_int(x) for x in raw_seq):
+            return (int(raw_seq[0]), int(raw_seq[1]))
     if isinstance(raw, Mapping):
-        h = raw.get("height")
-        w = raw.get("width")
+        raw_map = cast(Mapping[str, Any], raw)
+        h = raw_map.get("height")
+        w = raw_map.get("width")
         if _is_positive_int(h) and _is_positive_int(w):
             return (int(h), int(w))
-        longest = raw.get("longest_edge")
+        longest = raw_map.get("longest_edge")
         if _is_positive_int(longest):
             return (int(longest), int(longest))
     refuse(f"image_size must be a positive integer or [height, width] pair, got {raw!r}")
 
 
 def _parse_grid_pinpoints(raw: Any) -> list[list[int]]:
-    if not isinstance(raw, (list, tuple)) or len(raw) == 0:
+    if not isinstance(raw, (list, tuple)):
+        refuse(f"image_grid_pinpoints must be a non-empty list of [height, width] pairs, got {raw!r}")
+    raw_seq = cast(list[Any] | tuple[Any, ...], raw)
+    if len(raw_seq) == 0:
         refuse(f"image_grid_pinpoints must be a non-empty list of [height, width] pairs, got {raw!r}")
     parsed: list[list[int]] = []
-    for item in raw:
-        if not (isinstance(item, (list, tuple)) and len(item) == 2 and all(_is_positive_int(x) for x in item)):
+    for item in raw_seq:
+        if not isinstance(item, (list, tuple)):
             refuse(f"each image_grid_pinpoints entry must be a [height, width] pair of positive ints, got {item!r}")
-        parsed.append([int(item[0]), int(item[1])])
+        item_seq = cast(list[Any] | tuple[Any, ...], item)
+        if not (len(item_seq) == 2 and all(_is_positive_int(x) for x in item_seq)):
+            refuse(f"each image_grid_pinpoints entry must be a [height, width] pair of positive ints, got {item!r}")
+        parsed.append([int(item_seq[0]), int(item_seq[1])])
     return parsed
 
 
@@ -293,13 +302,13 @@ def _first_mapping(config: Mapping[str, Any], keys: tuple[str, ...]) -> Mapping[
     for key in keys:
         candidate = config.get(key)
         if isinstance(candidate, Mapping):
-            return candidate
+            return cast(Mapping[str, Any], candidate)
     return None
 
 
 def normalize_vlm_resolution_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Extract and validate resolution, tiling, projection, and discrete-token metadata from a VLM config."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
 
     raw_model_type = config.get("model_type")
@@ -439,7 +448,7 @@ def extract_open_vlm_text_config(
     preserve_nested_backbone: bool = False,
 ) -> dict[str, Any]:
     """Extract and normalize the text backbone config from an open VLM / Any-to-Any composite config.json."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
 
     # Validate resolution/tiling/discrete-token metadata upfront so malformed VLM configs fail clearly.
@@ -485,7 +494,7 @@ def extract_open_vlm_text_config(
 
 def extract_open_vlm_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Return a structured descriptor with extracted text/vision/audio/VQ configs and normalized resolution info."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
 
     raw_model_type = config.get("model_type")

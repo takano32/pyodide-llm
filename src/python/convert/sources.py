@@ -4,17 +4,22 @@ import json
 import math
 import re
 import struct
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import Any, cast
+
+from numpy.typing import NDArray
 
 from convert.readers import MAX_SAFETENSORS_HEADER_BYTES, check_safetensors_header_size, source_of
 
 ROTATED = "rotated"  # the key of a header's __metadata__ that says a rotated basis (T237)
 
 
-def header_rotated(header):
+def header_rotated(header: Mapping[str, Any]) -> dict[str, Any] | None:
     """T237: the rotated basis a safetensors-like header says its matrices are in (FORM's "rotated": the block and
     the signs of every width, llm.rotated_form), None where it says none. gguf_model() writes it there from
     a GGUF's prism.hadamard.* (gguf_rotated); a file's own __metadata__ holds texts, so it is JSON's text."""
-    said = (header.get("__metadata__") or {}).get(ROTATED)
+    meta: dict[str, Any] = header.get("__metadata__") or {}
+    said: Any = meta.get(ROTATED)
     if said is None:
         return None
     try:
@@ -27,7 +32,18 @@ def header_rotated(header):
 class Safetensors:
     """The tensors of a .safetensors file behind read(offset, length): a local file, a File of the browser, a URL."""
 
-    def __init__(self, read, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES, file_size: int | None = None):
+    read: Callable[[int, int], Any]
+    tensors: dict[str, dict[str, Any]]
+    rotated: dict[str, Any] | None
+    base: int
+
+    def __init__(
+        self,
+        read: Callable[[int, int], Any],
+        *,
+        max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES,
+        file_size: int | None = None,
+    ) -> None:
         self.read = read
         raw_len = bytes(read(0, 8))
         if len(raw_len) < 8:
@@ -44,25 +60,26 @@ class Safetensors:
             header = json.loads(raw_header)
             if not isinstance(header, dict):
                 raise ValueError("header is not a JSON object")
-            self.tensors = {name: info for name, info in header.items() if name != "__metadata__"}
+            header_dict = cast(dict[str, Any], header)
+            self.tensors = {name: info for name, info in header_dict.items() if name != "__metadata__"}
         except ValueError:
             raise ValueError("This is not a safetensors file.") from None
-        self.rotated = header_rotated(header)
-        self.base = 8 + header_size
+        self.rotated = header_rotated(header_dict)
+        self.base = 8 + int(header_size)
 
-    def __contains__(self, name):
+    def __contains__(self, name: str) -> bool:
         return name in self.tensors
 
-    def shape(self, name):
+    def shape(self, name: str) -> tuple[int, ...]:
         return tuple(self.tensors[name]["shape"])
 
-    def rows(self, name, start, stop):
+    def rows(self, name: str, start: int, stop: int) -> NDArray[Any]:
         """Rows start..stop of a tensor (all of a vector), as its type's reader in SOURCES reads them."""
         info = self.tensors[name]
         stored = source_of(name, info["dtype"])
         shape = self.shape(name)
         row = math.prod(shape[1:])
-        begin = self.base + info["data_offsets"][0] + stored.bytes(start * row)
+        begin = self.base + int(info["data_offsets"][0]) + stored.bytes(start * row)
         return stored.read(self.read(begin, stored.bytes((stop - start) * row))).reshape(stop - start, *shape[1:])
 
 
@@ -70,7 +87,10 @@ class Shards:
     """The tensors of a model split over several .safetensors files (model-00001-of-00002.safetensors, ...), as one
     source: the build's way in (convert_hf.py). Each shard is a Safetensors; a name is looked up in whichever has it."""
 
-    def __init__(self, shards):
+    owner: dict[str, Safetensors]
+    tensors: dict[str, dict[str, Any]]
+
+    def __init__(self, shards: Iterable[Safetensors]) -> None:
         self.owner = {}
         for shard in shards:
             for name in shard.tensors:
@@ -79,30 +99,32 @@ class Shards:
                 self.owner[name] = shard
         self.tensors = {name: shard.tensors[name] for name, shard in self.owner.items()}
 
-    def __contains__(self, name):
+    def __contains__(self, name: str) -> bool:
         return name in self.owner
 
-    def shape(self, name):
+    def shape(self, name: str) -> tuple[int, ...]:
         return self.owner[name].shape(name)
 
-    def rows(self, name, start, stop):
+    def rows(self, name: str, start: int, stop: int) -> NDArray[Any]:
         return self.owner[name].rows(name, start, stop)
 
 
-def joined_shards(headers):
+def joined_shards(headers: Iterable[str | bytes | bytearray | memoryview]) -> tuple[str, list[int]]:
     """The way in for a model split over several files (T105, from conduct's shards()): the JSON headers of the
     shards (text, or its bytes: Python's values, T640.10), in the order their data will be fed, as the header of one
     file made of their tensor data one after another (base 0). Returns that header (text) and, for every shard, how
     many bytes of data it has: feed each shard from its own base (8 + the length of its header) for that many bytes,
     and Stream sees one file. Nothing of Stream changes."""
-    joined, at, lengths = {}, 0, []
+    joined: dict[str, dict[str, Any]] = {}
+    at = 0
+    lengths: list[int] = []
     for text in headers:
         try:
             header = json.loads(bytes(text).decode() if not isinstance(text, str) else text)
         except ValueError:
             raise ValueError("A shard of this model is not a safetensors file.") from None
-        tensors = {name: info for name, info in header.items() if name != "__metadata__"}
-        length = max((info["data_offsets"][1] for info in tensors.values()), default=0)
+        tensors: dict[str, dict[str, Any]] = {name: info for name, info in header.items() if name != "__metadata__"}
+        length = max((int(info["data_offsets"][1]) for info in tensors.values()), default=0)
         for name, info in tensors.items():
             if name in joined:
                 raise ValueError(f"{name} is in two shards of this model.")
@@ -116,16 +138,16 @@ def joined_shards(headers):
 class Arrays:
     """The same interface for tensors that are in memory already (a PyTorch checkpoint, a test)."""
 
-    def __init__(self, tensors):
+    def __init__(self, tensors: dict[str, NDArray[Any]]) -> None:
         self.tensors = tensors
 
-    def __contains__(self, name):
+    def __contains__(self, name: str) -> bool:
         return name in self.tensors
 
-    def shape(self, name):
+    def shape(self, name: str) -> tuple[int, ...]:
         return tuple(self.tensors[name].shape)
 
-    def rows(self, name, start, stop):
+    def rows(self, name: str, start: int, stop: int) -> NDArray[Any]:
         return self.tensors[name][start:stop]
 
 
@@ -136,12 +158,12 @@ class BlobStreamSource:
     proxy exposing `.size` and `.slice(start, end)` / `.read(offset, length)`.
     """
 
-    def __init__(self, source, name: str = "", *, chunk_size: int = 1024 * 1024):
+    def __init__(self, source: Any, name: str = "", *, chunk_size: int = 1024 * 1024) -> None:
         self._source = source
         self.name = name
         self.chunk_size = max(1, int(chunk_size))
         if isinstance(source, (bytes, bytearray, memoryview)):
-            self._size = len(source)
+            self._size = len(cast(bytes | bytearray | memoryview, source))
         elif hasattr(source, "size"):
             self._size = int(source.size)
         elif hasattr(source, "seek") and hasattr(source, "tell"):
@@ -161,8 +183,9 @@ class BlobStreamSource:
         end = min(self._size, start + max(0, int(length)))
         if start >= end:
             return b""
+        src_bytes: Any = self._source
         if isinstance(self._source, (bytes, bytearray, memoryview)):
-            return bytes(self._source[start:end])
+            return bytes(src_bytes[start:end])
         if hasattr(self._source, "slice"):
             sliced = self._source.slice(start, end)
             if hasattr(sliced, "to_bytes"):
@@ -173,7 +196,7 @@ class BlobStreamSource:
         self._source.seek(start)
         return bytes(self._source.read(end - start))
 
-    def iter_chunks(self, chunk_size: int | None = None):
+    def iter_chunks(self, chunk_size: int | None = None) -> Iterator[tuple[int, bytes]]:
         step = max(1, int(chunk_size or self.chunk_size))
         offset = 0
         while offset < self._size:
@@ -203,12 +226,15 @@ def validate_local_shards(
             parsed = json.loads(bytes(index_bytes).decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"Invalid model.safetensors.index.json: {exc}") from exc
-        if not isinstance(parsed, dict) or not isinstance(parsed.get("weight_map"), dict) or not parsed["weight_map"]:
+        if not isinstance(parsed, dict):
             raise ValueError("Invalid model.safetensors.index.json: missing non-empty weight_map object")
-        wm = parsed["weight_map"]
+        parsed_dict = cast(dict[str, Any], parsed)
+        if not isinstance(parsed_dict.get("weight_map"), dict) or not parsed_dict["weight_map"]:
+            raise ValueError("Invalid model.safetensors.index.json: missing non-empty weight_map object")
+        wm = cast(dict[Any, Any], parsed_dict["weight_map"])
         if not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in wm.items()):
             raise ValueError("Invalid model.safetensors.index.json: weight_map entries must be non-empty strings")
-        weight_map = {k: v.rsplit("/", 1)[-1] for k, v in wm.items()}
+        weight_map = {str(k): str(v).rsplit("/", 1)[-1] for k, v in wm.items()}
         referenced = sorted(set(weight_map.values()))
         missing = [shard for shard in referenced if shard not in by_basename]
         if missing:
@@ -239,7 +265,7 @@ def validate_local_shards(
 class LocalFolderSource:
     """T948.1.2 / T1139: Classifies a local .gguf file or HF model folder into a streamable conversion source."""
 
-    def __init__(self, files_by_name: dict[str, BlobStreamSource]):
+    def __init__(self, files_by_name: dict[str, BlobStreamSource]) -> None:
         self.files = dict(files_by_name)
         names = sorted(self.files.keys())
         gguf_files = [n for n in names if n.lower().endswith(".gguf")]
@@ -250,8 +276,8 @@ class LocalFolderSource:
         if gguf_files:
             self.mode = "gguf"
             self.primary_files = [gguf_files[0]]
-            self.config_file = None
-            self.tokenizer_file = None
+            self.config_file: str | None = None
+            self.tokenizer_file: str | None = None
         elif st_files:
             self.mode = "hf_safetensors"
             self.config_file = next((n for n in names if n.endswith("config.json")), None)
@@ -268,7 +294,7 @@ class LocalFolderSource:
     def total_bytes(self) -> int:
         return sum(self.files[name].size for name in self.primary_files)
 
-    def open_safetensors(self):
+    def open_safetensors(self) -> Safetensors | Shards:
         if self.mode != "hf_safetensors":
             raise ValueError("open_safetensors() is only valid for HF safetensors folders")
         if len(self.primary_files) == 1:

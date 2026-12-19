@@ -10,10 +10,10 @@ import re
 import secrets
 import struct
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 import numpy as np
 from engine.dtypes import KINDS, dtype_of
@@ -41,7 +41,7 @@ class CheckpointSink(Protocol):
 def _require_int(value: Any, name: str, *, allow_negative: bool = False) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
         raise ValueError(f"{name} must be an integer, got {type(value).__name__}")
-    parsed = int(value)
+    parsed = int(cast(Any, value))
     if not allow_negative and parsed < 0:
         raise ValueError(f"{name} must be non-negative, got {parsed}")
     return parsed
@@ -50,7 +50,7 @@ def _require_int(value: Any, name: str, *, allow_negative: bool = False) -> int:
 def _validate_mapping(value: Mapping[str, Any] | None, name: str) -> dict[str, Any] | None:
     if value is None:
         return None
-    if not isinstance(value, Mapping):
+    if not isinstance(cast(object, value), Mapping):
         raise TypeError(f"{name} must be a mapping or None, got {type(value).__name__}")
     return dict(value)
 
@@ -349,7 +349,7 @@ _TEMP_COUNTER_LOCK = threading.Lock()
 def _sanitize_temp_slug(value: str | None, *, field: str) -> str | None:
     if value is None:
         return None
-    if not isinstance(value, str):
+    if not isinstance(cast(object, value), str):
         raise TypeError(f"{field} must be a str or None, got {type(value).__name__}")
     cleaned = _TEMP_SLUG_RE.sub("-", value.strip()).strip(".-")
     if not cleaned:
@@ -370,7 +370,7 @@ def staging_checkpoint_path(
     token: str | None = None,
 ) -> Path:
     """T1591: Build a collision-free staging temp path in `target`'s directory for parallel/multi-quant conversions."""
-    if not isinstance(target, (str, Path)):
+    if not isinstance(cast(object, target), (str, Path)):
         raise TypeError(f"target must be str or Path, got {type(target).__name__}")
     final_path = Path(target)
     if not str(target).strip() or not final_path.name or final_path.name in (".", ".."):
@@ -386,7 +386,8 @@ def staging_checkpoint_path(
 
     if token is not None:
         token_slug = _sanitize_temp_slug(token, field="token")
-        assert token_slug is not None
+        if token_slug is None:
+            raise ValueError("Temporary checkpoint token cannot be empty")
         parts.append(token_slug)
     else:
         parts.append(f"p{os.getpid()}")
@@ -405,10 +406,10 @@ def atomic_checkpoint_path(
     dtype: str | None = None,
     variant: str | None = None,
     token: str | None = None,
-) -> Iterator[Path]:
+) -> Generator[Path, None, None]:
     """T1591: Exclusively reserve a unique staging path and atomically replace `target` on success."""
     final_path = Path(target)
-    if not isinstance(target, (str, Path)) or not str(target).strip() or not final_path.name or final_path.name in (".", ".."):
+    if not isinstance(cast(object, target), (str, Path)) or not str(target).strip() or not final_path.name or final_path.name in (".", ".."):
         raise ValueError(f"Invalid checkpoint target path: {target!r}")
     final_path.parent.mkdir(parents=True, exist_ok=True)
 

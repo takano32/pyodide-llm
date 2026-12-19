@@ -1,8 +1,8 @@
 // The sections "Storage" (T137) and "Line" (T118).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 // (T643.11: each asks its worker and hands the answers to src/benchmark/tables/storage.ts's tables)
-import { MODELS } from "../models.ts";
-import type { Remote } from "../models.ts";
+import { loadCatalogEntriesAsync } from "../models/catalog-index.ts";
+import type { Remote } from "../models/builders.ts";
 import { storageNone, storageResult, lineResult } from "../bench.ts";
 import { BASE, selectValue } from "./dom.ts";
 import type { Result } from "../bench.ts";
@@ -23,8 +23,8 @@ export async function storage(): Promise<Result<"storage">> {
 // list the line section names; any large file would do)
 const LINE_MODEL = "hf-qwen2.5-0.5b-instruct", RATES = [1, 4, 8], PACED_SECONDS = 4;
 export async function line(): Promise<Result<"line">> {
-  const entry = model();
-  const remote = MODELS.find((m): m is Remote => m.hf !== undefined && m.id === LINE_MODEL) ?? MODELS.find((m): m is Remote => m.hf !== undefined && m.download > 64e6);
+  const [entry, entries] = await Promise.all([model(), loadCatalogEntriesAsync()]);
+  const remote = entries.find((m): m is Remote => m.hf !== undefined && m.id === LINE_MODEL) ?? entries.find((m): m is Remote => m.hf !== undefined && m.download > 64e6);
   if (!remote) throw new Error("no remote benchmark model available");
   const w = worker("benchmark/sections.js");
   try {

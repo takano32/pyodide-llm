@@ -4,10 +4,18 @@
 # and holds otherwise than another's is the family's (convert/families/, T359), looked up by general.architecture.
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, TypeGuard
+from typing import Any, cast
 
+from convert._shared_helpers import (
+    is_finite_number as _is_finite_number,
+)
+from convert._shared_helpers import (
+    is_int as _is_int,
+)
+from convert._shared_helpers import (
+    is_positive_int as _is_positive_int,
+)
 from convert.tokenizer import UNMATCHABLE, tokenizer_bin
 
 # A GGUF file holds what config.json, tokenizer.json and model.safetensors hold, in one. What is read of it is what the
@@ -153,22 +161,16 @@ RWKV_MODELS: frozenset[str] = frozenset({"rwkv"})
 PLAMO2_MODELS: frozenset[str] = frozenset({"plamo2"})
 
 
-def _is_int(value: object) -> TypeGuard[int]:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _is_positive_int(value: Any) -> bool:
-    return _is_int(value) and value > 0
-
-
-def _is_finite_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
-
-
 def _require_metadata(metadata: Any) -> Mapping[str, Any]:
     if not isinstance(metadata, Mapping):
         raise ValueError(f"GGUF tokenizer metadata must be a mapping (got {type(metadata).__name__}).")
-    return metadata
+    return cast(Mapping[str, Any], metadata)
+
+
+def _as_seq(value: object) -> Sequence[Any] | None:
+    if isinstance(value, (list, tuple)):
+        return cast(Sequence[Any], value)
+    return None
 
 
 def gguf_tokenizer(
@@ -182,22 +184,23 @@ def gguf_tokenizer(
     if not _is_positive_int(vocab_size):
         raise ValueError(f"GGUF tokenizer vocab_size must be a positive integer (got {vocab_size!r}).")
     model = meta.get("tokenizer.ggml.model")
-    raw_tokens = meta.get("tokenizer.ggml.tokens", [])
-    if not isinstance(raw_tokens, (list, tuple)) or not all(isinstance(t, str) for t in raw_tokens):
+    raw_tokens = _as_seq(meta.get("tokenizer.ggml.tokens", []))
+    if raw_tokens is None or not all(isinstance(t, str) for t in raw_tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
-    raw_kinds = meta.get("tokenizer.ggml.token_type", [])
-    if raw_kinds is None:
-        raw_kinds = []
-    if not isinstance(raw_kinds, (list, tuple)) or not all(_is_int(k) for k in raw_kinds):
+    raw_kinds_val: object = meta.get("tokenizer.ggml.token_type", [])
+    if raw_kinds_val is None:
+        raw_kinds_val = cast(list[Any], [])
+    raw_kinds = _as_seq(raw_kinds_val)
+    if raw_kinds is None or not all(_is_int(k) for k in raw_kinds):
         raise ValueError("GGUF tokenizer.ggml.token_type must be a list of integers.")
-    tokens: Sequence[str] = raw_tokens
-    kinds: Sequence[int] = raw_kinds
+    tokens: Sequence[str] = cast(Sequence[str], raw_tokens)
+    kinds: Sequence[int] = cast(Sequence[int], raw_kinds)
     if kinds and len(kinds) != len(tokens):
         raise ValueError(
             f"GGUF tokenizer.ggml.token_type length ({len(kinds)}) does not match tokens ({len(tokens)})."
         )
-    raw_scores = meta.get("tokenizer.ggml.scores")
-    if isinstance(raw_scores, (list, tuple)) and raw_scores and len(raw_scores) != len(tokens):
+    raw_scores = _as_seq(meta.get("tokenizer.ggml.scores"))
+    if raw_scores is not None and raw_scores and len(raw_scores) != len(tokens):
         raise ValueError(
             f"GGUF tokenizer.ggml.scores length ({len(raw_scores)}) does not match tokens ({len(tokens)})."
         )
@@ -261,17 +264,18 @@ def gguf_bytebpe(
     GGUF of a Llama 3 or a Qwen made before the key was there would be split as a GPT-2's, and answer badly without a
     word)."""
     meta = _require_metadata(metadata)
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not callable(kind):
         raise ValueError("GGUF token kind lookup must be callable.")
     pre = meta.get("tokenizer.ggml.pre", "default")
     if not isinstance(pre, str) or pre not in GGUF_PRETOKENIZERS:
         raise ValueError(f"This GGUF splits text as {pre}, which the engine does not know.")
-    raw_merges = meta.get("tokenizer.ggml.merges", [])
+    raw_merges_val: object = meta.get("tokenizer.ggml.merges", [])
+    if raw_merges_val is None:
+        raw_merges_val = cast(list[Any], [])
+    raw_merges = _as_seq(raw_merges_val)
     if raw_merges is None:
-        raw_merges = []
-    if not isinstance(raw_merges, (list, tuple)):
         raise ValueError("GGUF tokenizer.ggml.merges must be a list of strings.")
     ranks: dict[str, float] = {}
     for rank, merge in enumerate(raw_merges):
@@ -308,16 +312,12 @@ def sentencepiece_bpe(metadata: Mapping[str, Any]) -> bool:
     converted from a tokenizer.json has no scores at all (TheBloke's TinyLlama: every score 0; llm-jp's: -1000), and
     its merges are anyone's guess. Those are left refused, and so is one that puts no space before the text
     (add_space_prefix false: the engine's sentencepiece reading always does)."""
-    if not isinstance(metadata, Mapping):
+    if not isinstance(cast(object, metadata), Mapping):
         return False
-    tokens = metadata.get("tokenizer.ggml.tokens", [])
-    kinds = metadata.get("tokenizer.ggml.token_type", [])
-    scores = metadata.get("tokenizer.ggml.scores", [])
-    if not (
-        isinstance(tokens, (list, tuple))
-        and isinstance(kinds, (list, tuple))
-        and isinstance(scores, (list, tuple))
-    ):
+    tokens = _as_seq(metadata.get("tokenizer.ggml.tokens", []))
+    kinds = _as_seq(metadata.get("tokenizer.ggml.token_type", []))
+    scores = _as_seq(metadata.get("tokenizer.ggml.scores", []))
+    if tokens is None or kinds is None or scores is None:
         return False
     if not kinds and tokens:
         kinds = [NORMAL] * len(tokens)
@@ -351,7 +351,7 @@ def gguf_sentencepiece(
     [INST] is a token) are the original tokenizer's of the same text without it and not with it (a space twice)."""
     if not sentencepiece_bpe(metadata):
         return None
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not callable(kind):
         raise ValueError("GGUF token kind lookup must be callable.")
@@ -386,7 +386,7 @@ def gguf_unigram(
     BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present), and SentencePiece options
     (add_space_prefix, remove_extra_whitespaces, unknown_token_id)."""
     meta = _require_metadata(metadata)
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not tokens:
         raise ValueError("GGUF Unigram tokenizer.ggml.tokens must not be empty.")
@@ -395,8 +395,8 @@ def gguf_unigram(
     pre = meta.get("tokenizer.ggml.pre")
     if pre is not None and not isinstance(pre, str):
         raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
-    scores = meta.get("tokenizer.ggml.scores")
-    if not isinstance(scores, (list, tuple)):
+    scores = _as_seq(meta.get("tokenizer.ggml.scores"))
+    if scores is None:
         raise ValueError("GGUF Unigram tokenizer.ggml.scores must be a list of numbers.")
     if len(scores) != len(tokens):
         raise ValueError(f"GGUF tokenizer.ggml.scores length ({len(scores)}) does not match tokens ({len(tokens)}).")
@@ -468,7 +468,7 @@ def gguf_wordpiece(
     CONTROL, UNKNOWN, UNUSED, and BYTE unmatchable), ## continuation pieces, optional NFC/lowercase metadata flags,
     optional tokenizer.ggml.pre (validated as a string when present), and special token IDs."""
     meta = _require_metadata(metadata)
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not tokens:
         raise ValueError("GGUF WordPiece tokenizer.ggml.tokens must not be empty.")
@@ -478,9 +478,11 @@ def gguf_wordpiece(
     if pre is not None and not isinstance(pre, str):
         raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
 
-    raw_scores = meta.get("tokenizer.ggml.scores")
-    if raw_scores is not None:
-        if not isinstance(raw_scores, (list, tuple)):
+    raw_scores_val = meta.get("tokenizer.ggml.scores")
+    raw_scores: Sequence[Any] | None = None
+    if raw_scores_val is not None:
+        raw_scores = _as_seq(raw_scores_val)
+        if raw_scores is None:
             raise ValueError("GGUF WordPiece tokenizer.ggml.scores must be a list of numbers or None.")
         if len(raw_scores) != len(tokens):
             raise ValueError(
@@ -549,7 +551,7 @@ def gguf_rwkv(
     CONTROL, UNKNOWN, UNUSED, and BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present),
     and special token IDs."""
     meta = _require_metadata(metadata)
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not tokens:
         raise ValueError("GGUF RWKV tokenizer.ggml.tokens must not be empty.")
@@ -559,9 +561,11 @@ def gguf_rwkv(
     if pre is not None and not isinstance(pre, str):
         raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
 
-    raw_scores = meta.get("tokenizer.ggml.scores")
-    if raw_scores is not None:
-        if not isinstance(raw_scores, (list, tuple)):
+    raw_scores_val = meta.get("tokenizer.ggml.scores")
+    raw_scores: Sequence[Any] | None = None
+    if raw_scores_val is not None:
+        raw_scores = _as_seq(raw_scores_val)
+        if raw_scores is None:
             raise ValueError("GGUF RWKV tokenizer.ggml.scores must be a list of numbers or None.")
         if len(raw_scores) != len(tokens):
             raise ValueError(
@@ -616,7 +620,7 @@ def gguf_plamo2(
     and BYTE unmatchable), optional tokenizer.ggml.pre (validated as a string when present), and special token IDs.
     When BYTE fallback tokens are present, unknown option is omitted so byte fallback takes precedence."""
     meta = _require_metadata(metadata)
-    if not isinstance(tokens, (list, tuple)) or not all(isinstance(t, str) for t in tokens):
+    if not isinstance(tokens, (list, tuple)) or not all(isinstance(cast(object, t), str) for t in tokens):
         raise ValueError("GGUF tokenizer.ggml.tokens must be a list of strings.")
     if not tokens:
         raise ValueError("GGUF PLaMo2 tokenizer.ggml.tokens must not be empty.")
@@ -626,8 +630,8 @@ def gguf_plamo2(
     if pre is not None and not isinstance(pre, str):
         raise ValueError(f"GGUF tokenizer.ggml.pre must be a string or None (got {type(pre).__name__}).")
 
-    raw_scores = meta.get("tokenizer.ggml.scores")
-    if not isinstance(raw_scores, (list, tuple)):
+    raw_scores = _as_seq(meta.get("tokenizer.ggml.scores"))
+    if raw_scores is None:
         raise ValueError("GGUF PLaMo2 tokenizer.ggml.scores must be a list of numbers.")
     if len(raw_scores) != len(tokens):
         raise ValueError(

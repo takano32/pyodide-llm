@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SPARSE_BLOCK_INDEXER, sparseIndexerParams } from "../../src/runtime/shaders/sparse-attn.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/sparse_attn.wgsl");
 const WGSL_SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -71,7 +72,7 @@ function runSparseIndexerCpu(
 
 describe("sparse_attn.wgsl source & bundle parity (T1870)", () => {
   it("matches WGSL_MODULES.sparse_attn (SPARSE_BLOCK_INDEXER) and has balanced syntax", () => {
-    expect(WGSL_SOURCE.trim()).toBe(SPARSE_BLOCK_INDEXER.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(SPARSE_BLOCK_INDEXER.trim());
     expect(WGSL_SOURCE).toContain("// @module sparse_attn");
     assertBalancedDelimiters(WGSL_SOURCE);
   });

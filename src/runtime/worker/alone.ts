@@ -10,13 +10,12 @@ import { gpuRequest, benching, switchesNow } from "./request.ts";
 import { workerWentWithout } from "./outdated.ts";
 import { pooledWeights, afterCheckpoint, sharedWanted, placesOf, pooled } from "./pool.ts";
 import { told } from "../failure.ts";
-import type { Keeper, Weights } from "./weights.ts";
 import type { Dtype } from "../contracts/form.ts";
 import type { ToGpu } from "../contracts/gpu/protocol.ts";
 import type { GpuAlone, Listed } from "../contracts/messages.ts";
-import type { Llama, Options } from "../contracts/python.ts";
+import type { Bytes, Llama, Options } from "../contracts/python.ts";
 import type { Direct, Engine, GpuOnlyWeights, Header, Outside, Place, Rows, Thread } from "../forward.ts";
-import type { Reader } from "../kept.ts";
+import type { keeper, Reader } from "../kept.ts";
 import type { Tensors } from "../contracts/plan.ts";
 
 // T156: a model on the GPU alone: what forward.ts reads of it (Direct), its GPU's worker, why the GPU stopped under
@@ -32,6 +31,17 @@ export type Placed = Place & { tensors?: Tensors; stored?: number; gpuOnly?: num
 // stretch of the checkpoint (hole), what reads its rows into a memory (rows), a kept file's handle handed in (attach),
 // and the engine built on it (built)
 export type TableApart = { hole: [number, number]; rows(memory: WebAssembly.Memory): Rows; attach(reader: Reader): void; built(): void };
+// T368.3: shapes shared between worker/alone.ts and worker/weights.ts (defined here to keep imports acyclic).
+export type Write = (offset: number, chunk: Uint8Array<ArrayBuffer>) => void;
+export type Made = { llama: Llama; outside?: Outside };
+export type EngineOptions = Options & { kernels?: string; disable?: string[] };
+export type Keeper = NonNullable<Awaited<ReturnType<typeof keeper>>>;
+export type Weights =
+  | { write: Write; slice(begin: number, end: number): Uint8Array<ArrayBuffer>; llama(tokenizer: Bytes, options: EngineOptions): Made;
+    destroy(): void; direct?: undefined;
+    hole: [number, number] | null; attach(reader: Reader): void }
+  | { write: Write; llama(tokenizer: Bytes, options: EngineOptions): Made; destroy(): void; direct: GpuOnly; room: GpuOnlyWeights["room"]; drained: GpuOnlyWeights["drained"];
+    hole: [number, number] | null; attach(reader: Reader): void };
 
 // T156: the model on the GPU alone that is loading or loaded now (what gpuOnlyBuffer() made), or undefined
 let gpuOnlyNow: GpuOnly | undefined;

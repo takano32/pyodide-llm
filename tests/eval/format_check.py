@@ -256,12 +256,11 @@ CARDS_SPIECE = {"hf-japanese-large-lm-1.7b-instruction-sft", "hf-japanese-large-
 BOS_PIECES = {"hf-rakutenai-2.0-mini": "<s>", "hf-tinyswallow-1.5b": "<|endoftext|>",
               "hf-japanese-large-lm-1.7b": "</s>", "hf-japanese-large-lm-3.6b": "<s>",
               "hf-plamo-3-nict-2b-base": "<|plamo:bos|>", "hf-plamo-3-nict-8b-base": "<|plamo:bos|>"}
-# T3000 / T3053 / T3058 / T3090: catalog entries whose GGUF/config conversion is intentionally refused by the converter today.
+# T3000 / T3053 / T3058 / T3090 / T3156: catalog entries whose GGUF/config conversion is intentionally refused by the converter today.
 # (All 16 LFM2.5/LFM3 VL/Audio/Omni entries were resolved in T3058 via multimodal text-config unwrap;
-# hf-phi-4 was resolved in T3057 via COMPATIBLE_GGUF_ARCHITECTURES ("llama", "phi3") and removed in T3090.)
-UNCONVERTIBLE: dict[str, str] = {
-    "hf-deepseek-coder-v2-lite-base-q4": "model.layers.0.self_attn.q_proj.weight is (3072, 2048), not (2048, 2048)",
-}
+# hf-phi-4 was resolved in T3057 via COMPATIBLE_GGUF_ARCHITECTURES ("llama", "phi3") and removed in T3090;
+# hf-deepseek-coder-v2-lite-base-q4 was resolved in T3156 via q_lora_rank=None MLA head_dim derivation.)
+UNCONVERTIBLE: dict[str, str] = {}
 # T3142: canonical catalog task values; non-chat tasks skip chat-template comparison unless templated or pfml.
 VALID_TASKS: frozenset[str] = frozenset(
     {"text-generation", "vision", "audio", "embedding", "reranking", "seq2seq", "translation", "tts"}

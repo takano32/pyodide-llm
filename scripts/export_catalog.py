@@ -14,7 +14,7 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -71,9 +71,9 @@ def parse_cli_args(argv: list[str] | tuple[str, ...]) -> CliOptions:
 def strip_undefined(value: Any) -> Any:
     """Recursively strip None values from dicts (parity with TS stripUndefined)."""
     if isinstance(value, list):
-        return [strip_undefined(item) for item in value]
+        return [strip_undefined(item) for item in cast(list[Any], value)]
     if isinstance(value, dict):
-        return {k: strip_undefined(v) for k, v in value.items() if v is not None}
+        return {k: strip_undefined(v) for k, v in cast(dict[Any, Any], value).items() if v is not None}
     return value
 
 

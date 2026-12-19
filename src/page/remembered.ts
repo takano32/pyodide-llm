@@ -4,8 +4,9 @@
 // mark in sessionStorage) go through recall() and keep(), the only two that catch: the rest say what is kept, under
 // which name, and the receiver calls them where the worker's reports come. (isolation.ts's marks in sessionStorage are
 // under the try of the Service Worker's registration, whose catch stands for both: the page goes on unisolated.)
-import { asksBefore, entryOf } from "../models.ts";
-import type { MODELS } from "../models.ts";
+import { asksBefore } from "../models/memory.ts";
+import { indexEntryOf } from "../models/catalog-index.ts";
+import type { Entry } from "../models/builders.ts";
 import { CPU_SPEED_KEY, USAGE_KEY, threadsKey as sharedThreadsKey, usedAfter } from "../benchmark/tables/constants.ts";
 import { fromUrl, parameters, requested } from "./address.ts";
 import { SAFETENSORS } from "./repository.ts";
@@ -99,16 +100,16 @@ export const rememberUsage = (prompt: number, written: number) =>
 // in this browser when it was last used) is not started unasked.
 // (none kept, no storage (some private modes), or something else wrote there: the default; T669: an id the list had
 // is the entry it is now)
-function remembered(): typeof MODELS[number] | undefined {
+function remembered(): Entry | undefined {
   const keptModel = recall("model", (text) => parseJson(RememberedModelSchema, text), undefined);
-  const entry = entryOf(keptModel?.id);
+  const entry = indexEntryOf(keptModel?.id);
   return entry && (!asksBefore(entry) || keptModel?.kept) ? entry : undefined;
 }
 // (no storage here: the next visit opens the default)
 export function remember(entry: Model | undefined, kept = false) {
   keep("model", entry && entry.id !== "local" ? JSON.stringify({ id: entry.id, kept }) : null);
 }
-export const recalled = fromUrl || entryOf(requested) ? undefined : remembered();
+export const recalled = fromUrl || indexEntryOf(requested) ? undefined : remembered();
 
 // T1316: Canonical key specification and legacy-fallback recall helper aligned with persistence.ts.
 

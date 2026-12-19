@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from engine.layout import gated_residual_form, linear_form, moe_form, ngram_ple_form, sparse_attn_form
 
+from convert._shared_helpers import is_positive_int
 from convert.families.family import Family, refuse, rotary_dim, same
 from convert.families.llama import GGUF_NAMES
 from convert.families.llama import check as llama_check
@@ -105,7 +106,7 @@ def _parse_int_seq(value: Any, field: str, *, min_value: int = 0, max_value: int
     raw_seq: Any = value.tolist() if hasattr(value, "tolist") else value
     if not isinstance(raw_seq, Sequence):
         refuse(f"its GGUF metadata has invalid {field} ({value!r})")
-    return [_parse_int(item, field, min_value=min_value, max_value=max_value) for item in raw_seq]
+    return [_parse_int(item, field, min_value=min_value, max_value=max_value) for item in cast(Sequence[Any], raw_seq)]
 
 
 def is_mtp_tensor(name: str, *, num_hidden_layers: int | None = None) -> bool:
@@ -114,20 +115,13 @@ def is_mtp_tensor(name: str, *, num_hidden_layers: int | None = None) -> bool:
     When `num_hidden_layers` is provided, any `blk.<idx>.*` tensor with `idx >= num_hidden_layers`
     (such as `blk.40.*` when `num_hidden_layers == 40` and `nextn_predict_layers == 1`) is also treated as MTP.
     """
-    if not isinstance(name, str) or not name:
+    if not isinstance(cast(object, name), str) or not name:
         return False
     if name.startswith(_MTP_PREFIXES):
         return True
     parts = name.split(".")
     if len(parts) >= 3 and parts[0] == "blk":
-        if (
-            num_hidden_layers is not None
-            and not isinstance(num_hidden_layers, bool)
-            and isinstance(num_hidden_layers, int)
-            and num_hidden_layers > 0
-            and parts[1].isdigit()
-            and int(parts[1]) >= num_hidden_layers
-        ):
+        if is_positive_int(num_hidden_layers) and parts[1].isdigit() and int(parts[1]) >= num_hidden_layers:
             return True
         sub = parts[2]
         if sub in ("mtp", "nextn") or sub.startswith(_MTP_BLK_PREFIXES):
@@ -137,7 +131,7 @@ def is_mtp_tensor(name: str, *, num_hidden_layers: int | None = None) -> bool:
 
 def qwen4_language_model(config: Mapping[str, Any]) -> dict[str, Any]:
     """T3009.1: Unwrap Qwen4 multimodal `text_config` (or `qwen4_moe_text`) to canonical `qwen4exp_text`."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     text = config.get("text_config")
     if isinstance(text, Mapping):
@@ -145,48 +139,53 @@ def qwen4_language_model(config: Mapping[str, Any]) -> dict[str, Any]:
         return {**unwrapped, "model_type": "qwen4exp_text"}
     if config.get("model_type") == "qwen4_moe_text":
         merged: dict[str, Any] = {**config, "model_type": "qwen4exp_text"}
-        end = merged.get("eos_token_id")
-        end = end[0] if isinstance(end, list) and end else end
+        raw_end = merged.get("eos_token_id")
+        end: Any = cast(list[Any], raw_end)[0] if isinstance(raw_end, list) and raw_end else cast(Any, raw_end)
         if merged.get("bos_token_id") is None and isinstance(end, int) and not isinstance(end, bool) and end >= 0:
             merged["bos_token_id"] = end
         return merged
     return config if isinstance(config, dict) else dict(config)
 
 
-def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
-    """Extract Qwen4 (`qwen4exp`) config.json fields from GGUF metadata, reusing Qwen3.5 MoE metadata."""
-    if not callable(key):
-        refuse("its GGUF metadata reader is not callable")
-    cfg: dict[str, Any] = moe_gguf_config(key, tensors, base_fn=qwen35_gguf_config)
-    raw_gate_type = key("ssm.output_gate_type", None)
-    cfg["output_gate_type"] = str(raw_gate_type) if raw_gate_type is not None else "sigmoid"
+def _qwen4_tshape(tensors_map: Mapping[str, Any], name: str) -> tuple[int, ...] | None:
+    entry = tensors_map.get(name)
+    if isinstance(entry, Mapping) and "shape" in entry:
+        return tuple(int(v) for v in cast(Mapping[str, Any], entry)["shape"])
+    return None
 
-    # T3009.1: Exclude MTP (nextn) layers from the main layer count (`block_count` includes `nextn_predict_layers`).
+
+def _qwen4_parse_compress_ratio(key: Callable[..., Any]) -> int:
+    compress_ratios_raw = key("attention.compress_ratios", None)
+    if compress_ratios_raw is None:
+        return 4
+    ratios = _parse_int_seq(
+        compress_ratios_raw,
+        "attention.compress_ratios",
+        min_value=0,
+        max_value=MAX_SPARSE_BLOCK_SIZE,
+    )
+    positive_ratios = [r for r in ratios if r > 0]
+    return positive_ratios[0] if positive_ratios else 4
+
+
+def _qwen4_apply_nextn_layers(key: Callable[..., Any], cfg: dict[str, Any]) -> None:
+    """T3009.1: Exclude MTP (nextn) layers from the main layer count (`block_count` includes `nextn_predict_layers`)."""
     raw_nextn = key("nextn_predict_layers", None)
-    if raw_nextn is not None and "mtp_num_hidden_layers" not in cfg:
-        nextn = _parse_int(raw_nextn, "nextn_predict_layers", min_value=0, max_value=MAX_NEXTN_LAYERS)
-        cfg["mtp_num_hidden_layers"] = nextn
-        if nextn > 0:
-            blocks = _parse_int(cfg.get("num_hidden_layers"), "block_count", min_value=1)
-            if blocks <= nextn:
-                refuse(f"its GGUF metadata has block_count ({blocks}) <= nextn_predict_layers ({nextn})")
-            cfg["num_hidden_layers"] = blocks - nextn
+    if raw_nextn is None or "mtp_num_hidden_layers" in cfg:
+        return
+    nextn = _parse_int(raw_nextn, "nextn_predict_layers", min_value=0, max_value=MAX_NEXTN_LAYERS)
+    cfg["mtp_num_hidden_layers"] = nextn
+    if nextn > 0:
+        blocks = _parse_int(cfg.get("num_hidden_layers"), "block_count", min_value=1)
+        if blocks <= nextn:
+            refuse(f"its GGUF metadata has block_count ({blocks}) <= nextn_predict_layers ({nextn})")
+        cfg["num_hidden_layers"] = blocks - nextn
 
-    # T3009.1: Real `qwen4exp.attention.indexer.*` schema, with legacy `sparse_attn.*` fallback.
+
+def _qwen4_parse_sparse_attn(key: Callable[..., Any], cfg: dict[str, Any]) -> None:
+    """T3009.1: Real `qwen4exp.attention.indexer.*` schema, with legacy `sparse_attn.*` fallback."""
     indexer_heads = key("attention.indexer.head_count", None)
     if indexer_heads is not None:
-        compress_ratio = 4
-        compress_ratios_raw = key("attention.compress_ratios", None)
-        if compress_ratios_raw is not None:
-            ratios = _parse_int_seq(
-                compress_ratios_raw,
-                "attention.compress_ratios",
-                min_value=0,
-                max_value=MAX_SPARSE_BLOCK_SIZE,
-            )
-            positive_ratios = [r for r in ratios if r > 0]
-            if positive_ratios:
-                compress_ratio = positive_ratios[0]
         cfg["sparse_attn"] = {
             "index_heads": _parse_int(
                 indexer_heads,
@@ -200,7 +199,7 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
                 min_value=1,
                 max_value=MAX_SPARSE_DIM,
             ),
-            "block_size": compress_ratio,
+            "block_size": _qwen4_parse_compress_ratio(key),
             "top_blocks": _parse_int(
                 key("attention.indexer.top_k", 2048),
                 "attention.indexer.top_k",
@@ -208,38 +207,35 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
                 max_value=MAX_SPARSE_TOP_BLOCKS,
             ),
         }
-    else:
-        idx_heads = key("sparse_attn.index_heads", None)
-        if idx_heads is not None:
-            cfg["sparse_attn"] = {
-                "index_heads": _parse_int(idx_heads, "sparse_attn.index_heads", min_value=1, max_value=MAX_SPARSE_HEADS),
-                "index_dim": _parse_int(
-                    key("sparse_attn.index_dim", 128), "sparse_attn.index_dim", min_value=1, max_value=MAX_SPARSE_DIM
-                ),
-                "block_size": _parse_int(
-                    key("sparse_attn.block_size", 4),
-                    "sparse_attn.block_size",
-                    min_value=1,
-                    max_value=MAX_SPARSE_BLOCK_SIZE,
-                ),
-                "top_blocks": _parse_int(
-                    key("sparse_attn.top_blocks", 512),
-                    "sparse_attn.top_blocks",
-                    min_value=1,
-                    max_value=MAX_SPARSE_TOP_BLOCKS,
-                ),
-            }
+        return
+    idx_heads = key("sparse_attn.index_heads", None)
+    if idx_heads is not None:
+        cfg["sparse_attn"] = {
+            "index_heads": _parse_int(idx_heads, "sparse_attn.index_heads", min_value=1, max_value=MAX_SPARSE_HEADS),
+            "index_dim": _parse_int(
+                key("sparse_attn.index_dim", 128), "sparse_attn.index_dim", min_value=1, max_value=MAX_SPARSE_DIM
+            ),
+            "block_size": _parse_int(
+                key("sparse_attn.block_size", 4),
+                "sparse_attn.block_size",
+                min_value=1,
+                max_value=MAX_SPARSE_BLOCK_SIZE,
+            ),
+            "top_blocks": _parse_int(
+                key("sparse_attn.top_blocks", 512),
+                "sparse_attn.top_blocks",
+                min_value=1,
+                max_value=MAX_SPARSE_TOP_BLOCKS,
+            ),
+        }
 
-    # T3009.1: Real `qwen4exp.hyper_connection.*` schema, with legacy `gated_residual.*` fallback.
+
+def _qwen4_parse_gated_residual(key: Callable[..., Any], cfg: dict[str, Any]) -> None:
+    """T3009.1: Real `qwen4exp.hyper_connection.*` schema, with legacy `gated_residual.*` fallback."""
     hc_count = key("hyper_connection.count", None)
     if hc_count is not None:
         cfg["gated_residual"] = {
-            "streams": _parse_int(
-                hc_count,
-                "hyper_connection.count",
-                min_value=2,
-                max_value=MAX_GATED_STREAMS,
-            ),
+            "streams": _parse_int(hc_count, "hyper_connection.count", min_value=2, max_value=MAX_GATED_STREAMS),
             "rank": _parse_int(
                 key("hyper_connection.low_rank", 256),
                 "hyper_connection.low_rank",
@@ -247,17 +243,19 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
                 max_value=MAX_GATED_RANK,
             ),
         }
-    else:
-        gr_streams = key("gated_residual.streams", None)
-        if gr_streams is not None:
-            cfg["gated_residual"] = {
-                "streams": _parse_int(gr_streams, "gated_residual.streams", min_value=2, max_value=MAX_GATED_STREAMS),
-                "rank": _parse_int(
-                    key("gated_residual.rank", 256), "gated_residual.rank", min_value=1, max_value=MAX_GATED_RANK
-                ),
-            }
+        return
+    gr_streams = key("gated_residual.streams", None)
+    if gr_streams is not None:
+        cfg["gated_residual"] = {
+            "streams": _parse_int(gr_streams, "gated_residual.streams", min_value=2, max_value=MAX_GATED_STREAMS),
+            "rank": _parse_int(
+                key("gated_residual.rank", 256), "gated_residual.rank", min_value=1, max_value=MAX_GATED_RANK
+            ),
+        }
 
-    # T3009.1: Real `qwen4exp.ple.*` schema.
+
+def _qwen4_parse_ple_metadata(key: Callable[..., Any], cfg: dict[str, Any]) -> None:
+    """T3009.1: Real `qwen4exp.ple.*` schema and legacy `ngram_ple.*` schema."""
     ple_layers_raw = key("ple.layers", None)
     ple_ngram_raw = key("ple.ngram_size", None)
     ple_vocab_raw = key("ple.head_vocab_sizes", None)
@@ -274,38 +272,27 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
             ple_cfg["layers"] = _parse_int_seq(
                 ple_layers_raw, "ple.layers", min_value=0, max_value=MAX_NGRAM_TARGET_LAYER
             )
-        ple_conv = key("ple.conv_kernel", None)
-        if ple_conv is not None:
-            ple_cfg["conv_kernel"] = _parse_int(ple_conv, "ple.conv_kernel", min_value=1, max_value=MAX_NGRAM_N)
-        ple_heads = key("ple.heads_per_ngram", None)
-        if ple_heads is not None:
-            ple_cfg["heads_per_ngram"] = _parse_int(
-                ple_heads, "ple.heads_per_ngram", min_value=1, max_value=MAX_SPARSE_HEADS
-            )
-        ple_dim = key("embedding_length_per_layer_input", None)
-        if ple_dim is not None:
-            ple_cfg["embed_dim"] = _parse_int(
-                ple_dim, "embedding_length_per_layer_input", min_value=1, max_value=MAX_NGRAM_DIM
-            )
-        if ple_vocab_raw is not None:
-            ple_cfg["head_vocab_sizes"] = _parse_int_seq(
-                ple_vocab_raw, "ple.head_vocab_sizes", min_value=1, max_value=MAX_NGRAM_BUCKETS
-            )
-        ple_offsets_raw = key("ple.head_offsets", None)
-        if ple_offsets_raw is not None:
-            ple_cfg["head_offsets"] = _parse_int_seq(ple_offsets_raw, "ple.head_offsets", min_value=0)
-        ple_mults_raw = key("ple.layer_multipliers", None)
-        if ple_mults_raw is not None:
-            ple_cfg["layer_multipliers"] = _parse_int_seq(ple_mults_raw, "ple.layer_multipliers", min_value=1)
-        ple_eos = key("ple.eos_token_id", None)
-        if ple_eos is not None:
-            ple_cfg["eos_token_id"] = _parse_int(ple_eos, "ple.eos_token_id", min_value=0)
-        ple_img = key("ple.image_token_id", None)
-        if ple_img is not None:
-            ple_cfg["image_token_id"] = _parse_int(ple_img, "ple.image_token_id", min_value=0)
+        int_fields: tuple[tuple[str, str, int, int | None], ...] = (
+            ("ple.conv_kernel", "conv_kernel", 1, MAX_NGRAM_N),
+            ("ple.heads_per_ngram", "heads_per_ngram", 1, MAX_SPARSE_HEADS),
+            ("embedding_length_per_layer_input", "embed_dim", 1, MAX_NGRAM_DIM),
+            ("ple.eos_token_id", "eos_token_id", 0, None),
+            ("ple.image_token_id", "image_token_id", 0, None),
+        )
+        for meta_key, cfg_key, min_val, max_val in int_fields:
+            raw_val = key(meta_key, None)
+            if raw_val is not None:
+                ple_cfg[cfg_key] = _parse_int(raw_val, meta_key, min_value=min_val, max_value=max_val)
+        seq_fields: tuple[tuple[str, str, Any, int, int | None], ...] = (
+            ("ple.head_vocab_sizes", "head_vocab_sizes", ple_vocab_raw, 1, MAX_NGRAM_BUCKETS),
+            ("ple.head_offsets", "head_offsets", key("ple.head_offsets", None), 0, None),
+            ("ple.layer_multipliers", "layer_multipliers", key("ple.layer_multipliers", None), 1, None),
+        )
+        for meta_key, cfg_key, raw_seq, min_val, max_val in seq_fields:
+            if raw_seq is not None:
+                ple_cfg[cfg_key] = _parse_int_seq(raw_seq, meta_key, min_value=min_val, max_value=max_val)
         cfg["ple"] = ple_cfg
 
-    # Legacy `ngram_ple.*` schema (preserved for backwards compatibility).
     ple_buckets = key("ngram_ple.buckets", None)
     if ple_buckets is not None:
         quant = normalize_ngram_ple_quant(key("ngram_ple.quant", "int8"))
@@ -326,140 +313,158 @@ def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
             ),
             "quant": quant,
         }
-    # T3009.3, T3009.4, T3014: Enable checkpoint weight slots when the GGUF carries HC / shared_gate / indexer / PLE tensors,
-    # inferring shapes cleanly even when metadata keys are omitted (aligned with `qwen4_enrich_form_from_source`).
-    if isinstance(tensors, Mapping):
-        n_main = cfg.get("num_hidden_layers")
 
-        def _tshape(name: str) -> tuple[int, ...] | None:
-            entry = tensors.get(name)
-            if isinstance(entry, Mapping) and "shape" in entry:
-                return tuple(int(v) for v in entry["shape"])
-            return None
 
-        if "output_hc_norm.weight" in tensors or "blk.0.hc_attn_norm.weight" in tensors:
-            if "gated_residual" in cfg:
-                cfg["gated_residual"] = {**cfg["gated_residual"], "hyper_connections": True}
-            else:
-                dim = int(cfg.get("hidden_size") or 0)
-                norm_s = _tshape("output_hc_norm.weight") or _tshape("blk.0.hc_attn_norm.weight")
-                streams = (
-                    norm_s[0] // dim
-                    if (norm_s and dim > 0 and norm_s[0] % dim == 0 and norm_s[0] // dim >= 2)
-                    else 4
-                )
-                down_s = _tshape("output_hc_down.weight")
-                up_s = _tshape("blk.0.hc_attn_up.weight")
-                di_s = _tshape("blk.0.hc_attn_down_inject.weight")
-                if down_s and len(down_s) >= 1 and down_s[0] >= 1:
-                    rank = down_s[0]
-                elif up_s and len(up_s) >= 2 and up_s[1] >= 1:
-                    rank = up_s[1]
-                elif di_s and len(di_s) >= 1 and di_s[0] > streams:
-                    rank = di_s[0] - streams
-                else:
-                    rank = 256
-                cfg["gated_residual"] = {"streams": streams, "rank": rank, "hyper_connections": True}
+def _qwen4_infer_hc_from_tensors(tensors_map: Mapping[str, Any], cfg: dict[str, Any]) -> None:
+    if "output_hc_norm.weight" not in tensors_map and "blk.0.hc_attn_norm.weight" not in tensors_map:
+        return
+    if "gated_residual" in cfg:
+        cfg["gated_residual"] = {**cfg["gated_residual"], "hyper_connections": True}
+        return
+    dim = int(cfg.get("hidden_size") or 0)
+    norm_s = _qwen4_tshape(tensors_map, "output_hc_norm.weight") or _qwen4_tshape(tensors_map, "blk.0.hc_attn_norm.weight")
+    streams = (
+        norm_s[0] // dim
+        if (norm_s and dim > 0 and norm_s[0] % dim == 0 and norm_s[0] // dim >= 2)
+        else 4
+    )
+    down_s = _qwen4_tshape(tensors_map, "output_hc_down.weight")
+    up_s = _qwen4_tshape(tensors_map, "blk.0.hc_attn_up.weight")
+    di_s = _qwen4_tshape(tensors_map, "blk.0.hc_attn_down_inject.weight")
+    if down_s and len(down_s) >= 1 and down_s[0] >= 1:
+        rank = down_s[0]
+    elif up_s and len(up_s) >= 2 and up_s[1] >= 1:
+        rank = up_s[1]
+    elif di_s and len(di_s) >= 1 and di_s[0] > streams:
+        rank = di_s[0] - streams
+    else:
+        rank = 256
+    cfg["gated_residual"] = {"streams": streams, "rank": rank, "hyper_connections": True}
 
-        if "blk.0.ffn_gate_inp_shexp.weight" in tensors:
-            cfg["moe_shared_gate"] = True
 
-        idx_layers = sorted(
-            int(name.split(".")[1])
-            for name in tensors
-            if name.startswith("blk.")
-            and name.endswith(".indexer.q_proj.weight")
-            and len(name.split(".")) == 5
-            and name.split(".")[1].isdigit()
-            and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
+def _qwen4_infer_indexer_from_tensors(
+    key: Callable[..., Any],
+    tensors_map: Mapping[str, Any],
+    cfg: dict[str, Any],
+    n_main: Any,
+) -> None:
+    idx_layers = sorted(
+        int(name.split(".")[1])
+        for name in tensors_map
+        if name.startswith("blk.")
+        and name.endswith(".indexer.q_proj.weight")
+        and len(name.split(".")) == 5
+        and name.split(".")[1].isdigit()
+        and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
+    )
+    if not idx_layers:
+        return
+    if "sparse_attn" in cfg:
+        cfg["sparse_attn"] = {**cfg["sparse_attn"], "weights": True}
+        return
+    first_idx = idx_layers[0]
+    k_s = _qwen4_tshape(tensors_map, f"blk.{first_idx}.indexer.k_proj.weight")
+    q_s = _qwen4_tshape(tensors_map, f"blk.{first_idx}.indexer.q_proj.weight")
+    idx_dim = (
+        k_s[0]
+        if (k_s and k_s[0] >= 1)
+        else _parse_int(
+            key("attention.indexer.key_length", 128),
+            "attention.indexer.key_length",
+            min_value=1,
+            max_value=MAX_SPARSE_DIM,
         )
-        if idx_layers:
-            if "sparse_attn" in cfg:
-                cfg["sparse_attn"] = {**cfg["sparse_attn"], "weights": True}
-            else:
-                first_idx = idx_layers[0]
-                k_s = _tshape(f"blk.{first_idx}.indexer.k_proj.weight")
-                q_s = _tshape(f"blk.{first_idx}.indexer.q_proj.weight")
-                idx_dim = (
-                    k_s[0]
-                    if (k_s and k_s[0] >= 1)
-                    else _parse_int(
-                        key("attention.indexer.key_length", 128),
-                        "attention.indexer.key_length",
-                        min_value=1,
-                        max_value=MAX_SPARSE_DIM,
-                    )
-                )
-                idx_heads = (
-                    q_s[0] // idx_dim
-                    if (q_s and idx_dim > 0 and q_s[0] >= idx_dim and q_s[0] % idx_dim == 0)
-                    else 4
-                )
-                compress_ratio = 4
-                compress_ratios_raw = key("attention.compress_ratios", None)
-                if compress_ratios_raw is not None:
-                    ratios = _parse_int_seq(
-                        compress_ratios_raw,
-                        "attention.compress_ratios",
-                        min_value=0,
-                        max_value=MAX_SPARSE_BLOCK_SIZE,
-                    )
-                    positive_ratios = [r for r in ratios if r > 0]
-                    if positive_ratios:
-                        compress_ratio = positive_ratios[0]
-                top_blocks = _parse_int(
-                    key("attention.indexer.top_k", 2048),
-                    "attention.indexer.top_k",
-                    min_value=1,
-                    max_value=MAX_SPARSE_TOP_BLOCKS,
-                )
-                cfg["sparse_attn"] = {
-                    "index_heads": idx_heads,
-                    "index_dim": idx_dim,
-                    "block_size": compress_ratio,
-                    "top_blocks": top_blocks,
-                    "weights": True,
-                }
+    )
+    idx_heads = (
+        q_s[0] // idx_dim
+        if (q_s and idx_dim > 0 and q_s[0] >= idx_dim and q_s[0] % idx_dim == 0)
+        else 4
+    )
+    top_blocks = _parse_int(
+        key("attention.indexer.top_k", 2048),
+        "attention.indexer.top_k",
+        min_value=1,
+        max_value=MAX_SPARSE_TOP_BLOCKS,
+    )
+    cfg["sparse_attn"] = {
+        "index_heads": idx_heads,
+        "index_dim": idx_dim,
+        "block_size": _qwen4_parse_compress_ratio(key),
+        "top_blocks": top_blocks,
+        "weights": True,
+    }
 
-        if "per_layer_token_embd.weight" in tensors:
-            ple_conv_layers = sorted(
-                int(name.split(".")[1])
-                for name in tensors
-                if name.startswith("blk.")
-                and name.endswith(".ple_conv1d.weight")
-                and len(name.split(".")) == 4
-                and name.split(".")[1].isdigit()
-                and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
-            )
-            if ple_conv_layers:
-                emb_shape = tensors["per_layer_token_embd.weight"]["shape"]
-                buckets = int(emb_shape[0])
-                embed_dim = int(emb_shape[1]) if len(emb_shape) >= 2 else int(cfg["hidden_size"])
-                conv_shape = tensors[f"blk.{ple_conv_layers[0]}.ple_conv1d.weight"]["shape"]
-                inferred_conv_k = int(conv_shape[-1])
-                ple_meta = cfg.get("ple", {})
-                target_layers = list(ple_meta.get("layers") or ple_conv_layers)
-                ngram_cfg: dict[str, Any] = {
-                    **(cfg.get("ngram_ple") or {}),
-                    "n": int(ple_meta.get("ngram_size", (cfg.get("ngram_ple") or {}).get("n", 3))),
-                    "buckets": buckets,
-                    "dim": int(cfg["hidden_size"]),
-                    "embed_dim": embed_dim,
-                    "target_layer": int(target_layers[0]),
-                    "layers": target_layers,
-                    "conv_kernel": int(ple_meta.get("conv_kernel", inferred_conv_k)),
-                    "quant": str((cfg.get("ngram_ple") or {}).get("quant", "int8")),
-                    "weights": True,
-                }
-                key_entry = tensors.get(f"blk.{ple_conv_layers[0]}.ple_key.weight")
-                if key_entry is not None and len(key_entry["shape"]) >= 2:
-                    proj_dim = int(key_entry["shape"][1])
-                    if proj_dim != embed_dim:
-                        ngram_cfg["proj_dim"] = proj_dim
-                for opt_key in ("heads_per_ngram", "head_vocab_sizes", "head_offsets", "layer_multipliers"):
-                    if opt_key in ple_meta:
-                        ngram_cfg[opt_key] = ple_meta[opt_key]
-                cfg["ngram_ple"] = ngram_cfg
+
+def _qwen4_infer_ple_from_tensors(
+    tensors_map: Mapping[str, Any],
+    cfg: dict[str, Any],
+    n_main: Any,
+) -> None:
+    if "per_layer_token_embd.weight" not in tensors_map:
+        return
+    ple_conv_layers = sorted(
+        int(name.split(".")[1])
+        for name in tensors_map
+        if name.startswith("blk.")
+        and name.endswith(".ple_conv1d.weight")
+        and len(name.split(".")) == 4
+        and name.split(".")[1].isdigit()
+        and (not isinstance(n_main, int) or int(name.split(".")[1]) < n_main)
+    )
+    if not ple_conv_layers:
+        return
+    emb_shape = tensors_map["per_layer_token_embd.weight"]["shape"]
+    buckets = int(emb_shape[0])
+    embed_dim = int(emb_shape[1]) if len(emb_shape) >= 2 else int(cfg["hidden_size"])
+    conv_shape = tensors_map[f"blk.{ple_conv_layers[0]}.ple_conv1d.weight"]["shape"]
+    inferred_conv_k = int(conv_shape[-1])
+    ple_meta: dict[str, Any] = cfg.get("ple", {})
+    existing_ngram: dict[str, Any] = cfg.get("ngram_ple") or {}
+    target_layers = list(ple_meta.get("layers") or ple_conv_layers)
+    ngram_cfg: dict[str, Any] = {
+        **existing_ngram,
+        "n": int(ple_meta.get("ngram_size", existing_ngram.get("n", 3))),
+        "buckets": buckets,
+        "dim": int(cfg["hidden_size"]),
+        "embed_dim": embed_dim,
+        "target_layer": int(target_layers[0]),
+        "layers": target_layers,
+        "conv_kernel": int(ple_meta.get("conv_kernel", inferred_conv_k)),
+        "quant": str(existing_ngram.get("quant", "int8")),
+        "weights": True,
+    }
+    key_entry = tensors_map.get(f"blk.{ple_conv_layers[0]}.ple_key.weight")
+    if key_entry is not None and len(key_entry["shape"]) >= 2:
+        proj_dim = int(key_entry["shape"][1])
+        if proj_dim != embed_dim:
+            ngram_cfg["proj_dim"] = proj_dim
+    for opt_key in ("heads_per_ngram", "head_vocab_sizes", "head_offsets", "layer_multipliers"):
+        if opt_key in ple_meta:
+            ngram_cfg[opt_key] = ple_meta[opt_key]
+    cfg["ngram_ple"] = ngram_cfg
+
+
+def qwen4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
+    """Extract Qwen4 (`qwen4exp`) config.json fields from GGUF metadata, reusing Qwen3.5 MoE metadata."""
+    if not callable(key):
+        refuse("its GGUF metadata reader is not callable")
+    cfg: dict[str, Any] = moe_gguf_config(key, tensors, base_fn=qwen35_gguf_config)
+    raw_gate_type = key("ssm.output_gate_type", None)
+    cfg["output_gate_type"] = str(raw_gate_type) if raw_gate_type is not None else "sigmoid"
+
+    _qwen4_apply_nextn_layers(key, cfg)
+    _qwen4_parse_sparse_attn(key, cfg)
+    _qwen4_parse_gated_residual(key, cfg)
+    _qwen4_parse_ple_metadata(key, cfg)
+
+    if isinstance(tensors, Mapping):
+        tensors_map = cast(Mapping[str, Any], tensors)
+        n_main = cfg.get("num_hidden_layers")
+        _qwen4_infer_hc_from_tensors(tensors_map, cfg)
+        if "blk.0.ffn_gate_inp_shexp.weight" in tensors_map:
+            cfg["moe_shared_gate"] = True
+        _qwen4_infer_indexer_from_tensors(key, tensors_map, cfg, n_main)
+        _qwen4_infer_ple_from_tensors(tensors_map, cfg, n_main)
 
     return cfg
 
@@ -518,7 +523,7 @@ def qwen4_defaults(config: Mapping[str, Any]) -> dict[str, Any]:
 
 def qwen4_check(config: Mapping[str, Any]) -> None:
     """T3009.4: Validate Qwen4 MoE config (allows sigmoid linear-attention norm gating alongside silu/swish)."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     llama_check(config)
     lin = linear_form(qwen35_linear(config))
@@ -548,10 +553,12 @@ def qwen4_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def qwen4_moe_form(config: Mapping[str, Any]) -> dict[str, Any]:
     """T3009.4: Qwen4 MoE form with optional shared_gate flag."""
     m = moe_from_config(config)
-    assert m is not None
+    if m is None:
+        raise ValueError("Qwen4 MoE config did not produce a valid MoE form")
     if config.get("moe_shared_gate") and m["shared"] > 0:
         updated = moe_form({**m, "shared_gate": True})
-        assert updated is not None
+        if updated is None:
+            raise ValueError("Qwen4 MoE config with shared_gate did not produce a valid MoE form")
         return updated
     return m
 
@@ -576,15 +583,16 @@ def qwen4_enrich_form_from_source(config: Mapping[str, Any], source: Any, form: 
     tensors = getattr(source, "tensors", source)
     if not isinstance(tensors, Mapping):
         return
-    source = tensors
+    source_map = cast(Mapping[str, Any], tensors)
+    source = source_map
     base = "model.language_model." if "model.language_model.embed_tokens.weight" in source else "model."
     n_layers = int(config["num_hidden_layers"])
     dim = int(config["hidden_size"])
 
     def _shape(name: str) -> tuple[int, ...] | None:
-        entry = source.get(name)
+        entry = source_map.get(name)
         if isinstance(entry, Mapping) and "shape" in entry:
-            return tuple(int(v) for v in entry["shape"])
+            return tuple(int(v) for v in cast(Mapping[str, Any], entry)["shape"])
         return None
 
     # 1. Hyper-Connections
@@ -648,7 +656,7 @@ def qwen4_enrich_form_from_source(config: Mapping[str, Any], source: Any, form: 
             key_s = _shape(f"{prefix_layers}{ple_layers[0]}.ple.key.weight")
             existing = dict(form.get("ngram_ple") or {})
             raw_ple = config.get("ple")
-            ple_meta: Mapping[str, Any] = raw_ple if isinstance(raw_ple, Mapping) else {}
+            ple_meta: Mapping[str, Any] = cast(Mapping[str, Any], raw_ple) if isinstance(raw_ple, Mapping) else {}
             buckets = emb_s[0] if emb_s else int(existing.get("buckets", 1))
             embed_dim = emb_s[1] if (emb_s and len(emb_s) >= 2) else int(existing.get("embed_dim", dim))
             conv_k = conv_s[-1] if conv_s else int(existing.get("conv_kernel", config.get("ple_conv_kernel_size", 4)))

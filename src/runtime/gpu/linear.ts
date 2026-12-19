@@ -7,8 +7,7 @@
 // (a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 import { STORAGE, COPY_DST, COPY_SRC, MAP_READ, within, buffer, uniform, normShape as headNorm, pipelineOf, bind, dispatch } from "./device.ts";
 import { ENGINE } from "../shaders/engine.ts";
-import type { GpuKind, Quantizing } from "./kinds.ts";
-import type { Pass } from "./device.ts";
+import type { GpuKind, Pass, Quantizing } from "./device.ts";
 
 // T565: the bundles of places' states of stateSize floats each, no bundle more than most bytes (a place a bundle at the
 // least): every bundle's bytes, and a place's bundle and its first float in it

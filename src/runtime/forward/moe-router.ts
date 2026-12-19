@@ -1,6 +1,8 @@
 // forward/moe-router.ts (T3116): DeepSeek-V3 / Moonlight sigmoid group-limited Top-K MoE router
 // and routed_scaling_factor helper matching src/python/engine/moe.py (T3067).
 
+import { assertAllFinite, assertPositiveInt } from "./classic-ops.ts";
+
 export type MoeRouterAct = "softmax" | "sigmoid";
 
 export type MoeRouteOptions = {
@@ -32,23 +34,9 @@ function sigmoidF32(x: number): number {
   return Math.fround(1 / (1 + Math.exp(neg)));
 }
 
-function assertPositiveInt(value: number, name: string): void {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a positive integer, got ${value}.`);
-  }
-}
-
 function assertPositiveFinite(value: number, name: string): void {
   if (!Number.isFinite(value) || value <= 0) {
     throw new Error(`${name} must be a positive finite number, got ${value}.`);
-  }
-}
-
-function assertAllFinite(buf: Float32Array, len: number, name: string): void {
-  for (let i = 0; i < len; i++) {
-    if (!Number.isFinite(buf[i])) {
-      throw new Error(`${name}[${i}] must be finite, got ${buf[i]}.`);
-    }
   }
 }
 

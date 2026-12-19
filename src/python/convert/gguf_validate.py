@@ -1,8 +1,11 @@
 # convert/gguf_validate.py (T1122): GGUF metadata agreement, RoPE frequency validation, and rotated-basis validation.
 import math
+from collections.abc import Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
 from engine.layers import rope_frequencies, sign_bits
+from numpy.typing import NDArray
 
 from convert.config import head_size, normalize, yarn
 from convert.families import (
@@ -25,16 +28,25 @@ GGUF_ROTATED = ("attn_q", "attn_k", "attn_v", "attn_output", "attn_qkv", "attn_g
                 "ffn_down")
 
 
-def gguf_rotated(metadata, tensors, more_value_heads=False):
+def gguf_rotated(
+    metadata: Mapping[str, Any],
+    tensors: Mapping[str, Mapping[str, Any]],
+    more_value_heads: bool = False,
+) -> dict[str, Any] | None:
     """T237: the rotated basis a GGUF of Prism ML's says its matrices are in (prism.hadamard.*), as FORM's "rotated"
     ({"block", "signs": {width: sign_bits()}}), or None where it says none."""
-    said = lambda name, default=None: metadata.get(f"prism.hadamard.{name}", default)
+    def said(name: str, default: Any = None) -> Any:
+        return metadata.get(f"prism.hadamard.{name}", default)
+
     version = said("version")
     if version is None:
         if any(key.startswith("prism.hadamard.") for key in metadata):
             raise ValueError("This GGUF says a rotated basis without its version.")
         return None
-    refuse = lambda why: ValueError(f"This GGUF's rotated basis is not one the engine computes in: {why}.")
+
+    def refuse(why: str) -> ValueError:
+        return ValueError(f"This GGUF's rotated basis is not one the engine computes in: {why}.")
+
     tied = bool(said("tied_output", False))
     if version not in (1, 2) or (version == 2) != tied or (tied and "output.weight" in tensors):
         raise refuse(f"version {version}{' with a tied output' if tied else ''}")
@@ -43,10 +55,13 @@ def gguf_rotated(metadata, tensors, more_value_heads=False):
     block = said("block_size")
     if not isinstance(block, int) or block < 1 or block & (block - 1):
         raise refuse(f"blocks of {block}")
-    parts = lambda name: name.split(".")
+
+    def parts(name: str) -> list[str]:
+        return name.split(".")
+
     folded = {name for name in tensors if name == "output.weight" or (
         len(parts(name)) == 4 and parts(name)[0] == "blk" and parts(name)[2] in GGUF_ROTATED and parts(name)[3] == "weight")}
-    names = set(said("weight_names", []))
+    names: set[str] = set(said("weight_names", []))
     if names != folded:
         odd = sorted(names ^ folded)
         raise refuse(f"it rotates {'' if odd[0] in names else 'not '}{odd[0]}")
@@ -54,12 +69,15 @@ def gguf_rotated(metadata, tensors, more_value_heads=False):
         raise refuse("the embedding's rows are not the only ones to turn back")
     if more_value_heads and not said("gdn_v_grouped", False):
         raise refuse("a linear-attention layer's output matrix in llama.cpp's order of value heads")
-    widths = sorted({tensors[name]["shape"][-1] for name in folded | {"token_embd.weight"}})
+    widths: list[int] = sorted({int(tensors[name]["shape"][-1]) for name in folded | {"token_embd.weight"}})
     mode = said("sign_mode")
+    signs: dict[int, NDArray[Any]]
     if mode == "identity":
         signs = {width: np.ones(width) for width in widths}
     elif mode == "explicit":
-        values, signs, at = np.asarray(said("sign_values", []), dtype=np.int64), {}, 0
+        values = np.asarray(said("sign_values", []), dtype=np.int64)
+        signs = {}
+        at = 0
         for width in said("sign_widths", []):
             signs[int(width)] = values[at:at + int(width)]
             at += int(width)
@@ -73,21 +91,26 @@ def gguf_rotated(metadata, tensors, more_value_heads=False):
     return {"block": block, "signs": {str(width): sign_bits(signs[width]) for width in widths}}
 
 
-def attn_factor_taken(own, original):
+def attn_factor_taken(own: dict[str, Any], original: Mapping[str, Any]) -> dict[str, Any]:
     """T683: the config a GGUF's reading gave (own: gguf_model()'s) with the attn_factor of the original's yarn where
     the GGUF's yarn says none, and DeepSeek-V2's yarn_log_multiplier (= 0.1 * mscale_all_dim) reconciled with original."""
     ours = own.get("rope_scaling")
-    if not isinstance(ours, dict) or ours.get("rope_type", ours.get("type")) != "yarn":
+    if not isinstance(ours, dict):
         return own
-    theirs = None
+    ours_dict = cast(dict[str, Any], ours)
+    if ours_dict.get("rope_type", ours_dict.get("type")) != "yarn":
+        return own
+    theirs: dict[str, Any] | None = None
     for key in ("rope_scaling", "rope_parameters"):
         cand = original.get(key)
-        if isinstance(cand, dict) and cand.get("rope_type", cand.get("type")) == "yarn":
-            theirs = cand
-            break
+        if isinstance(cand, dict):
+            cand_dict = cast(dict[str, Any], cand)
+            if cand_dict.get("rope_type", cand_dict.get("type")) == "yarn":
+                theirs = cand_dict
+                break
     if theirs is None:
         return own
-    updated = dict(ours)
+    updated = dict(ours_dict)
     changed = False
     if "attn_factor" not in updated and theirs.get("attn_factor") is not None:
         updated["attn_factor"] = theirs["attn_factor"]
@@ -111,12 +134,14 @@ def attn_factor_taken(own, original):
     return {**own, "rope_scaling": updated} if changed else own
 
 
-def _agreed_number(value):
+def _agreed_number(value: Any) -> str:
     return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
 
-def _agreed_runs(layers):
-    runs, start, prev = [], None, None
+def _agreed_runs(layers: Sequence[int]) -> str:
+    runs: list[str] = []
+    start: int | None = None
+    prev: int | None = None
     for n in layers:
         if start is None or prev is None:
             start = prev = n
@@ -130,16 +155,20 @@ def _agreed_runs(layers):
     return ", ".join(runs)
 
 
-def _agreed_words(value):
+def _agreed_words(value: Any) -> str:
     """T510: a value of gguf_agrees() in words rather than a Python repr (None, a local-layers dict, a RoPE scaling tuple)."""
     if value is None:
         return "none"
-    if isinstance(value, dict) and {"layers", "window", "rope_theta"} <= set(value):
-        return (f"layers {_agreed_runs(value['layers'])} with a window of {value['window']} "
-                f"and a RoPE base of {_agreed_number(value['rope_theta'])}")
-    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
-        return f"{value[0]} by {_agreed_number(value[1])}"
-    return str(value)
+    if isinstance(value, dict):
+        val_dict = cast(dict[str, Any], value)
+        if {"layers", "window", "rope_theta"} <= set(val_dict):
+            return (f"layers {_agreed_runs(val_dict['layers'])} with a window of {val_dict['window']} "
+                    f"and a RoPE base of {_agreed_number(val_dict['rope_theta'])}")
+    if isinstance(value, tuple):
+        val_tuple = cast(tuple[Any, ...], value)
+        if len(val_tuple) == 2 and isinstance(val_tuple[0], str):
+            return f"{val_tuple[0]} by {_agreed_number(val_tuple[1])}"
+    return str(cast(Any, value))
 
 
 # T3059: Multimodal / OCR-derived text backbones (e.g. Qwen3.5-based Stockmark-OCR) whose GGUF
@@ -157,7 +186,7 @@ _TRAILING_AUX_BLOCK_MODEL_TYPES = frozenset({
 AUXILIARY_MULTIMODAL_PREFIXES: tuple[str, ...] = ("vision.", "audio.", "mm.", "mmproj.", "v.", "a.")
 
 
-def is_auxiliary_multimodal_key(key):
+def is_auxiliary_multimodal_key(key: Any) -> bool:
     """T3058: Return True if a metadata or tensor key belongs to a vision/audio auxiliary tower."""
     return isinstance(key, str) and key.startswith(AUXILIARY_MULTIMODAL_PREFIXES)
 
@@ -181,11 +210,11 @@ COMPATIBLE_GGUF_ARCHITECTURES: frozenset[tuple[str, str]] = frozenset({
 })
 
 
-def _positive_int(value):
+def _positive_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
-def _layers_agree(own, config, *, multimodal=False):
+def _layers_agree(own: Mapping[str, Any], config: Mapping[str, Any], *, multimodal: bool = False) -> bool:
     """T3059: Whether a GGUF's block count agrees with config.json's `num_hidden_layers`.
 
     Requires exact equality by default. Allows GGUF to have strictly more blocks only when:
@@ -202,33 +231,38 @@ def _layers_agree(own, config, *, multimodal=False):
         return True
     if not (_positive_int(here) and _positive_int(there)):
         return False
+    here_i = int(cast(Any, here))
+    there_i = int(cast(Any, there))
     own_type = own.get("model_type")
     cfg_type = config.get("model_type")
     cfg_resolved = MULTIMODAL_MODEL_TYPE_ALIASES.get(cfg_type, cfg_type) if isinstance(cfg_type, str) else cfg_type
     if own_type != cfg_type and own_type != cfg_resolved and (own_type, cfg_type) not in COMPATIBLE_GGUF_ARCHITECTURES:
         return False
-    if here < there:
+    if here_i < there_i:
         return False
     for mtp_key in ("mtp_num_hidden_layers", "num_nextn_predict_layers"):
         mtp = config.get(mtp_key)
-        if _positive_int(mtp) and here == there + mtp:
+        if _positive_int(mtp) and here_i == there_i + int(cast(Any, mtp)):
             return True
     allow_trailing = own_type in _TRAILING_AUX_BLOCK_MODEL_TYPES or multimodal
-    return bool(allow_trailing and there >= 4 and here == there + 1)
-def gguf_agrees(own, config):
+    return bool(allow_trailing and there_i >= 4 and here_i == there_i + 1)
+
+
+def gguf_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> None:
     """ValueError unless a GGUF (own: what gguf_model() read of it) holds the model config.json describes."""
-    def scaled(c):
+    def scaled(c: Mapping[str, Any]) -> dict[str, Any] | None:
         y = yarn(c)
         if not y:
             return y
         return {
             key: (
-                f32(value)
+                f32(cast(Any, value))
                 if not isinstance(value, bool) and isinstance(value, (int, float, np.integer, np.floating))
                 else value
             )
             for key, value in y.items()
         }
+
     multimodal = is_multimodal_config(config)
     raw_cfg_arch = config.get("model_type")
     if multimodal:
@@ -242,7 +276,7 @@ def gguf_agrees(own, config):
         or (own_arch, resolved_cfg_arch) in COMPATIBLE_GGUF_ARCHITECTURES
     )
     heads = config.get("num_attention_heads")
-    pairs = []
+    pairs: list[tuple[str, Any, Any]] = []
     if not arch_compatible:
         pairs.append(("architecture", own_arch, cfg_arch))
     if not _layers_agree(own, config, multimodal=multimodal):
@@ -291,7 +325,12 @@ def gguf_agrees(own, config):
                          "its own, this GGUF has none.")
 
 
-def rope_freqs_values(head, tensors, base, metadata=None):
+def rope_freqs_values(
+    head: bytes | bytearray | memoryview,
+    tensors: Mapping[str, Mapping[str, Any]],
+    base: int,
+    metadata: Mapping[str, Any] | None = None,
+) -> NDArray[Any] | None:
     """T505.2: llama.cpp's rope_freqs table of a GGUF alone, read off its head (the file from its beginning): float64,
     or None where the file has none."""
     info = tensors.get("rope_freqs.weight")
@@ -307,48 +346,55 @@ def rope_freqs_values(head, tensors, base, metadata=None):
     return np.frombuffer(bytes(data[base:base + size]), dtype="<f4").astype(np.float64)
 
 
-def llama3_scaling(table, config):
+def llama3_scaling(table: Any, config: Mapping[str, Any]) -> dict[str, Any] | None:
     """T505.2: the rope_scaling (config.json's, of the llama3 kind) that makes llama.cpp's rope_freqs table."""
-    table = np.asarray(table, dtype=np.float64)
+    table_arr = np.asarray(table, dtype=np.float64)
     width, theta = head_size(config), float(config.get("rope_theta", 10000.0))
-    if table.shape != (width // 2,) or not np.all(np.isfinite(table)) or not np.all(table >= 1 - 1e-6):
+    if table_arr.shape != (width // 2,) or not np.all(np.isfinite(table_arr)) or not np.all(table_arr >= 1 - 1e-6):
         raise ValueError(NO_TABLE)
-    factor = float(table.max())
+    factor = float(table_arr.max())
     if factor - 1 < 1e-6:
         return None
     factor = float(round(factor)) if abs(round(factor) - factor) < 1e-5 * factor else factor
-    tried = [(4.0, 8192)]
-    between = (table > 1 + 1e-4) & (table < factor * (1 - 1e-4))
+    tried: list[tuple[float, int | float]] = [(4.0, 8192)]
+    between = (table_arr > 1 + 1e-4) & (table_arr < factor * (1 - 1e-4))
     if between.sum() >= 2:
-        s = (1 / table[between] - 1 / factor) / (1 - 1 / factor)
-        slope, at_zero = np.polyfit(rope_frequencies(width, theta)[between] / (2 * math.pi), s, 1)
+        s = (1 / table_arr[between] - 1 / factor) / (1 - 1 / factor)
+        fit = np.polyfit(rope_frequencies(width, theta)[between] / (2 * math.pi), s, 1)
+        slope, at_zero = float(fit[0]), float(fit[1])
         if at_zero < 0 and slope > 0:
             high, original = 1 - 1 / at_zero, -slope / at_zero
             tried = [(float(round(high)), int(round(original))), (float(high), float(original)), *tried]
     for high, original in tried:
-        scaling = {"rope_type": "llama3", "factor": factor, "low_freq_factor": 1.0, "high_freq_factor": high,
-                   "original_max_position_embeddings": original}
+        scaling: dict[str, Any] = {
+            "rope_type": "llama3",
+            "factor": factor,
+            "low_freq_factor": 1.0,
+            "high_freq_factor": high,
+            "original_max_position_embeddings": original,
+        }
         try:
             if high > 1 and original > 0:
-                rope_freqs_agree(table, {**config, "rope_scaling": scaling})
+                rope_freqs_agree(table_arr, {**config, "rope_scaling": scaling})
                 return scaling
         except ValueError:
             pass
     raise ValueError(NO_TABLE)
 
 
-def rope_freqs_agree(table, config):
+def rope_freqs_agree(table: Any, config: Mapping[str, Any]) -> None:
     """ValueError unless llama.cpp's rope_freqs (a divisor of each pair's angle) is what the original's rope_scaling
     makes."""
-    own = family_of(normalize(config)).gguf_rope_freqs
+    norm_cfg = normalize(config)
+    own = family_of(norm_cfg).gguf_rope_freqs
     if own:
-        expected = own(normalize(config))
+        expected = own(norm_cfg)
     else:
         width = head_size(config)
         theta = config.get("rope_theta", 10000.0)
         expected = rope_frequencies(width, theta) / rope_frequencies(width, theta, config.get("rope_scaling"))
-    table = np.asarray(table, dtype=np.float64)
-    worst = float(np.max(np.abs(table - expected) / expected)) if table.shape == expected.shape else float("inf")
+    table_arr = np.asarray(table, dtype=np.float64)
+    worst = float(np.max(np.abs(table_arr - expected) / expected)) if table_arr.shape == expected.shape else float("inf")
     if not worst <= 1e-5:
         raise ValueError(f"This GGUF scales its RoPE otherwise than the original's rope_scaling says (by {worst:.1e} "
                          f"at most).")

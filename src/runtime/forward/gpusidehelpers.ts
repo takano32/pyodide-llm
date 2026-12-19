@@ -66,7 +66,7 @@
 // written, none of its ids taken): the CPU takes the step, from keys and values that are its own
 
 // forward/gpusidehelpers.ts (T739): types and formatting helpers split from forward/gpuside.ts.
-import type { CachePlace, FromGpu, Matrix, ToGpu, Tokens, Tried } from "../contracts/gpu/protocol.ts";
+import type { CachePlace, Matrix, Tokens, Tried } from "../contracts/gpu/protocol.ts";
 import type { GpuChose } from "../contracts/messages.ts";
 import { gpuPacking } from "./alone.ts";
 import type { Placed, Shape, Taken } from "./gpufit.ts";
@@ -100,13 +100,8 @@ export type CpuSide = {
   readonly H: Uint16Array;
   readonly capacity: number;
 };
-// The GPU's worker as this side has it: a Worker (gpu.ts's), or what posts and listens as one
-export type GpuWorker = {
-  postMessage(message: ToGpu): void;
-  onmessage: ((event: MessageEvent<FromGpu>) => void) | null;
-  onerror: ((event: ErrorEvent) => void) | null;
-  terminate?(): void;
-};
+import type { GpuWorker } from "./engine-types.ts";
+export type { GpuWorker };
 // what the GPU chose as it started, as the page is shown it and keeps it
 export type Chosen = Omit<GpuChose, "type" | "load" | "note">;
 // ids as Python hands them (a PyProxy of a list, which toJs() copies) or as JavaScript does; none: an empty list

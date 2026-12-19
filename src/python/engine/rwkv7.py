@@ -7,35 +7,70 @@ Implements:
 - Channel-Mixing with token shift and squared ReLU FFN
 - Constant-size O(1) `Rwkv7State` container with zero KV cache growth
 - Binary state snapshot save/restore hooks (`snapshot()`, `restore()`, `to_bytes()`, `from_bytes()`)
+- T3160.2.2: Unified O(1) `family_kind` / `state_bytes()` and chunked sequence helpers
 """
 from __future__ import annotations
 
 import struct
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
+from numpy.typing import NDArray
 
-from engine.layers import layernorm, relu2
+from engine.layers import RMS_EPS, layernorm, relu2
 
 _SNAPSHOT_MAGIC = b"RWKV7SNP"
 _SNAPSHOT_VERSION = 1
 _DECAY_SCALE = np.float32(-0.6065306597)  # -exp(-0.5)
 
 
-def _sigmoid(x: np.ndarray) -> np.ndarray:
+def _sigmoid(x: NDArray[Any]) -> NDArray[Any]:
     x = np.asarray(x, dtype=np.float32)
     return np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-x, np.float32(-80.0), np.float32(80.0))))
 
 
-def _group_norm_heads(x: np.ndarray, weight: np.ndarray, bias: np.ndarray, n_heads: int, eps: float = 64e-5) -> np.ndarray:
+def _layernorm_2d(
+    xs: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any],
+    eps: float = RMS_EPS,
+) -> NDArray[Any]:
+    arr = np.asarray(xs, dtype=np.float32)
+    centered = arr - arr.mean(axis=1, keepdims=True)
+    var = np.mean(centered * centered, axis=1, keepdims=True)
+    normed = centered / np.sqrt(var + np.float32(eps))
+    return (normed * np.asarray(weight, dtype=np.float32)[None, :] + np.asarray(bias, dtype=np.float32)[None, :]).astype(
+        np.float32
+    )
+
+
+def _group_norm_heads(x: NDArray[Any], weight: NDArray[Any], bias: NDArray[Any], n_heads: int, eps: float = 64e-5) -> NDArray[Any]:
     heads = x.reshape(n_heads, -1)
     mean = heads.mean(axis=1, keepdims=True)
     centered = heads - mean
     var = (centered * centered).mean(axis=1, keepdims=True)
     normed = (centered / np.sqrt(var + np.float32(eps))).reshape(-1)
     return (normed * weight + bias).astype(np.float32)
+
+
+def _group_norm_heads_2d(
+    xs: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any],
+    n_heads: int,
+    eps: float = 64e-5,
+) -> NDArray[Any]:
+    seq_len = xs.shape[0]
+    heads = xs.reshape(seq_len, n_heads, -1)
+    mean = heads.mean(axis=2, keepdims=True)
+    centered = heads - mean
+    var = (centered * centered).mean(axis=2, keepdims=True)
+    normed = (centered / np.sqrt(var + np.float32(eps))).reshape(seq_len, -1)
+    return (normed * np.asarray(weight, dtype=np.float32)[None, :] + np.asarray(bias, dtype=np.float32)[None, :]).astype(
+        np.float32
+    )
 
 
 @dataclass(frozen=True)
@@ -78,9 +113,9 @@ class Rwkv7Snapshot:
     """Immutable snapshot of an RWKV-7 recurrent state at a specific token position."""
 
     pos: int
-    att_x_prev: np.ndarray
-    wkv_state: np.ndarray
-    ffn_x_prev: np.ndarray
+    att_x_prev: NDArray[Any]
+    wkv_state: NDArray[Any]
+    ffn_x_prev: NDArray[Any]
 
     def to_bytes(self) -> bytes:
         n_layers, n_heads, head_dim, _ = self.wkv_state.shape
@@ -127,6 +162,8 @@ class Rwkv7Snapshot:
 class Rwkv7State:
     """Constant-size O(1) recurrent state for RWKV-7 (Goose). Zero KV cache growth."""
 
+    family_kind: Final[str] = "rwkv7"
+
     def __init__(self, n_layers: int, dim: int, n_heads: int, head_dim: int) -> None:
         self.n_layers = int(n_layers)
         self.dim = int(dim)
@@ -144,6 +181,10 @@ class Rwkv7State:
     @property
     def memory_bytes(self) -> int:
         return int(self.att_x_prev.nbytes + self.wkv_state.nbytes + self.ffn_x_prev.nbytes)
+
+    def state_bytes(self) -> int:
+        """T3160.2.2: Unified O(1) recurrent state footprint in bytes."""
+        return self.memory_bytes
 
     def reset(self) -> None:
         self.pos = 0
@@ -173,14 +214,14 @@ class Rwkv7State:
 
 
 def rwkv7_wkv_step(
-    state: np.ndarray,
-    r: np.ndarray,
-    w: np.ndarray,
-    k: np.ndarray,
-    v: np.ndarray,
-    kk: np.ndarray,
-    a: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
+    state: NDArray[Any],
+    r: NDArray[Any],
+    w: NDArray[Any],
+    k: NDArray[Any],
+    v: NDArray[Any],
+    kk: NDArray[Any],
+    a: NDArray[Any],
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Generalized Delta Rule WKV step per head (T961.1.2).
 
     Args:
@@ -209,12 +250,12 @@ def rwkv7_wkv_step(
 
 
 def rwkv7_time_mix_step(
-    x: np.ndarray,
+    x: NDArray[Any],
     layer_idx: int,
     cfg: Rwkv7Config,
-    w: Mapping[str, np.ndarray],
+    w: Mapping[str, NDArray[Any]],
     state: Rwkv7State,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """RWKV-7 Time-Mixing block with token shift, low-rank decay/ICL/gate, and Generalized Delta Rule."""
     xn = layernorm(x, w["ln1_w"], w["ln1_b"]).astype(np.float32)
     dx = state.att_x_prev[layer_idx] - xn
@@ -255,12 +296,97 @@ def rwkv7_time_mix_step(
     return (x + (w["w_o"] @ y_combined)).astype(np.float32)
 
 
-def rwkv7_channel_mix_step(
-    x: np.ndarray,
+def rwkv7_time_mix_sequence(
+    xs: NDArray[Any],
     layer_idx: int,
-    w: Mapping[str, np.ndarray],
+    cfg: Rwkv7Config,
+    w: Mapping[str, NDArray[Any]],
     state: Rwkv7State,
-) -> np.ndarray:
+    *,
+    chunk_size: int = 64,
+) -> NDArray[Any]:
+    """T3160.2.2: Chunked RWKV-7 Time-Mixing over `(seq_len, dim)` updating `state` in place."""
+    if isinstance(chunk_size, bool) or chunk_size <= 0:
+        raise ValueError(f"chunk_size must be a positive integer, got {chunk_size!r}")
+    arr = np.asarray(xs, dtype=np.float32)
+    if arr.ndim != 2 or arr.shape[1] != cfg.dim:
+        raise ValueError(f"Expected xs of shape (seq_len, {cfg.dim}), got {arr.shape}")
+    seq_len = arr.shape[0]
+    if seq_len == 0:
+        return np.empty((0, cfg.dim), dtype=np.float32)
+
+    out = np.empty((seq_len, cfg.dim), dtype=np.float32)
+    w_r_t = np.asarray(w["w_r"], dtype=np.float32).T
+    w_k_t = np.asarray(w["w_k"], dtype=np.float32).T
+    w_v_t = np.asarray(w["w_v"], dtype=np.float32).T
+    w1_t = np.asarray(w["w1"], dtype=np.float32).T
+    w2_t = np.asarray(w["w2"], dtype=np.float32).T
+    a1_t = np.asarray(w["a1"], dtype=np.float32).T
+    a2_t = np.asarray(w["a2"], dtype=np.float32).T
+    g1_t = np.asarray(w["g1"], dtype=np.float32).T
+    g2_t = np.asarray(w["g2"], dtype=np.float32).T
+    w_o_t = np.asarray(w["w_o"], dtype=np.float32).T
+    w0 = np.asarray(w["w0"], dtype=np.float32)[None, :]
+    a0 = np.asarray(w["a0"], dtype=np.float32)[None, :]
+    k_k = np.asarray(w["k_k"], dtype=np.float32)[None, :]
+    k_a = np.asarray(w["k_a"], dtype=np.float32).reshape(1, cfg.n_heads, cfg.head_dim)
+    r_k = np.asarray(w["r_k"], dtype=np.float32)[None, :, :]
+
+    for start in range(0, seq_len, chunk_size):
+        end = min(start + chunk_size, seq_len)
+        clen = end - start
+        chunk = arr[start:end]
+        xn = _layernorm_2d(chunk, w["ln1_w"], w["ln1_b"])
+
+        prev_row = state.att_x_prev[layer_idx][None, :]
+        x_prev = np.concatenate([prev_row, xn[:-1]], axis=0) if clen > 1 else prev_row
+        dx = x_prev - xn
+        state.att_x_prev[layer_idx] = xn[-1]
+
+        xr = xn + dx * w["x_r"][None, :]
+        xw = xn + dx * w["x_w"][None, :]
+        xk = xn + dx * w["x_k"][None, :]
+        xv = xn + dx * w["x_v"][None, :]
+        xa = xn + dx * w["x_a"][None, :]
+        xg = xn + dx * w["x_g"][None, :]
+
+        r = (xr @ w_r_t).reshape(clen, cfg.n_heads, cfg.head_dim).astype(np.float32)
+        k = (xk @ w_k_t).reshape(clen, cfg.n_heads, cfg.head_dim).astype(np.float32)
+        v = (xv @ w_v_t).reshape(clen, cfg.n_heads, cfg.head_dim).astype(np.float32)
+
+        w_raw = w0 + (np.tanh(xw @ w1_t) @ w2_t)
+        decay = np.exp(_DECAY_SCALE * _sigmoid(w_raw)).reshape(clen, cfg.n_heads, cfg.head_dim).astype(np.float32)
+
+        a_raw = a0 + ((xa @ a1_t) @ a2_t)
+        a = _sigmoid(a_raw).reshape(clen, cfg.n_heads, cfg.head_dim).astype(np.float32)
+
+        g = (_sigmoid(xg @ g1_t) @ g2_t).astype(np.float32)
+
+        kk_raw = (k.reshape(clen, -1) * k_k).reshape(clen, cfg.n_heads, cfg.head_dim)
+        kk = (kk_raw / np.sqrt(np.sum(kk_raw * kk_raw, axis=-1, keepdims=True) + np.float32(1e-12))).astype(np.float32)
+        k_tilde = (k * (np.float32(1.0) + (a - np.float32(1.0)) * k_a)).astype(np.float32)
+
+        cur_s = state.wkv_state[layer_idx]
+        y_c = np.empty((clen, cfg.n_heads, cfg.head_dim), dtype=np.float32)
+        for t in range(clen):
+            y_t, cur_s = rwkv7_wkv_step(cur_s, r[t], decay[t], k_tilde[t], v[t], kk[t], a[t])
+            y_c[t] = y_t
+        state.wkv_state[layer_idx] = cur_s
+
+        bonus = np.sum(r * k_tilde * r_k, axis=-1, keepdims=True) * v
+        y_norm = _group_norm_heads_2d(y_c.reshape(clen, -1), w["ln_x_w"], w["ln_x_b"], cfg.n_heads, eps=cfg.group_norm_eps)
+        y_combined = (y_norm + bonus.reshape(clen, -1)) * g
+        out[start:end] = (chunk + (y_combined @ w_o_t)).astype(np.float32)
+
+    return out
+
+
+def rwkv7_channel_mix_step(
+    x: NDArray[Any],
+    layer_idx: int,
+    w: Mapping[str, NDArray[Any]],
+    state: Rwkv7State,
+) -> NDArray[Any]:
     """RWKV-7 Channel-Mixing block (token shift + squared ReLU FFN)."""
     xn = layernorm(x, w["ln2_w"], w["ln2_b"]).astype(np.float32)
     xk = xn + (state.ffn_x_prev[layer_idx] - xn) * w["ffn_x_k"]
@@ -269,12 +395,50 @@ def rwkv7_channel_mix_step(
     return (x + (w["ffn_value"] @ hidden)).astype(np.float32)
 
 
+def rwkv7_channel_mix_sequence(
+    xs: NDArray[Any],
+    layer_idx: int,
+    w: Mapping[str, NDArray[Any]],
+    state: Rwkv7State,
+    *,
+    chunk_size: int = 64,
+) -> NDArray[Any]:
+    """T3160.2.2: Chunked RWKV-7 Channel-Mixing over `(seq_len, dim)` updating `state` in place."""
+    if isinstance(chunk_size, bool) or chunk_size <= 0:
+        raise ValueError(f"chunk_size must be a positive integer, got {chunk_size!r}")
+    arr = np.asarray(xs, dtype=np.float32)
+    if arr.ndim != 2 or arr.shape[1] != state.dim:
+        raise ValueError(f"Expected xs of shape (seq_len, {state.dim}), got {arr.shape}")
+    seq_len = arr.shape[0]
+    if seq_len == 0:
+        return np.empty((0, state.dim), dtype=np.float32)
+
+    out = np.empty((seq_len, state.dim), dtype=np.float32)
+    ffn_key_t = np.asarray(w["ffn_key"], dtype=np.float32).T
+    ffn_val_t = np.asarray(w["ffn_value"], dtype=np.float32).T
+    ffn_x_k = np.asarray(w["ffn_x_k"], dtype=np.float32)[None, :]
+
+    for start in range(0, seq_len, chunk_size):
+        end = min(start + chunk_size, seq_len)
+        clen = end - start
+        chunk = arr[start:end]
+        xn = _layernorm_2d(chunk, w["ln2_w"], w["ln2_b"])
+        prev_row = state.ffn_x_prev[layer_idx][None, :]
+        x_prev = np.concatenate([prev_row, xn[:-1]], axis=0) if clen > 1 else prev_row
+        xk = xn + (x_prev - xn) * ffn_x_k
+        state.ffn_x_prev[layer_idx] = xn[-1]
+        hidden = relu2(xk @ ffn_key_t)
+        out[start:end] = (chunk + (hidden @ ffn_val_t)).astype(np.float32)
+
+    return out
+
+
 def rwkv7_forward_step(
     token_id: int,
     cfg: Rwkv7Config,
     model_weights: Mapping[str, Any],
     state: Rwkv7State,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Run one RWKV-7 forward step with O(1) constant memory."""
     x = np.asarray(model_weights["embed_tokens"][int(token_id)], dtype=np.float32).copy()
     for layer_idx in range(cfg.n_layers):
@@ -284,3 +448,28 @@ def rwkv7_forward_step(
     state.pos += 1
     x_out = layernorm(x, model_weights["ln_out_w"], model_weights["ln_out_b"]).astype(np.float32)
     return (model_weights["head"] @ x_out).astype(np.float32)
+
+
+def rwkv7_forward_sequence(
+    token_ids: Sequence[int] | NDArray[Any],
+    cfg: Rwkv7Config,
+    model_weights: Mapping[str, Any],
+    state: Rwkv7State,
+    *,
+    chunk_size: int = 64,
+) -> NDArray[Any]:
+    """T3160.2.2: Run a token sequence through RWKV-7 using chunked execution with O(1) state."""
+    ids = [int(t) for t in token_ids]
+    seq_len = len(ids)
+    if seq_len == 0:
+        return np.empty((0, cfg.vocab_size), dtype=np.float32)
+    embed = np.asarray(model_weights["embed_tokens"], dtype=np.float32)
+    x = embed[ids].copy()
+    for layer_idx in range(cfg.n_layers):
+        lw = model_weights["layers"][layer_idx]
+        x = rwkv7_time_mix_sequence(x, layer_idx, cfg, lw, state, chunk_size=chunk_size)
+        x = rwkv7_channel_mix_sequence(x, layer_idx, lw, state, chunk_size=chunk_size)
+    state.pos += seq_len
+    x_out = _layernorm_2d(x, model_weights["ln_out_w"], model_weights["ln_out_b"])
+    head_t = np.asarray(model_weights["head"], dtype=np.float32).T
+    return (x_out @ head_t).astype(np.float32)

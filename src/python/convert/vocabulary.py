@@ -5,11 +5,12 @@ import base64
 import json
 import math
 import struct
-from collections.abc import Iterable, Iterator
-from typing import NamedTuple
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from typing import Any, NamedTuple, cast
 
 import numpy as np
 from engine.tokenizer import PLAMO_SPECIAL, byte_chars
+from numpy.typing import NDArray
 
 from convert.gguf import gguf_tokenizer
 from convert.template import config_token
@@ -32,14 +33,14 @@ from convert.tokenizer import (
 )
 
 
-def described(tokenizer_config):
+def described(tokenizer_config: Any) -> dict[str, Any]:
     """A tokenizer_config.json, read: its text, its bytes or the dict itself. {} for none and for one that is no JSON
     or no object."""
     try:
-        config = json.loads(tokenizer_config) if isinstance(tokenizer_config, (str, bytes)) else tokenizer_config
+        config: Any = json.loads(tokenizer_config) if isinstance(tokenizer_config, (str, bytes)) else tokenizer_config
     except ValueError:
         config = None
-    return config if isinstance(config, dict) else {}
+    return cast(dict[str, Any], config) if isinstance(config, dict) else {}
 
 
 class Vocabulary(NamedTuple):
@@ -49,28 +50,28 @@ class Vocabulary(NamedTuple):
     (T143). bos: the id of the BOS the tokenizer names, where it names one (T143). dropped (T509): {id: text} of the
     added tokens a tokenizer.json has past the model's last row, which convert.tokenizer's with_a_row() leaves out."""
     tokenizer: bytes
-    options: dict
-    described: dict
-    specials: tuple = ()
-    added: tuple = ()
+    options: dict[str, Any]
+    described: dict[str, Any]
+    specials: tuple[str, ...] = ()
+    added: tuple[str, ...] = ()
     bos: object = None
     dropped: object = None
 
 
-def named_bos(pieces, said):
+def named_bos(pieces: Sequence[tuple[str, float, bool]], said: Mapping[str, Any]) -> int | None:
     """T143: the BOS is the token the tokenizer names, which transformers begins a text with, where config.json says
     another: DeepSeek-R1's Distill says 151643 there, its end of a sentence, and <｜begin▁of▁sentence｜> (151646)
     in tokenizer_config.json (T138's review: perplexity 2.5 to 2.7 times higher with the former)"""
     named = config_token(said, "bos_token")
-    return next((id for id, (text, _, _) in enumerate(pieces) if named and text == named), None)
+    return next((tid for tid, (text, _, _) in enumerate(pieces) if named and text == named), None)
 
 
-def stripping(added):
+def stripping(added: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, list[str]]]:
     """T258: the engine's "stripped" of a tokenizer.json's added tokens (engine/tokenizer.py's strippings()): those
     whose rstrip and lstrip take in the whitespace on their right and on their left (Phi-3's and Phi-4 mini's turn
     marks eat the newline their templates write after them). Nothing where none does, so that the options of a
     tokenizer without such tokens stay what they were."""
-    sides = {side: sorted(token["content"] for token in added if token.get(strip) and token.get("content"))
+    sides = {side: sorted(str(token["content"]) for token in added if token.get(strip) and token.get("content"))
              for side, strip in (("right", "rstrip"), ("left", "lstrip"))}
     sides = {side: tokens for side, tokens in sides.items() if tokens}
     return {"stripped": sides} if sides else {}
@@ -78,12 +79,13 @@ def stripping(added):
 
 def _require_positive_vocab_size(vocab_size: int) -> int:
     """Validate that vocab_size (embedding row count) is a strictly positive int."""
-    if isinstance(vocab_size, bool) or not isinstance(vocab_size, int) or vocab_size <= 0:
+    vs_obj: object = cast(object, vocab_size)
+    if isinstance(vs_obj, bool) or not isinstance(vs_obj, int) or vs_obj <= 0:
         raise ValueError(f"vocab_size must be a positive int, got {vocab_size!r}")
-    return vocab_size
+    return vs_obj
 
 
-def tokenizer_json(data, vocab_size, said, last):
+def tokenizer_json(data: str | bytes | bytearray, vocab_size: int, said: dict[str, Any], last: bool) -> Vocabulary:
     """The vocabulary of a tokenizer.json (its bytes). last (T257): see Conversion."""
     _require_positive_vocab_size(vocab_size)
     try:
@@ -101,34 +103,34 @@ def tokenizer_json(data, vocab_size, said, last):
     return json_vocabulary(parsed, vocab_size, said)
 
 
-def json_vocabulary(parsed, vocab_size, said):
+def json_vocabulary(parsed: Mapping[str, Any], vocab_size: int, said: dict[str, Any]) -> Vocabulary:
     """The vocabulary of a tokenizer.json, parsed."""
     _require_positive_vocab_size(vocab_size)
     options = tokenizer_json_options(parsed)
     every = list(tokenizer_json_pieces(parsed))
     pieces = with_a_row(every, parsed, vocab_size)
     # (T509: the added tokens past the model's last row, which beginning_and_stops() holds to what the model uses)
-    dropped = {id: text for id, (text, _, _) in enumerate(every[len(pieces):], len(pieces))}
+    dropped = {tid: text for tid, (text, _, _) in enumerate(every[len(pieces):], len(pieces))}
     del every
     tokenizer = tokenizer_bin(pieces, vocab_size, spaces=options["tokenizer_kind"] != "bytebpe",
                               charsmap=tokenizer_json_charsmap(parsed))
-    added = [
-        token
+    added_objs: list[dict[str, Any]] = [
+        cast(dict[str, Any], token)
         for token in parsed.get("added_tokens", [])
         if isinstance(token, dict)
-        and isinstance((tid := token.get("id", 0)), int)
+        and isinstance((tid := cast(dict[str, Any], token).get("id", 0)), int)
         and not isinstance(tid, bool)
         and 0 <= tid < vocab_size
     ]
-    options = {**options, **stripping(added)}
-    specials = [token["content"] for token in added if token.get("special")]
+    options = {**options, **stripping(added_objs)}
+    specials = [str(token["content"]) for token in added_objs if token.get("special")]
     # T143: the added tokens it does not call special are read as one token wherever they are too, by the real
     # tokenizers before it splits the text: Qwen3's <think>, Pythia's runs of 2 to 24 spaces (T215's finding)
-    added = [token["content"] for token in added if not token.get("special")]
+    added = [str(token["content"]) for token in added_objs if not token.get("special")]
     return Vocabulary(tokenizer, options, said, tuple(specials), tuple(added), named_bos(pieces, said), dropped)
 
 
-def sentencepiece(data, vocab_size, said, last):
+def sentencepiece(data: bytes | bytearray | memoryview, vocab_size: int, said: dict[str, Any], last: bool) -> Vocabulary:
     """The vocabulary of a sentencepiece model (its bytes)."""
     _require_positive_vocab_size(vocab_size)
     pieces = list(sentencepiece_pieces(data))
@@ -140,7 +142,7 @@ def sentencepiece(data, vocab_size, said, last):
     return Vocabulary(tokenizer, options, said, tuple(sentencepiece_specials(data)), (), named_bos(pieces, said), {})
 
 
-def plamo_rows(data):
+def plamo_rows(data: bytes | bytearray | memoryview) -> list[list[Any]]:
     """T649.1: the rows of PLaMo's tokenizer.jsonl (its bytes): [piece, score, kind] on each line, the kind NORMAL,
     BYTE (<0xNN>, one for each of the 256 bytes), CONTROL or UNKNOWN"""
     try:
@@ -148,7 +150,7 @@ def plamo_rows(data):
     except ValueError:
         raise ValueError("tokenizer.jsonl is not a line of JSON on each line.") from None
     for row in rows:
-        if not (isinstance(row, list) and len(row) >= 3 and isinstance(row[0], str) and row[2] in PLAMO_KINDS
+        if not (isinstance(row, list) and len(cast(list[Any], row)) >= 3 and isinstance(row[0], str) and row[2] in PLAMO_KINDS
                 and isinstance(row[1], (int, float)) and not isinstance(row[1], bool)):
             raise ValueError(f"tokenizer.jsonl has a line that is not [piece, score, kind]: {json.dumps(row)[:80]}")
         # the engine adds the scores up as round(score * 1e4) (engine.tokenizer's plamo_pieces()), of what tokenizer.bin
@@ -167,19 +169,19 @@ def plamo_rows(data):
 PLAMO_KINDS = ("NORMAL", "BYTE", "CONTROL", "UNKNOWN")
 
 
-def plamo(data, vocab_size, said, last):
+def plamo(data: bytes | bytearray | memoryview, vocab_size: int, said: dict[str, Any], last: bool) -> Vocabulary:
     """T649.1: the vocabulary of PLaMo's tokenizer.jsonl (its bytes), read by the engine's "plamo" kind. A byte piece
     never matches text; every other piece does, a control one too (with a score of 0, as PLaMo's search has it).
     The specials are the control pieces PLaMo cuts a text around (<|plamo:…|>); the others its search finds as it
     finds any piece. breaks: what tokenizer_config.json says of the runs to cut around."""
     _require_positive_vocab_size(vocab_size)
     rows = plamo_rows(data)
-    pieces = [(text, float(score), kind != "BYTE") for text, score, kind, *_ in rows]
+    pieces = [(str(text), float(score), kind != "BYTE") for text, score, kind, *_ in rows]
     breaks = {name: said[key] for name, key in (("spaces", "break_around_consecutive_spaces_threshold"),
                                                 ("repeats", "break_around_repeated_chars_threshold"))
               if isinstance(said.get(key), int) and not isinstance(said.get(key), bool)}
-    options = {"tokenizer_kind": "plamo", **({"breaks": breaks} if breaks else {})}
-    specials = [text for text, _, kind, *_ in rows if kind in ("CONTROL", "UNKNOWN") and PLAMO_SPECIAL.fullmatch(text)]
+    options: dict[str, Any] = {"tokenizer_kind": "plamo", **({"breaks": breaks} if breaks else {})}
+    specials = [str(text) for text, _, kind, *_ in rows if kind in ("CONTROL", "UNKNOWN") and PLAMO_SPECIAL.fullmatch(str(text))]
     return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, tuple(specials), (),
                       named_bos(pieces, said), {})
 
@@ -190,12 +192,12 @@ def plamo(data, vocab_size, said, last):
 QWEN_TIKTOKEN_SPECIALS = ("<|endoftext|>", "<|im_start|>", "<|im_end|>", *(f"<|extra_{i}|>" for i in range(205)))
 
 
-def qwen_tiktoken(data, vocab_size, said, last):
+def qwen_tiktoken(data: bytes | bytearray | memoryview, vocab_size: int, said: dict[str, Any], last: bool) -> Vocabulary:
     """T618: the vocabulary of Qwen v1's qwen.tiktoken (base64_bytes rank per line), read by the engine's bytebpe
     with the qwen pretokenizer. Ranks map to -float(rank) so lower-rank merges win first."""
     _require_positive_vocab_size(vocab_size)
     byte_to_char = byte_chars()
-    ranked = {}
+    ranked: dict[int, str] = {}
     for line in bytes(data).decode("utf-8").splitlines():
         line = line.strip()
         if not line:
@@ -210,34 +212,45 @@ def qwen_tiktoken(data, vocab_size, said, last):
         raise ValueError("qwen.tiktoken is empty.")
     n_base = max(ranked) + 1
     pieces = [(ranked[i], -float(i), True) if i in ranked else ("", -1e9, False) for i in range(n_base)]
-    specials = []
+    specials: list[str] = []
     for sp in QWEN_TIKTOKEN_SPECIALS:
         if len(pieces) >= vocab_size:
             break
         pieces.append((sp, -1e9, False))
         specials.append(sp)
-    options = {"tokenizer_kind": "bytebpe", "pretokenizer": "qwen"}
+    options: dict[str, Any] = {"tokenizer_kind": "bytebpe", "pretokenizer": "qwen"}
     return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, tuple(specials), (),
                       named_bos(pieces, said), {})
 
 
-VOCABULARIES = {"tokenizer.json": tokenizer_json, "sentencepiece": sentencepiece, "tokenizer.jsonl": plamo, "tiktoken": qwen_tiktoken}
+VOCABULARIES: dict[str, Callable[..., Vocabulary]] = {
+    "tokenizer.json": tokenizer_json,
+    "sentencepiece": sentencepiece,
+    "tokenizer.jsonl": plamo,
+    "tiktoken": qwen_tiktoken,
+}
 
 
-def vocabulary_kind(name):
+def vocabulary_kind(name: str) -> str:
     """The kind of a tokenizer file by its name: a .json is a tokenizer.json, a .jsonl PLaMo's tokenizer.jsonl (T649.1),
     anything else a sentencepiece model."""
     name = name.lower()
     return "tokenizer.json" if name.endswith(".json") else "tokenizer.jsonl" if name.endswith(".jsonl") else "tiktoken" if name.endswith(".tiktoken") else "sentencepiece"
 
 
-def vocabulary_of(data, name, vocab_size, tokenizer_config=None, last=True):
+def vocabulary_of(
+    data: Any,
+    name: str,
+    vocab_size: int,
+    tokenizer_config: Any = None,
+    last: bool = True,
+) -> Vocabulary:
     """The Vocabulary of a tokenizer file (its bytes and its name)."""
     _require_positive_vocab_size(vocab_size)
     return VOCABULARIES[vocabulary_kind(name)](data, vocab_size, described(tokenizer_config), last)
 
 
-def gguf_vocabulary(metadata, vocab_size):
+def gguf_vocabulary(metadata: Mapping[str, Any], vocab_size: int) -> Vocabulary:
     """The Vocabulary a GGUF holds (gguf_tokenizer()'s): the BOS it names is the config's (gguf_model()), none here."""
     _require_positive_vocab_size(vocab_size)
     tokenizer, options, tokenizer_config, specials, added = gguf_tokenizer(metadata, vocab_size)
@@ -275,10 +288,10 @@ def analyze_vocab_embedding(
 ) -> EmbeddingProfile:
     """Analyze embedding table memory footprint and choose a memory-safe chunk size & dtype (T1144)."""
     for name, val in (
-        ("vocab_size", vocab_size),
-        ("hidden_size", hidden_size),
-        ("group_size", group_size),
-        ("target_chunk_bytes", target_chunk_bytes),
+        ("vocab_size", cast(object, vocab_size)),
+        ("hidden_size", cast(object, hidden_size)),
+        ("group_size", cast(object, group_size)),
+        ("target_chunk_bytes", cast(object, target_chunk_bytes)),
     ):
         if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
             raise ValueError(f"{name} must be a positive int, got {val!r}")
@@ -325,11 +338,11 @@ def analyze_vocab_embedding(
 
 
 def _quantize_embedding_block(
-    block: np.ndarray,
+    block: NDArray[Any],
     *,
     bits: int,
     group_size: int,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     if block.ndim != 2:
         raise ValueError(f"Expected 2D embedding block, got shape {block.shape}")
     n_rows, hidden_size = block.shape
@@ -358,16 +371,17 @@ def _quantize_embedding_block(
 
 
 def dequantize_embedding_chunk(
-    q_data: np.ndarray,
-    scales: np.ndarray,
+    q_data: NDArray[Any],
+    scales: NDArray[Any],
     *,
     bits: int = 8,
     group_size: int = 32,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize a chunk produced by `quantize_embedding_chunked()` back to float32."""
     if bits not in (4, 6, 8):
         raise ValueError(f"Unsupported embedding quantization bits: {bits!r} (expected 4, 6, or 8)")
-    if isinstance(group_size, bool) or not isinstance(group_size, int) or group_size <= 0:
+    gs_obj: object = cast(object, group_size)
+    if isinstance(gs_obj, bool) or not isinstance(gs_obj, int) or gs_obj <= 0:
         raise ValueError(f"group_size must be a positive int, got {group_size!r}")
     if q_data.ndim != 2 or scales.ndim != 2:
         raise ValueError(f"Expected 2D q_data and scales, got {q_data.shape} and {scales.shape}")
@@ -384,16 +398,16 @@ def dequantize_embedding_chunk(
     else:
         n_rows, hidden_size = q_data.shape
         unpacked = q_data.astype(np.float32)
-    if hidden_size % group_size != 0:
+    if hidden_size % gs_obj != 0:
         raise ValueError(f"hidden_size ({hidden_size}) must be divisible by group_size ({group_size})")
-    n_groups = hidden_size // group_size
+    n_groups = hidden_size // gs_obj
     if scales.shape[1] != n_groups:
         raise ValueError(f"scales group count ({scales.shape[1]}) != expected {n_groups}")
-    return (unpacked.reshape(n_rows, n_groups, group_size) * scales[:, :, None]).reshape(n_rows, hidden_size)
+    return (unpacked.reshape(n_rows, n_groups, gs_obj) * scales[:, :, None]).reshape(n_rows, hidden_size)
 
 
 def quantize_embedding_chunked(
-    source: np.ndarray | Iterable[np.ndarray],
+    source: NDArray[Any] | Iterable[NDArray[Any]],
     vocab_size: int,
     hidden_size: int,
     *,
@@ -401,7 +415,7 @@ def quantize_embedding_chunked(
     group_size: int = 32,
     chunk_rows: int | None = None,
     target_chunk_bytes: int = DEFAULT_EMBED_CHUNK_BYTES,
-) -> Iterator[tuple[int, int, np.ndarray, np.ndarray]]:
+) -> Iterator[tuple[int, int, NDArray[Any], NDArray[Any]]]:
     """Stream-quantize a large vocabulary embedding table in memory-bounded row chunks (T1144).
 
     Yields `(row_start, row_end, q_data, scales)` where peak float32 working memory per chunk
@@ -415,16 +429,18 @@ def quantize_embedding_chunked(
         group_size=group_size,
         target_chunk_bytes=target_chunk_bytes,
     )
-    step = profile.recommended_chunk_rows if chunk_rows is None else chunk_rows
-    if isinstance(step, bool) or not isinstance(step, int) or step <= 0:
-        raise ValueError(f"chunk_rows must be a positive int, got {step!r}")
+    step_obj: object = cast(object, profile.recommended_chunk_rows if chunk_rows is None else chunk_rows)
+    if isinstance(step_obj, bool) or not isinstance(step_obj, int) or step_obj <= 0:
+        raise ValueError(f"chunk_rows must be a positive int, got {step_obj!r}")
+    step = step_obj
 
     if isinstance(source, np.ndarray):
-        if source.shape != (vocab_size, hidden_size):
-            raise ValueError(f"Embedding shape mismatch: expected {(vocab_size, hidden_size)}, got {source.shape}")
+        source_arr = cast(NDArray[Any], source)
+        if source_arr.shape != (vocab_size, hidden_size):
+            raise ValueError(f"Embedding shape mismatch: expected {(vocab_size, hidden_size)}, got {source_arr.shape}")
         for start in range(0, vocab_size, step):
             end = min(start + step, vocab_size)
-            q_data, scales = _quantize_embedding_block(source[start:end], bits=bits, group_size=group_size)
+            q_data, scales = _quantize_embedding_block(source_arr[start:end], bits=bits, group_size=group_size)
             yield start, end, q_data, scales
         return
 

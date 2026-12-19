@@ -5,9 +5,8 @@
 // place, as the CPU keeps them (forward/convolution.ts), and the check of a first layer of this kind.
 // (a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 import { ENGINE } from "../shaders/engine.ts";
-import type { Pass } from "./device.ts";
+import type { GpuKind, Pass } from "./device.ts";
 import { bind, buffer, COPY_DST, COPY_SRC, dispatch, MAP_READ, pipelineOf, STORAGE, uniform, within } from "./device.ts";
-import type { GpuKind } from "./kinds.ts";
 
 function assertPositiveInt(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {

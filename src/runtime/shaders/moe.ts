@@ -1,10 +1,14 @@
-// shaders/moe.ts (T836.4.1, T1841): Sparse MoE WGSL shaders (router + Top-K selection, active expert gate/up,
-// and active expert down + weighted accumulate) plus uniform builders and CPU reference helper.
+// shaders/moe.ts (T836.4.1, T1841, T3160.3.1): Sparse MoE WGSL shaders (router + Top-K selection,
+// active expert gate/up, and active expert down + weighted accumulate) plus uniform builders and CPU reference helper.
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export const MOE_ROUTER_TOPK = WGSL_MODULES.moe;
 export const ERGO_MOE_ROUTER_TOPK = WGSL_MODULES.ergo_moe;
 export const MOE_INDIRECT_ARGS = WGSL_MODULES.moe_indirect_args;
+/** WGSL shader: active expert down projection + weighted accumulation across Top-K slots into out. */
+export const MOE_EXPERT_DOWN_ACCUM = WGSL_MODULES.moe_expert_down_accum;
+/** T3139.2.2: WGSL shader for MoE shared expert down projection + optional sigmoid gate accumulation into out_buf. */
+export const MOE_SHARED_EXPERT_DOWN_ACCUM = WGSL_MODULES.moe_shared_expert_down_accum;
 export const MOE_INDIRECT_GATE_UP_OFFSET = 0;
 export const MOE_INDIRECT_DOWN_ACCUM_OFFSET = 16;
 export const MOE_INDIRECT_BUFFER_BYTES = 32;
@@ -22,19 +26,49 @@ function assertU32(value: number, label: string, min = 0): void {
   }
 }
 
+function assertPositiveFinite(value: number, label: string): void {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`Invalid ${label}: expected positive finite number, got ${String(value)}.`);
+  }
+}
+
+function assertTopKWithinExperts(topK: number, experts: number, scope: string): void {
+  if (topK > experts) {
+    throw new Error(`Invalid ${scope} topK (${topK}): exceeds experts (${experts}).`);
+  }
+}
+
+function moeGateUpActivationExpr(activation: MoeActivation, errorPrefix: string, clampSilu: boolean): string {
+  if (typeof activation !== "string" || !VALID_ACTIVATIONS.includes(activation)) {
+    throw new Error(`Unsupported ${errorPrefix}: ${String(activation)}.`);
+  }
+  if (activation === "gpt_oss_swiglu") {
+    return "let gc = min(g, p.swiglu_limit); let uc = clamp(u, -p.swiglu_limit, p.swiglu_limit); let out_v = (uc + 1.0) * gc / (1.0 + exp(clamp(-p.swiglu_alpha * gc, -80.0, 80.0)));";
+  }
+  if (activation === "relu2") {
+    return "let r = max(g, 0.0); let out_v = r * r * u;";
+  }
+  if (activation === "gelu") {
+    return "let out_v = 0.5 * g * (1.0 + tanh(0.79788456 * (g + 0.044715 * g * g * g))) * u;";
+  }
+  return clampSilu
+    ? "let out_v = (g / (1.0 + exp(clamp(-g, -80.0, 80.0)))) * u;"
+    : "let out_v = (g / (1.0 + exp(-g))) * u;";
+}
+
+function moeGateUpDotLoop(wGate: string, wUp: string, wBase: string): string {
+  return /* wgsl */ `  var g = 0.0;
+  var u = 0.0;
+  for (var i = 0u; i < p.dim; i++) {
+    let xv = x_in[x_base + i];
+    g += ${wGate}[${wBase} + i] * xv;
+    u += ${wUp}[${wBase} + i] * xv;
+  }`;
+}
+
 /** WGSL shader: active expert SwiGLU/GeGLU gate & up projections for selected Top-K experts. */
 export function moeExpertGateUpShader({ activation }: { activation: MoeActivation }): string {
-  if (typeof activation !== "string" || !VALID_ACTIVATIONS.includes(activation)) {
-    throw new Error(`Unsupported MoE activation: ${String(activation)}.`);
-  }
-  const actExpr =
-    activation === "gpt_oss_swiglu"
-      ? "let gc = min(g, p.swiglu_limit); let uc = clamp(u, -p.swiglu_limit, p.swiglu_limit); let out_v = (uc + 1.0) * gc / (1.0 + exp(clamp(-p.swiglu_alpha * gc, -80.0, 80.0)));"
-      : activation === "relu2"
-        ? "let r = max(g, 0.0); let out_v = r * r * u;"
-        : activation === "gelu"
-          ? "let out_v = 0.5 * g * (1.0 + tanh(0.79788456 * (g + 0.044715 * g * g * g))) * u;"
-          : "let out_v = (g / (1.0 + exp(-g))) * u;";
+  const actExpr = moeGateUpActivationExpr(activation, "MoE activation", false);
   return /* wgsl */ `
 struct MoeExpertParams {
   dim: u32,
@@ -70,13 +104,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let eid = topk_idx[slot_tok];
   let x_base = token * p.x_stride;
   let exp_base = (p.layer * p.experts + eid) * p.expert_dim * p.dim + row * p.dim;
-  var g = 0.0;
-  var u = 0.0;
-  for (var i = 0u; i < p.dim; i++) {
-    let xv = x_in[x_base + i];
-    g += w1[exp_base + i] * xv;
-    u += w3[exp_base + i] * xv;
-  }
+${moeGateUpDotLoop("w1", "w3", "exp_base")}
   if (p.has_bias != 0u) {
     let b_idx = (p.layer * p.experts + eid) * p.expert_dim + row;
     g += b1[b_idx];
@@ -88,61 +116,22 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 `;
 }
 
-/** WGSL shader: active expert down projection + weighted accumulation across Top-K slots into out. */
-export const MOE_EXPERT_DOWN_ACCUM = /* wgsl */ `
-struct MoeDownParams {
-  dim: u32,
-  expert_dim: u32,
-  experts: u32,
-  top_k: u32,
-  out_stride: u32,
-  add_residual: u32,
-  tokens: u32,
-  layer: u32,
-  has_bias: u32,
-  pad0: u32,
-  pad1: u32,
-  pad2: u32,
+function validateRouterUniforms(
+  dim: number,
+  experts: number,
+  topK: number,
+  layerOffset: number,
+  xStride: number,
+  tokens: number,
+): void {
+  assertU32(dim, "dim", 1);
+  assertU32(experts, "experts", 1);
+  assertU32(topK, "topK", 1);
+  assertTopKWithinExperts(topK, experts, "MoE uniform");
+  assertU32(layerOffset, "layerOffset", 0);
+  assertU32(xStride, "xStride", dim);
+  assertU32(tokens, "tokens", 1);
 }
-
-@group(0) @binding(0) var<storage, read> hidden_in: array<f32>;
-@group(0) @binding(1) var<storage, read> w2: array<f32>;
-@group(0) @binding(2) var<storage, read> topk_idx: array<u32>;
-@group(0) @binding(3) var<storage, read> topk_weight: array<f32>;
-@group(0) @binding(4) var<storage, read_write> out_buf: array<f32>;
-@group(0) @binding(5) var<uniform> p: MoeDownParams;
-@group(0) @binding(6) var<storage, read> b2: array<f32>;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-  let row = id.x;
-  let token = id.y;
-  if (row >= p.dim || token >= p.tokens) { return; }
-  var total = 0.0;
-  let slot_base = token * p.top_k;
-  for (var k = 0u; k < p.top_k; k++) {
-    let slot = slot_base + k;
-    let eid = topk_idx[slot];
-    let weight = topk_weight[slot];
-    let h_base = slot * p.expert_dim;
-    let w_base = (p.layer * p.experts + eid) * p.dim * p.expert_dim + row * p.expert_dim;
-    var acc = 0.0;
-    for (var i = 0u; i < p.expert_dim; i++) {
-      acc += w2[w_base + i] * hidden_in[h_base + i];
-    }
-    if (p.has_bias != 0u) {
-      acc += b2[(p.layer * p.experts + eid) * p.dim + row];
-    }
-    total += weight * acc;
-  }
-  let out_idx = token * p.out_stride + row;
-  if (p.add_residual != 0u) {
-    out_buf[out_idx] = out_buf[out_idx] + total;
-  } else {
-    out_buf[out_idx] = total;
-  }
-}
-`;
 
 export function moeRouterParams(
   dim: number,
@@ -154,13 +143,7 @@ export function moeRouterParams(
   tokens: number,
   hasBias = false,
 ): Uint32Array<ArrayBuffer> {
-  assertU32(dim, "dim", 1);
-  assertU32(experts, "experts", 1);
-  assertU32(topK, "topK", 1);
-  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
-  assertU32(layerOffset, "layerOffset", 0);
-  assertU32(xStride, "xStride", dim);
-  assertU32(tokens, "tokens", 1);
+  validateRouterUniforms(dim, experts, topK, layerOffset, xStride, tokens);
   return new Uint32Array([dim, experts, topK, normTopK ? 1 : 0, layerOffset, xStride, tokens, hasBias ? 1 : 0]);
 }
 
@@ -175,13 +158,7 @@ export function ergoMoeRouterParams(
   hasBias: boolean,
   scalingFactor: number,
 ): Uint8Array<ArrayBuffer> {
-  assertU32(dim, "dim", 1);
-  assertU32(experts, "experts", 1);
-  assertU32(topK, "topK", 1);
-  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
-  assertU32(layerOffset, "layerOffset", 0);
-  assertU32(xStride, "xStride", dim);
-  assertU32(tokens, "tokens", 1);
+  validateRouterUniforms(dim, experts, topK, layerOffset, xStride, tokens);
   if (!Number.isFinite(scalingFactor)) {
     throw new Error(`Invalid MoE uniform scalingFactor: expected finite number, got ${String(scalingFactor)}.`);
   }
@@ -217,17 +194,13 @@ export function moeExpertParams(
   assertU32(expertDim, "expertDim", 1);
   assertU32(experts, "experts", 1);
   assertU32(topK, "topK", 1);
-  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertTopKWithinExperts(topK, experts, "MoE uniform");
   assertU32(layerStride, "layerStride", 0);
   assertU32(xStride, "xStride", dim);
   assertU32(tokens, "tokens", 1);
   assertU32(layer, "layer", 0);
-  if (!Number.isFinite(swigluLimit) || swigluLimit <= 0) {
-    throw new Error(`Invalid MoE uniform swigluLimit: expected positive finite number, got ${String(swigluLimit)}.`);
-  }
-  if (!Number.isFinite(swigluAlpha) || swigluAlpha <= 0) {
-    throw new Error(`Invalid MoE uniform swigluAlpha: expected positive finite number, got ${String(swigluAlpha)}.`);
-  }
+  assertPositiveFinite(swigluLimit, "MoE uniform swigluLimit");
+  assertPositiveFinite(swigluAlpha, "MoE uniform swigluAlpha");
   const out = new ArrayBuffer(48);
   const u32 = new Uint32Array(out);
   const f32 = new Float32Array(out);
@@ -261,7 +234,7 @@ export function moeDownParams(
   assertU32(expertDim, "expertDim", 1);
   assertU32(experts, "experts", 1);
   assertU32(topK, "topK", 1);
-  if (topK > experts) throw new Error(`Invalid MoE uniform topK (${topK}): exceeds experts (${experts}).`);
+  assertTopKWithinExperts(topK, experts, "MoE uniform");
   assertU32(outStride, "outStride", dim);
   assertU32(tokens, "tokens", 1);
   assertU32(layer, "layer", 0);
@@ -335,17 +308,7 @@ export function moeRouteLikeCpu(
 
 /** T3139.2.2: WGSL shader for MoE shared expert gate & up projection with configurable gated activation. */
 export function moeSharedExpertGateUpShader({ activation }: { activation: MoeActivation }): string {
-  if (typeof activation !== "string" || !VALID_ACTIVATIONS.includes(activation)) {
-    throw new Error(`Unsupported MoE shared expert activation: ${String(activation)}.`);
-  }
-  const actExpr =
-    activation === "gpt_oss_swiglu"
-      ? "let gc = min(g, p.swiglu_limit); let uc = clamp(u, -p.swiglu_limit, p.swiglu_limit); let out_v = (uc + 1.0) * gc / (1.0 + exp(clamp(-p.swiglu_alpha * gc, -80.0, 80.0)));"
-      : activation === "relu2"
-        ? "let r = max(g, 0.0); let out_v = r * r * u;"
-        : activation === "gelu"
-          ? "let out_v = 0.5 * g * (1.0 + tanh(0.79788456 * (g + 0.044715 * g * g * g))) * u;"
-          : "let out_v = (g / (1.0 + exp(clamp(-g, -80.0, 80.0)))) * u;";
+  const actExpr = moeGateUpActivationExpr(activation, "MoE shared expert activation", true);
   return /* wgsl */ `
 struct MoeSharedGateUpParams {
   dim: u32,
@@ -371,64 +334,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (row >= p.shared_dim || token >= p.tokens) { return; }
   let x_base = token * p.x_stride;
   let w_base = (p.layer * p.shared_dim + row) * p.dim;
-  var g = 0.0;
-  var u = 0.0;
-  for (var i = 0u; i < p.dim; i++) {
-    let xv = x_in[x_base + i];
-    g += sw1[w_base + i] * xv;
-    u += sw3[w_base + i] * xv;
-  }
+${moeGateUpDotLoop("sw1", "sw3", "w_base")}
   ${actExpr}
   hidden_out[token * p.shared_dim + row] = out_v;
 }
 `;
 }
-
-/** T3139.2.2: WGSL shader for MoE shared expert down projection + optional sigmoid gate accumulation into out_buf. */
-export const MOE_SHARED_EXPERT_DOWN_ACCUM = /* wgsl */ `
-struct MoeSharedDownParams {
-  dim: u32,
-  shared_dim: u32,
-  x_stride: u32,
-  out_stride: u32,
-  tokens: u32,
-  layer: u32,
-  has_shared_gate: u32,
-  pad0: u32,
-}
-
-@group(0) @binding(0) var<storage, read> hidden_in: array<f32>;
-@group(0) @binding(1) var<storage, read> sw2: array<f32>;
-@group(0) @binding(2) var<storage, read> x_in: array<f32>;
-@group(0) @binding(3) var<storage, read> shared_gate: array<f32>;
-@group(0) @binding(4) var<storage, read_write> out_buf: array<f32>;
-@group(0) @binding(5) var<uniform> p: MoeSharedDownParams;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) id: vec3u) {
-  let row = id.x;
-  let token = id.y;
-  if (row >= p.dim || token >= p.tokens) { return; }
-  let h_base = token * p.shared_dim;
-  let w_base = (p.layer * p.dim + row) * p.shared_dim;
-  var acc = 0.0;
-  for (var i = 0u; i < p.shared_dim; i++) {
-    acc += sw2[w_base + i] * hidden_in[h_base + i];
-  }
-  if (p.has_shared_gate != 0u) {
-    let g_base = p.layer * p.dim;
-    let x_base = token * p.x_stride;
-    var g_dot = 0.0;
-    for (var j = 0u; j < p.dim; j++) {
-      g_dot += shared_gate[g_base + j] * x_in[x_base + j];
-    }
-    let gate = 1.0 / (1.0 + exp(clamp(-g_dot, -80.0, 80.0)));
-    acc *= gate;
-  }
-  let out_idx = token * p.out_stride + row;
-  out_buf[out_idx] = out_buf[out_idx] + acc;
-}
-`;
 
 /** Pack uniform parameters for `moeSharedExpertGateUpShader` (32 bytes). */
 export function moeSharedGateUpParams(
@@ -445,12 +356,8 @@ export function moeSharedGateUpParams(
   assertU32(xStride, "xStride", dim);
   assertU32(tokens, "tokens", 1);
   assertU32(layer, "layer", 0);
-  if (!Number.isFinite(swigluLimit) || swigluLimit <= 0) {
-    throw new Error(`Invalid MoE shared swigluLimit: expected positive finite number, got ${String(swigluLimit)}.`);
-  }
-  if (!Number.isFinite(swigluAlpha) || swigluAlpha <= 0) {
-    throw new Error(`Invalid MoE shared swigluAlpha: expected positive finite number, got ${String(swigluAlpha)}.`);
-  }
+  assertPositiveFinite(swigluLimit, "MoE shared swigluLimit");
+  assertPositiveFinite(swigluAlpha, "MoE shared swigluAlpha");
   const buf = new ArrayBuffer(32);
   const u32 = new Uint32Array(buf);
   const f32 = new Float32Array(buf);
@@ -495,7 +402,7 @@ export function moeIndirectArgsParams(
   assertU32(tokens, "tokens", 1);
   assertU32(topK, "topK", 1);
   assertU32(experts, "experts", 1);
-  if (topK > experts) throw new Error(`Invalid MoE indirect topK (${topK}): exceeds experts (${experts}).`);
+  assertTopKWithinExperts(topK, experts, "MoE indirect");
   assertU32(expertDim, "expertDim", 1);
   assertU32(dim, "dim", 1);
   return new Uint32Array([tokens, topK, experts, expertDim, dim, 0, 0, 0]);

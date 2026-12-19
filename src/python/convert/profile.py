@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from convert.readers import SOURCES
 
@@ -22,7 +22,8 @@ PROFILE_SCHEMA_VERSION: int = 1
 
 
 def _validate_ms(value: float, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+    raw_val = cast(object, value)
+    if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)) or not math.isfinite(raw_val) or raw_val < 0:
         raise ValueError(f"{name} must be a non-negative finite number, got {value!r}")
     return float(value)
 
@@ -71,7 +72,8 @@ class ConversionProfiler:
     def __init__(self, *, clock: Callable[[], float] = time.perf_counter, top_k: int = 10) -> None:
         if not callable(clock):
             raise TypeError(f"clock must be callable, got {type(clock).__name__}")
-        if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0:
+        raw_top_k = cast(object, top_k)
+        if isinstance(raw_top_k, bool) or not isinstance(raw_top_k, int) or raw_top_k < 0:
             raise ValueError(f"top_k must be a non-negative integer, got {top_k!r}")
         self._clock = clock
         self._top_k = top_k
@@ -88,16 +90,18 @@ class ConversionProfiler:
         elements: int = 0,
         chunks: int = 1,
     ) -> None:
-        if not isinstance(name, str) or not name:
+        if not isinstance(cast(object, name), str) or not name:
             raise ValueError("tensor name must be a non-empty string")
         r_ms = _validate_ms(read_ms, "read_ms")
         q_ms = _validate_ms(quantize_ms, "quantize_ms")
         c_ms = _validate_ms(convert_ms, "convert_ms")
         if c_ms < r_ms + q_ms:
             c_ms = r_ms + q_ms
-        if isinstance(elements, bool) or not isinstance(elements, int) or elements < 0:
+        raw_el = cast(object, elements)
+        if isinstance(raw_el, bool) or not isinstance(raw_el, int) or raw_el < 0:
             raise ValueError(f"elements must be a non-negative integer, got {elements!r}")
-        if isinstance(chunks, bool) or not isinstance(chunks, int) or chunks < 0:
+        raw_ch = cast(object, chunks)
+        if isinstance(raw_ch, bool) or not isinstance(raw_ch, int) or raw_ch < 0:
             raise ValueError(f"chunks must be a non-negative integer, got {chunks!r}")
 
         entry = self._records.get(name)
@@ -132,9 +136,10 @@ class ConversionProfiler:
         was_numpy: dict[str, bool] = {}
         wrapped_readers: dict[str, Callable[[bytes], Any]] = {}
         for source in SOURCES.values():
-            base_reader = orig_readers.get(source.name) or source.read
+            source_read = cast(Callable[[bytes], Any], cast(Any, source).read)
+            base_reader: Callable[[bytes], Any] = orig_readers.get(source.name) or source_read
             if source.kernel:
-                was_numpy[source.name] = base_reader is source.read
+                was_numpy[source.name] = base_reader is source_read
 
             def _make_reader(fn: Callable[[bytes], Any]) -> Callable[[bytes], Any]:
                 def _timed_reader(raw: bytes) -> Any:
@@ -192,7 +197,7 @@ class ConversionProfiler:
                         stream.widened[src_name] = "NumPy"
                 if state["did_work"]:
                     info = stream.tensors.get(name, {})
-                    dtype_name = str(info.get("dtype", "")) if isinstance(info, dict) else ""
+                    dtype_name = str(cast(dict[str, Any], info).get("dtype", "")) if isinstance(info, dict) else ""
                     self.record(
                         name,
                         read_ms=state["read_s"] * 1000.0,
@@ -207,7 +212,8 @@ class ConversionProfiler:
 
     def summary(self, *, top_k: int | None = None, model_dtype: str | None = None) -> dict[str, Any]:
         limit = self._top_k if top_k is None else top_k
-        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raw_limit = cast(object, limit)
+        if isinstance(raw_limit, bool) or not isinstance(raw_limit, int) or raw_limit < 0:
             raise ValueError(f"top_k must be a non-negative integer, got {limit!r}")
         entries = list(self._records.values())
         total_read_ms = sum(e.read_ms for e in entries)

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const ROOT = process.cwd();
 const SUBGROUP_WGSL = fs.readFileSync(path.join(ROOT, "src/runtime/shaders/wgsl/subgroup.wgsl"), "utf8");
@@ -72,8 +73,8 @@ describe("T1075: subgroup.wgsl vs subgroup_fallback.wgsl API symmetry & numerica
     // Double workgroupBarrier in exchange() prevents WAW/WAR shared memory races across loop iterations
     const barriers = FALLBACK_WGSL.match(/\bworkgroupBarrier\s*\(\s*\)/g) ?? [];
     expect(barriers.length).toBeGreaterThanOrEqual(2);
-    expect(WGSL_MODULES.subgroup).toBe(SUBGROUP_WGSL.trimEnd());
-    expect(WGSL_MODULES.subgroup_fallback).toBe(FALLBACK_WGSL.trimEnd());
+    expect(WGSL_MODULES.subgroup).toBe(minifyWgsl(SUBGROUP_WGSL));
+    expect(WGSL_MODULES.subgroup_fallback).toBe(minifyWgsl(FALLBACK_WGSL));
   });
 
   it("matches hardware subgroup semantics numerically across all 32 lanes", () => {

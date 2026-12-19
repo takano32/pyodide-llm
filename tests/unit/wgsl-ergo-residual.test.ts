@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(
   new URL("../../src/runtime/shaders/wgsl/ergo_residual.wgsl", import.meta.url).pathname,
@@ -36,7 +37,7 @@ function barrierBraceDepths(src: string): number[] {
 
 describe("WGSL audit: src/runtime/shaders/wgsl/ergo_residual.wgsl (T1859)", () => {
   it("matches WGSL_MODULES.ergo_residual verbatim and has balanced syntax with no template leaks", () => {
-    expect(WGSL_SOURCE.trim()).toBe(WGSL_MODULES.ergo_residual.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(WGSL_MODULES.ergo_residual.trim());
     expect(WGSL_SOURCE).toContain("// @module ergo_residual");
     expect(hasBalancedDelimiters(WGSL_SOURCE, "{", "}")).toBe(true);
     expect(hasBalancedDelimiters(WGSL_SOURCE, "(", ")")).toBe(true);

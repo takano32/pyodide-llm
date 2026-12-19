@@ -15,10 +15,11 @@ import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.embeddings import cosine_similarity, hash_embed, l2_normalize
 
@@ -163,7 +164,7 @@ class VectorIndex:
     def __init__(
         self,
         *,
-        embed_fn: Callable[[str], np.ndarray] | None = None,
+        embed_fn: Callable[[str], NDArray[Any]] | None = None,
         dim: int = 256,
         max_chunks: int = DEFAULT_MAX_CHUNKS,
         max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
@@ -176,14 +177,14 @@ class VectorIndex:
         self._dim = dim
         self._max_chunks = max_chunks
         self._max_index_bytes = max_index_bytes
-        self._embed_fn: Callable[[str], np.ndarray] = (
+        self._embed_fn: Callable[[str], NDArray[Any]] = (
             embed_fn if embed_fn is not None else (lambda s: hash_embed(s, dim=dim))
         )
         self._on_reindex = on_reindex
         self._last_reindex_event: ReindexEvent | None = None
         self._reindex_events: list[ReindexEvent] = []
         self._chunks: list[DocumentChunk] = []
-        self._vectors: np.ndarray | None = None
+        self._vectors: NDArray[Any] | None = None
         self._text_bytes: int = 0
 
     @property
@@ -223,13 +224,13 @@ class VectorIndex:
         vec_bytes = len(new_chunks) * vec_dim * 4
         return text_bytes + vec_bytes + len(new_chunks) * 96
 
-    def _embed_normalized(self, text: str) -> np.ndarray:
+    def _embed_normalized(self, text: str) -> NDArray[Any]:
         return l2_normalize(np.asarray(self._embed_fn(text), dtype=np.float32).reshape(-1))
 
     def _auto_reindex(self, new_dim: int, *, reason: str) -> ReindexEvent:
         prev_dim = int(self._vectors.shape[1]) if self._vectors is not None and self._vectors.ndim == 2 else self._dim
         if self._chunks:
-            re_vecs: list[np.ndarray] = []
+            re_vecs: list[NDArray[Any]] = []
             for chunk in self._chunks:
                 vec = self._embed_normalized(chunk.text)
                 if vec.shape[0] != new_dim:
@@ -266,7 +267,7 @@ class VectorIndex:
 
     def set_embed_fn(
         self,
-        embed_fn: Callable[[str], np.ndarray],
+        embed_fn: Callable[[str], NDArray[Any]],
         *,
         dim: int | None = None,
         reindex_immediately: bool = False,
@@ -338,7 +339,7 @@ class VectorIndex:
                 f"Index memory budget exceeded ({projected_bytes} B > {self._max_index_bytes} B) while adding '{filename}'."
             )
 
-        vecs: list[np.ndarray] = []
+        vecs: list[NDArray[Any]] = []
         total = len(new_chunks)
         for i, chunk in enumerate(new_chunks):
             if is_cancelled is not None and is_cancelled():
@@ -546,7 +547,7 @@ class VectorIndex:
             }
             for c in self._chunks
         ]
-        vectors_payload = self._vectors.tolist() if self._vectors is not None else []
+        vectors_payload: list[Any] = self._vectors.tolist() if self._vectors is not None else []
         return json.dumps(
             {
                 "version": 1,
@@ -562,19 +563,24 @@ class VectorIndex:
         cls,
         snapshot_json: str,
         *,
-        embed_fn: Callable[[str], np.ndarray] | None = None,
+        embed_fn: Callable[[str], NDArray[Any]] | None = None,
         max_chunks: int = DEFAULT_MAX_CHUNKS,
         max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
     ) -> VectorIndex:
         """T1287: Restore an offline-searchable VectorIndex from a JSON snapshot."""
-        payload = json.loads(snapshot_json)
-        if not isinstance(payload, dict) or payload.get("version") != 1:
+        payload_obj: Any = json.loads(snapshot_json)
+        if not isinstance(payload_obj, dict):
+            raise ValueError("Unsupported RAG snapshot version")
+        payload = cast(dict[str, Any], payload_obj)
+        if payload.get("version") != 1:
             raise ValueError("Unsupported RAG snapshot version")
         dim = int(payload.get("dim", 256))
-        raw_chunks = payload.get("chunks", [])
-        raw_vectors = payload.get("vectors", [])
-        if not isinstance(raw_chunks, list) or not isinstance(raw_vectors, list):
+        raw_chunks_obj = payload.get("chunks", [])
+        raw_vectors_obj = payload.get("vectors", [])
+        if not isinstance(raw_chunks_obj, list) or not isinstance(raw_vectors_obj, list):
             raise ValueError("Malformed RAG snapshot chunks or vectors")
+        raw_chunks = cast(list[dict[str, Any]], raw_chunks_obj)
+        raw_vectors = cast(list[Any], raw_vectors_obj)
         if len(raw_chunks) != len(raw_vectors):
             raise ValueError("RAG snapshot chunk/vector count mismatch")
 

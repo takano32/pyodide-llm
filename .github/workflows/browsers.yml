@@ -47,11 +47,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node and Python
-        uses: ./.github/actions/setup
-        with:
-          python: '3.14'
-
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
@@ -59,18 +54,14 @@ jobs:
           path: node_modules
           key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
-      - name: The facts of the Python the list reads
-        shell: bash
-        run: |
-          python -m pip install --quiet numpy
-          python scripts/python_facts.py
-
-      - name: Install the test tools
-        shell: bash
-        run: |
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
+      - name: Set up Node and Python
+        uses: ./.github/actions/setup-env
+        with:
+          python: '3.14'
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
+          pip: 'numpy'
+          python-facts: 'true'
 
       - name: Get Playwright version
         id: pw-version
@@ -327,11 +318,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node and Python
-        uses: ./.github/actions/setup
-        with:
-          python: '3.14'
-
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
@@ -339,11 +325,14 @@ jobs:
           path: node_modules
           key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
 
-      - name: The facts of the Python the list reads
-        shell: bash
-        run: |
-          python -m pip install --quiet numpy
-          python scripts/python_facts.py
+      - name: Set up Node and Python
+        uses: ./.github/actions/setup-env
+        with:
+          python: '3.14'
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
+          pip: 'numpy jinja2'
+          python-facts: 'true'
 
       - name: Get Playwright version
         id: pw-version
@@ -362,9 +351,6 @@ jobs:
         timeout-minutes: 20
         run: |
           bash tests/scripts/apt-timeouts.sh
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright-core install-deps chromium ${{ matrix.size == 'small' && 'webkit' || '' }}
           else
@@ -434,7 +420,6 @@ jobs:
         if: always() && matrix.size == 'small'
         shell: bash
         run: |
-          python3 -m pip install --quiet numpy jinja2
           echo "### Fixed outputs (T86)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           python3 tests/lib/fixed_outputs.py "$RUNNER_TEMP/fixed" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

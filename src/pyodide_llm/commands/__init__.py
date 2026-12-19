@@ -4,10 +4,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
-from engine.kernels import load_kernels
+from engine import kernels as _engine_kernels
+
+load_kernels: Callable[[str], dict[str, Any] | None] = cast(
+    Callable[[str], dict[str, Any] | None],
+    cast(Any, _engine_kernels).load_kernels,
+)
 
 EXIT_OK = 0
 EXIT_RUNTIME_ERROR = 1

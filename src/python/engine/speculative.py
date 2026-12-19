@@ -8,32 +8,34 @@ rewinding KV caches cleanly via truncate_kv_cache() on rejection.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.kv_cache import can_reuse_prefix, truncate_kv_cache
 
 
 class LanguageModel(Protocol):
-    def forward(self, token: int, pos: int) -> np.ndarray: ...
+    def forward(self, token: int, pos: int) -> NDArray[Any]: ...
 
 
-def _softmax(logits: np.ndarray, temperature: float) -> np.ndarray:
+def _softmax(logits: NDArray[Any], temperature: float) -> NDArray[Any]:
     scaled = np.asarray(logits, dtype=np.float64) / float(temperature)
     scaled -= np.max(scaled)
     ex = np.exp(scaled)
     return ex / np.sum(ex)
 
 
-def _verify_batch(target: LanguageModel, tokens: Sequence[int], start_pos: int) -> tuple[list[np.ndarray], bool]:
+def _verify_batch(target: LanguageModel, tokens: Sequence[int], start_pos: int) -> tuple[list[NDArray[Any]], bool]:
     """Verify `[cur_token, *draft_tokens]` via `forward_many_logits` when available.
 
     Returns `(logits_rows, used_batch_api)`.
     """
-    batch_fn: Callable[[Sequence[int], int], Sequence[np.ndarray]] | None = getattr(
+    batch_fn: Callable[[Sequence[int], int], Sequence[NDArray[Any]]] | None = getattr(
         target, "forward_many_logits", None
     )
     if batch_fn is not None:
@@ -158,7 +160,7 @@ class SpeculativeDecoder:
 
             # 1. Draft proposes step_k tokens from cur_token at pos.
             draft_tokens: list[int] = []
-            draft_probs: list[np.ndarray] = []
+            draft_probs: list[NDArray[Any]] = []
             d_tok = cur_token
             for i in range(step_k):
                 d_logits = np.asarray(self.draft.forward(d_tok, pos + i), dtype=np.float32)
@@ -167,7 +169,7 @@ class SpeculativeDecoder:
                     draft_tokens.append(nxt)
                 else:
                     p_d = _softmax(d_logits, temperature)
-                    nxt = int(gen.choice(p_d.shape[0], p=p_d))
+                    nxt = int(cast(Any, gen.choice(p_d.shape[0], p=p_d)))
                     draft_tokens.append(nxt)
                     draft_probs.append(p_d)
                 d_tok = nxt
@@ -225,7 +227,7 @@ class SpeculativeDecoder:
                         residual = np.maximum(0.0, p_t - p_d)
                         r_sum = float(residual.sum())
                         dist = (residual / r_sum) if r_sum > 1e-12 else p_t
-                        t_next = int(gen.choice(dist.shape[0], p=dist))
+                        t_next = int(cast(Any, gen.choice(dist.shape[0], p=dist)))
                         emitted.append(t_next)
                         self.stats.emitted += 1
                         pos += accepted_here + 1
@@ -243,7 +245,7 @@ class SpeculativeDecoder:
                         bonus = int(np.argmax(bonus_logits))
                     else:
                         p_b = _softmax(bonus_logits, temperature)
-                        bonus = int(gen.choice(p_b.shape[0], p=p_b))
+                        bonus = int(cast(Any, gen.choice(p_b.shape[0], p=p_b)))
                     emitted.append(bonus)
                     self.stats.emitted += 1
                     # Advance draft on the last accepted draft token so KV stays aligned
@@ -264,7 +266,7 @@ class SpeculativeDecoder:
 # ---------------------------------------------------------------------------
 
 
-def _log_softmax(logits: np.ndarray) -> np.ndarray:
+def _log_softmax(logits: NDArray[Any]) -> NDArray[Any]:
     arr = np.asarray(logits, dtype=np.float64).reshape(-1)
     shifted = arr - np.max(arr)
     return shifted - np.log(np.sum(np.exp(shifted)))
@@ -360,7 +362,7 @@ class DraftTree:
 class MedusaDraftHead:
     """Medusa-style parallel multi-head self-speculative drafter projecting hidden states to K future tokens."""
 
-    def __init__(self, heads: Sequence[np.ndarray | Callable[[np.ndarray], np.ndarray]]) -> None:
+    def __init__(self, heads: Sequence[NDArray[Any] | Callable[[NDArray[Any]], NDArray[Any]]]) -> None:
         if not heads:
             raise ValueError("MedusaDraftHead requires at least 1 draft head")
         self.heads = list(heads)
@@ -369,12 +371,12 @@ class MedusaDraftHead:
     def num_heads(self) -> int:
         return len(self.heads)
 
-    def _head_logits(self, head: np.ndarray | Callable[[np.ndarray], np.ndarray], hidden: np.ndarray) -> np.ndarray:
+    def _head_logits(self, head: NDArray[Any] | Callable[[NDArray[Any]], NDArray[Any]], hidden: NDArray[Any]) -> NDArray[Any]:
         if callable(head):
             return np.asarray(head(hidden), dtype=np.float32).reshape(-1)
         return (np.asarray(head, dtype=np.float32) @ hidden).astype(np.float32, copy=False)
 
-    def propose(self, hidden_state: np.ndarray, *, top_k: int = 1) -> list[list[tuple[int, float]]]:
+    def propose(self, hidden_state: NDArray[Any], *, top_k: int = 1) -> list[list[tuple[int, float]]]:
         if top_k < 1:
             raise ValueError(f"top_k must be >= 1, got {top_k}")
         h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
@@ -390,7 +392,7 @@ class MedusaDraftHead:
     def propose_tree(
         self,
         root_token: int,
-        hidden_state: np.ndarray,
+        hidden_state: NDArray[Any],
         *,
         top_k: int = 2,
         max_nodes: int = 16,
@@ -407,9 +409,9 @@ class EagleDraftHead:
 
     def __init__(
         self,
-        fc_weight: np.ndarray,
-        lm_head: np.ndarray,
-        embed_table: np.ndarray,
+        fc_weight: NDArray[Any],
+        lm_head: NDArray[Any],
+        embed_table: NDArray[Any],
         *,
         default_depth: int = 4,
     ) -> None:
@@ -420,7 +422,7 @@ class EagleDraftHead:
         self.embed_table = np.asarray(embed_table, dtype=np.float32)
         self.default_depth = int(default_depth)
 
-    def step(self, hidden_state: np.ndarray, token_id: int) -> tuple[np.ndarray, np.ndarray]:
+    def step(self, hidden_state: NDArray[Any], token_id: int) -> tuple[NDArray[Any], NDArray[Any]]:
         h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
         emb = self.embed_table[int(token_id)].reshape(-1)
         fused = np.concatenate([h, emb], axis=0)
@@ -428,7 +430,7 @@ class EagleDraftHead:
         logits = (self.lm_head @ next_h).astype(np.float32)
         return next_h, logits
 
-    def propose_chain(self, hidden_state: np.ndarray, cur_token: int, *, depth: int | None = None) -> list[int]:
+    def propose_chain(self, hidden_state: NDArray[Any], cur_token: int, *, depth: int | None = None) -> list[int]:
         steps = self.default_depth if depth is None else int(depth)
         h = np.asarray(hidden_state, dtype=np.float32).reshape(-1)
         tok = int(cur_token)
@@ -442,7 +444,7 @@ class EagleDraftHead:
     def propose_tree(
         self,
         root_token: int,
-        hidden_state: np.ndarray,
+        hidden_state: NDArray[Any],
         *,
         depth: int | None = None,
         branch_factor: int = 2,
@@ -450,13 +452,13 @@ class EagleDraftHead:
     ) -> DraftTree:
         steps = self.default_depth if depth is None else int(depth)
         tree = DraftTree(root_token)
-        frontier: list[tuple[int, np.ndarray, int, float]] = [
+        frontier: list[tuple[int, NDArray[Any], int, float]] = [
             (0, np.asarray(hidden_state, dtype=np.float32).reshape(-1), int(root_token), 0.0)
         ]
         for _ in range(steps):
             if len(tree.nodes) >= max_nodes or not frontier:
                 break
-            candidates: list[tuple[float, int, np.ndarray, int]] = []
+            candidates: list[tuple[float, int, NDArray[Any], int]] = []
             for parent_idx, h_state, tok, parent_score in frontier:
                 next_h, logits = self.step(h_state, tok)
                 logp = _log_softmax(logits)
@@ -467,7 +469,7 @@ class EagleDraftHead:
                     for child_tok in order
                 )
             candidates.sort(key=lambda item: item[0], reverse=True)
-            next_frontier: list[tuple[int, np.ndarray, int, float]] = []
+            next_frontier: list[tuple[int, NDArray[Any], int, float]] = []
             for cum_score, parent_idx, next_h, child_tok in candidates:
                 if len(tree.nodes) >= max_nodes:
                     break
@@ -630,7 +632,7 @@ class SelfSpeculativeDecoder:
         self.draft_depth = draft_depth
         self.stats = SelfSpeculativeStats()
 
-    def _target_hidden(self, token: int, pos: int) -> np.ndarray:
+    def _target_hidden(self, token: int, pos: int) -> NDArray[Any]:
         hidden_fn: Any = getattr(self.target, "hidden_state", None)
         if callable(hidden_fn):
             return np.asarray(hidden_fn(int(token), pos), dtype=np.float32).reshape(-1)
@@ -716,3 +718,298 @@ class SelfSpeculativeDecoder:
                 break
 
         return emitted
+
+
+# ---------------------------------------------------------------------------
+# T3160.2.3: Draftless multi-token self-speculative benchmark & BW evaluator
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BandwidthModelConfig:
+    """Memory-traffic parameters for comparing self-speculative vs AR decoding."""
+
+    model_weight_bytes: int
+    draft_head_bytes: int = 0
+    kv_bytes_per_token: int = 0
+    prompt_len: int = 0
+    batch_verify_read_factor: float = 1.0
+
+    def __post_init__(self) -> None:
+        if self.model_weight_bytes <= 0:
+            raise ValueError(f"model_weight_bytes must be > 0, got {self.model_weight_bytes}")
+        if self.draft_head_bytes < 0:
+            raise ValueError(f"draft_head_bytes must be >= 0, got {self.draft_head_bytes}")
+        if self.kv_bytes_per_token < 0:
+            raise ValueError(f"kv_bytes_per_token must be >= 0, got {self.kv_bytes_per_token}")
+        if self.prompt_len < 0:
+            raise ValueError(f"prompt_len must be >= 0, got {self.prompt_len}")
+        if self.batch_verify_read_factor <= 0.0:
+            raise ValueError(f"batch_verify_read_factor must be > 0, got {self.batch_verify_read_factor}")
+
+
+@dataclass(frozen=True)
+class BandwidthEfficiencyMetrics:
+    """Theoretical and measured memory-bandwidth amplification vs 1-tok/pass baseline."""
+
+    baseline_passes: int
+    speculative_rounds: int
+    baseline_bytes_read: float
+    speculative_bytes_read: float
+    measured_bw_amplification: float
+    theoretical_tokens_per_round: float
+    theoretical_bw_amplification: float
+    bytes_per_emitted_token_baseline: float
+    bytes_per_emitted_token_speculative: float
+    weight_bytes_saved_ratio: float
+
+
+@dataclass(frozen=True)
+class SelfSpeculativeBenchmarkResult:
+    """Result of one deterministic draftless self-speculative benchmark run."""
+
+    label: str
+    mode: Literal["chain", "tree"]
+    draft_width: int
+    prompt_tokens: tuple[int, ...]
+    emitted_tokens: tuple[int, ...]
+    baseline_tokens: tuple[int, ...]
+    greedy_exact_match: bool
+    rounds: int
+    drafted: int
+    accepted: int
+    emitted: int
+    tree_nodes_verified: int
+    verify_calls: int
+    acceptance_rate: float
+    mean_accepted_tokens_per_step: float
+    mean_emitted_tokens_per_round: float
+    tokens_per_verify_pass: float
+    baseline_ms: float
+    speculative_ms: float
+    speedup_wall_clock: float
+    bandwidth: BandwidthEfficiencyMetrics
+
+
+def evaluate_self_speculative_bandwidth(
+    *,
+    emitted_tokens: int,
+    rounds: int,
+    acceptance_rate: float,
+    draft_width: int,
+    config: BandwidthModelConfig,
+) -> BandwidthEfficiencyMetrics:
+    """Compute theoretical and measured memory-bandwidth amplification vs AR 1-tok/pass."""
+    if emitted_tokens < 0:
+        raise ValueError(f"emitted_tokens must be >= 0, got {emitted_tokens}")
+    if rounds < 0:
+        raise ValueError(f"rounds must be >= 0, got {rounds}")
+    if draft_width < 1:
+        raise ValueError(f"draft_width must be >= 1, got {draft_width}")
+    clamped_alpha = min(1.0, max(0.0, float(acceptance_rate)))
+
+    theo_tok_per_round = expected_tokens_per_round(clamped_alpha, k=draft_width)
+    weight_bytes = float(config.model_weight_bytes)
+    head_bytes = float(config.draft_head_bytes)
+    kv_per_tok = float(config.kv_bytes_per_token)
+    prompt_len = float(config.prompt_len)
+    verify_read_factor = float(config.batch_verify_read_factor)
+
+    avg_ctx_len = prompt_len + (max(0, emitted_tokens - 1) * 0.5)
+    baseline_bytes_per_step = weight_bytes + avg_ctx_len * kv_per_tok
+    spec_bytes_per_round = verify_read_factor * weight_bytes + head_bytes + avg_ctx_len * kv_per_tok
+
+    baseline_bytes_total = float(emitted_tokens) * baseline_bytes_per_step
+    spec_bytes_total = float(rounds) * spec_bytes_per_round
+
+    measured_amp = (baseline_bytes_total / spec_bytes_total) if spec_bytes_total > 0.0 else 0.0
+    theoretical_amp = (theo_tok_per_round * baseline_bytes_per_step) / spec_bytes_per_round
+    bpt_base = (baseline_bytes_total / emitted_tokens) if emitted_tokens > 0 else 0.0
+    bpt_spec = (spec_bytes_total / emitted_tokens) if emitted_tokens > 0 else 0.0
+    saved_ratio = (1.0 - (spec_bytes_total / baseline_bytes_total)) if baseline_bytes_total > 0.0 else 0.0
+
+    return BandwidthEfficiencyMetrics(
+        baseline_passes=int(emitted_tokens),
+        speculative_rounds=int(rounds),
+        baseline_bytes_read=baseline_bytes_total,
+        speculative_bytes_read=spec_bytes_total,
+        measured_bw_amplification=measured_amp,
+        theoretical_tokens_per_round=theo_tok_per_round,
+        theoretical_bw_amplification=theoretical_amp,
+        bytes_per_emitted_token_baseline=bpt_base,
+        bytes_per_emitted_token_speculative=bpt_spec,
+        weight_bytes_saved_ratio=saved_ratio,
+    )
+
+
+def run_autoregressive_greedy(
+    target: LanguageModel,
+    prompt_tokens: Sequence[int],
+    max_new_tokens: int,
+    *,
+    stop_tokens: Iterable[int] = (),
+) -> tuple[list[int], float]:
+    """Run 1-token-per-pass greedy decoding on ``target`` and return ``(tokens, elapsed_ms)``."""
+    if not prompt_tokens:
+        raise ValueError("prompt_tokens must be non-empty")
+    if max_new_tokens <= 0:
+        return [], 0.0
+
+    stops = {int(t) for t in stop_tokens}
+    t0 = time.perf_counter()
+    pos = 0
+    for tok in prompt_tokens[:-1]:
+        target.forward(int(tok), pos)
+        pos += 1
+    cur = int(prompt_tokens[-1])
+    emitted: list[int] = []
+    for _ in range(max_new_tokens):
+        logits = np.asarray(target.forward(cur, pos), dtype=np.float32)
+        nxt = int(np.argmax(logits))
+        emitted.append(nxt)
+        cur = nxt
+        pos += 1
+        if nxt in stops:
+            break
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return emitted, elapsed_ms
+
+
+def _infer_draft_width(
+    draft_head: MedusaDraftHead | EagleDraftHead,
+    draft_depth: int | None,
+) -> int:
+    if isinstance(draft_head, MedusaDraftHead):
+        return max(1, draft_head.num_heads)
+    if draft_depth is not None:
+        return max(1, int(draft_depth))
+    return max(1, draft_head.default_depth)
+
+
+def benchmark_self_speculative(
+    target_factory: Callable[[], LanguageModel],
+    draft_head: MedusaDraftHead | EagleDraftHead,
+    prompt_tokens: Sequence[int],
+    max_new_tokens: int,
+    *,
+    bandwidth_config: BandwidthModelConfig | None = None,
+    mode: Literal["chain", "tree"] = "tree",
+    top_k: int = 2,
+    max_tree_nodes: int = 16,
+    draft_depth: int | None = None,
+    stop_tokens: Iterable[int] = (),
+    label: str = "self-speculative",
+) -> SelfSpeculativeBenchmarkResult:
+    """Benchmark draftless self-speculative decoding against an AR greedy baseline."""
+    stops = tuple(int(t) for t in stop_tokens)
+    prompt_tuple = tuple(int(t) for t in prompt_tokens)
+    base_tokens, base_ms = run_autoregressive_greedy(
+        target_factory(),
+        prompt_tuple,
+        max_new_tokens,
+        stop_tokens=stops,
+    )
+
+    decoder = SelfSpeculativeDecoder(
+        target_factory(),
+        draft_head,
+        mode=mode,
+        top_k=top_k,
+        max_tree_nodes=max_tree_nodes,
+        draft_depth=draft_depth,
+    )
+    t0 = time.perf_counter()
+    spec_tokens = decoder.generate(prompt_tuple, max_new_tokens, stop_tokens=stops)
+    spec_ms = (time.perf_counter() - t0) * 1000.0
+
+    stats = decoder.stats
+    width = _infer_draft_width(draft_head, draft_depth)
+    bw_cfg = (
+        bandwidth_config
+        if bandwidth_config is not None
+        else BandwidthModelConfig(model_weight_bytes=1, prompt_len=len(prompt_tuple))
+    )
+    bw = evaluate_self_speculative_bandwidth(
+        emitted_tokens=stats.emitted,
+        rounds=stats.rounds,
+        acceptance_rate=stats.acceptance_rate,
+        draft_width=width,
+        config=bw_cfg,
+    )
+    mean_emitted = (stats.emitted / stats.rounds) if stats.rounds > 0 else 0.0
+    toks_per_verify = (stats.emitted / stats.verify_calls) if stats.verify_calls > 0 else 0.0
+    wall_speedup = (base_ms / spec_ms) if spec_ms > 0.0 else 0.0
+
+    return SelfSpeculativeBenchmarkResult(
+        label=label,
+        mode=mode,
+        draft_width=width,
+        prompt_tokens=prompt_tuple,
+        emitted_tokens=tuple(spec_tokens),
+        baseline_tokens=tuple(base_tokens),
+        greedy_exact_match=(spec_tokens == base_tokens),
+        rounds=stats.rounds,
+        drafted=stats.drafted,
+        accepted=stats.accepted,
+        emitted=stats.emitted,
+        tree_nodes_verified=stats.tree_nodes_verified,
+        verify_calls=stats.verify_calls,
+        acceptance_rate=stats.acceptance_rate,
+        mean_accepted_tokens_per_step=stats.mean_accepted_length,
+        mean_emitted_tokens_per_round=mean_emitted,
+        tokens_per_verify_pass=toks_per_verify,
+        baseline_ms=base_ms,
+        speculative_ms=spec_ms,
+        speedup_wall_clock=wall_speedup,
+        bandwidth=bw,
+    )
+
+
+def compare_self_speculative_modes(
+    target_factory: Callable[[], LanguageModel],
+    draft_head: MedusaDraftHead | EagleDraftHead,
+    prompt_tokens: Sequence[int],
+    max_new_tokens: int,
+    *,
+    bandwidth_config: BandwidthModelConfig | None = None,
+    modes: Sequence[Literal["chain", "tree"]] = ("chain", "tree"),
+    top_k: int = 2,
+    max_tree_nodes: int = 16,
+    draft_depth: int | None = None,
+    stop_tokens: Iterable[int] = (),
+    label_prefix: str = "self-spec",
+) -> list[SelfSpeculativeBenchmarkResult]:
+    """Run deterministic self-speculative benchmarks across modes for side-by-side comparison."""
+    return [
+        benchmark_self_speculative(
+            target_factory,
+            draft_head,
+            prompt_tokens,
+            max_new_tokens,
+            bandwidth_config=bandwidth_config,
+            mode=mode,
+            top_k=top_k,
+            max_tree_nodes=max_tree_nodes,
+            draft_depth=draft_depth,
+            stop_tokens=stop_tokens,
+            label=f"{label_prefix}:{mode}",
+        )
+        for mode in modes
+    ]
+
+
+def format_self_speculative_report(results: Sequence[SelfSpeculativeBenchmarkResult]) -> str:
+    """Format self-speculative benchmark results as a compact markdown table."""
+    lines = [
+        "| Label | Mode | Match | Rounds | AccRate | MeanAcc/Step | Emit/Round | BW Amp (Meas) | BW Amp (Theo) | Saved |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    lines.extend(
+        f"| {res.label} | {res.mode} | {'OK' if res.greedy_exact_match else 'DIFF'} "
+        f"| {res.rounds} | {res.acceptance_rate:.3f} | {res.mean_accepted_tokens_per_step:.3f} "
+        f"| {res.mean_emitted_tokens_per_round:.3f} | {res.bandwidth.measured_bw_amplification:.3f}x "
+        f"| {res.bandwidth.theoretical_bw_amplification:.3f}x | {res.bandwidth.weight_bytes_saved_ratio * 100.0:.1f}% |"
+        for res in results
+    )
+    return "\n".join(lines)
+

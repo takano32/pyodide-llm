@@ -3,9 +3,16 @@
 // T1069: Improves accuracy on devices without WebGPU `timestamp-query` via alternating (n, 2n)/(2n, n)
 // pair order (cancelling linear thermal/boost drift) and robust non-negative IQR-aware median summarization.
 // T1820: Hardened with boundary/dimension validation, `most` pass clamping, and narrow structural types.
+// T3160.1.3: Native WebGPU `timestamp-query` timing with overflow/disjoint guard, `finally` resource cleanup,
+// and explicit `timingSource` metadata (`"timestamp-query"` vs `"wall-clock"`).
 // (a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 
-import { stopping } from "./device.ts";
+let isStopping: () => boolean = () => false;
+
+/** Register the GPU worker stop-flag reader (called by `gpu/device.ts`) so `timing.ts` stays a leaf module. */
+export function registerStoppingReader(reader: () => boolean): void {
+  isStopping = reader;
+}
 
 export type TimingQueue<C = GPUCommandBuffer> = {
   submit(commandBuffers: Iterable<C>): void;
@@ -83,16 +90,16 @@ async function pairedMs<T, C = GPUCommandBuffer>(
   };
   const counts: number[] = [], differences: number[][] = items.map(() => []);
   for (const item of items) {
-    if (stopping) break;
+    if (isStopping()) break;
     await submission(item, 1);  // warm
     let n = 1;
-    while (!m.fallback && !stopping && n < most && (await submission(item, n)) < TIMED_MS) {
+    while (!m.fallback && !isStopping() && n < most && (await submission(item, n)) < TIMED_MS) {
       n = Math.min(most, n * 2);
     }
     counts.push(n);
   }
   for (let round = 0; round < (m.fallback ? 1 : PAIRS); round++) {
-    if (stopping) break;
+    if (isStopping()) break;
     const reversed = round % 2 === 1;
     for (const [i, item] of items.entries()) {
       const n = counts[i] ?? 1;
@@ -107,7 +114,7 @@ async function pairedMs<T, C = GPUCommandBuffer>(
       }
       differences[i]?.push((twice - once) / n);
     }
-    if (stopping) break;
+    if (isStopping()) break;
   }
   return differences.map((list) => summarizeCoarseSamples(list).medianMs);
 }
@@ -127,14 +134,14 @@ async function roundsMs<T>(m: RoundsModel, items: readonly T[], run: (item: T) =
     return m.now() - began;
   };
   for (const item of items) {
-    if (stopping) break;
+    if (isStopping()) break;
     await timed(item);
   }
   const times: number[][] = items.map(() => []);
   for (let round = 0; round < (m.fallback ? 1 : ROUNDS); round++) {
-    if (stopping) break;
+    if (isStopping()) break;
     for (const [i, item] of items.entries()) times[i]?.push(await timed(item));
-    if (stopping) break;
+    if (isStopping()) break;
   }
   return times.map((list) => summarizeCoarseSamples(list).medianMs);
 }
@@ -143,6 +150,44 @@ const QUERY_RESOLVE = 0x200;
 const TIMESTAMP_COPY_SRC = 0x4;
 const TIMESTAMP_COPY_DST = 0x8;
 const TIMESTAMP_MAP_READ = 0x1;
+
+/** Upper bound (60s in ns) for a single valid GPU timestamp delta before treating it as overflow/disjoint. */
+export const MAX_TIMESTAMP_DELTA_NS = 60_000_000_000n;
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Timing clock source reported by GPU profiling and benchmark metadata. */
+export type TimingSource = "timestamp-query" | "wall-clock";
+
+export type TimestampDeltaResult = {
+  readonly durationNs: number;
+  readonly durationMs: number;
+  readonly disjoint: boolean;
+};
+
+/**
+ * Convert a pair of 64-bit GPU timestamp values (nanoseconds) into milliseconds while guarding against
+ * disjoint/inverted clocks (`endNs < startNs`) and counter overflow/wraparound (`delta > maxDeltaNs`).
+ */
+export function convertTimestampDeltaNsToMs(
+  startNs: bigint,
+  endNs: bigint,
+  maxDeltaNs: bigint = MAX_TIMESTAMP_DELTA_NS,
+): TimestampDeltaResult {
+  if (endNs < startNs) {
+    return { durationNs: 0, durationMs: 0, disjoint: true };
+  }
+  const diff = endNs - startNs;
+  const cap = maxDeltaNs > 0n && maxDeltaNs < MAX_SAFE_BIGINT ? maxDeltaNs : MAX_SAFE_BIGINT;
+  if (diff > cap) {
+    return { durationNs: 0, durationMs: 0, disjoint: true };
+  }
+  const durationNs = Number(diff);
+  return {
+    durationNs,
+    durationMs: durationNs / 1e6,
+    disjoint: false,
+  };
+}
 
 export type TimestampQueryBufferLike = {
   mapAsync(mode: number): Promise<void>;
@@ -155,31 +200,37 @@ export type TimestampQuerySetLike = {
   destroy(): void;
 };
 
-export type TimestampQueryDeviceLike = {
+export type TimestampQueryDeviceLike<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+> = {
   readonly features?: { has(name: string): boolean };
-  createQuerySet?(descriptor: { type: "timestamp"; count: number }): TimestampQuerySetLike;
-  createBuffer?(descriptor: { size: number; usage: number }): TimestampQueryBufferLike;
+  createQuerySet?(descriptor: { type: "timestamp"; count: number }): Q;
+  createBuffer?(descriptor: { size: number; usage: number }): B;
 };
 
-export type TimestampResolveEncoderLike = {
+export type TimestampResolveEncoderLike<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+> = {
   resolveQuerySet(
-    querySet: TimestampQuerySetLike,
+    querySet: Q,
     firstQuery: number,
     queryCount: number,
-    destination: TimestampQueryBufferLike,
+    destination: B,
     destinationOffset: number,
   ): void;
   copyBufferToBuffer(
-    source: TimestampQueryBufferLike,
+    source: B,
     sourceOffset: number,
-    destination: TimestampQueryBufferLike,
+    destination: B,
     destinationOffset: number,
     size: number,
   ): void;
 };
 
-export type TimestampPassWrites = {
-  readonly querySet: TimestampQuerySetLike;
+export type TimestampPassWrites<Q extends TimestampQuerySetLike = TimestampQuerySetLike> = {
+  readonly querySet: Q;
   readonly beginningOfPassWriteIndex: number;
   readonly endOfPassWriteIndex: number;
 };
@@ -190,29 +241,40 @@ export type TimestampPassEntry = {
   readonly endNs: number;
   readonly durationNs: number;
   readonly durationMs: number;
+  readonly disjoint?: boolean;
 };
 
 export type TimestampProfileReport = {
   readonly supported: boolean;
   readonly mode: "timestamp-query" | "fallback";
+  readonly timingSource: TimingSource;
   readonly passes: readonly TimestampPassEntry[];
   readonly totalMs: number;
+  readonly spanMs: number;
+  readonly disjoint: boolean;
 };
 
-export type TimestampQueryCollector = {
+export type TimestampQueryCollector<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+> = {
   readonly supported: boolean;
   readonly mode: "timestamp-query" | "fallback";
+  readonly timingSource: TimingSource;
   readonly maxPasses: number;
-  timestampWritesFor(label: string): TimestampPassWrites | undefined;
+  timestampWritesFor(label: string): TimestampPassWrites<Q> | undefined;
   recordFallbackPass(label: string, durationMs: number): void;
-  resolve(encoder: TimestampResolveEncoderLike): void;
+  resolve(encoder: TimestampResolveEncoderLike<Q, B>): void;
   readResults(): Promise<TimestampProfileReport>;
   reset(): void;
   destroy(): void;
 };
 
 /** Return true when the WebGPU device exposes `timestamp-query` and `createQuerySet`/`createBuffer`. */
-export function supportsTimestampQuery(device?: TimestampQueryDeviceLike | null): boolean {
+export function supportsTimestampQuery<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+>(device?: TimestampQueryDeviceLike<Q, B> | null): boolean {
   if (!device || !device.features || typeof device.features.has !== "function") {
     return false;
   }
@@ -223,21 +285,32 @@ export function supportsTimestampQuery(device?: TimestampQueryDeviceLike | null)
   );
 }
 
+/** Return `"timestamp-query"` when the device exposes WebGPU timestamp queries, else `"wall-clock"`. */
+export function resolveTimingSource<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+>(device?: TimestampQueryDeviceLike<Q, B> | null): TimingSource {
+  return supportsTimestampQuery(device) ? "timestamp-query" : "wall-clock";
+}
+
 /**
- * T3139.3.2: Create a native WebGPU `timestamp-query` pass-timing collector with graceful fallback
- * when `timestamp-query` is unsupported on the current device/browser.
+ * T3139.3.2 / T3160.1.3: Create a native WebGPU `timestamp-query` pass-timing collector with graceful
+ * `"wall-clock"` fallback when `timestamp-query` is unsupported or query-set allocation fails.
  */
-export function createTimestampQueryCollector(
-  device?: TimestampQueryDeviceLike | null,
+export function createTimestampQueryCollector<
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+>(
+  device?: TimestampQueryDeviceLike<Q, B> | null,
   maxPasses = 64,
-): TimestampQueryCollector {
+): TimestampQueryCollector<Q, B> {
   if (!Number.isSafeInteger(maxPasses) || maxPasses < 1 || maxPasses > 4096) {
     throw new Error(`Invalid timestamp-query maxPasses: expected integer in [1, 4096], got ${String(maxPasses)}.`);
   }
 
-  let querySet: TimestampQuerySetLike | null = null;
-  let resolveBuffer: TimestampQueryBufferLike | null = null;
-  let readbackBuffer: TimestampQueryBufferLike | null = null;
+  let querySet: Q | null = null;
+  let resolveBuffer: B | null = null;
+  let readbackBuffer: B | null = null;
   let supported = false;
 
   if (supportsTimestampQuery(device) && device?.createQuerySet && device?.createBuffer) {
@@ -260,6 +333,7 @@ export function createTimestampQueryCollector(
   }
 
   const mode: "timestamp-query" | "fallback" = supported ? "timestamp-query" : "fallback";
+  const timingSource: TimingSource = supported ? "timestamp-query" : "wall-clock";
   const labels: string[] = [];
   const fallbackEntries: TimestampPassEntry[] = [];
   let destroyed = false;
@@ -267,8 +341,9 @@ export function createTimestampQueryCollector(
   return {
     supported,
     mode,
+    timingSource,
     maxPasses,
-    timestampWritesFor(label: string): TimestampPassWrites | undefined {
+    timestampWritesFor(label: string): TimestampPassWrites<Q> | undefined {
       if (destroyed || !supported || !querySet || labels.length >= maxPasses) {
         return undefined;
       }
@@ -291,7 +366,7 @@ export function createTimestampQueryCollector(
         durationMs: safeMs,
       });
     },
-    resolve(encoder: TimestampResolveEncoderLike): void {
+    resolve(encoder: TimestampResolveEncoderLike<Q, B>): void {
       if (destroyed || !supported || !querySet || !resolveBuffer || !readbackBuffer || labels.length === 0) {
         return;
       }
@@ -306,16 +381,22 @@ export function createTimestampQueryCollector(
         return {
           supported: false,
           mode: "fallback",
+          timingSource: "wall-clock",
           passes: [...fallbackEntries],
           totalMs,
+          spanMs: totalMs,
+          disjoint: false,
         };
       }
       if (labels.length === 0) {
         return {
           supported: true,
           mode: "timestamp-query",
+          timingSource: "timestamp-query",
           passes: [],
           totalMs: 0,
+          spanMs: 0,
+          disjoint: false,
         };
       }
       const byteLength = labels.length * 16;
@@ -325,26 +406,39 @@ export function createTimestampQueryCollector(
         const view = new DataView(mapped);
         const passes: TimestampPassEntry[] = [];
         let totalMs = 0;
+        let anyDisjoint = false;
+        let firstStartBig = 0n;
+        let lastEndBig = 0n;
         for (let i = 0; i < labels.length; i++) {
           const startBig = view.getBigUint64(i * 16, true);
           const endBig = view.getBigUint64(i * 16 + 8, true);
-          const diffBig = endBig >= startBig ? endBig - startBig : 0n;
-          const durationNs = Number(diffBig);
-          const durationMs = durationNs / 1e6;
-          totalMs += durationMs;
+          if (i === 0) firstStartBig = startBig;
+          if (i === labels.length - 1) lastEndBig = endBig;
+          const delta = convertTimestampDeltaNsToMs(startBig, endBig);
+          if (delta.disjoint) {
+            anyDisjoint = true;
+          } else {
+            totalMs += delta.durationMs;
+          }
           passes.push({
             label: labels[i] ?? `pass_${i}`,
             startNs: Number(startBig),
             endNs: Number(endBig),
-            durationNs,
-            durationMs,
+            durationNs: delta.durationNs,
+            durationMs: delta.durationMs,
+            ...(delta.disjoint ? { disjoint: true } : {}),
           });
         }
+        const spanDelta = convertTimestampDeltaNsToMs(firstStartBig, lastEndBig);
+        if (spanDelta.disjoint) anyDisjoint = true;
         return {
           supported: true,
           mode: "timestamp-query",
+          timingSource: "timestamp-query",
           passes,
           totalMs,
+          spanMs: spanDelta.durationMs,
+          disjoint: anyDisjoint,
         };
       } finally {
         readbackBuffer.unmap();
@@ -367,6 +461,27 @@ export function createTimestampQueryCollector(
       readbackBuffer = null;
     },
   };
+}
+
+/**
+ * Run an async GPU timing scope with a `TimestampQueryCollector` and guarantee
+ * `collector.destroy()` in `finally` regardless of whether `fn` succeeds or throws.
+ */
+export async function withTimestampQueryCollector<
+  T,
+  Q extends TimestampQuerySetLike = TimestampQuerySetLike,
+  B extends TimestampQueryBufferLike = TimestampQueryBufferLike,
+>(
+  device: TimestampQueryDeviceLike<Q, B> | null | undefined,
+  fn: (collector: TimestampQueryCollector<Q, B>) => Promise<T>,
+  maxPasses = 64,
+): Promise<T> {
+  const collector = createTimestampQueryCollector(device, maxPasses);
+  try {
+    return await fn(collector);
+  } finally {
+    collector.destroy();
+  }
 }
 
 export { TIMED_MS, MOST_PASSES, PAIRS, ROUNDS, pairedMs, roundsMs };

@@ -22,10 +22,14 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import struct
-from typing import Any
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine import generation
 from engine.dtypes import QUANTIZED, dtype_of
@@ -66,25 +70,57 @@ from engine.layout import (
     stateful_kinds,
     unturned_layers,
 )
-from engine.modelforward import _LlamaForwardMixin
-from engine.modelsetup import (  # noqa: F401
-    KV_START,
-    MADE,
-    OPTIONS,
-    OWN,
-    PLANNED,
-    PROMPT_BLOCK,
-    STATEFUL_LAYERS,
-    SWITCHES,
-    backend_text,
-    convolution_states,
-    linear_states,
-    numpy_caches,
-    numpy_states,
-    suited,
-    switches,
-    turned_by,
-    turned_heads,
+from engine.modelforward import LlamaForwardMixin
+from engine.modelsetup import (
+    KV_START as KV_START,
+)
+from engine.modelsetup import (
+    MADE as MADE,
+)
+from engine.modelsetup import (
+    OPTIONS as OPTIONS,
+)
+from engine.modelsetup import (
+    OWN as OWN,
+)
+from engine.modelsetup import (
+    PLANNED as PLANNED,
+)
+from engine.modelsetup import (
+    PROMPT_BLOCK as PROMPT_BLOCK,
+)
+from engine.modelsetup import (
+    STATEFUL_LAYERS as STATEFUL_LAYERS,
+)
+from engine.modelsetup import (
+    SWITCHES as SWITCHES,
+)
+from engine.modelsetup import (
+    backend_text as backend_text,
+)
+from engine.modelsetup import (
+    convolution_states as convolution_states,
+)
+from engine.modelsetup import (
+    linear_states as linear_states,
+)
+from engine.modelsetup import (
+    numpy_caches as numpy_caches,
+)
+from engine.modelsetup import (
+    numpy_states as numpy_states,
+)
+from engine.modelsetup import (
+    suited as suited,
+)
+from engine.modelsetup import (
+    switches as switches,
+)
+from engine.modelsetup import (
+    turned_by as turned_by,
+)
+from engine.modelsetup import (
+    turned_heads as turned_heads,
 )
 from engine.plan import Settings, forward_plan, layer_facts
 from engine.proxy import plain
@@ -92,8 +128,12 @@ from engine.sampler import KernelSampler, NumpySampler
 from engine.tensors import local_tables, read_rows, rope_tables
 from engine.tokenizer import SETTINGS, Tokenizer
 
+if TYPE_CHECKING:
+    from engine.speculative import SpeculativeDecoder
+    from engine.tts import VocosCodecDecoder
 
-class Llama(_LlamaForwardMixin):
+
+class Llama(LlamaForwardMixin):
     """A model: what its checkpoint holds, each row an attribute of its name, the tokenizer, and the parts it writes
     with. The forward pass is one of two: the reference in NumPy, which is this class's own (forward() and the
     methods after it, over the rows as arrays and the keys, values and states kept here), or src/runtime/forward.ts's
@@ -110,17 +150,17 @@ class Llama(_LlamaForwardMixin):
     generate = generation.generate
     # the reference sampler, NumPy's (it keeps nothing, so one is every model's): an instance with the kernels has a
     # KernelSampler in its place. A generation asks it once how it draws (drawing(), by the settings: a Sampling)
-    sampler = NumpySampler()
-    external_forward = None  # the ExternalForward of a model whose weights are outside Python
-    _external = None  # (its engine and the array it fills, until release(): tools read the engine off it)
-    forward_many = None  # T108: forward.ts's forwardMany(tokens, pos) for a prompt, where there is one
+    sampler: NumpySampler | KernelSampler = NumpySampler()
+    external_forward: Any = None  # the ExternalForward of a model whose weights are outside Python
+    _external: Any = None  # (its engine and the array it fills, until release(): tools read the engine off it)
+    forward_many: Any = None  # T108: forward.ts's forwardMany(tokens, pos) for a prompt, where there is one
     prompt_block = staticmethod(lambda: PROMPT_BLOCK)  # T147: how many tokens forward_many() takes at once, now
     # T152: gpu_steps(sampling, rng) is, for one generation, what runs count steps of it on forward.ts's generateMany()
     # (the forward pass and the sampling on the GPU, with the random numbers drawn here) and returns the tokens it
     # sampled (a stop token last), or None where it did not (the CPU then takes the step); None itself where the GPU's
     # sampler has not all the settings. token_block(): how many steps it takes at once now, 0 where the CPU is
     # faster (or there is no GPU)
-    gpu_steps = None
+    gpu_steps: Any = None
     token_block = staticmethod(lambda: 0)
 
     # Weight and layer-state attributes populated dynamically via file_tensors() / stateful setup
@@ -190,8 +230,12 @@ class Llama(_LlamaForwardMixin):
     conv: Any
     conv_state: Any
     win: Any
+    key_cache: NDArray[Any] | list[NDArray[Any] | None] | None
+    value_cache: NDArray[Any] | list[NDArray[Any] | None] | None
+    stats: dict[str, Any]
+    state_at: int
 
-    def __init__(self, checkpoint, tokenizer, **options):
+    def __init__(self, checkpoint: Any, tokenizer: Any, **options: Any) -> None:
         """checkpoint: llama2.c "legacy" format, a 7 int header then the weights. options: the settings below, by
         their names (OPTIONS: the form's, the tokenizer's, the plan's and the Llama's own); any other is refused.
 
@@ -267,21 +311,45 @@ class Llama(_LlamaForwardMixin):
         object with forward(token, pos, need_logits, logits) and backend. Python keeps the tokenizer, generate()
         and the sampling. The NumPy forward cannot run on weights it does not have: disable "kernels" without it.
         """
+        checkpoint, dims, stored, shared_weights, settings, reading, own, backend_arg = self._init_from_options(checkpoint, options)
+        _, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, _ = own.values()
+        disable = self.disabled
+        arch = self.arch
+        self._init_layer_attrs(dims)
+        # a dict from Python, or a JavaScript object from the worker
+        rope_scaling = plain(rope_scaling)
+        self.rope_magnitude = rope_magnitude(rope_scaling)
+        # each row as an attribute of its name: where it is, with the weights outside Python (src/runtime/forward.ts
+        # reads them, and widens what has to be widened, itself), or an array
+        self.file_tensors(checkpoint, self.rows, stored, shared_weights, backend_arg is not None)
+        tables = rope_tables(arch, self.seq_len, dims.wide_head or self.head_size, self.rotary, stored, rope_theta,
+                             rope_scaling)
+        if tables is not None:
+            self.freq_cis_real, self.freq_cis_imag = tables
+        self.local_cis = local_tables(self.seq_len, self.head_size, self.local["rope_theta"], rope_frequencies)             if self.local else None
+        backend = self._init_backend(dims, stored, settings, tables, backend_arg)
+        if kernels and "sampler" not in disable:
+            self.sampler = KernelSampler(kernels, self.vocab_size)
+        self.backend = backend_text(backend, disable, bool(kernels) or backend_arg is not None)
+        self.tokenizer = Tokenizer(tokenizer, self.vocab_size, **reading)
+        self.bos, self.stop_tokens, self.add_bos = bos, {int(token) for token in stop_tokens}, bool(add_bos)
+        self.specials = tuple(str(special) for special in specials)  # see Tokenizer.encode()
+        self.stats = {}
+        self._run = 0
+        self._kv_tokens: list[int] = []
+
+    def _init_from_options(self, checkpoint: Any, options: dict[str, Any]) -> tuple[Any, Any, str, bool, Any, dict[str, Any], dict[str, Any], Any]:
         strange = [name for name in options if name not in OPTIONS]
         if strange:
             raise TypeError(f"Llama.__init__() got an unexpected keyword argument {strange[0]!r}")
-        # what the file cannot say (engine/layout.py's FORM, each with its default), held to its architecture in the
-        # Dims below: one without the layers its architecture has, or with another's, is refused
         form = form_of(options)
         arch = form["arch"]
-        # how the text is read: the tokenizer's own settings, by the Tokenizer's names (the tokenizer is made last, below)
         reading = {SETTINGS[name]: value for name, value in options.items() if name in SETTINGS}
-        # the plan's (Settings') and the Llama's own
         planned = {name: options.get(name, default) for name, default in PLANNED.items()}
         rotary, parallel_residual, unturned, local, softcap, score_softcap, logit_scale, clip_qkv = (planned[name] for name in (
             "rotary", "parallel_residual", "unturned", "local", "softcap", "score_softcap", "logit_scale", "clip_qkv"))
         own = {name: options.get(name, default) for name, default in OWN.items()}
-        dtype, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, backend_arg = own.values()
+        dtype, _, _, _, _, _, _, kernels, backend_arg = own.values()
         if backend_arg is not None:
             head = backend_arg.read(0, 28)
             checkpoint = bytes(plain(head))
@@ -289,74 +357,50 @@ class Llama(_LlamaForwardMixin):
                 raise ValueError("Without the kernels the weights have to be in Python: load them there instead.")
         header = struct.unpack_from("<7i", checkpoint, 0)
         self.disabled = disable = switches(planned["disable"])
-        # the file's dtype by its name (engine/dtypes.py). int6 (T98), ternary (T230) and binary (T634) are int8 with
-        # the values packed: past where the bytes are read, a quantized file is int8
         stored = dtype_of(dtype)
         quantized = stored in QUANTIZED
-        # T255: the layers whose q and k go into the scores as their matrices (and norms) leave them
-        # (these two read the header's layers alone, and refuse before the Dims below as they did before it was first)
         self.unturned = unturned_layers(arch, header[2], unturned)
-        # T261: the layers that attend a window of the last positions and have RoPE tables of their own (None: none)
         self.local = local_layers(arch, header[2], local)
-        # T639.8: the numbers the rows are made of (engine/layout.py's Dims), worked out once: what follows reads them
-        # there. The architecture's facts (engine/layout.py's Layout) are the Dims' too
         dims = Dims(header, form)
         layout = dims.layout
         (self.dim, self.hidden_dim, self.n_layers, self.n_heads, self.n_kv_heads, self.vocab_size, self.seq_len,
          self.head_size, self.q_dim) = (dims.dim, dims.hidden_dim, dims.n_layers, dims.n_heads, dims.n_kv_heads,
                                         dims.vocab_size, dims.seq_len, dims.head_size, dims.q_dim)
         dim, hidden_dim = self.dim, self.hidden_dim
-        # (a negative vocabulary in the header: the classifier is a tensor of its own)
         shared_weights = dims.shared
-        # the numbers of its layers that keep a state, under their kind's name: linear (T229, a Qwen3.5's
-        # linear-attention layers), convolution (T260, an LFM2's convolution layers); None, of a model without
         for kind in stateful_kinds():
             setattr(self, kind, getattr(dims, kind))
         suitable = suited(dims, quantized)
-        kernels = load_kernels(kernels) if kernels and "kernels" not in disable and \
-            (suitable or backend_arg is not None) else None
-        # int8 kernels compute on the int8 weights directly: they are never widened, a quarter of the memory
-        # (only forward.ts computes on them: the NumPy forward widens every matrix)
+        own["kernels"] = load_kernels(kernels) if kernels and "kernels" not in disable and             (suitable or backend_arg is not None) else None
         keep_int8 = backend_arg is not None and suitable and quantized and "int8" not in disable
 
         self.arch, self.parallel_residual = arch, parallel_residual
-        # T237: a rotated basis turns what every matrix reads (turned), and the embedding's row back
         self.rotated = rotated_form(form["rotated"], rotated_widths(dim, self.q_dim, hidden_dim, getattr(dims, "linear", None)))
         if self.rotated is not None and not layout.rotatable:
             raise ValueError("A rotated basis is a Llama's, a Qwen's or a Qwen3.5's: no GPT-2, GPT-NeoX or LFM2 has one.")
         self.turned = turned_by(self.rotated)
         self.rms_norm_eps = float(planned["rms_norm_eps"])
-        # how many values of each head RoPE turns: all of them unless the model says otherwise
         self.rotary = int(rotary) if rotary else self.head_size
         self.slots = dims.slots
-        self.wide = dims.wide  # (T331: the wide heads' form, None of a model without)
-        self.tiled = bool(form["tiled"])  # T363: FORM's "tiled", of a model made with it
+        self.wide = dims.wide
+        self.tiled = bool(form["tiled"])
         self.softcap = float(softcap or 0.0)
-        self.score_softcap = float(score_softcap or 0.0)  # T612: a Gemma 2 caps its attention's scores
-        self.logit_scale = float(1.0 if logit_scale is None else logit_scale)  # T3063: Cohere logit scaling
-        self.clip_qkv = float(clip_qkv or 0.0)  # T3064: OLMo / OLMoE optional QKV clipping
-        # the settings of the plan, but the RoPE tables (made below, once the rows are read)
+        self.score_softcap = float(score_softcap or 0.0)
+        self.logit_scale = float(1.0 if logit_scale is None else logit_scale)
+        self.clip_qkv = float(clip_qkv or 0.0)
         settings = Settings(int8=keep_int8, disable=disable, kv_start=KV_START, rotary=self.rotary,
                             parallel_residual=parallel_residual, rms_norm_eps=self.rms_norm_eps, unturned=self.unturned,
                             rotated=self.rotated, tiled=self.tiled, local=self.local, softcap=self.softcap,
                             score_softcap=self.score_softcap, logit_scale=self.logit_scale,
                             clip_qkv=self.clip_qkv, activations=planned["activations"])
-        # T639.2: what every layer is (engine/plan.py's layer_facts(), the table the plan hands forward.ts): its kind
-        # and place, its attention's width ("wide"), place in its stacks ("stack"), heads ("head") and keys and values
-        # ("kept", -1 where it reads another's: T330; "reads"), whether and how RoPE turns it ("rope", "local",
-        # "window", "rotary"), and its FFN's width ("double") and place ("ffn"). Worked out here once, and read by the
-        # NumPy forward pass at every layer (layer_facts() refuses shared layers that attend another window: T518)
         self.layers = layer_facts(dims, settings)
-        # what of the forward pass differs by the architecture, as the reference reads it at every token: the kind of
-        # its norms and of its FFN, and whether RoPE turns the heads of q and k whole, in part or not at all
         self.layer_norm, self.gated_ffn = layout.layer_norm, layout.gated_ffn
-        # (the activation of the FFN: a SiLU, a GELU, T342 the exact GELU, or T283 the square of a ReLU)
         self.activation = {GELU: gelu, GELU_ERF: gelu_erf, RELU2: relu2, QUICK_GELU: quick_gelu}.get(layout.activation, silu)
         self.turning, self.partly = layout.rope is not None, layout.rope in (PARTLY, PROPORTIONAL)
-        # T331: what the attention reads of v is normalized head by head, without a weight
         self.value_norm = layout.value_norm
-        # (and of its layers that keep a state: the name of the reference's step that is theirs, and of their states;
-        # none, unless NumPy computes such layers, below)
+        return checkpoint, dims, stored, shared_weights, settings, reading, own, backend_arg
+
+    def _init_layer_attrs(self, dims: Any) -> None:
         self.stateful, self.states = None, ()
         self.positions = None
         self.q_norm = self.k_norm = self.wg = None
@@ -389,94 +433,65 @@ class Llama(_LlamaForwardMixin):
         self.ple_conv_state = None
         self._ple_layer_map = {}
         self._forward_tokens = []
-        # what the file holds: its rows
         self.rows = dims.rows()
         self.ln_att_bias = self.ln_ffn_bias = self.ln_final_bias = None
         self.bq = self.bk = self.bv = self.bo = self.b1 = self.b2 = None
         self.w3 = None
-        # a dict from Python, or a JavaScript object from the worker
-        rope_scaling = plain(rope_scaling)
-        self.rope_magnitude = rope_magnitude(rope_scaling)
-        # each row as an attribute of its name: where it is, with the weights outside Python (src/runtime/forward.ts
-        # reads them, and widens what has to be widened, itself), or an array
-        self.file_tensors(checkpoint, self.rows, stored, shared_weights, backend_arg is not None)
-        # (T331: the tables of the layers that attend over all the positions, whose heads are the wide ones where the
-        # model has such)
-        tables = rope_tables(arch, self.seq_len, dims.wide_head or self.head_size, self.rotary, stored, rope_theta,
-                             rope_scaling)
-        if tables is not None:
-            self.freq_cis_real, self.freq_cis_imag = tables
-        # T261: and those of the local layers, which no file has
-        self.local_cis = local_tables(self.seq_len, self.head_size, self.local["rope_theta"], rope_frequencies) \
-            if self.local else None
-        backend = "NumPy"
+
+    def _init_backend(self, dims: Any, stored: str, settings: Any, tables: Any, backend_arg: Any) -> str:
         if backend_arg is not None:
             if file_size(self.rows, stored) != int(backend_arg.size):
                 raise ValueError(f"The checkpoint has {int(backend_arg.size)} bytes, and its header asks for "
                                  f"{file_size(self.rows, stored)} as {stored}.")
-            # forward.ts's forward pass, and what else its engine offers, in the reference's places
-            # (the plan is made here and handed over: nothing in Python keeps it)
             outside = self.external_forward = ExternalForward(forward_plan(dims, stored, backend_arg.read, settings._replace(
                 tables=tables, local_tables=self.local_cis)), backend_arg)
-            backend, self._external = outside.backend, (outside.engine, outside.logits)
+            self._external = (outside.engine, outside.logits)
             for name in STEPS:
                 if hasattr(outside, name):
                     setattr(self, name, getattr(outside, name))
-        else:
-            # NumPy's forward pass; the forward pass on the kernels is forward.ts's (external), since T93
-            self.key_cache, self.value_cache = numpy_caches(dims, self.layers, kv_start=KV_START)
-            # the states of its layers that keep one (STATEFUL_LAYERS), each an attribute of its name. state_at: the
-            # next position
-            self.stateful, states = numpy_states(dims, self.layers)
-            if self.stateful is not None:
-                self.states = tuple(states)
-                for name, state in states.items():
-                    setattr(self, name, state)
-                self.state_at = 0
-            if self.sparse_attn is not None and self.indexer_q is not None:
-                n_att = len(dims.layers(ATTENDING))
-                self.indexer_k_cache = np.zeros(
-                    (n_att, self.seq_len, int(self.sparse_attn["index_dim"])), dtype=np.float32
-                )
-            if self.ngram_ple is not None and self.ngram_ple_table is not None:
-                ple_layers = dims.layers(PLE_LAYERS)
-                self._ple_layer_map = {layer: idx for idx, layer in enumerate(ple_layers)}
-                conv_k = int(self.ngram_ple.get("conv_kernel", 4))
-                ple_dim = (
-                    int(self.gated_residual["streams"]) * self.dim
-                    if self.gated_residual and self.gated_residual.get("hyper_connections")
-                    else self.dim
-                )
-                self.ple_conv_state = np.zeros(
-                    (len(ple_layers), max(0, conv_k - 1), ple_dim), dtype=np.float32
-                )
-        # the sampler: the kernels' where there are kernels, in the reference's place
-        if kernels and "sampler" not in disable:
-            self.sampler = KernelSampler(kernels, self.vocab_size)
-        self.backend = backend_text(backend, disable, bool(kernels) or backend_arg is not None)
-        self.tokenizer = Tokenizer(tokenizer, self.vocab_size, **reading)
-        self.bos, self.stop_tokens, self.add_bos = bos, {int(token) for token in stop_tokens}, bool(add_bos)
-        self.specials = tuple(str(special) for special in specials)  # see Tokenizer.encode()
-        self.stats = {}
-        self._run = 0
-        self._kv_tokens: list[int] = []
+            return outside.backend
+        self.key_cache, self.value_cache = numpy_caches(dims, self.layers, kv_start=KV_START)
+        self.stateful, states = numpy_states(dims, self.layers)
+        if self.stateful is not None:
+            self.states = tuple(states)
+            for name, state in states.items():
+                setattr(self, name, state)
+            self.state_at = 0
+        if self.sparse_attn is not None and self.indexer_q is not None:
+            n_att = len(dims.layers(ATTENDING))
+            self.indexer_k_cache = np.zeros(
+                (n_att, self.seq_len, int(self.sparse_attn["index_dim"])), dtype=np.float32
+            )
+        if self.ngram_ple is not None and self.ngram_ple_table is not None:
+            ple_layers = dims.layers(PLE_LAYERS)
+            self._ple_layer_map = {layer: idx for idx, layer in enumerate(ple_layers)}
+            conv_k = int(self.ngram_ple.get("conv_kernel", 4))
+            ple_dim = (
+                int(self.gated_residual["streams"]) * self.dim
+                if self.gated_residual and self.gated_residual.get("hyper_connections")
+                else self.dim
+            )
+            self.ple_conv_state = np.zeros(
+                (len(ple_layers), max(0, conv_k - 1), ple_dim), dtype=np.float32
+            )
+        return "NumPy"
 
-    def embedding(self, token, table=None):
+    def embedding(self, token: int, table: Any = None) -> NDArray[Any]:
         """A token's row of the embedding (or of another table read a row at a time: T329's), in float32."""
-        table = self.token_embedding_table if table is None else table
-        if isinstance(table, tuple):
-            values, scales = table
-            return (values[token] * scales[token]).reshape(-1)
-        return table[token].astype(np.float32)
+        tbl: Any = self.token_embedding_table if table is None else table
+        if isinstance(tbl, tuple):
+            values, scales = cast(tuple[Any, Any], tbl)
+            return cast(NDArray[Any], (values[token] * scales[token]).reshape(-1))
+        return cast(NDArray[Any], tbl[token].astype(np.float32))
 
-    def file_tensors(self, checkpoint, rows, dtype, shared_weights, external):
+    def file_tensors(self, checkpoint: Any, rows: Any, dtype: str, shared_weights: bool, external: bool) -> None:
         """Takes every row of a file of this dtype as an attribute of its name (engine/tensors.py's read_rows()). A
         method, for a model that has its rows from somewhere else to put its own here (tests/reference/reference_27b.py's, over
         a GGUF)."""
         for name, tensor in read_rows(checkpoint, rows, dtype, shared_weights, external).items():
             setattr(self, name, tensor)
 
-    def release(self):
+    def release(self) -> Any:
         """Let go of what JavaScript holds for this engine (the forward pass of forward.ts and the array it fills).
         The worker calls it before it drops a model (T93). T205: what forward.ts answers (a promise, settled once the
         GPU's worker let go of the device), for the worker to wait on before it reads the next model; else None."""
@@ -521,46 +536,57 @@ class Llama(_LlamaForwardMixin):
 
     def restore_state(self, snapshot: dict[str, Any]) -> int:
         """T1165 / T3014: atomically restore attention KV cache, recurrent hybrid states, and Qwen4 PLE/indexer state."""
-        if not isinstance(snapshot, dict):
+        if not isinstance(cast(object, snapshot), dict):
             raise ValueError("hybrid state snapshot must be a dict")
-        recurrent = snapshot.get("recurrent")
-        if not isinstance(recurrent, dict) or set(recurrent.keys()) != set(self.states):
+        raw_recurrent = snapshot.get("recurrent")
+        if not isinstance(raw_recurrent, dict):
+            raise ValueError(f"hybrid state snapshot keys mismatch: expected {tuple(self.states)}")
+        recurrent = cast(dict[str, Any], raw_recurrent)
+        if set(recurrent.keys()) != set(self.states):
             raise ValueError(f"hybrid state snapshot keys mismatch: expected {tuple(self.states)}")
         for name in self.states:
             cur = getattr(self, name)
             src = recurrent[name]
-            if not isinstance(src, np.ndarray) or src.shape != cur.shape:
+            if not isinstance(src, np.ndarray) or cast(NDArray[Any], src).shape != cur.shape:
                 raise ValueError(f"hybrid state snapshot shape mismatch for {name}")
         cur_ple = getattr(self, "ple_conv_state", None)
         src_ple = snapshot.get("ple_conv_state")
         if isinstance(cur_ple, np.ndarray):
-            if not isinstance(src_ple, np.ndarray) or src_ple.shape != cur_ple.shape:
+            cur_ple_nd = cast(NDArray[Any], cur_ple)
+            if not isinstance(src_ple, np.ndarray) or cast(NDArray[Any], src_ple).shape != cur_ple_nd.shape:
                 raise ValueError("hybrid state snapshot ple_conv_state shape mismatch")
         cur_idx = getattr(self, "indexer_k_cache", None)
         src_idx = snapshot.get("indexer_k_cache")
         if isinstance(cur_idx, np.ndarray):
-            if not isinstance(src_idx, np.ndarray) or src_idx.shape != cur_idx.shape:
+            cur_idx_nd = cast(NDArray[Any], cur_idx)
+            if not isinstance(src_idx, np.ndarray) or cast(NDArray[Any], src_idx).shape != cur_idx_nd.shape:
                 raise ValueError("hybrid state snapshot indexer_k_cache shape mismatch")
         kc = snapshot.get("key_cache")
         vc = snapshot.get("value_cache")
         if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
             if not isinstance(kc, np.ndarray) or not isinstance(vc, np.ndarray):
                 raise ValueError("hybrid state snapshot missing dense key/value cache")
-            if kc.shape[:2] != self.key_cache.shape[:2] or kc.shape[3:] != self.key_cache.shape[3:]:
+            kc_nd = cast(NDArray[Any], kc)
+            vc_nd = cast(NDArray[Any], vc)
+            if kc_nd.shape[:2] != self.key_cache.shape[:2] or kc_nd.shape[3:] != self.key_cache.shape[3:]:
                 raise ValueError("hybrid state snapshot key_cache shape mismatch")
-            self.key_cache = kc.copy()
-            self.value_cache = vc.copy()
+            self.key_cache = kc_nd.copy()
+            self.value_cache = vc_nd.copy()
         elif isinstance(self.key_cache, list) and isinstance(self.value_cache, list):
-            if not isinstance(kc, list) or not isinstance(vc, list) or len(kc) != len(self.key_cache):
+            if not isinstance(kc, list) or not isinstance(vc, list):
                 raise ValueError("hybrid state snapshot per-layer KV cache mismatch")
-            self.key_cache = [None if arr is None else arr.copy() for arr in kc]
-            self.value_cache = [None if arr is None else arr.copy() for arr in vc]
+            kc_list = cast(list[NDArray[Any] | None], kc)
+            vc_list = cast(list[NDArray[Any] | None], vc)
+            if len(kc_list) != len(self.key_cache):
+                raise ValueError("hybrid state snapshot per-layer KV cache mismatch")
+            self.key_cache = [None if arr is None else arr.copy() for arr in kc_list]
+            self.value_cache = [None if arr is None else arr.copy() for arr in vc_list]
         for name in self.states:
             getattr(self, name)[...] = recurrent[name]
         if isinstance(cur_ple, np.ndarray) and isinstance(src_ple, np.ndarray):
-            cur_ple[...] = src_ple
+            cast(NDArray[Any], cur_ple)[...] = cast(NDArray[Any], src_ple)
         if isinstance(cur_idx, np.ndarray) and isinstance(src_idx, np.ndarray):
-            cur_idx[...] = src_idx
+            cast(NDArray[Any], cur_idx)[...] = cast(NDArray[Any], src_idx)
         if "forward_tokens" in snapshot or hasattr(self, "_forward_tokens"):
             self._forward_tokens = [int(t) for t in snapshot.get("forward_tokens", ())]
         state_at = int(snapshot.get("state_at", 0))
@@ -589,6 +615,8 @@ class Llama(_LlamaForwardMixin):
         reason = self.non_rewindable_reason()
         if reason is not None:
             raise ValueError(f"KV snapshot export unsupported for this model: {reason}")
+        if self.key_cache is None or self.value_cache is None:
+            raise ValueError("KV cache is not initialized for snapshot export")
         tokens = self._kv_tokens if n_tokens is None else self._kv_tokens[:n_tokens]
         return serialize_kv_snapshot(
             self.key_cache,
@@ -660,14 +688,14 @@ class Llama(_LlamaForwardMixin):
         self._kv_tokens = tokens
         return list(tokens)
 
-    def decide(self, record: dict, *, head_kind: str = "joint", head=None, head_bytes=None, head_config=None, temperature: float = 1.0) -> dict:
+    def decide(self, record: dict[str, Any], *, head_kind: str = "joint", head: Any = None, head_bytes: Any = None, head_config: Any = None, temperature: float = 1.0) -> dict[str, Any]:
         """T698: evaluate a typed decision record via engine.decide (JointSchemaHead or PointerHead)."""
         from engine.decide import evaluate_decision
         return evaluate_decision(
             self, record, head_kind=head_kind, head=head, head_bytes=head_bytes, head_config=head_config, temperature=temperature
         )
 
-    def forward_many_logits(self, tokens, pos: int) -> np.ndarray:
+    def forward_many_logits(self, tokens: Sequence[int], pos: int) -> NDArray[Any]:
         """T911.1.3/T911.3.1: forward a batch of tokens at `pos..pos+len-1` and return `(len(tokens), vocab_size)` logits."""
         if int(pos) < 0:
             raise ValueError(f"pos must be non-negative, got {pos}")
@@ -682,25 +710,25 @@ class Llama(_LlamaForwardMixin):
         rows = [np.asarray(self.forward(tok, int(pos) + i), dtype=np.float32).copy() for i, tok in enumerate(seq)]
         return np.stack(rows, axis=0)
 
-    def speculative_generate(self, *args, **kwargs):
+    def speculative_generate(self, *args: Any, **kwargs: Any) -> SpeculativeDecoder:
         """T699/T100: speculative decoding using engine.speculative.SpeculativeDecoder."""
         from engine.speculative import SpeculativeDecoder
         return SpeculativeDecoder(self, *args, **kwargs)
 
     @staticmethod
-    def moe_forward(*args, **kwargs):
+    def moe_forward(*args: Any, **kwargs: Any) -> tuple[NDArray[Any], NDArray[Any]]:
         """T699/T338: Mixture-of-Experts routing/execution via engine.moe.topk_route."""
         from engine.moe import topk_route
         return topk_route(*args, **kwargs)
 
     @staticmethod
-    def generate_image(*args, **kwargs):
+    def generate_image(*args: Any, **kwargs: Any) -> NDArray[Any]:
         """T700/T121: autoregressive image generation helper via engine.image_gen.cfg_logits."""
         from engine.image_gen import cfg_logits
         return cfg_logits(*args, **kwargs)
 
     @staticmethod
-    def synthesize_speech(*args, **kwargs):
+    def synthesize_speech(*args: Any, **kwargs: Any) -> VocosCodecDecoder:
         """T700/T122: codec LM TTS decoder helper via engine.tts.VocosCodecDecoder."""
         from engine.tts import VocosCodecDecoder
         return VocosCodecDecoder(*args, **kwargs)

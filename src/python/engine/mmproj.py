@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.image_tiling import (
     TiledImage,
@@ -49,10 +51,12 @@ from engine.mmproj_vision import (
     SUPPORTED_PROJECTORS,
     BaseVisionEncoder,
     Qwen3VLVision,
-    _cached_mmproj,
+    cached_mmproj,
     clear_vision_cache,
     load_mmproj,
 )
+
+_cached_mmproj = cached_mmproj
 
 __all__ = [
     "BaseVisionEncoder",
@@ -77,6 +81,7 @@ __all__ = [
     "TiledImage",
     "apply_exif_orientation",
     "bilinear_resize",
+    "cached_mmproj",
     "clear_vision_cache",
     "estimate_patch_budget",
     "gemma3_pan_and_scan_grid",
@@ -103,11 +108,10 @@ __all__ = [
 ]
 
 
-
 def validate_vision_capability(
-    model,
+    model: Any,
     *,
-    mmproj_bytes=None,
+    mmproj_bytes: bytes | bytearray | memoryview | None = None,
     require_mmproj: bool = True,
     projector_type: str | None = None,
 ) -> dict[str, object]:
@@ -147,21 +151,22 @@ def validate_vision_capability(
 
 
 def _generate_with_vision_embeddings(
-    model,
+    model: Any,
     prompt: str,
-    vis_embs: np.ndarray,
+    vis_embs: NDArray[Any],
     t0: float,
     steps: int = 0,
     echo: bool = False,
-    seed=None,
+    seed: int | None = None,
     thinking: int = 0,
-    **sampling_kwargs,
-):
+    **sampling_kwargs: Any,
+) -> Iterator[str]:
     import codecs
     import time
 
     from engine.sampler import Sampling
 
+    _ = (echo, thinking)
     marker = "<|im_start|>user\n"
     if marker in prompt:
         idx = prompt.index(marker) + len(marker)
@@ -176,21 +181,22 @@ def _generate_with_vision_embeddings(
         if not text:
             return []
         try:
-            return list(model.tokenizer.encode(text, extra_specials))
+            return [int(t) for t in model.tokenizer.encode(text, extra_specials)]
         except TypeError:
-            return list(model.tokenizer.encode(text))
+            return [int(t) for t in model.tokenizer.encode(text)]
 
     prefix_ids = _enc(prefix_text)
     suffix_ids = _enc(suffix_text)
-    if getattr(model, "bos", None) is not None and (not prefix_ids or prefix_ids[0] != model.bos):
-        prefix_ids = [model.bos, *prefix_ids]
+    bos = getattr(model, "bos", None)
+    if bos is not None and (not prefix_ids or prefix_ids[0] != bos):
+        prefix_ids = [int(bos), *prefix_ids]
     try:
         vs = model.tokenizer.encode("<|vision_start|>", ("<|vision_start|>",))
         ve = model.tokenizer.encode("<|vision_end|>", ("<|vision_end|>",))
         if len(vs) == 1 and len(ve) == 1:
             prefix_ids = [*prefix_ids, int(vs[0])]
             suffix_ids = [int(ve[0]), *suffix_ids]
-    except Exception:
+    except (TypeError, KeyError, ValueError, LookupError):
         pass  # optional vision boundary tokens absent in this tokenizer
 
     prompt_len = len(prefix_ids) + len(vis_embs) + len(suffix_ids)
@@ -213,21 +219,22 @@ def _generate_with_vision_embeddings(
     valid_fields = set(Sampling.__dataclass_fields__)
     sampling = Sampling(**{k: v for k, v in sampling_kwargs.items() if k in valid_fields and v is not None})
     rng = np.random.default_rng(seed)
-    breakers = (
-        model.tokenizer.containing(sampling.dry_sequence_breakers)
+    breakers: Any = (
+        model.tokenizer.containing(getattr(sampling, "dry_sequence_breakers", ()))
         if sampling.dry > 0 and hasattr(model.tokenizer, "containing")
         else ()
     )
     draw = model.sampler.drawing(sampling, rng, breakers) if breakers else model.sampler.drawing(sampling, rng)
-    stops = set(getattr(model, "stop_tokens", ()) or ())
-    if getattr(model, "eos", None) is not None:
-        stops.add(model.eos)
-    limit = model.seq_len - pos if not steps else min(int(steps), model.seq_len - pos)
+    stops: set[int] = set(getattr(model, "stop_tokens", ()) or ())
+    eos = getattr(model, "eos", None)
+    if eos is not None:
+        stops.add(int(eos))
+    limit = int(model.seq_len) - pos if not steps else min(int(steps), int(model.seq_len) - pos)
     history = list(prefix_ids) + list(suffix_ids)
     written: list[int] = []
     decoder = codecs.getincrementaldecoder("utf-8")("replace")
     first_token_seconds = prompt_seconds
-    prev_tok = history[-1] if history else getattr(model, "bos", 1)
+    prev_tok = history[-1] if history else int(getattr(model, "bos", 1))
 
     try:
         for step_idx in range(max(0, limit)):
@@ -267,30 +274,30 @@ def _generate_with_vision_embeddings(
         }
 
 
-def _f32_bytes(arr: np.ndarray) -> bytes:
+def _f32_bytes(arr: NDArray[Any]) -> bytes:
     return np.ascontiguousarray(arr, dtype=np.float32).tobytes()
 
 
 def prepare_vision_inputs(
-    rgba_bytes,
+    rgba_bytes: bytes | bytearray | memoryview,
     width: int,
     height: int,
-    mmproj_bytes,
+    mmproj_bytes: bytes | bytearray | memoryview,
     max_size: int | None = None,
     *,
     dynamic_tiling: bool = False,
     tiling_strategy: str | None = None,
-    tiling_kwargs: dict | None = None,
+    tiling_kwargs: dict[str, Any] | None = None,
     min_pixels: int | None = None,
     max_pixels: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     """T887.2: preprocess RGBA image and pack mmproj ViT float32 weights for WebGpuVisionRunner."""
-    vision = _cached_mmproj(mmproj_bytes)
+    vision = cached_mmproj(mmproj_bytes)
     rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
         int(height), int(width), 4
     )
     rgb = rgba[:, :, :3]
-    tiling_meta: dict | None = None
+    tiling_meta: dict[str, Any] | None = None
     tile_patches: list[bytes] | None = None
     if dynamic_tiling or tiling_strategy is not None:
         eff_tile_size = vision.image_size if max_size is None else int(max_size)
@@ -300,7 +307,10 @@ def prepare_vision_inputs(
             tile_size=eff_tile_size,
             **(tiling_kwargs or {}),
         )
-        preprocessed = [vision.preprocess(tiled.tiles[i][..., :3], max_size=eff_tile_size) for i in range(tiled.tiles.shape[0])]
+        preprocessed = [
+            vision.preprocess(tiled.tiles[i][..., :3], max_size=eff_tile_size)
+            for i in range(tiled.tiles.shape[0])
+        ]
         patches, gh, gw = preprocessed[0]
         tile_patches = [_f32_bytes(p) for p, _, _ in preprocessed]
         tiling_meta = {
@@ -318,7 +328,7 @@ def prepare_vision_inputs(
         )
     else:
         patches, gh, gw = vision.preprocess(rgb, max_size=max_size)
-    pos_embed = vision._interpolate_pos_embed(gh, gw)
+    pos_embed = vision.interpolate_pos_embed(gh, gw)
     t = vision.tensors
     pw = t["v.patch_embd.weight"]
     if "v.patch_embd.weight.1" in t:
@@ -326,7 +336,7 @@ def prepare_vision_inputs(
     pw = pw.reshape(vision.embed_dim, -1)
     ffn_dim = int(t["v.blk.0.ffn_up.weight"].shape[0])
     merger_hidden_dim = int(t["mm.0.weight"].shape[0])
-    layers = []
+    layers: list[dict[str, bytes]] = []
     for i in range(vision.n_layers):
         p = f"v.blk.{i}"
         layers.append(
@@ -376,17 +386,17 @@ def prepare_vision_inputs(
 
 
 def generate_with_embeddings(
-    model,
+    model: Any,
     prompt: str,
-    emb_bytes,
+    emb_bytes: bytes | bytearray | memoryview,
     num_tokens: int,
     projection_dim: int,
     steps: int = 0,
     echo: bool = False,
-    seed=None,
+    seed: int | None = None,
     thinking: int = 0,
-    **sampling_kwargs,
-):
+    **sampling_kwargs: Any,
+) -> Iterator[str]:
     """T887.2: inject precomputed float32 vision embeddings (e.g. from WebGpuVisionRunner) and yield text."""
     import time
 
@@ -407,26 +417,26 @@ def generate_with_embeddings(
 
 
 def generate_with_image(
-    model,
+    model: Any,
     prompt: str,
-    rgba_bytes,
+    rgba_bytes: bytes | bytearray | memoryview,
     width: int,
     height: int,
-    mmproj_bytes,
+    mmproj_bytes: bytes | bytearray | memoryview,
     steps: int = 0,
     echo: bool = False,
-    seed=None,
+    seed: int | None = None,
     thinking: int = 0,
-    on_progress=None,
-    should_cancel=None,
+    on_progress: Callable[[int, int], Any] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
     max_size: int | None = None,
     dynamic_tiling: bool = False,
     tiling_strategy: str | None = None,
-    tiling_kwargs: dict | None = None,
+    tiling_kwargs: dict[str, Any] | None = None,
     min_pixels: int | None = None,
     max_pixels: int | None = None,
-    **sampling_kwargs,
-):
+    **sampling_kwargs: Any,
+) -> Iterator[str]:
     """T284/T879: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
     import time
 
@@ -434,8 +444,10 @@ def generate_with_image(
     if not cap["supported"]:
         raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
-    vision = _cached_mmproj(mmproj_bytes)
-    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
+    vision = cached_mmproj(mmproj_bytes)
+    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
+        int(height), int(width), 4
+    )
     encode_kwargs: dict[str, Any] = {
         "on_progress": on_progress,
         "should_cancel": should_cancel,
@@ -458,23 +470,23 @@ def generate_with_image(
 
 
 def generate_with_video(
-    model,
+    model: Any,
     prompt: str,
-    frames_rgba: list,
+    frames_rgba: Sequence[bytes | bytearray | memoryview],
     width: int,
     height: int,
-    mmproj_bytes,
+    mmproj_bytes: bytes | bytearray | memoryview,
     *,
     max_frames: int = 8,
     max_size: int | None = None,
     steps: int = 0,
     echo: bool = False,
-    seed=None,
+    seed: int | None = None,
     thinking: int = 0,
-    on_progress=None,
-    should_cancel=None,
-    **sampling_kwargs,
-):
+    on_progress: Callable[[int, int], Any] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    **sampling_kwargs: Any,
+) -> Iterator[str]:
     """T698/T324/T887.3: sample & encode RGBA video frames via engine.video.encode_video and yield generated text."""
     import time
 
@@ -484,9 +496,11 @@ def generate_with_video(
     if not cap["supported"]:
         raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
-    vision = _cached_mmproj(mmproj_bytes)
+    vision = cached_mmproj(mmproj_bytes)
     rgb_frames = [
-        np.frombuffer(raw, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)[:, :, :3]
+        np.frombuffer(raw, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
+            int(height), int(width), 4
+        )[:, :, :3]
         for raw in frames_rgba
     ]
     vis_embs, _pos_ids = encode_video(
@@ -500,5 +514,3 @@ def generate_with_video(
     yield from _generate_with_vision_embeddings(
         model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
     )
-
-

@@ -12,7 +12,9 @@ import json
 import os
 import re
 import time
+from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any, ClassVar, cast
 
 
 class Unsupported(Exception):
@@ -32,7 +34,7 @@ _BLOCK_TAG_RE = re.compile(r"\{%-?\s*(if|for|macro|call|filter|with|block|genera
 _FORBIDDEN_SOURCE_RE = re.compile(r"\b(?:" + "|".join(sorted(_FORBIDDEN_ATTRS)) + r")\b")
 
 
-def validate_template_source(template):
+def validate_template_source(template: Any) -> None:
     """Reject oversized, overly nested, or introspection-probing Jinja templates before parsing."""
     if not isinstance(template, str):
         raise ValueError("chat template must be a string.")
@@ -57,7 +59,7 @@ DAY = "\x00day"  # in the scope: the day strftime_now() writes, instead of {date
 CHECK_DAYS = [time.strptime(day, "%Y-%m-%d %H:%M:%S") for day in ("2025-01-01 00:00:00", "2026-12-31 23:59:59")]
 
 
-def date_format(form):
+def date_format(form: str) -> str:
     """A format of strftime_now() that the page's filled() can write on the day the prompt is sent, or Unsupported."""
     directives = form.replace("%%", "").split("%")[1:]  # what follows each %: the ones filled() knows
     if "}" in form or not all(directive[:1] and directive[0] in "dmYybBaAHMS" for directive in directives):
@@ -66,7 +68,7 @@ def date_format(form):
 
 
 @functools.cache
-def jinja_environment():
+def jinja_environment() -> Any:
     """jinja2's environment as transformers makes it for apply_chat_template (utils/chat_template_utils.py: sandboxed
     and immutable, trim_blocks and lstrip_blocks, the loop controls, {% generation %}, its tojson and
     raise_exception). Raises ImportError where jinja2 is not there to import (T640.14). Asked once: the import is a
@@ -76,62 +78,72 @@ def jinja_environment():
     from jinja2.ext import Extension, loopcontrols
     from jinja2.sandbox import ImmutableSandboxedEnvironment
 
-    def raise_exception(message):
+    def raise_exception(message: str) -> Any:
         raise jinja2.exceptions.TemplateError(message)
 
-    def tojson(value, ensure_ascii=False, indent=None, separators=None, sort_keys=False):
+    def tojson(
+        value: Any,
+        ensure_ascii: bool = False,
+        indent: int | str | None = None,
+        separators: tuple[str, str] | None = None,
+        sort_keys: bool = False,
+    ) -> str:
         return json.dumps(value, ensure_ascii=ensure_ascii, indent=indent, separators=separators, sort_keys=sort_keys)
 
     class Generation(Extension):
         """{% generation %} ... {% endgeneration %}, which transformers adds to mark what the assistant wrote: the
         body as it is"""
-        tags = {"generation"}
+        tags: ClassVar[set[str]] = {"generation"}  # pyright: ignore[reportIncompatibleVariableOverride]
 
-        def parse(self, parser):
+        def parse(self, parser: Any) -> Any:
             line = next(parser.stream).lineno
             from jinja2 import nodes as jinja_nodes
             body = parser.parse_statements(("name:endgeneration",), drop_needle=True)
             return jinja_nodes.CallBlock(self.call_method("_body"), [], [], body).set_lineno(line)
 
-        def _body(self, caller):
+        def _body(self, caller: Any) -> Any:
             return caller()
 
     class _SafeSandboxedEnvironment(ImmutableSandboxedEnvironment):
-        def is_safe_attribute(self, obj, attr, value):
-            if attr in _FORBIDDEN_ATTRS or (isinstance(attr, str) and attr.startswith("_")):
+        def is_safe_attribute(self, obj: Any, attr: str, value: Any) -> bool:
+            attr_obj: object = cast(object, attr)
+            if attr in _FORBIDDEN_ATTRS or (isinstance(attr_obj, str) and attr_obj.startswith("_")):
                 return False
             return super().is_safe_attribute(obj, attr, value)
 
-    def bounded_range(*args):
+    def bounded_range(*args: int) -> range:
         r = range(*args)
         if len(r) > MAX_LOOP_STEPS:
             raise jinja2.exceptions.TemplateError(f"range() size {len(r)} exceeds loop step limit {MAX_LOOP_STEPS}.")
         return r
 
-    environment = _SafeSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[loopcontrols, Generation])
+    environment: Any = _SafeSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[loopcontrols, Generation])
     environment.filters["tojson"] = tojson
     environment.globals["raise_exception"] = raise_exception
     environment.globals["range"] = bounded_range
     return environment
 
 
-def rendered(template, scope):
+def rendered(template: str, scope: Mapping[str, Any]) -> str:
     """The template with the names of scope, by jinja2. scope is one_turn()'s: the tokens the tokenizer does not name
     are left out, as transformers passes only those it has (special_tokens_map), and strftime_now() writes
     {date:format} or the day under DAY."""
     validate_template_source(template)
     environment = jinja_environment()
-    day = scope.get(DAY)
+    day: time.struct_time | None = scope.get(DAY)
     names = {name: value for name, value in scope.items()
              if name != DAY and not (name.endswith("_token") and value == "")}
-    now = lambda form: "{date:" + date_format(form) + "}" if day is None else time.strftime(date_format(form), day)
-    return environment.from_string(template).render(**names, strftime_now=now)
+
+    def now(form: str) -> str:
+        return "{date:" + date_format(form) + "}" if day is None else time.strftime(date_format(form), day)
+
+    return str(environment.from_string(template).render(**names, strftime_now=now))
 
 
-def config_token(config, name):
+def config_token(config: Any, name: str) -> str:
     """The text of a token a tokenizer_config.json names (bos_token ...): a string, or {"content": ...}; "" for none."""
-    token = config.get(name) if isinstance(config, dict) else None
-    token = token.get("content") if isinstance(token, dict) else token
+    token: Any = cast(dict[str, Any], config).get(name) if isinstance(config, dict) else None
+    token = cast(dict[str, Any], token).get("content") if isinstance(token, dict) else token
     return token if isinstance(token, str) else ""
 
 
@@ -143,10 +155,11 @@ def load_custom_chat_template(
     """T1592: Load and validate a manual custom chat template override from a string or file path."""
     import jinja2
 
-    if isinstance(override, os.PathLike) or from_file:
-        if not isinstance(override, (str, os.PathLike)):
+    override_obj: object = cast(object, override)
+    if isinstance(override_obj, os.PathLike) or from_file:
+        if not isinstance(override_obj, (str, os.PathLike)):
             raise ValueError("Custom chat template file path must be a string or PathLike.")
-        file_path = Path(override)
+        file_path = Path(cast(str | os.PathLike[str], override_obj))
         if not file_path.exists():
             raise FileNotFoundError(f"Custom chat template file not found: {file_path}")
         if not file_path.is_file():
@@ -155,8 +168,8 @@ def load_custom_chat_template(
             text = file_path.read_text(encoding="utf-8")
         except UnicodeDecodeError as exc:
             raise ValueError(f"Custom chat template file is not valid UTF-8: {file_path}") from exc
-    elif isinstance(override, str):
-        text = override
+    elif isinstance(override_obj, str):
+        text = override_obj
     else:
         raise ValueError("Custom chat template must be a string or file path.")
 
@@ -171,7 +184,7 @@ def load_custom_chat_template(
 
 
 def resolve_chat_template(
-    config,
+    config: Any,
     chat_template: str | os.PathLike[str] | None = None,
     *,
     custom_template: str | os.PathLike[str] | None = None,
@@ -186,26 +199,27 @@ def resolve_chat_template(
         return load_custom_chat_template(custom_template, from_file=isinstance(custom_template, os.PathLike))
     if isinstance(chat_template, os.PathLike):
         return load_custom_chat_template(chat_template, from_file=True)
-    cfg = config if isinstance(config, dict) else {}
-    template = chat_template or cfg.get("chat_template")
+    cfg: dict[str, Any] = cast(dict[str, Any], config) if isinstance(config, dict) else {}
+    template: Any = chat_template or cfg.get("chat_template")
     if isinstance(template, list):  # some models publish several; the first is the chat one
-        template = template[0].get("template") if template and isinstance(template[0], dict) else None
+        template_list = cast(list[Any], template)
+        template = cast(dict[str, Any], template_list[0]).get("template") if template_list and isinstance(template_list[0], dict) else None
     return template if isinstance(template, str) and template.strip() else None
 
 
 def one_turn_template(
-    tokenizer_config,
+    tokenizer_config: Any,
     chat_template: str | os.PathLike[str] | None = None,
     *,
     custom_template: str | os.PathLike[str] | None = None,
     custom_template_file: str | os.PathLike[str] | None = None,
-):
+) -> str | None:
     """The template of one user turn from a tokenizer_config.json, or None when there is none this can read.
     chat_template: the text of chat_template.jinja, where the repository has one (T127: transformers now saves the
     template there rather than in tokenizer_config.json, and reads it first); the tokens it names are still the
     tokenizer_config's."""
     try:
-        config = json.loads(tokenizer_config) if isinstance(tokenizer_config, (str, bytes)) else tokenizer_config
+        config: Any = json.loads(tokenizer_config) if isinstance(tokenizer_config, (str, bytes)) else tokenizer_config
     except ValueError:
         config = None
     has_override = custom_template is not None or custom_template_file is not None
@@ -224,52 +238,52 @@ def one_turn_template(
 
 
 def model_turn(
-    config,
+    config: Any,
     chat_template: str | os.PathLike[str] | None = None,
     *,
     custom_template: str | os.PathLike[str] | None = None,
     custom_template_file: str | os.PathLike[str] | None = None,
-):
+) -> tuple[str | None, str]:
     """(one user turn of a model's own template, whole: with the BOS where the template writes it; the text of the BOS
     its tokenizer names, "" for none). The turn is None where there is no template this can read. config: a
     tokenizer_config.json, read (a dict; anything else is one that says nothing)."""
-    config = config if isinstance(config, dict) else {}
-    bos = config_token(config, "bos_token")
+    cfg: dict[str, Any] = cast(dict[str, Any], config) if isinstance(config, dict) else {}
+    bos = config_token(cfg, "bos_token")
     template = template_of(
-        config,
+        cfg,
         chat_template,
         custom_template=custom_template,
         custom_template_file=custom_template_file,
     )
-    return (one_turn(template, named_tokens(config)) if template else None), bos
+    return (one_turn(template, named_tokens(cfg)) if template else None), bos
 
 
 def model_answer_end(
-    config,
+    config: Any,
     chat_template: str | os.PathLike[str] | None = None,
     *,
     custom_template: str | os.PathLike[str] | None = None,
     custom_template_file: str | os.PathLike[str] | None = None,
-):
+) -> str | None:
     """T524: what a model's own template writes right after an answer (answer_end()), or None where there is no
     template this can read. config, chat_template: as model_turn() takes them."""
-    config = config if isinstance(config, dict) else {}
+    cfg: dict[str, Any] = cast(dict[str, Any], config) if isinstance(config, dict) else {}
     template = template_of(
-        config,
+        cfg,
         chat_template,
         custom_template=custom_template,
         custom_template_file=custom_template_file,
     )
-    return answer_end(template, named_tokens(config)) if template else None
+    return answer_end(template, named_tokens(cfg)) if template else None
 
 
 def template_of(
-    config,
+    config: Any,
     chat_template: str | os.PathLike[str] | None = None,
     *,
     custom_template: str | os.PathLike[str] | None = None,
     custom_template_file: str | os.PathLike[str] | None = None,
-):
+) -> str | None:
     """The text of a model's chat template: manual override, else chat_template.jinja's, else tokenizer_config.json's; None for none."""
     return resolve_chat_template(
         config,
@@ -279,7 +293,7 @@ def template_of(
     )
 
 
-def named_tokens(config):
+def named_tokens(config: Any) -> dict[str, str]:
     """The tokens transformers gives a template by their names (special_tokens_map): a template may write the pad
     token."""
     names = ("bos_token", "eos_token", "unk_token", "pad_token", "sep_token", "cls_token", "mask_token")
@@ -287,17 +301,17 @@ def named_tokens(config):
 
 
 def scope_of(
-    specials,
-    messages,
-    generation,
+    specials: Mapping[str, str],
+    messages: Sequence[Mapping[str, Any]],
+    generation: bool,
     *,
-    tools=None,
-    enable_thinking=None,
-    reasoning_effort=None,
-    documents=None,
-):
+    tools: Any = None,
+    enable_thinking: bool | None = None,
+    reasoning_effort: Any = None,
+    documents: Any = None,
+) -> dict[str, Any]:
     """The names a template is rendered with, as transformers' apply_chat_template passes them."""
-    scope = {
+    scope: dict[str, Any] = {
         "messages": messages,
         "add_generation_prompt": generation,
         "bos_token": specials.get("bos_token", ""),
@@ -314,7 +328,12 @@ def scope_of(
     return scope
 
 
-def answer_end(template, specials, mark="\x00prompt\x00", answer="\x00answer\x00"):
+def answer_end(
+    template: str,
+    specials: Mapping[str, str],
+    mark: str = "\x00prompt\x00",
+    answer: str = "\x00answer\x00",
+) -> str | None:
     """T524: the text a template writes right after an assistant's message that ends a conversation, rendered as
     transformers renders one to train on (no generation prompt): where a turn of the model's ends, the token the
     model writes when its answer is done (a Gemma 4's <turn|>, a ChatML's <|im_end|>, a harmony template's <|return|>,
@@ -329,7 +348,7 @@ def answer_end(template, specials, mark="\x00prompt\x00", answer="\x00answer\x00
     return text.split(answer, 1)[1] if text.count(answer) == 1 else None
 
 
-def one_turn(template, specials, mark="\x00prompt\x00"):
+def one_turn(template: str, specials: Mapping[str, str], mark: str = "\x00prompt\x00") -> str | None:
     """The template of one user turn, as src/models.ts writes it: the text around a {prompt}.
 
     specials: the tokenizer's special tokens, for bos_token and eos_token. Returns None when the template raises for
@@ -344,7 +363,10 @@ def one_turn(template, specials, mark="\x00prompt\x00"):
         # where the template only writes the date; one that reckons with it (yesterday's date from today's day of
         # the month) would come out otherwise, so the two are compared on two days, and it gives up where they differ
         days = CHECK_DAYS if "{date:" in text else []
-        fill = lambda day: re.sub(r"\{date:([^}]*)\}", lambda found: time.strftime(found.group(1), day), text)
+
+        def fill(day: time.struct_time) -> str:
+            return re.sub(r"\{date:([^}]*)\}", lambda found: time.strftime(found.group(1), day), text)
+
         if any(fill(day) != rendered(template, {**scope, DAY: day}) for day in days):
             return None
     except Exception:  # (an unwritable date, and whatever a template raises of one turn)
@@ -365,7 +387,7 @@ def one_turn(template, specials, mark="\x00prompt\x00"):
     return None  # it drops one of the two, or changes more than that: nothing filled() would do
 
 
-def _fold_system_into_user(messages, system_text):
+def _fold_system_into_user(messages: Sequence[Mapping[str, Any]], system_text: str) -> list[dict[str, Any]]:
     """Merge system instructions into the first user message for templates without system-role support."""
     folded = [dict(m) for m in messages if m.get("role") != "system"]
     if not system_text:
@@ -379,17 +401,17 @@ def _fold_system_into_user(messages, system_text):
 
 
 def render_messages_safe(
-    template,
-    specials,
-    messages,
-    system_prompt="",
-    add_generation_prompt=True,
+    template: str,
+    specials: Mapping[str, str],
+    messages: Sequence[Mapping[str, Any]],
+    system_prompt: str = "",
+    add_generation_prompt: bool = True,
     *,
-    tools=None,
-    enable_thinking=None,
-    reasoning_effort=None,
-    documents=None,
-):
+    tools: Any = None,
+    enable_thinking: bool | None = None,
+    reasoning_effort: Any = None,
+    documents: Any = None,
+) -> tuple[str, str]:
     """T1371: Render a chat template safely with optional custom system prompt.
 
     - Empty / whitespace-only system prompts are omitted cleanly without injecting a blank system turn.
@@ -403,8 +425,8 @@ def render_messages_safe(
 
     jinja_environment()
     normalized = [dict(m) for m in messages]
-    sys_parts = []
-    non_system = []
+    sys_parts: list[str] = []
+    non_system: list[dict[str, Any]] = []
     for msg in normalized:
         if msg.get("role") == "system":
             part = str(msg.get("content", "")).strip()
@@ -413,36 +435,64 @@ def render_messages_safe(
         else:
             non_system.append(msg)
 
-    custom = (system_prompt or "").strip() if isinstance(system_prompt, str) else ""
+    sp_obj: object = cast(object, system_prompt)
+    custom = (sp_obj or "").strip() if isinstance(sp_obj, str) else ""
     if custom:
         sys_parts.insert(0, custom)
     merged_system = "\n\n".join(sys_parts)
 
-    kwargs = {
-        "tools": tools,
-        "enable_thinking": enable_thinking,
-        "reasoning_effort": reasoning_effort,
-        "documents": documents,
-    }
     if not merged_system:
-        text = rendered(template, scope_of(specials, non_system, add_generation_prompt, **kwargs))
+        text = rendered(
+            template,
+            scope_of(
+                specials,
+                non_system,
+                add_generation_prompt,
+                tools=tools,
+                enable_thinking=enable_thinking,
+                reasoning_effort=reasoning_effort,
+                documents=documents,
+            ),
+        )
         return text, "omitted_empty"
 
-    with_system = [{"role": "system", "content": merged_system}, *non_system]
+    with_system: list[dict[str, Any]] = [{"role": "system", "content": merged_system}, *non_system]
     try:
-        native = rendered(template, scope_of(specials, with_system, add_generation_prompt, **kwargs))
+        native = rendered(
+            template,
+            scope_of(
+                specials,
+                with_system,
+                add_generation_prompt,
+                tools=tools,
+                enable_thinking=enable_thinking,
+                reasoning_effort=reasoning_effort,
+                documents=documents,
+            ),
+        )
         if merged_system in native:
             return native, "native"
     except jinja2.exceptions.TemplateError:
         pass
 
     folded = _fold_system_into_user(non_system, merged_system)
-    fallback_text = rendered(template, scope_of(specials, folded, add_generation_prompt, **kwargs))
+    fallback_text = rendered(
+        template,
+        scope_of(
+            specials,
+            folded,
+            add_generation_prompt,
+            tools=tools,
+            enable_thinking=enable_thinking,
+            reasoning_effort=reasoning_effort,
+            documents=documents,
+        ),
+    )
     return fallback_text, "folded_into_user"
 
 
 # T1374: Model-family multimodal placeholder tokens for chat templates (image / audio / video)
-MULTIMODAL_PLACEHOLDERS = {
+MULTIMODAL_PLACEHOLDERS: dict[str, dict[str, str]] = {
     "gemma3": {
         "image": "<start_of_image>",
         "audio": "<start_of_audio>",
@@ -486,25 +536,29 @@ MULTIMODAL_PLACEHOLDERS = {
 }
 
 
-def normalize_multimodal_messages(messages, family):
+def normalize_multimodal_messages(
+    messages: Sequence[Mapping[str, Any]],
+    family: str,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Expand structured multimodal content lists into model-family placeholder strings for Jinja templates."""
     key = family.lower()
     if key not in MULTIMODAL_PLACEHOLDERS:
         raise ValueError(f"Unsupported multimodal template family: {family!r}")
     table = MULTIMODAL_PLACEHOLDERS[key]
-    out = []
+    out: list[dict[str, Any]] = []
     counts = {"image": 0, "audio": 0, "video": 0}
     for msg in messages:
         content = msg.get("content")
         if isinstance(content, list):
-            parts = []
-            for item in content:
+            parts: list[str] = []
+            for item in cast(list[Any], content):
                 if not isinstance(item, dict):
                     parts.append(str(item))
                     continue
-                kind = str(item.get("type", "text"))
+                item_dict = cast(dict[str, Any], item)
+                kind = str(item_dict.get("type", "text"))
                 if kind == "text":
-                    parts.append(str(item.get("text", "")))
+                    parts.append(str(item_dict.get("text", "")))
                 elif kind in table:
                     parts.append(table[kind])
                     counts[kind] += 1
@@ -516,7 +570,7 @@ def normalize_multimodal_messages(messages, family):
     return out, counts
 
 
-def count_multimodal_placeholders(rendered_text, family):
+def count_multimodal_placeholders(rendered_text: str, family: str) -> dict[str, int]:
     """Count rendered multimodal placeholders per modality for a given model family."""
     key = family.lower()
     if key not in MULTIMODAL_PLACEHOLDERS:

@@ -12,61 +12,15 @@
 // weights rmsnorm takes the l2 norm of a head with: x / sqrt(sum(x * x) + 1e-6) is rmsnorm's w * x /
 // sqrt(mean(x * x) + eps) with w = 1 / sqrt(n) and eps = 1e-6 / n; q is divided by sqrt(n) more.
 import { KIND } from "../jobs.ts";
-import type { Kind, Layers } from "./kinds.ts";
-import type { Framed } from "./memory.ts";
+import type { Framed, Kind, Layers, Sizes } from "./engine-types.ts";
+import { checkedProduct, checkedSum, requireAlignedOffset, requireMemoryRange, requireNonNegativeInt, requirePositiveInt } from "./classic-ops.ts";
 import { REASONS } from "./reasons.ts";
-import type { Sizes } from "./sizes.ts";
-
-const requirePositiveInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireNonNegativeInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
 
 const requireFiniteNonNegative = (value: number, label: string): number => {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     throw new Error(`${label} must be a finite non-negative number, got ${String(value)}.`);
   }
   return value;
-};
-
-const requireAlignedOffset = (value: number, label: string): number => {
-  const offset = requireNonNegativeInt(value, label);
-  if (offset % 4 !== 0) {
-    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
-  }
-  return offset;
-};
-
-const checkedProduct = (a: number, b: number, label: string): number => {
-  const product = a * b;
-  if (!Number.isSafeInteger(product)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return product;
-};
-
-const checkedSum = (a: number, b: number, label: string): number => {
-  const sum = a + b;
-  if (!Number.isSafeInteger(sum)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return sum;
-};
-
-const requireMemoryRange = (byteLength: number, offset: number, bytes: number, label: string): void => {
-  const end = offset + bytes;
-  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
-    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
-  }
 };
 
 // the numbers of the linear-attention layers and their widths (mixed, what the convolution runs over; read, what the

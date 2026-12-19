@@ -10,9 +10,10 @@ from __future__ import annotations
 import math
 import operator
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.sampler import penalize_like_cpu, sample_like_cpu, walk_like_cpu
 
@@ -31,7 +32,7 @@ def _require_finite_float(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.floating, np.integer)):
         raise ValueError(f"{name} must be a finite number, got {value!r}")
-    out = float(value)
+    out = float(cast(int | float | np.floating[Any] | np.integer[Any], value))
     if not math.isfinite(out):
         raise ValueError(f"{name} must be finite, got {value!r}")
     if min_value is not None and (out <= min_value if strict_min else out < min_value):
@@ -57,7 +58,7 @@ def _as_float_array(
     dtype: type[np.floating[Any]],
     *,
     max_elements: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     if values is None or isinstance(values, (str, bytes, bytearray)):
         raise ValueError(f"{name} must be a numeric array, got {type(values).__name__}")
     try:
@@ -71,8 +72,8 @@ def _as_float_array(
 
 
 def max_relative_error(
-    got: np.ndarray | Sequence[float],
-    want: np.ndarray | Sequence[float],
+    got: NDArray[Any] | Sequence[float],
+    want: NDArray[Any] | Sequence[float],
     floor: float = 1e-30,
 ) -> float:
     """Compute max(|got - want|) / max(max(|want|), floor)."""
@@ -90,8 +91,8 @@ def max_relative_error(
 
 
 def verify_layer_output(
-    got: np.ndarray | Sequence[float],
-    want: np.ndarray | Sequence[float],
+    got: NDArray[Any] | Sequence[float],
+    want: NDArray[Any] | Sequence[float],
     tolerance: float = 1e-3,
 ) -> dict[str, Any]:
     """Verify a GPU layer output tensor against float64 CPU reference."""
@@ -102,9 +103,10 @@ def verify_layer_output(
 
 def verify_ternary_packing(trits: Sequence[int]) -> dict[str, Any]:
     """Verify 2-bit packed ternary weights {-1, 0, +1} round-trip cleanly (4 trits/byte)."""
-    if trits is None or isinstance(trits, (str, bytes, bytearray)):
+    raw_trits: object = cast(object, trits)
+    if raw_trits is None or isinstance(raw_trits, (str, bytes, bytearray)):
         raise ValueError(f"trits must be a sequence of integers, got {type(trits).__name__}")
-    if not isinstance(trits, (Sequence, np.ndarray)):
+    if not isinstance(raw_trits, (Sequence, np.ndarray)):
         raise ValueError(f"trits must be a sequence of integers, got {type(trits).__name__}")
     if len(trits) > MAX_TERNARY_TRITS:
         raise ValueError(f"trits exceeds maximum supported count ({len(trits)} > {MAX_TERNARY_TRITS})")
@@ -131,7 +133,7 @@ def verify_ternary_packing(trits: Sequence[int]) -> dict[str, Any]:
 
 
 def verify_float16_roundtrip(
-    values: np.ndarray | Sequence[float],
+    values: NDArray[Any] | Sequence[float],
     tolerance: float = 1e-3,
 ) -> dict[str, Any]:
     """Verify IEEE-754 float16 conversion precision (benchmark/gpu/halves.ts)."""
@@ -144,7 +146,7 @@ def verify_float16_roundtrip(
 
 
 def verify_sampler_step(
-    logits: np.ndarray | Sequence[float],
+    logits: NDArray[Any] | Sequence[float],
     *,
     gpu_token: int,
     history: Sequence[int],
@@ -166,7 +168,8 @@ def verify_sampler_step(
     if tok_id < 0 or tok_id >= cpu_logits.size:
         raise ValueError(f"gpu_token {tok_id} out of range for vocab size {cpu_logits.size}")
 
-    if history is None or isinstance(history, (str, bytes, bytearray)):
+    raw_hist: object = cast(object, history)
+    if raw_hist is None or isinstance(raw_hist, (str, bytes, bytearray)):
         raise ValueError(f"history must be a sequence of token IDs, got {type(history).__name__}")
     hist_ids = [_require_int(h, "history token") for h in history]
 
@@ -197,9 +200,9 @@ def verify_sampler_step(
 
 def plan_benchmark_sections(mode: str, *, has_webgpu: bool) -> list[str]:
     """Return ordered section list for the 3 benchmark modes (quick / everything / gpu)."""
-    if not isinstance(mode, str) or mode not in BENCHMARK_MODES:
+    if not isinstance(cast(object, mode), str) or mode not in BENCHMARK_MODES:
         raise ValueError(f"Unknown benchmark mode: {mode!r}")
-    if not isinstance(has_webgpu, bool):
+    if not isinstance(cast(object, has_webgpu), bool):
         raise ValueError(f"has_webgpu must be a bool, got {has_webgpu!r}")
     if mode == "quick":
         return ["device", "cpu", "gpu"] if has_webgpu else ["device", "cpu"]

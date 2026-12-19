@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 from engine.packing import unpack_binary, unpack_ternary
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -68,8 +69,8 @@ class WeightDistributionStats:
 
 def _analyze_unpacked(
     kind: str,
-    unpacked: np.ndarray,
-    scales: np.ndarray,
+    unpacked: NDArray[Any],
+    scales: NDArray[Any],
     *,
     tensor_name: str = "",
 ) -> WeightDistributionStats:
@@ -139,8 +140,8 @@ def _analyze_unpacked(
 
 
 def analyze_packed_ternary(
-    packed: np.ndarray,
-    scales: np.ndarray,
+    packed: NDArray[Any],
+    scales: NDArray[Any],
     *,
     tensor_name: str = "",
 ) -> WeightDistributionStats:
@@ -149,8 +150,8 @@ def analyze_packed_ternary(
 
 
 def analyze_packed_binary(
-    packed: np.ndarray,
-    scales: np.ndarray,
+    packed: NDArray[Any],
+    scales: NDArray[Any],
     *,
     tensor_name: str = "",
 ) -> WeightDistributionStats:

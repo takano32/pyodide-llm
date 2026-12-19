@@ -17,10 +17,15 @@
 # embedding's row. The page's forward pass reads that from T329.2 (PAGE_READS_EMBEDDINGS: until then a model with it was
 # refused here, where a visitor of ?hf= would have fetched and converted gigabytes of it for nothing; a test may say so
 # again).
+from __future__ import annotations
+
 import math
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Literal, cast
 
 import numpy as np
 from engine.layers import rope_frequencies
+from numpy.typing import NDArray
 
 from convert.families.family import Family, positive, refuse
 from convert.families.gemma3 import LOCAL_THETA, THETA
@@ -42,15 +47,15 @@ HEAD, WIDE_HEAD, PROPORTION = 256, 512, 0.25
 PAGE_READS_EMBEDDINGS = True
 
 
-def language_model(config):
+def language_model(config: Mapping[str, Any]) -> dict[str, Any]:
     """config.json of the whole model (gemma4: its language model, and its vision and audio towers): the language
     model's alone, which is one level down. A config without a text_config stays what it is, and is refused by its
     name."""
     text = config.get("text_config")
-    return {**text, "model_type": "gemma4_text"} if isinstance(text, dict) else config
+    return {**cast(dict[str, Any], text), "model_type": "gemma4_text"} if isinstance(text, dict) else dict(config)
 
 
-def _normalize_bidir_raw(value):
+def _normalize_bidir_raw(value: Any) -> Any:
     """Idempotently normalize ``use_bidirectional_attention`` while leaving invalid values for ``gemma4_check()``."""
     if value is None or value is False:
         return False
@@ -59,7 +64,7 @@ def _normalize_bidir_raw(value):
     return value
 
 
-def normalize_bidirectional_attention(value):
+def normalize_bidirectional_attention(value: Any) -> Literal[False, "vision", "all"]:
     """Normalize and validate Gemma 4's ``use_bidirectional_attention`` flag (T3134).
 
     - ``None`` / ``False`` -> ``False`` (causal text attention)
@@ -70,12 +75,14 @@ def normalize_bidirectional_attention(value):
     normalized = _normalize_bidir_raw(value)
     if normalized is False:
         return False
-    if isinstance(normalized, str) and normalized in ("vision", "all"):
-        return normalized
+    if normalized == "vision":
+        return "vision"
+    if normalized == "all":
+        return "all"
     refuse(f"its use_bidirectional_attention value ({value!r}) is invalid")
 
 
-def bidirectional_attention_span(config):
+def bidirectional_attention_span(config: Mapping[str, Any]) -> dict[str, Any] | None:
     """Return bidirectional attention span metadata for VLM paths, or ``None`` for causal-only text."""
     mode = normalize_bidirectional_attention(gemma4_config(config).get("use_bidirectional_attention"))
     if mode is False:
@@ -83,7 +90,7 @@ def bidirectional_attention_span(config):
     return {"mode": mode, "text_backbone": "causal", "image_tokens": True}
 
 
-def gemma4_config(config):
+def gemma4_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """A Gemma 4's config.json by the names the rest of the converter reads, as transformers' Gemma4TextConfig reads
     it: the kinds of the layers listed (every sixth a full-attention one where none are, and the last one always), the
     two kinds of RoPE out of rope_parameters (normalize() would read it as one model's, and take the quarter the
@@ -95,7 +102,8 @@ def gemma4_config(config):
     if kinds is None and isinstance(layers, int):
         kinds = [SLIDING if (layer + 1) % 6 else FULL for layer in range(layers)]
     if isinstance(kinds, list) and kinds:
-        kinds = [*kinds[:-1], FULL]  # (transformers makes the last layer a full-attention one, whatever it is said to be)
+        kinds_list = cast(list[Any], kinds)
+        kinds = [*kinds_list[:-1], FULL]  # (transformers makes the last layer a full-attention one, whatever it is said to be)
     of = by_kind(config, {SLIDING: {"rope_type": "default", "rope_theta": LOCAL_THETA},
                           FULL: {"rope_type": "proportional", "partial_rotary_factor": PROPORTION, "rope_theta": THETA}})
     full, sliding = of(FULL) or {}, of(SLIDING) or {}
@@ -114,12 +122,12 @@ def gemma4_config(config):
             "use_bidirectional_attention": _normalize_bidir_raw(config.get("use_bidirectional_attention"))}
 
 
-def full_layers(config):
+def full_layers(config: Mapping[str, Any]) -> list[int]:
     config = gemma4_config(config)  # (what transformers takes where config.json says nothing: twice is once)
     return [layer for layer, kind in enumerate(config["layer_types"]) if kind == FULL]
 
 
-def wide(config):
+def wide(config: Mapping[str, Any]) -> dict[str, Any] | None:
     """FORM's "wide": the full-attention layers, where their heads are of another size, have another number of
     key-value heads (T332: num_global_key_value_heads), or share k as v (T332: attention_k_eq_v)."""
     layers, config = full_layers(config), gemma4_config(config)
@@ -130,23 +138,24 @@ def wide(config):
     k_eq_v = bool(config.get("attention_k_eq_v"))
     if config["global_head_dim"] == config["head_dim"] and not diff_kv and not k_eq_v:
         return None
-    said = {"layers": layers, "head_dim": config["global_head_dim"]}
+    said: dict[str, Any] = {"layers": layers, "head_dim": config["global_head_dim"]}
     if diff_kv:
-        assert global_kv is not None
+        if global_kv is None:
+            raise RuntimeError("global_kv must not be None when diff_kv is True")
         said["kv_heads"] = int(global_kv)
     if k_eq_v:
         said["k_eq_v"] = True
     return said
 
 
-def shared_layers(config):
+def shared_layers(config: Mapping[str, Any]) -> list[int]:
     """The last num_kv_shared_layers layers, which read the keys and values of a layer before them (T330)."""
     config = gemma4_config(config)
     layers = config["num_hidden_layers"]
     return list(range(layers - config["num_kv_shared_layers"], layers)) if config["num_kv_shared_layers"] else []
 
 
-def shared(config):
+def shared(config: Mapping[str, Any]) -> dict[str, Any] | None:
     """T330: FORM's "kv_shared": the layers that read another's keys and values, and the one each reads, the last layer of
     its kind (layer_types) before the first of them. None for a model without any."""
     config = gemma4_config(config)
@@ -154,39 +163,40 @@ def shared(config):
     if not layers:
         return None
     before = config["layer_types"][:layers[0]]
-    last = lambda kind: max((layer for layer, other in enumerate(before) if other == kind), default=None)
+    def last(kind: Any) -> int | None:
+        return max((layer for layer, other in enumerate(before) if other == kind), default=None)
     return {"layers": layers, "from": [last(config["layer_types"][layer]) for layer in layers]}
 
 
-def per_layer(config):
+def per_layer(config: Mapping[str, Any]) -> int:
     """T329: FORM's "per_layer", the width of every layer's input of its own (0: none)."""
     return int(gemma4_config(config)["hidden_size_per_layer_input"] or 0)
 
 
-def double(config):
+def double(config: Mapping[str, Any]) -> list[int] | None:
     """FORM's "double": the layers whose FFN is twice as wide, the ones that read another's keys and values where the
     config says use_double_wide_mlp (Gemma4TextMLP)."""
     return (shared_layers(config) or None) if gemma4_config(config)["use_double_wide_mlp"] else None
 
 
-def rotary(config):
+def rotary(config: Mapping[str, Any]) -> int:
     """How many values of a full-attention layer's head RoPE turns (an even number): its quarter, of its own size."""
     config = gemma4_config(config)
     size = config["global_head_dim"] if full_layers(config) else config["head_dim"]
     return int(float(config["rope_proportion"]) * size) // 2 * 2
 
 
-def gemma4_options(config):
+def gemma4_options(config: Mapping[str, Any]) -> dict[str, Any]:
     """What the file cannot say: the local layers (as a Gemma 3's), how much of a full-attention layer's head RoPE turns,
     and the cap of the logits."""
     config = gemma4_config(config)
-    said = {"rotary": rotary(config), **local_options(config)}
+    said: dict[str, Any] = {"rotary": rotary(config), **local_options(config)}
     if config.get("final_logit_softcapping"):
         said["softcap"] = float(config["final_logit_softcapping"])
     return said
 
 
-def gemma4_check(config):
+def gemma4_check(config: Mapping[str, Any]) -> None:
     """What transformers' Gemma 4 computes and the engine has not, and a config.json that does not say its layers."""
     if config.get("hidden_activation", "gelu_pytorch_tanh") != "gelu_pytorch_tanh":
         refuse(f"its activation is {config['hidden_activation']}, not gelu_pytorch_tanh")
@@ -218,7 +228,9 @@ def gemma4_check(config):
     if global_kv is not None and (not isinstance(global_kv, int) or isinstance(global_kv, bool) or global_kv <= 0
                                   or config["num_attention_heads"] % global_kv):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
-    local_check(config, lambda c: positive(c.get("rope_proportion")) and c["rope_proportion"] <= 1 and rotary(c) >= 2)
+    def _check_prop(c: Mapping[str, Any]) -> bool:
+        return bool(positive(c.get("rope_proportion")) and c["rope_proportion"] <= 1 and rotary(c) >= 2)
+    local_check(config, _check_prop)
     head_size, wide_size = config["head_dim"], config["global_head_dim"]
     for dim in (head_size, wide_size):
         if not isinstance(dim, int) or isinstance(dim, bool) or dim <= 0 or dim % 2:
@@ -244,7 +256,7 @@ def gemma4_check(config):
         refuse("it has an embedding for every layer")
 
 
-def gemma4_sources(d, prefix, rotary):
+def gemma4_sources(d: Any, prefix: str, rotary: Any) -> dict[str, tuple[str, Any]]:
     """By transformers' names of a Gemma4ForCausalLM (prefix "model.") or of the whole model ("model.language_model.").
     q and k, and the norms of their heads, are turned as a Qwen3's (heads of their own size in the wide layers).
     The model multiplies the embedding's row by sqrt(dim), which goes into the table, and out of the last norm where the
@@ -252,8 +264,9 @@ def gemma4_sources(d, prefix, rotary):
     head's size, which the engine does: that root goes into the weight of the norm of q's heads, which q is multiplied
     by last before RoPE, a rotation (and 16 of a head of 256 multiplies exactly)."""
     scale = math.sqrt(d.dim)
-    of = lambda name, transform=None: (prefix + "layers.{}." + name + ".weight", transform)
-    sources = {"token_embedding_table": (prefix + "embed_tokens.weight", ("scale", scale)),
+    def of(name: str, transform: Any = None) -> tuple[str, Any]:
+        return (prefix + "layers.{}." + name + ".weight", transform)
+    sources: dict[str, tuple[str, Any]] = {"token_embedding_table": (prefix + "embed_tokens.weight", ("scale", scale)),
                "rms_att_weight": of("input_layernorm"),
                "rms_att_post_weight": of("post_attention_layernorm"), "rms_ffn_weight": of("pre_feedforward_layernorm"),
                "rms_ffn_post_weight": of("post_feedforward_layernorm"),
@@ -285,7 +298,7 @@ def gemma4_sources(d, prefix, rotary):
     return sources
 
 
-def gemma4_table(config, header, which):
+def gemma4_table(config: Mapping[str, Any], header: Sequence[int], which: int) -> NDArray[Any]:
     """The cos (which 0) or sin (1) RoPE table of a float32 or float16 file: of the full-attention layers, whose heads
     are the wide ones where there are such, the first rotary values of a head by the angles of its whole width (the
     rest of the table, which is never read, 0)."""
@@ -296,7 +309,7 @@ def gemma4_table(config, header, which):
     return table
 
 
-def gemma4_prefix(source):
+def gemma4_prefix(source: Any) -> str:
     """"model.language_model." (the whole model's checkpoint) or "model." (the language model saved alone)."""
     return "model.language_model." if "model.language_model.embed_tokens.weight" in source else "model."
 
@@ -308,7 +321,7 @@ def gemma4_prefix(source):
 # multiplied at run time), the last norm and the embeddings' outside the layers, and one table of its own besides,
 # rope_freqs: a divisor of each pair's angle, 1 for the pairs the full-attention layers turn and 1e30 for the others
 # (ggml turns the first pairs of a head only, so the proportional RoPE is written as pairs that never turn).
-def gemma4_gguf_config(key, tensors):
+def gemma4_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
     """config.json of a Gemma 4's language model (by the names gemma4_config() reads) as llama.cpp's metadata says it:
     a Gemma 3's (the layers' kinds as attention.sliding_window_pattern, the window, the two bases, the cap), and the
     size of the full-attention layers' heads as attention.key_length (the others' as key_length_swa), the FFN as a
@@ -322,8 +335,8 @@ def gemma4_gguf_config(key, tensors):
 
     config = gemma3_gguf_config(key, tensors)
     widths = key("feed_forward_length")
-    widths = widths if isinstance(widths, list) else [widths]
-    config.update(intermediate_size=widths[0], use_double_wide_mlp=any(width != widths[0] for width in widths),
+    widths_list: list[Any] = cast(list[Any], widths) if isinstance(widths, list) else [widths]
+    config.update(intermediate_size=widths_list[0], use_double_wide_mlp=any(width != widths_list[0] for width in widths_list),
                   head_dim=key("attention.key_length_swa", key("attention.key_length")),
                   global_head_dim=key("attention.key_length"), num_kv_shared_layers=key("attention.shared_kv_layers", 0),
                   hidden_size_per_layer_input=key("embedding_length_per_layer_input", 0),
@@ -338,7 +351,7 @@ def gemma4_gguf_config(key, tensors):
     return config
 
 
-def gemma4_gguf_heads(counts, kinds, tensors):
+def gemma4_gguf_heads(counts: Any, kinds: Sequence[Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
     """T694: the key-value heads by config.json's names, where llama.cpp says them a layer each (attention.head_count_kv
     a list, as of a Gemma 4 31B: 16 in the sliding layers, 4 in the full-attention ones, and those without a v of their
     own): num_key_value_heads of the sliding layers, and as transformers' Gemma4TextConfig says them, the full-attention
@@ -347,11 +360,13 @@ def gemma4_gguf_heads(counts, kinds, tensors):
     which check_config() refuses."""
     if not isinstance(counts, list):
         return {"num_key_value_heads": counts}
-    of = lambda kind: sorted({count for count, other in zip(counts, kinds, strict=False) if other == kind})
+    counts_list: list[Any] = cast(list[Any], counts)
+    def of(kind: Any) -> list[Any]:
+        return sorted({count for count, other in zip(counts_list, kinds, strict=False) if other == kind})
     sliding, full = of(SLIDING), of(FULL)
-    if len(counts) != len(kinds) or len(sliding) > 1 or len(full) > 1 or not (sliding or full):
-        return {"num_key_value_heads": counts}
-    said = {"num_key_value_heads": (sliding or full)[0]}
+    if len(counts_list) != len(kinds) or len(sliding) > 1 or len(full) > 1 or not (sliding or full):
+        return {"num_key_value_heads": counts_list}
+    said: dict[str, Any] = {"num_key_value_heads": (sliding or full)[0]}
     if sliding and full and full != sliding:
         said["num_global_key_value_heads"] = full[0]
     layers = [layer for layer, kind in enumerate(kinds) if kind == FULL]
@@ -360,7 +375,7 @@ def gemma4_gguf_heads(counts, kinds, tensors):
     return said
 
 
-def gemma4_rope_freqs(config):
+def gemma4_rope_freqs(config: Mapping[str, Any]) -> NDArray[Any]:
     """What llama.cpp writes as a Gemma 4's rope_freqs table: of the full-attention layers' heads, 1 for each pair
     their RoPE turns and 1e30 for each it does not (Gemma4Model.generate_extra_tensors())."""
     config = gemma4_config(config)
@@ -369,7 +384,7 @@ def gemma4_rope_freqs(config):
     return np.array([1.0] * turned + [1e30] * (size // 2 - turned))
 
 
-def gemma4_agrees(own, config):
+def gemma4_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[tuple[str, Any, Any]]:
     """What a GGUF and the original's config.json must agree on that no tensor shows: the local layers (a Gemma 3's),
     the cap of the logits and which layers read another's keys and values (theirs are in the file all the same).
     (The sizes of the wide heads, of the FFNs and of every layer's own input are the tensors' shapes; how much of a
@@ -404,7 +419,11 @@ GEMMA4 = Family("Gemma 4", "gemma4", gemma4_sources, gemma4_check, before=gemma4
 # config.json of the whole model as it is published (gemma4: the language model and its towers of sight and sound): its
 # text_config is the Gemma 4 above. (Its GGUF says gemma4 too, and is the one above's: the converter's model_type of it
 # is gemma4_text)
-GEMMA4_WHOLE = GEMMA4._replace(renamed=True, before=lambda config: gemma4_config(language_model(config)), gguf=None)
+def _gemma4_whole_before(config: Mapping[str, Any]) -> dict[str, Any]:
+    return gemma4_config(language_model(config))
+
+
+GEMMA4_WHOLE = GEMMA4._replace(renamed=True, before=_gemma4_whole_before, gguf=None)
 
 
 # T945.1.3: Gemma 4 Audio Tower config extraction and weight conversion helpers.
@@ -446,15 +465,17 @@ AUDIO_TOWER_CANONICAL_MAP = {
 }
 
 
-def gemma4_audio_config(config):
+def gemma4_audio_config(config: Mapping[str, Any]) -> dict[str, Any] | None:
     """Extract normalized Audio Tower metadata from a whole-model Gemma 4 config.json.
 
     Returns ``None`` if the config has no ``audio_config`` section.
     """
-    audio = config.get("audio_config")
-    if not isinstance(audio, dict):
+    raw_audio = config.get("audio_config")
+    if not isinstance(raw_audio, dict):
         return None
-    text = config.get("text_config") if isinstance(config.get("text_config"), dict) else config
+    audio: dict[str, Any] = cast(dict[str, Any], raw_audio)
+    raw_text = config.get("text_config")
+    text: Mapping[str, Any] = cast(dict[str, Any], raw_text) if isinstance(raw_text, dict) else config
     return {
         "model_type": audio.get("model_type", "gemma4_audio"),
         "sample_rate": int(audio.get("sample_rate", 16_000)),
@@ -469,7 +490,7 @@ def gemma4_audio_config(config):
     }
 
 
-def extract_gemma4_audio_tower(config, tensors):
+def extract_gemma4_audio_tower(config: Mapping[str, Any], tensors: Mapping[str, Any]) -> dict[str, Any] | None:
     """T945.1.3: Convert Gemma 4 Audio Tower weights into canonical float32 tensors and metadata.
 
     Accepts a raw HF tensor mapping (name -> np.ndarray) and returns
@@ -478,7 +499,7 @@ def extract_gemma4_audio_tower(config, tensors):
     meta = gemma4_audio_config(config)
     if meta is None:
         return None
-    weights = {}
+    weights: dict[str, NDArray[Any]] = {}
     for canonical, candidates in AUDIO_TOWER_CANONICAL_MAP.items():
         for src_name in candidates:
             if src_name in tensors:

@@ -5,12 +5,13 @@
 // table, the projection and its norm (TASKS.md's T329). A module of src/runtime/forward.ts.
 import type { Tensors } from "../contracts/plan.ts";
 import { packingOf } from "../jobs.ts";
-import type { Core } from "./kinds.ts";
+import type { Core, Rows } from "./engine-types.ts";
+export type { Rows };
+import { checkedProduct, checkedSum as checkedAdd, requireAlignedOffset, requireMemoryRange, requireNonNegativeInt, requirePositiveInt } from "./classic-ops.ts";
 import { align, halfToFloat, perLayerBytes } from "./memory.ts";
 
 /** What reads bytes of the file: the bytes at offset (counted from the start of the checkpoint) into the memory at to,
  * at once (synchronously: a token's path waits on it) */
-export type Rows = (offset: number, bytes: number, to: number) => void;
 
 export type PerLayer = {
   /** count tokens' inputs of every layer, a frame apart in at.x (embedded, the table's row of each in ids) */
@@ -21,51 +22,6 @@ export type PerLayer = {
    * to ([token][layer][width] floats, as inputs() adds them: the GPU's worker norms the projection and adds them) */
   width: number;
   rowsOf(ids: number[], count: number, to: number): void;
-};
-
-const requirePositiveInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireNonNegativeInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireAlignedOffset = (value: number, label: string): number => {
-  const offset = requireNonNegativeInt(value, label);
-  if (offset % 4 !== 0) {
-    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
-  }
-  return offset;
-};
-
-const checkedProduct = (a: number, b: number, label: string): number => {
-  const product = a * b;
-  if (!Number.isSafeInteger(product)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return product;
-};
-
-const checkedAdd = (a: number, b: number, label: string): number => {
-  const sum = a + b;
-  if (!Number.isSafeInteger(sum)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return sum;
-};
-
-const requireMemoryRange = (byteLength: number, offset: number, bytes: number, label: string): void => {
-  const end = offset + bytes;
-  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
-    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
-  }
 };
 
 /** The step of every layer's input, or null where the model has no table of it. rows: where the table's rows come from */

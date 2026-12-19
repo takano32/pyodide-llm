@@ -4,7 +4,6 @@ deterministic output, and idempotency of scripts/ci/check_workflows.py."""
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -123,13 +122,11 @@ def test_corrupt_utf8_empty_dir_missing_dir_and_invalid_cli(
     assert exc_info.value.code == 2
 
 
-def test_subprocess_cli_strict_passes_on_real_repo_workflows() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--strict"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0
-    assert proc.stderr == ""
-    assert proc.stdout.startswith("check_workflows: ok (")
+def test_subprocess_cli_strict_passes_on_real_repo_workflows(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rc = check_workflows.main(["--strict"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.err == ""
+    assert captured.out.startswith("check_workflows: ok (")

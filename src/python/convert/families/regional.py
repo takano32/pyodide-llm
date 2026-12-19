@@ -13,11 +13,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_pos_float as _shared_require_pos_float,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA, check
 
@@ -153,23 +162,8 @@ REGIONAL_FAMILY_SPECS: Final[dict[str, RegionalFamilySpec]] = {
 }
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
 def _require_pos_float(value: Any, name: str, model_type: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) <= 0.0:
-        refuse(f"{model_type} requires positive float {name}, got {value!r}")
-    return float(value)
+    return _shared_require_pos_float(value, name, model_type, kind="float")
 
 
 def _yuan2_before(config: Mapping[str, Any]) -> dict[str, Any]:
@@ -237,9 +231,11 @@ def split_telechat_kv(
     interleaved: bool = True,
 ) -> tuple[Float32Array, Float32Array]:
     """Split TeleChat fused `self_attention.key_value.weight` (`[2*kv_dim, dim]`) into `(k_weight, v_weight)`."""
-    if isinstance(n_kv_heads, bool) or not isinstance(n_kv_heads, int) or n_kv_heads <= 0:
+    raw_n_kv = cast(object, n_kv_heads)
+    if isinstance(raw_n_kv, bool) or not isinstance(raw_n_kv, int) or raw_n_kv <= 0:
         raise ValueError(f"n_kv_heads must be a positive integer, got {n_kv_heads!r}")
-    if isinstance(head_dim, bool) or not isinstance(head_dim, int) or head_dim <= 0:
+    raw_head_dim = cast(object, head_dim)
+    if isinstance(raw_head_dim, bool) or not isinstance(raw_head_dim, int) or raw_head_dim <= 0:
         raise ValueError(f"head_dim must be a positive integer, got {head_dim!r}")
     arr = np.asarray(kv_weight, dtype=np.float32)
     kv_dim = n_kv_heads * head_dim
@@ -258,7 +254,7 @@ def split_telechat_kv(
 
 def normalize_regional_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a `yuan2`, `telechat`, or `map_neo` HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw = str(config.get("model_type", "")).strip().lower().replace("-", "_")
     alias_map = {"yuan": "yuan2", "telechat2": "telechat"}
@@ -344,14 +340,16 @@ def normalize_regional_config(config: Mapping[str, Any]) -> dict[str, Any]:
 
 def regional_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str], dict[str, str]]:
     """Return `(hf_tensors, gguf_tensors)` formatted for layer `layer_idx`."""
-    canonical = model_type.strip().lower().replace("-", "_") if isinstance(model_type, str) else model_type
+    raw_mt = cast(object, model_type)
+    canonical: object = raw_mt.strip().lower().replace("-", "_") if isinstance(raw_mt, str) else raw_mt
     alias_map = {"yuan": "yuan2", "telechat2": "telechat"}
     canonical = alias_map.get(canonical, canonical) if isinstance(canonical, str) else canonical
     if canonical not in REGIONAL_FAMILY_SPECS:
         refuse(f"unknown regional model_type {model_type!r}; expected one of {sorted(REGIONAL_FAMILY_SPECS)}")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
-    spec = REGIONAL_FAMILY_SPECS[canonical]
+    spec = REGIONAL_FAMILY_SPECS[cast(str, canonical)]
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}
     gguf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.gguf_tensors.items()}
     return hf, gguf

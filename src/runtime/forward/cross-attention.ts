@@ -6,9 +6,8 @@
 // configurable scale such as 1.0 for T5 or 1/sqrt(headDim) for BART/Marian) plus a room-backed
 // fallback when omitted.
 // A kind of layer of forward/kinds.ts's table; a module of src/runtime/forward.ts.
-import type { CrossAttentionExtensionConfig, CrossAttentionLayerWeights } from "./engine-types.ts";
-import type { Kind, Layers } from "./kinds.ts";
-import type { Sizes } from "./sizes.ts";
+import { checkedProduct, matvecAdd, requireAlignedOffset, requireMemoryRange, requireNonNegativeInt, requirePositiveInt } from "./classic-ops.ts";
+import type { CrossAttentionExtensionConfig, CrossAttentionLayerWeights, Kind, Layers, Sizes } from "./engine-types.ts";
 
 export type { CrossAttentionExtensionConfig, CrossAttentionLayerWeights };
 
@@ -32,62 +31,6 @@ export type CrossAttentionState = {
   encLen: number;
   decoderSteps: number;
 };
-
-const requirePositiveInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireNonNegativeInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireAlignedOffset = (value: number, label: string): number => {
-  const offset = requireNonNegativeInt(value, label);
-  if (offset % 4 !== 0) {
-    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
-  }
-  return offset;
-};
-
-const checkedProduct = (a: number, b: number, label: string): number => {
-  const product = a * b;
-  if (!Number.isSafeInteger(product)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return product;
-};
-
-const requireMemoryRange = (byteLength: number, offset: number, bytes: number, label: string): void => {
-  const end = offset + bytes;
-  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
-    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
-  }
-};
-
-function matvecAdd(
-  weight: Float32Array,
-  input: Float32Array,
-  rows: number,
-  cols: number,
-  out: Float32Array,
-  bias?: Float32Array | null,
-): void {
-  for (let r = 0; r < rows; r++) {
-    const rowBase = r * cols;
-    let acc = 0;
-    for (let c = 0; c < cols; c++) {
-      acc += weight[rowBase + c] * input[c];
-    }
-    if (bias) acc += bias[r];
-    out[r] = Math.fround(acc);
-  }
-}
 
 function projectSequence(
   seq: Float32Array,

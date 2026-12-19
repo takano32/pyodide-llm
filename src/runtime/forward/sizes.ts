@@ -8,37 +8,11 @@
 //   sizesOfForm()  works it out as Python does: which layer is of which kind and each kind's widths are the kinds' own
 //                  (layers(), widths()), the gate is the architecture's line (architectures.ts)
 // tests/contracts/plan-keys-check.ts holds the two together for Python's plans: the same Sizes either way.
-import type { Moe, Stateful } from "../contracts/form.ts";
+import type { Moe } from "../contracts/form.ts";
 import type { Plan, Widths } from "../contracts/plan.ts";
 import { architectureOf } from "./architectures.ts";
-import type { Kinds } from "./kinds.ts";
-import type { Header } from "./memory.ts";
-
-// dim, hidden (the FFN's inside: T331, of the widest layer's), heads, kvHeads (T641.6), seqLen: the header's. kinds: every layer's kind, by its name. widths: the
-// plan's (contracts/plan.ts). gate: the layers that attend gate their output; headGate (T344): by a value a head (a
-// Spark-X2.5's head_gate), not a value a value of it (a Qwen3.5's wg). numbers: of the kinds that keep a state,
-// each under its kind's name (the form's "linear" and "convolution", which the plan carries by the same names)
-export type Sizes = {
-  dim: number;
-  hidden: number;
-  heads: number;
-  kvHeads: number;
-  seqLen: number;
-  kinds: string[];
-  widths: Widths;
-  gate: boolean;
-  headGate: boolean;
-  numbers: Stateful;
-};
-// what a form says of a model's sizes besides its header (contracts/form.ts's Form has each)
-// (T331: and the layers of wide heads, of an FFN twice as wide)
-export type Formed = {
-  arch?: string;
-  head_dim?: number;
-  wide?: { layers: number[]; head_dim: number; kv_heads?: number; k_eq_v?: boolean } | null;
-  double?: number[] | null;
-  moe?: Moe | null;
-} & Stateful;
+import type { Formed, Header, Kinds, Sizes } from "./engine-types.ts";
+export type { Formed, Sizes };
 
 // the kind of a layer that no other kind says is its own: it attends over every position before it
 const ATTENTION = "attention";

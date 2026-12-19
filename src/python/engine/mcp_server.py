@@ -9,7 +9,7 @@ import json
 import sys
 import threading
 from collections.abc import Callable
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from engine.decide import evaluate_decision
 from engine.embeddings import extract_model_embedding, hash_embed
@@ -38,9 +38,9 @@ from engine.mcp_protocol import (
     McpCancelledError,
     McpError,
     McpTool,
-    _call_with_optional_cancel,
-    _read_stdio_message,
-    _write_stdio_message,
+    call_with_optional_cancel,
+    read_stdio_message,
+    write_stdio_message,
 )
 from engine.sampler import Sampling
 
@@ -107,7 +107,7 @@ class McpServer:
             self._register_builtin_tools()
 
     def register_tool(self, tool: McpTool) -> None:
-        if not tool.name or not isinstance(tool.name, str):
+        if not tool.name or not isinstance(cast(object, tool.name), str):
             raise ValueError("MCP tool name must be a non-empty string.")
         self._tools[tool.name] = tool
 
@@ -350,9 +350,10 @@ class McpServer:
 
         Returns a JSON-RPC response dict for requests (with `id`), or `None` for notifications.
         """
-        if not isinstance(message, dict) or message.get("jsonrpc") != JSONRPC_VERSION:
+        raw_msg: object = cast(object, message)
+        if not isinstance(raw_msg, dict) or message.get("jsonrpc") != JSONRPC_VERSION:
             return self._error_response(
-                message.get("id") if isinstance(message, dict) else None,
+                message.get("id") if isinstance(raw_msg, dict) else None,
                 McpError(ERR_INVALID_REQUEST, "Invalid JSON-RPC 2.0 request.", error_type="INVALID_REQUEST"),
             )
 
@@ -381,9 +382,10 @@ class McpServer:
                 McpError(ERR_INVALID_PARAMS, "'params' must be a JSON object.", error_type="INVALID_PARAMS"),
             )
 
+        params_dict = cast(dict[str, Any], params)
         # Notifications (no id)
         if not has_id:
-            self._handle_notification(method, params)
+            self._handle_notification(method, params_dict)
             return None
 
         # Pre-cancelled check
@@ -395,7 +397,7 @@ class McpServer:
             self._inflight[req_id] = token
 
         try:
-            result = self._dispatch_request(method, params, token)
+            result = self._dispatch_request(method, params_dict, token)
             token.raise_if_cancelled()
             return {"jsonrpc": JSONRPC_VERSION, "id": req_id, "result": result}
         except McpError as exc:
@@ -488,7 +490,7 @@ class McpServer:
 
         token.raise_if_cancelled()
         try:
-            output = _call_with_optional_cancel(tool.handler, arguments, token)
+            output = call_with_optional_cancel(tool.handler, cast(dict[str, Any], arguments), token)
         except McpError:
             raise
         except Exception as exc:
@@ -531,7 +533,7 @@ class McpServer:
         out_stream = sys.stdout if stdout is None else stdout
 
         while True:
-            raw, framed = _read_stdio_message(in_stream)
+            raw, framed = read_stdio_message(in_stream)
             if raw is None:
                 break
             if not raw.strip():
@@ -546,7 +548,7 @@ class McpServer:
                         data={"max_request_bytes": max_request_bytes},
                     ),
                 )
-                _write_stdio_message(out_stream, err_resp, framed=framed)
+                write_stdio_message(out_stream, err_resp, framed=framed)
                 continue
             try:
                 msg = json.loads(raw)
@@ -560,12 +562,12 @@ class McpServer:
                         data={"pos": exc.pos},
                     ),
                 )
-                _write_stdio_message(out_stream, err_resp, framed=framed)
+                write_stdio_message(out_stream, err_resp, framed=framed)
                 continue
 
             resp = self.handle_message(msg)
             if resp is not None:
-                _write_stdio_message(out_stream, resp, framed=framed)
+                write_stdio_message(out_stream, resp, framed=framed)
         return 0
 
 

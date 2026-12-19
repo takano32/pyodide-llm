@@ -10,7 +10,7 @@ Covers:
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from convert.families.family import Family, head_size, refuse
 from convert.families.llama import LLAMA, QWEN2, QWEN3, windowed
@@ -122,7 +122,7 @@ def _try_head_dim(config: Mapping[str, Any]) -> int | None:
 
 def classify_vlm_tensor_key(key: str) -> TensorKind:
     """Classify a VLM checkpoint tensor or metadata key into vision, cross_attn, text, or unknown."""
-    if not isinstance(key, str) or not key:
+    if not isinstance(cast(object, key), str) or not key:
         return "unknown"
     if any(marker in key for marker in CROSS_ATTENTION_MARKERS):
         return "cross_attn"
@@ -148,7 +148,7 @@ def split_vlm_tensor_keys(keys: Iterable[str]) -> dict[TensorKind, list[str]]:
 
 def strip_vlm_text_prefix(key: str) -> str:
     """Normalize a nested VLM text-backbone tensor name to canonical Hugging Face `model.*` naming."""
-    if not isinstance(key, str):
+    if not isinstance(cast(object, key), str):
         return key
     for prefix in ("language_model.model.", "llm.model.", "text_model.model.", "model.language_model."):
         if key.startswith(prefix):
@@ -170,13 +170,14 @@ def validate_mrope_section(mrope_section: Any, head_dim: int | None = None) -> t
     """
     if not isinstance(mrope_section, (list, tuple)):
         refuse(f"mrope_section must be a list of {MROPE_REQUIRED_SECTIONS} positive integers, got {mrope_section!r}")
-    if len(mrope_section) != MROPE_REQUIRED_SECTIONS:
+    mrope_seq = cast(list[Any] | tuple[Any, ...], mrope_section)
+    if len(mrope_seq) != MROPE_REQUIRED_SECTIONS:
         refuse(
             f"mrope_section must contain exactly {MROPE_REQUIRED_SECTIONS} sections (T, H, W), "
-            f"got {len(mrope_section)}"
+            f"got {len(mrope_seq)}"
         )
     sections: list[int] = []
-    for item in mrope_section:
+    for item in mrope_seq:
         if not _is_positive_int(item):
             refuse(f"mrope_section entries must be positive integers, got {mrope_section!r}")
         sections.append(item)
@@ -198,10 +199,11 @@ def _extract_mrope_fields(config: Mapping[str, Any]) -> tuple[tuple[int, ...] | 
     for container_key in ("rope_scaling", "rope_parameters"):
         container = config.get(container_key)
         if isinstance(container, Mapping):
-            if raw_section is None and "mrope_section" in container:
-                raw_section = container["mrope_section"]
-            if raw_interleaved is None and "mrope_interleaved" in container:
-                raw_interleaved = container["mrope_interleaved"]
+            container_map = cast(Mapping[str, Any], container)
+            if raw_section is None and "mrope_section" in container_map:
+                raw_section = container_map["mrope_section"]
+            if raw_interleaved is None and "mrope_interleaved" in container_map:
+                raw_interleaved = container_map["mrope_interleaved"]
     if raw_interleaved is not None and not isinstance(raw_interleaved, bool):
         refuse(f"mrope_interleaved must be a boolean, got {raw_interleaved!r}")
     if raw_section is None:
@@ -216,7 +218,7 @@ def normalize_mrope_params(config: Mapping[str, Any]) -> dict[str, Any]:
     `rope_parameters` so the downstream text backbone sees standard 1D RoPE parameters, while
     preserving `mrope_section` as a validated top-level list if it was specified.
     """
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
     out = dict(config)
     sections, interleaved = _extract_mrope_fields(out)
@@ -225,13 +227,14 @@ def normalize_mrope_params(config: Mapping[str, Any]) -> dict[str, Any]:
         container = out.get(container_key)
         if not isinstance(container, Mapping):
             continue
-        rope_kind = container.get("rope_type", container.get("type"))
-        has_mrope_keys = "mrope_section" in container or "mrope_interleaved" in container
+        container_map = cast(Mapping[str, Any], container)
+        rope_kind = container_map.get("rope_type", container_map.get("type"))
+        has_mrope_keys = "mrope_section" in container_map or "mrope_interleaved" in container_map
         if rope_kind != "mrope" and not has_mrope_keys:
             continue
-        cleaned = {
+        cleaned: dict[str, Any] = {
             k: v
-            for k, v in container.items()
+            for k, v in container_map.items()
             if k not in ("mrope_section", "mrope_interleaved")
         }
         if rope_kind == "mrope":
@@ -256,14 +259,14 @@ def extract_vlm_text_config(
     apply_window: bool = False,
 ) -> dict[str, Any]:
     """Extract and normalize the text backbone config from a VLM composite config.json."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
     raw_model_type = config.get("model_type")
     nested: Mapping[str, Any] | None = None
     for key in _VLM_TEXT_CONFIG_KEYS:
         candidate = config.get(key)
         if isinstance(candidate, Mapping):
-            nested = candidate
+            nested = cast(Mapping[str, Any], candidate)
             break
 
     merged: dict[str, Any] = dict(nested) if nested is not None else dict(config)
@@ -286,7 +289,7 @@ def extract_vlm_text_config(
 
 def extract_vlm_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Return a structured VLM descriptor containing extracted text/vision configs and MRoPE info."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
     raw_model_type = config.get("model_type")
     backbone = VLM_TEXT_BACKBONES.get(raw_model_type) if isinstance(raw_model_type, str) else None
@@ -299,12 +302,12 @@ def extract_vlm_config(config: Mapping[str, Any]) -> dict[str, Any]:
     for key in _VLM_VISION_CONFIG_KEYS:
         candidate = config.get(key)
         if isinstance(candidate, Mapping):
-            vision_cfg = dict(candidate)
+            vision_cfg = dict(cast(Mapping[str, Any], candidate))
             break
 
     raw_cross = text_cfg.get("cross_attention_layers")
     cross_layers: list[int] = (
-        [int(i) for i in raw_cross if isinstance(i, int) and not isinstance(i, bool) and i >= 0]
+        [int(i) for i in cast(list[Any] | tuple[Any, ...], raw_cross) if isinstance(i, int) and not isinstance(i, bool) and i >= 0]
         if isinstance(raw_cross, (list, tuple))
         else []
     )

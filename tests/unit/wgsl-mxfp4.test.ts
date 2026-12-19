@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MXFP4_LUT, MXFP4_MATVEC, e8m0ToFloat32 } from "../../src/runtime/shaders/mxfp4.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/mxfp4.wgsl");
 const SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -30,7 +31,7 @@ function parseStructFields(wgsl: string, structName: string): Array<{ name: stri
 describe("T1865: src/runtime/shaders/wgsl/mxfp4.wgsl Dawn/naga compatibility and contract audit", () => {
   it("matches bundled WGSL_MODULES.mxfp4 and MXFP4_MATVEC export", () => {
     expect(SOURCE).toMatch(/^\/\/ @module mxfp4$/m);
-    expect(WGSL_MODULES.mxfp4.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.mxfp4.trim()).toBe(minifyWgsl(SOURCE));
     expect(MXFP4_MATVEC).toBe(WGSL_MODULES.mxfp4);
   });
 

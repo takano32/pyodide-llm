@@ -1,4 +1,5 @@
 // src/page/public-api.ts (T3141.2.2):
+import { getDomElement } from "./dom-registry.ts";
 // Public browser entry point for OpenAI-compatible local client, model capability badges
 // (aligned with convert/support_report.py), and offline Marian translation panel wiring.
 import {
@@ -72,7 +73,7 @@ export function renderCapabilityBadges(
 /** Mount lightweight offline Marian translation launcher into settings/host when present. */
 export function mountMarianTranslationUI(host?: HTMLElement | null): HTMLElement | null {
   if (typeof document === "undefined") return null;
-  const target = host ?? document.getElementById("settings");
+  const target = host ?? getDomElement("settings");
   if (!target) return null;
   const existing = target.querySelector<HTMLElement>("[data-marian-panel]");
   if (existing) return existing;

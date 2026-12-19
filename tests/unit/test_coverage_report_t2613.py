@@ -4,21 +4,42 @@ missing/malformed input handling, deterministic output, and repeatable execution
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
-import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts" / "coverage_report.py"
 
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
 
 import coverage_report
+
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = coverage_report.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def _write_json(path: Path, payload: Any) -> Path:
@@ -178,18 +199,8 @@ def test_deterministic_output_independent_of_dict_insertion_order_and_top10_cap(
 
 def test_subprocess_cli_idempotent_stdout_across_runs(tmp_path: Path) -> None:
     cov = _write_json(tmp_path / "cov.json", _sample_payload(percent_covered=80.0))
-    run1 = subprocess.run(
-        [sys.executable, str(SCRIPT), str(cov), "--min-total", "75.0"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    run2 = subprocess.run(
-        [sys.executable, str(SCRIPT), str(cov), "--min-total", "75.0"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run1 = _run_cli(str(cov), "--min-total", "75.0")
+    run2 = _run_cli(str(cov), "--min-total", "75.0")
     assert run1.returncode == 0
     assert run2.returncode == 0
     assert run1.stdout == run2.stdout

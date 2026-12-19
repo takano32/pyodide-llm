@@ -5,9 +5,9 @@ import argparse
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
-from engine.decide import evaluate_decision
+from engine import decide as _engine_decide
 from engine.sampler import Sampling
 
 from pyodide_llm.api import Model, load
@@ -17,6 +17,13 @@ from pyodide_llm.commands import (
 )
 from pyodide_llm.commands import (
     emit_json as _emit_json,
+)
+
+__all__ = ["_cmd_eval", "cmd_eval"]
+
+_evaluate_decision: Callable[..., dict[str, Any]] = cast(
+    Callable[..., dict[str, Any]],
+    cast(Any, _engine_decide).evaluate_decision,
 )
 
 
@@ -33,11 +40,12 @@ def _load_eval_records(input_arg: str, stdin: IO[str]) -> list[dict[str, Any]]:
         raise ValueError("Evaluation input is empty")
     if stripped.startswith(("{", "[")):
         try:
-            parsed = json.loads(stripped)
+            parsed: Any = json.loads(stripped)
             if isinstance(parsed, dict):
-                return [parsed]
+                return [cast(dict[str, Any], parsed)]
             if isinstance(parsed, list):
-                return [item for item in parsed if isinstance(item, dict)]
+                parsed_list = cast(list[Any], parsed)
+                return [cast(dict[str, Any], item) for item in parsed_list if isinstance(item, dict)]
         except json.JSONDecodeError:
             pass
     records: list[dict[str, Any]] = []
@@ -45,21 +53,21 @@ def _load_eval_records(input_arg: str, stdin: IO[str]) -> list[dict[str, Any]]:
         line = line.strip()
         if not line:
             continue
-        item = json.loads(line)
+        item: Any = json.loads(line)
         if not isinstance(item, dict):
             raise ValueError("Each JSONL evaluation line must be a JSON object")
-        records.append(item)
+        records.append(cast(dict[str, Any], item))
     return records
 
 
-def _cmd_eval(
+def cmd_eval(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
     stdin: IO[str],
     stdout: IO[str],
     model_loader: Callable[..., Model] = load,
-    evaluator: Callable[..., Any] = evaluate_decision,
+    evaluator: Callable[..., Any] = _evaluate_decision,
 ) -> int:
     model_path, tok_path = resolve_model_paths(args.model, args.tokenizer)
     model = model_loader(model_path, tok_path)
@@ -104,3 +112,4 @@ def _cmd_eval(
     return EXIT_OK
 
 
+_cmd_eval = cmd_eval

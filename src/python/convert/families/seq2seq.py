@@ -17,8 +17,17 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_non_neg_int as _require_non_neg_int,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA
 
@@ -497,28 +506,9 @@ M2M_100: Final[Family] = LLAMA._replace(title="M2M-100", gguf="m2m_100")
 MARIAN: Final[Family] = LLAMA._replace(title="Marian", gguf="marian")
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
-def _require_non_neg_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        refuse(f"{model_type} requires non-negative integer {name}, got {value!r}")
-    return value
-
-
 def normalize_seq2seq_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize an Encoder-Decoder (Seq2Seq) HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     model_type = str(config.get("model_type", "")).strip()
     if model_type not in SEQ2SEQ_FAMILY_SPECS:
@@ -526,9 +516,9 @@ def normalize_seq2seq_config(config: Mapping[str, Any]) -> dict[str, Any]:
     spec = SEQ2SEQ_FAMILY_SPECS[model_type]
 
     raw_enc_cfg = config.get("encoder")
-    enc_cfg: Mapping[str, Any] = raw_enc_cfg if isinstance(raw_enc_cfg, Mapping) else {}
+    enc_cfg: Mapping[str, Any] = cast(Mapping[str, Any], raw_enc_cfg) if isinstance(raw_enc_cfg, Mapping) else {}
     raw_dec_cfg = config.get("decoder")
-    dec_cfg: Mapping[str, Any] = raw_dec_cfg if isinstance(raw_dec_cfg, Mapping) else {}
+    dec_cfg: Mapping[str, Any] = cast(Mapping[str, Any], raw_dec_cfg) if isinstance(raw_dec_cfg, Mapping) else {}
 
     vocab_raw = _lookup_first(config, ("vocab_size",))
     if vocab_raw is None:
@@ -647,7 +637,7 @@ def normalize_seq2seq_config(config: Mapping[str, Any]) -> dict[str, Any]:
     if lang_code_raw is not None:
         if not isinstance(lang_code_raw, Mapping):
             refuse(f"{model_type} lang_code_to_id must be a mapping, got {type(lang_code_raw).__name__}")
-        for lang_code, tok_id in lang_code_raw.items():
+        for lang_code, tok_id in cast(Mapping[Any, Any], lang_code_raw).items():
             if not isinstance(lang_code, str) or not lang_code.strip():
                 refuse(f"{model_type} lang_code_to_id keys must be non-empty strings, got {lang_code!r}")
             lang_code_to_id[lang_code] = _require_non_neg_int(
@@ -699,7 +689,8 @@ def seq2seq_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str],
     """Return `(hf_tensors, gguf_tensors)` formatted for encoder/decoder layer `layer_idx`."""
     if model_type not in SEQ2SEQ_FAMILY_SPECS:
         refuse(f"unknown seq2seq model_type {model_type!r}; expected one of {sorted(SEQ2SEQ_FAMILY_SPECS)}")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     spec = SEQ2SEQ_FAMILY_SPECS[model_type]
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}

@@ -9,6 +9,7 @@ import { BINARY_OF_EIGHT } from "../../src/models/memory.ts";
 import { PYTHON_OVERRIDES } from "../../src/runtime/built/facts/overrides.ts";
 import { keptNames } from "../../src/runtime/kept.ts";
 import { PLAIN_ROPE, QWEN3_FROM_IM_START, QWEN3_OWN_BOS, qwen35 } from "../../src/models/formats.ts";
+import { CONTRACT_MAKERS, CONTRACT_NAMING, CONTRACT_OPTION_KEYS } from "./generated/contract-keys.ts";
 
 
 for (const entry of MODELS) {
@@ -162,102 +163,15 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
     assert.equal(found![1], (entry.download! / unit).toFixed(digits), `${entry.id}: its note's fetches is download (${entry.download})`);
     assert.equal(Boolean(found![3]), entry.hf!.weights.endsWith(".gguf"), `${entry.id}: its note says (GGUF) where it fetches a GGUF, and only there`);
   }
-  const KEYS = ["bos", "dtype", "replaced", "rope_scaling", "specials", "stop_tokens", "tokenizer_kind"];
+  const KEYS: readonly string[] = CONTRACT_OPTION_KEYS;
   for (const entry of MODELS) for (const key of Object.keys(entry.options)) assert.ok(KEYS.includes(key), `${entry.id}: options.${key} is not a key the list writes`);
 }
-// (iv) T523, T535: a name begins with its maker (docs/notes/t535-maker-names-advice-2026-10-15.md's table, a second
-// copy: a maker the list adds is one more name here), or with a name that says its maker (rule 3 there). The words are
-// the owner's; this says only that one was not left out
+// (iv) T523, T535: a name begins with its maker (docs/notes/t535-maker-names-advice-2026-10-15.md's table, generated via
+// scripts/gen_schema.py from schema/contract_keys.json: T3154.2.4), or with a name that says its maker (rule 3 there).
+// The words are the owner's; this says only that one was not left out
 {
-  const MAKERS = ["01.AI", "ABEJA", "Alibaba", "Andrej Karpathy", "Aratako", "Atemoya", "AXCXEPT", "CyberAgent", "DataPilot", "EleutherAI",
-    "Ellis Hoag", "Google", "Hugging Face", "IBM", "LINE", "Lightblue", "Liquid AI", "LocalNovelLLM-project", "Matsuo Lab", "Meta", "Microsoft",
-    "Mozilla Firefox", "Nous Research", "OpenAI", "OpenBMB", "PFN", "Prism ML", "SB Intuitions", "Sakana AI", "Science Tokyo",
-    "Shanghai AI Lab", "SousiOmine", "Stability AI", "Stockmark", "TokenRhythm", "AllenAI", "BSC-LT", "Flux", "HachiML", "Holy-fox", "NVIDIA", "Schnuckade", "UCLA-AGI", "Underdog", "aixsatoshi", "nitky", "rinna", "Agentica", "ByteDance", "Kakao", "MediaTek", "NAVER", "Open-R1", "OpenThoughts", "Qihoo 360", "SimpleScaling", "Arcee AI", "Intel", "AI Singapore", "AIDC-AI", "AMD", "Bespoke Labs", "Bllossom", "Dnotitia", "EQUES", "FreedomIntelligence", "FuseAI", "KhazarAI", "MadeAgents", "NovaSky AI", "Occiglot", "PRIME-RL", "Rombo", "SUFE AIFLM Lab", "Salesforce", "SeaLLMs", "Watt AI", "BioMistral", "Cognitive Computations", "Equall", "Gorilla", "H2O.ai", "MeetKai", "MubitLabs", "Nexusflow", "OpenBioLLM", "OpenChat", "OpenMeditron", "Princeton NLP", "Team-ACE", "TensorOpera", "Tsinghua C3I", "Upstage", "AmareshHebbar", "Cannae AI", "DavidLanz", "EPFLiGHT", "Ermia", "GYJeong", "JetBrains", "MLP-KTLim", "Mori-kamiyama", "Snowflake", "SpeakLeash", "Unbabel", "VAGO Solutions", "YoussefHosni", "cpral", "filot", "jpacifico", "mpasila", "mrm8488", "tomasmcm", "ukisai", "umiyuki", "Arcee", "ArliAI", "Ateron", "Fabricio Carraro", "Foundation AI", "Gryphe", "HuggingFaceTB", "M42 Health", "MarinaraSpaghetti", "PY007", "Unsloth", "akjindal53244", "nbeerbower", "Iker", "Jiarui-Wang", "K-intelligence", "RinKana", "SAIL", "SCB 10X", "Typhoon AI", "VikhrModels", "adamo1139", "jiwon9703", "seeklhy", "Anthracite", "Groq", "Huihui AI", "IlyaGusev", "Instruction-Pretrain", "Sao10K", "TheDrummer", "WWTCyberLab", "aifeifei798", "chuanli11", "lunahr", "mlabonne", "AI Human Lab", "Adun", "DianJin", "EVA-UNIT-01", "Intelligent Internet", "OpenThaiGPT", "PhilSad", "Suchae", "TeamDelta", "Trendyol", "XGenerationLab", "YOYO-AI", "Yanolja", "b-re-w", "d0rj", "jjae", "maywell", "mykor", "ngxson", "niryuu", "DeepSeek", "AnkitAI", "DavidAU", "DavidrPatton", "DuoNeural", "HumanLLMs", "Luni", "OpenBuddy", "Orenguteng", "Vortecks", "Weyaxi", "ZySec-AI", "coder3101", "frxstyWRLD", "lars1234", "llmfan46", "mr-andrey-isachenko", "noman-asif", "p-e-w", "vicgalle", "wesjos", "BlossomsAI", "DeepCogito", "GoTo", "ILSP", "PenutChen", "RTZR", "itsdevruba", "K0D3IN", "LatitudeGames", "LiraNuna", "Lonelyguyse1", "Malleabile", "Otakadelic", "PeterLauLukCh", "Peymandc", "Rumiii", "SicariusSicariiStuff", "aoxo", "dphn", "lemon07r", "m-polignano", "medismera", "nickypro", "nicoboss", "qcokvd1", "sainikhiljuluri2015", "wangzhang",
-	"ELYZA",
-	"Ellbendls",
-	"EpistemeAI",
-	"HumanjavaEnterprises",
-	"Ilya626",
-	"Josephgflowers",
-	"KRAFTON",
-	"MuXodious",
-	"NovaSky-AI",
-	"Qiskit",
-	"RabotniKuma",
-	"Shockem",
-	"Takenoko12345678",
-	"Vinnnf",
-	"allura-forge",
-	"bigatuna",
-	"djuna",
-	"edbeeching",
-	"fyuuki0jp",
-	"khazarai",
-	"llm-jp-4-32b-a3b-thinking",
-	"llm-jp-4-vl-9b",
-	"neoai-inc",
-	"noirchan",
-	"prithivMLmods",
-	"radna",
-	"reaperdoesntknow",
-	"sarvamai",
-	"silma-ai",
-	"sm54",
-	"t-tech",
-	"unsloth",
-	"voidful",
-	"webbigdata",
-	"ykarout",
-	"Mistral",
-	"NousResearch",
-	"Tesslate",
-	"mrfakename",
-	"pankajmathur",
-	"remyxai",
-	"tensoropera",
-	"wuhuaxiaohaixing",
-	"6cf",
-	"Jackrong",
-	"ManniX-ITA",
-	"Sea",
-	"Shisa",
-	"TIGER-Lab",
-	"TeichAI",
-	"Thiraput01",
-	"Tokyo",
-	"allura-org",
-	"armand0e",
-	"bgg1996",
-	"bytkim",
-	"ccore",
-	"distil-labs",
-	"llm-jp-4-8b-instruct",
-	"llm-jp-4-8b-thinking",
-	"openharness",
-	"projecte-aina",
-	"ranjanrajib",
-	"speakleash",
-	"syaikhipin",
-	"Infinigence",
-	"TinyLlama",
-	"fabriciocarraro",
-	"h2oai",
-	"jeff31415",
-	"openbmb",
-	"ApolloRaines",
-	"IIGroup",
-	"TMLR-Group-HF",
-	"Yash06B",
-	"amd",
-	"ertghiu256",
-	"internlm",
-	"jilangdi",
-	"HuggingFaceH4",
-	"TsinghuaC3I",
-	"aaditya",
-	"build-small-hackathon",
-];
-  const NAMING = ["DeepSeek-Coder", "DeepSeek-R1", "DeepSeek-V2", "ELYZA-", "EuroLLM", "Llama 3.2 Shisa", "Llama-3-ELYZA-JP", "Mistral", "RakutenAI", "Shisa", "Spark-X", "TinyLlama", "llm-jp-"];
+  const MAKERS = CONTRACT_MAKERS;
+  const NAMING = CONTRACT_NAMING;
   for (const { id, name } of MODELS) {
     assert.ok(MAKERS.some((maker) => name.startsWith(`${maker} `)) || NAMING.some((naming) => name.startsWith(naming)), `${id}: "${name}" begins with no maker of MAKERS`);
   }

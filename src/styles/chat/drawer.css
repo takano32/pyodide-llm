@@ -192,3 +192,71 @@
     border-width: 2px;
   }
 }
+/* T3163.1.1: Initially-hidden structured-tools, vision bar, post-inference markdown/bench/translate, branch-bar, and populated attachment-chip styles (deferred from composer.css, messages.css & mobile.css) */
+#structured-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; font-size: 0.78rem; }
+.structured-drop { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; }
+.structured-drop.drag-over, .structured-drop:hover { border-color: var(--accent); color: var(--text); }
+.structured-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); font-size: 0.74rem; color: var(--text); }
+#structured-download { font: inherit; font-size: 0.76rem; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+#structured-download:disabled { opacity: 0.5; cursor: not-allowed; }
+.structured-preview { flex-basis: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); font-size: 0.76rem; }
+.structured-col h4 { margin: 0 0 4px; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.structured-col pre { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; line-height: 1.35; }
+.structured-empty { color: var(--muted); font-style: italic; }
+.structured-glossary-import input[type="file"] { display: block; margin-top: 3px; font-size: 0.74rem; }
+.seed-beside .seed { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+#vision { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 6px; max-width: 100%; min-width: 0; font-size: 0.82rem; color: var(--muted); }
+.image-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
+.image-btn:hover { border-color: var(--accent); }
+#image-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(260px, 100%); }
+#image-clear { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; padding: 0 7px; line-height: 1.5; }
+/* T990: Sticky code-block copy button always visible during mobile horizontal scroll */
+.markdown .code-block-wrap { position: relative; max-width: 100%; margin: 0 0 0.6em; }
+.markdown .code-block-wrap pre { margin: 0; padding-top: 42px; }
+.markdown .code-block-wrap .shiki-block { max-width: 100%; overflow-x: auto; }
+.markdown .code-toolbar { position: sticky; top: 4px; left: 0; right: 0; display: flex; justify-content: flex-end; height: 0; overflow: visible; pointer-events: none; z-index: 2; }
+.markdown .code-copy-btn { pointer-events: auto; position: sticky; right: 6px; min-width: 36px; min-height: 36px; padding: 4px 10px; margin: 4px 6px 0 0; font: inherit; font-size: 0.74rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.markdown .code-copy-btn:hover { color: var(--text); border-color: var(--accent); }
+.markdown .code-copy-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* T991: Prevent KaTeX display formulas from widening #chat; allow smooth horizontal scrolling */
+.markdown .katex-block,
+.markdown .katex-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-block: 2px; }
+.markdown .katex-display > .katex { max-width: 100%; }
+.markdown .katex-inline { max-width: 100%; overflow-x: auto; vertical-align: middle; }
+/* T992: Responsive horizontal scroll wrapper for Markdown tables */
+.markdown .md-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 0.6em; border-radius: 6px; }
+.markdown .md-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.markdown .md-table-wrap > table { margin: 0; min-width: 100%; width: max-content; }
+/* T76: the benchmark's table, in the model's bubble */
+.bench .bubble { white-space: normal; }
+.bench-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+.bench table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.bench th, .bench td { text-align: left; padding: 3px 12px 3px 0; vertical-align: top; }
+.bench th { font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+.bench td:nth-child(2) { text-align: right; white-space: nowrap; }
+.bench-actions a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+/* T1372: One-click JA<->EN translation handoff button (mobile tap target & focus visibility) */
+.quick-translate-btn { display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; min-height: 36px; padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-translate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .quick-translate-btn { min-height: 44px; min-width: 44px; padding: 0.45rem 0.75rem; }
+}
+/* T1457: subtle 1-line execution mode hint after first completed inference */
+.first-inference-hint { margin: 0.25rem 0 0; padding-inline: 6px; font-size: 0.72rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.branch-bar[data-multi-branch="false"] #branch-prev-btn,
+.branch-bar[data-multi-branch="false"] #branch-counter,
+.branch-bar[data-multi-branch="false"] #branch-next-btn { display: none; }
+@media (max-width: 640px) {
+  /* T996: Touch-friendly >=36px branch-bar buttons & single-row scroll on narrow screens */
+  .branch-bar { gap: 6px; margin: 0 4px 4px; font-size: 0.74rem; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; touch-action: pan-x; }
+  .branch-bar button { font: inherit; font-size: 0.74rem; padding: 4px 10px; min-width: 36px; min-height: 36px; flex: none; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); touch-action: manipulation; transition: border-color 120ms ease, transform 80ms ease; }
+  .branch-bar button:active:not(:disabled) { transform: scale(0.94); border-color: var(--accent); }
+  #branch-prev-btn, #branch-next-btn { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+  /* T995: Horizontal scrolling attachment chip rows & >=36px remove targets on mobile */
+  #rag-bar[data-has-items="true"],
+  #audio-attach-bar[data-has-items="true"],
+  #vision[data-has-items="true"] { padding: 0 4px 4px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; max-width: 100%; }
+  .rag-doc-list, .image-previews { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .rag-doc-chip, .image-thumb-card, #audio-preview { flex: none; }
+  .rag-chip-remove, .audio-remove-btn, #image-clear, .image-thumb-actions button { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+}

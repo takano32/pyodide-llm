@@ -24,9 +24,12 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import codecs
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -48,7 +51,7 @@ THOUGHT_MARKS = ((THOUGHT_OPENS, THOUGHT_CLOSES), ("<|channel|>analysis<|message
                  ("<|plamo:begin_think:plamo|>", "<|plamo:end_think:plamo|>"))
 
 
-def mark_of(model, mark):
+def mark_of(model: Any, mark: str) -> int | None:
     """T520: the token of a mark of a thought, where the model's vocabulary has it as one piece (None where it does
     not: a model that does not think, whose text may spell the mark out). Not only where it is among the specials: a
     DeepSeek-R1 distill's entry names other specials, and the model writes the token all the same."""
@@ -59,7 +62,7 @@ def mark_of(model, mark):
     return tokens[0] if len(tokens) == 1 else None
 
 
-def multi_mark(model, mark):
+def multi_mark(model: Any, mark: str) -> tuple[int, ...] | None:
     """T655: the tuple of tokens of a multi-token thought mark (PLaMo 3's <|plamo:begin_think:plamo|> /
     <|plamo:end_think:plamo|>, three tokens each) when the model's specials contain a part of it and encoding
     round-trips to mark; None otherwise (plain vocabularies that spell <think> out as letters are not matched)."""
@@ -76,7 +79,7 @@ def multi_mark(model, mark):
     return tuple(tokens) if text == mark else None
 
 
-def thought_marks(model, prompt):
+def thought_marks(model: Any, prompt: str | Sequence[int]) -> tuple[int | tuple[int, ...] | None, int | tuple[int, ...] | None, bool]:
     """T592.1, T655: the token (int) or token tuple of the marks of the thought a run follows (opens: None where the
     model cannot write it itself; closes: None where there is no thought to follow) and whether the prompt opened it:
     the first kind of THOUGHT_MARKS that the prompt ends in the opening mark of (and the model has the closing one of),
@@ -107,7 +110,264 @@ def thought_marks(model, prompt):
     return None, None, False
 
 
-def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, stop=None, diagnostics=None, **settings):
+def _encode_and_validate_prompt(
+    model: Any,
+    prompt: str | Sequence[int],
+    steps: int,
+    thinking: Any,
+) -> tuple[list[int], int]:
+    prompt_tokens: list[int]
+    if isinstance(prompt, str):
+        prompt_tokens = (
+            model.tokenizer.encode(prompt, model.specials, model.bos if getattr(model, "add_bos", True) else None)
+            if prompt
+            else []
+        )
+    else:
+        prompt_tokens = [int(token) for token in prompt]
+        if not all(0 <= token < model.vocab_size for token in prompt_tokens):
+            raise ValueError(f"The prompt has an id that is no token of the vocabulary (0 to {model.vocab_size - 1}).")
+    if steps <= 0 or steps > model.seq_len:
+        steps = model.seq_len
+    if len(prompt_tokens) >= steps:
+        raise ValueError(f"The prompt is {len(prompt_tokens)} tokens long, but only {steps - 1} fit.")
+    if not (isinstance(thinking, int) and not isinstance(thinking, bool) and thinking >= 0):
+        raise ValueError(f"thinking is a number of tokens, 0 or more (not {thinking!r}).")
+    return prompt_tokens, steps
+
+
+def _prepare_prefix_cache(
+    model: Any,
+    prompt_full: list[int],
+    rest: list[int],
+    prefix_cache: bool,
+) -> int:
+    reusable = bool(prefix_cache) and can_reuse_prefix(model)
+    prev_tokens = list(getattr(model, "_kv_tokens", ())) if reusable else []
+    reused = longest_common_prefix(prev_tokens, prompt_full, max_reuse=len(rest)) if reusable else 0
+    if reusable and len(prev_tokens) > reused:
+        truncate_kv_cache(model, reused)
+    elif not reusable and getattr(model, "_kv_tokens", None):
+        model._kv_tokens = []
+    return reused
+
+
+def _sample_next_tokens(
+    model: Any,
+    token: int,
+    pos: int,
+    steps: int,
+    history: list[int],
+    written: list[int],
+    draw: Any,
+    on_gpu: Any,
+    stops: list[int] | None,
+    thinking: int,
+    inside: bool,
+    thought: int | None,
+    diagnostics: Any,
+) -> tuple[list[int], int]:
+    chosen: list[int] | None = None
+    kv_len = pos
+    if on_gpu is not None:
+        many = min(model.token_block(), steps - pos)
+        if thinking and inside and thought is not None:
+            many = min(many, thinking - thought)
+        if many > 0:
+            chosen = on_gpu(token, pos, history, many, stops)
+            if chosen:
+                kv_len = pos + len(chosen)
+    if not chosen:
+        if draw is None:
+            raise RuntimeError("Token sampler draw function is not initialized")
+        if diagnostics is None:
+            chosen = [draw(model.forward(token, pos), history, written)]
+        else:
+            step_t0 = time.perf_counter()
+            step_logits = model.forward(token, pos)
+            chosen = [draw(step_logits, history, written)]
+            step_ms = (time.perf_counter() - step_t0) * 1000.0
+            tok_id = chosen[0]
+            tok_text = bytes(model.tokenizer.decode(token, tok_id, model.bos)).decode("utf-8", "replace")
+            def _decode_tok(tid: int, _prev: int = token) -> str:
+                return bytes(model.tokenizer.decode(_prev, tid, model.bos)).decode("utf-8", "replace")
+
+            diagnostics.record_token(
+                step_logits,
+                tok_id,
+                step_ms=step_ms,
+                text=tok_text,
+                token_text_fn=_decode_tok,
+            )
+        kv_len = pos + 1
+    return chosen, kv_len
+
+
+def _update_thought_state(
+    written: list[int],
+    inside: bool,
+    thought: int | None,
+    opens_seq: tuple[int, ...] | None,
+    closes_seq: tuple[int, ...] | None,
+) -> tuple[bool, int | None]:
+    if inside and closes_seq is not None and len(written) >= len(closes_seq) and tuple(written[-len(closes_seq):]) == closes_seq:
+        if len(closes_seq) > 1 and thought is not None:
+            thought = max(0, thought - (len(closes_seq) - 1))
+        return False, thought
+    if inside:
+        return True, (thought or 0) + 1
+    if opens_seq is not None and len(written) >= len(opens_seq) and tuple(written[-len(opens_seq):]) == opens_seq:
+        return True, thought or 0
+    return inside, thought
+
+
+def _detect_repetition_loop(
+    written: list[int],
+    token: int,
+    text: str,
+    least: int,
+    runs: list[int],
+    ends: list[int],
+    said: int,
+    found: tuple[int, int] | None,
+) -> tuple[int, tuple[int, int] | None]:
+    said += len(text)
+    ends.append(said)
+    last = len(written) - 1
+    for period in range(1, min(MAX_PERIOD, last) + 1):
+        same = runs[period - 1] + 1 if written[last - period] == token else 0
+        runs[period - 1] = same
+        if found is None and same + period >= least and same >= (MIN_REPEATS - 1) * period:
+            found = period, last + 1 - same - period
+    return said, found
+
+
+def _flush_final_text(
+    utf8: Any,
+    unreplaced: Any,
+    stop_matcher: StopStringMatcher,
+) -> list[str]:
+    out: list[str] = []
+    text = utf8.decode(b"", final=True)
+    if unreplaced is not None:
+        text = unreplaced(text, final=True)
+    if stop_matcher.active and stop_matcher.matched is None:
+        if text:
+            emit, hit_stop = stop_matcher.feed(text)
+            if emit:
+                out.append(emit)
+            if not hit_stop:
+                rem = stop_matcher.flush()
+                if rem:
+                    out.append(rem)
+        else:
+            rem = stop_matcher.flush()
+            if rem:
+                out.append(rem)
+    elif text:
+        out.append(text)
+    return out
+
+
+def _record_generation_stats(
+    model: Any,
+    run: int,
+    history: list[int],
+    kv_len: int,
+    *,
+    count: int,
+    sampled: int,
+    forced: int,
+    reused: int,
+    start: float,
+    sampling_start: float,
+    first_token: float | None,
+    thought: int | None,
+    cut: bool,
+    loops: bool,
+    loop: int | None,
+) -> None:
+    if run != model._run:
+        return
+    if can_reuse_prefix(model):
+        model._kv_tokens = history[:kv_len]
+    now = time.perf_counter()
+    model.stats = {
+        "tokens": count,
+        "seconds": now - start,
+        "tokens_per_second": sampled / (now - sampling_start) if now > sampling_start else 0.0,
+        "sampled": sampled,
+        "prompt_tokens": forced,
+        "prefix_reused_tokens": reused,
+        "prompt_seconds": sampling_start - start,
+        "prompt_tokens_per_second": forced / (sampling_start - start) if sampling_start > start else 0.0,
+        "first_token_seconds": first_token - start if first_token is not None else 0.0,
+        "thought": thought,
+        "thought_cut": cut,
+        **({"loop": loop} if loops else {}),
+    }
+
+
+def _init_sampler_step(model: Any, sampling: Sampling, rng: Any) -> tuple[Any, Any, list[int]]:
+    draw = (
+        model.sampler.drawing(sampling, rng, model.tokenizer.containing(sampling.dry_sequence_breakers))
+        if sampling.dry
+        else model.sampler.drawing(sampling, rng)
+    )
+    on_gpu = model.gpu_steps(sampling, rng) if model.gpu_steps is not None else None
+    stops = sorted(model.stop_tokens)
+    return draw, on_gpu, stops
+
+
+def _choose_step_tokens(
+    model: Any,
+    token: int,
+    pos: int,
+    steps: int,
+    blocks: int,
+    fed: list[int],
+    rest: list[int],
+    history: list[int],
+    written: list[int],
+    draw: Any,
+    on_gpu: Any,
+    stops: list[int] | None,
+    thinking: int,
+    inside: bool,
+    thought: int | None,
+    closes_seq: tuple[int, ...] | None,
+    closing_queue: list[int],
+    cut: bool,
+    sampling_start: float,
+    diagnostics: Any,
+) -> tuple[list[int], int, bool, float]:
+    if pos < blocks:
+        block = fed[pos:pos + model.prompt_block()]
+        if model.forward_many is None:
+            raise RuntimeError("model.forward_many is required for batched prompt prefill")
+        model.forward_many(block, pos)
+        return rest[pos:pos + len(block)], pos + len(block), cut, sampling_start
+    if pos < len(rest):
+        model.forward(token, pos, need_logits=False)
+        return [rest[pos]], pos + 1, cut, time.perf_counter()
+    if closing_queue or (thinking and inside and thought is not None and thought >= thinking):
+        if not closing_queue:
+            if closes_seq is None:
+                raise RuntimeError("Thinking budget exceeded without a closing token sequence")
+            closing_queue.extend(closes_seq)
+            cut = True
+        if model.forward_many is not None:
+            model.forward_many([token], pos)
+        else:
+            model.forward(token, pos, need_logits=False)
+        return [closing_queue.pop(0)], pos + 1, cut, sampling_start
+    chosen, kv_len = _sample_next_tokens(
+        model, token, pos, steps, history, written, draw, on_gpu, stops, thinking, inside, thought, diagnostics
+    )
+    return chosen, kv_len, cut, sampling_start
+
+
+def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, seed: Any = None, echo: bool = True, thinking: int = 0, loops: bool = False, prefix_cache: bool = True, stop: Any = None, diagnostics: Any = None, **settings: Any) -> Iterator[str]:
     """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
     BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
     wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
@@ -131,95 +391,58 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
     prompt_block() for a prompt's blocks, gpu_steps() and token_block() for steps on the GPU, where there are)
     and the sampler (its drawing()). What the run took is left in its stats."""
     sampling = Sampling(**settings)
-    if isinstance(prompt, str):
-        # (T258: after the BOS, which may take in the whitespace the prompt begins with)
-        prompt_tokens = model.tokenizer.encode(prompt, model.specials, model.bos if getattr(model, "add_bos", True) else None) if prompt else []
-    else:  # T666: the ids of a request put together already (engine/pfml.py's pfml_tokens()), after the BOS
-        prompt_tokens = [int(token) for token in prompt]
-        if not all(0 <= token < model.vocab_size for token in prompt_tokens):  # (an id out of range reads another row)
-            raise ValueError(f"The prompt has an id that is no token of the vocabulary (0 to {model.vocab_size - 1}).")
-    # Right now we cannot run for more than seq_len steps
-    if steps <= 0 or steps > model.seq_len:
-        steps = model.seq_len
-    if len(prompt_tokens) >= steps:
-        raise ValueError(f"The prompt is {len(prompt_tokens)} tokens long, but only {steps - 1} fit.")
-    if not (isinstance(thinking, int) and not isinstance(thinking, bool) and thinking >= 0):
-        raise ValueError(f"thinking is a number of tokens, 0 or more (not {thinking!r}).")
-    # T520: the thought, followed where the model has its closing mark: the token of each mark, whether a thought is
-    # open (the format may have opened it), its tokens so far (None: no thought yet), and whether the budget closed it
+    prompt_tokens, steps = _encode_and_validate_prompt(model, prompt, steps, thinking)
     opens, closes, inside = thought_marks(model, prompt)
     opens_seq = (opens,) if isinstance(opens, int) else opens
     closes_seq = (closes,) if isinstance(closes, int) else closes
-    thought = 0 if inside else None
+    thought: int | None = 0 if inside else None
     cut = False
-    closing_queue = []
+    closing_queue: list[int] = []
     rng = np.random.default_rng(seed)
-    # a character can be split over several tokens
     utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
-    # T617: the replacements of the model's tokenizer turned back in what is written (none: nothing is called for it)
     unreplaced = Unreplaced(model.tokenizer.replaced) if model.tokenizer.replaced else None
     stop_matcher = StopStringMatcher(stop)
-    # T667: where loops are told: the shortest loop, the run of each period (runs[period - 1]: how many tokens at the
-    # end of what was drawn are each the one a period before), the characters of text written after each drawn token,
-    # and the loop found (its period and where it begins) and the characters of it worth keeping
-    least, runs, ends, said = 0, [], [], 0
-    if loops:
-        least, runs, ends, said = least_span(prompt_tokens), [0] * MAX_PERIOD, [], 0
-    found = loop = None
+    least: int = least_span(prompt_tokens) if loops else 0
+    runs: list[int] = [0] * MAX_PERIOD if loops else []
+    ends: list[int] = []
+    said: int = 0
+    found: tuple[int, int] | None = None
+    loop: int | None = None
 
     model._run += 1
     run = model._run
-    # T305: a model with add_bos=False begins at the prompt's own first token rather than prepending model.bos
     prepend = getattr(model, "add_bos", True) or not prompt_tokens
     first, rest = (model.bos, prompt_tokens) if prepend else (prompt_tokens[0], prompt_tokens[1:])
     token, count, sampled, forced = first, 0, 0, 0
-    history = [first]
-    written = []  # what was sampled: the presence penalty counts these, not the prompt's (T274)
+    history: list[int] = [first]
+    written: list[int] = []
     start = sampling_start = time.perf_counter()
-    first_token = None
-    reused = 0
-    kv_len = 0
+    first_token: float | None = None
+    reused = kv_len = 0
     try:
         if not prepend:
             forced += 1
             count += 1
             if echo:
                 first_text = utf8.decode(model.tokenizer.decode(model.bos, first, model.bos))
-                if unreplaced is not None:
-                    first_text = unreplaced(first_text)
+                first_text = unreplaced(first_text) if unreplaced is not None else first_text
                 if first_text:
                     yield first_text
-        # T108: the tokens of the prompt that make no logits (all but the last) go through the layers prompt_block()
-        # at a time (T147: as many as the engine takes now), where the engine takes several; the text comes out as it
-        # would one by one, only a block at once
-        # (T680: a prompt of one token too: a model on the GPU alone has no CPU to run its forced token on)
-        # T910.1: reuse longest common prefix KV entries when the model supports safe rewind.
-        # Non-rewindable models (stateful / Delta Rule / sliding window) automatically fall back to full prefill.
-        prompt_full = [first, *rest]
-        reusable = bool(prefix_cache) and can_reuse_prefix(model)
-        prev_tokens = list(getattr(model, "_kv_tokens", ())) if reusable else []
-        reused = longest_common_prefix(prev_tokens, prompt_full, max_reuse=len(rest)) if reusable else 0
-        if reusable and len(prev_tokens) > reused:
-            truncate_kv_cache(model, reused)
-        elif not reusable and getattr(model, "_kv_tokens", None):
-            model._kv_tokens = []
+        reused = _prepare_prefix_cache(model, [first, *rest], rest, prefix_cache)
         fed = [first, *rest[:-1]] if model.forward_many is not None and rest else []
-        blocks = len(fed)  # (the position after the blocks, where the steps begin)
-        pos = 0
-        kv_len = reused
-        if reused > 0:
-            for p in range(reused):
-                next_token = rest[p]
-                text = utf8.decode(model.tokenizer.decode(token, next_token, model.bos))
-                token = next_token
-                history.append(token)
-                forced += 1
-                count += 1
-                if unreplaced is not None and echo:
-                    text = unreplaced(text)
-                if text and echo:
+        blocks, pos, kv_len = len(fed), reused, reused
+        for p in range(reused):
+            next_token = rest[p]
+            text = utf8.decode(model.tokenizer.decode(token, next_token, model.bos))
+            token = next_token
+            history.append(token)
+            forced += 1
+            count += 1
+            if echo:
+                text = unreplaced(text) if unreplaced is not None else text
+                if text:
                     yield text
-            pos = reused
+        if reused > 0:
             sampling_start = time.perf_counter()
         should_cancel = getattr(model, "should_cancel", None)
         draw = on_gpu = stops = None
@@ -228,74 +451,13 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 break
             if draw is None and pos >= blocks:
                 if blocks:
-                    sampling_start = time.perf_counter()  # (the prompt's blocks are through, their text out)
-                # T152: a step on the GPU (gpu_steps()'s) samples there with the random numbers drawn here, several at
-                # once (token_block()), where the GPU's sampler has all these settings; a step on the CPU is the
-                # forward pass and the sampler's draw here. Both are made once, by the settings, after the prompt's
-                # blocks: no step reads one. (Once: every step takes a token or more, so pos is here once.)
-                # (T668: DRY's sequence breakers are tokens of the model's vocabulary: told to the sampler where it is on)
-                draw = (model.sampler.drawing(sampling, rng, model.tokenizer.containing(sampling.dry_sequence_breakers))
-                        if sampling.dry else model.sampler.drawing(sampling, rng))
-                on_gpu = model.gpu_steps(sampling, rng) if model.gpu_steps is not None else None
-                stops = sorted(model.stop_tokens)
-            if pos < blocks:
-                # asked again every block: where the GPU gives up, the CPU's blocks are short again (T108)
-                block = fed[pos:pos + model.prompt_block()]
-                assert model.forward_many is not None
-                model.forward_many(block, pos)
-                kv_len = pos + len(block)
-                chosen = rest[pos:pos + len(block)]
-            elif pos < len(rest):
-                # Still processing the prompt: force the next token, and the logits are not needed
-                model.forward(token, pos, need_logits=False)
-                kv_len = pos + 1
-                chosen = [rest[pos]]
-                sampling_start = time.perf_counter()
-            elif closing_queue or (thinking and inside and thought is not None and thought >= thinking):
-                # T520, T655: the thought is as long as the budget: force all tokens of its closing mark in place of
-                # draws. T680: feed token via forward_many([token], pos) when available so GPU-alone models stay on GPU
-                if not closing_queue:
-                    assert closes_seq is not None
-                    closing_queue = list(closes_seq)
-                    cut = True
-                if model.forward_many is not None:
-                    model.forward_many([token], pos)
-                else:
-                    model.forward(token, pos, need_logits=False)
-                kv_len = pos + 1
-                chosen = [closing_queue.pop(0)]
-            else:
-                chosen = None
-                if on_gpu is not None:
-                    many = min(model.token_block(), steps - pos)
-                    if thinking and inside and thought is not None:
-                        many = min(many, thinking - thought)  # (no step past the budget: the GPU draws several at once)
-                    if many > 0:
-                        chosen = on_gpu(token, pos, history, many, stops)
-                        if chosen:
-                            kv_len = pos + len(chosen)
-                # (T390: no tokens are no answer either: the loop would ask for the same step for ever)
-                if not chosen:
-                    assert draw is not None
-                    if diagnostics is None:
-                        chosen = [draw(model.forward(token, pos), history, written)]
-                    else:
-                        step_t0 = time.perf_counter()
-                        step_logits = model.forward(token, pos)
-                        chosen = [draw(step_logits, history, written)]
-                        step_ms = (time.perf_counter() - step_t0) * 1000.0
-                        tok_id = chosen[0]
-                        tok_text = bytes(model.tokenizer.decode(token, tok_id, model.bos)).decode("utf-8", "replace")
-                        diagnostics.record_token(
-                            step_logits,
-                            tok_id,
-                            step_ms=step_ms,
-                            text=tok_text,
-                            token_text_fn=lambda tid, _prev=token: bytes(model.tokenizer.decode(_prev, tid, model.bos)).decode("utf-8", "replace"),
-                        )
-                    kv_len = pos + 1
-            # T639.12: the ledger of the run, in one place for the prompt's tokens (a block of them or one) and the
-            # drawn ones: the text of each, the history, and the counts of the stats
+                    sampling_start = time.perf_counter()
+                draw, on_gpu, stops = _init_sampler_step(model, sampling, rng)
+            chosen, kv_len, cut, sampling_start = _choose_step_tokens(
+                model, token, pos, steps, blocks, fed, rest, history, written,
+                draw, on_gpu, stops, thinking, inside, thought, closes_seq, closing_queue,
+                cut, sampling_start, diagnostics,
+            )
             ended = False
             for next_token in chosen:
                 if should_cancel is not None and should_cancel():
@@ -304,9 +466,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 drawn = pos >= len(rest)
                 if drawn:
                     sampled += 1
-                    if first_token is None:
-                        first_token = time.perf_counter()
-                    # The BOS token delimits sequences: the story is over
+                    first_token = time.perf_counter() if first_token is None else first_token
                     if next_token in model.stop_tokens:
                         ended = True
                         break
@@ -315,42 +475,25 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 history.append(token)
                 if drawn:
                     written.append(token)
-                    if inside and closes_seq is not None and len(written) >= len(closes_seq) and tuple(written[-len(closes_seq):]) == closes_seq:
-                        inside = False
-                        if len(closes_seq) > 1 and thought is not None:
-                            thought = max(0, thought - (len(closes_seq) - 1))
-                    elif inside:
-                        thought = (thought or 0) + 1
-                    elif opens_seq is not None and len(written) >= len(opens_seq) and tuple(written[-len(opens_seq):]) == opens_seq:
-                        inside, thought = True, thought or 0
+                    inside, thought = _update_thought_state(written, inside, thought, opens_seq, closes_seq)
                 else:
                     forced += 1
                 count += 1
-                if unreplaced is not None and (echo or drawn):
-                    text = unreplaced(text)
-                if text and (echo or drawn):
-                    if drawn and stop_matcher.active:
-                        emit, hit_stop = stop_matcher.feed(text)
-                        if emit:
-                            yield emit
-                        if hit_stop:
-                            ended = True
-                            break
-                    else:
-                        yield text
+                if echo or drawn:
+                    text = unreplaced(text) if unreplaced is not None else text
+                    if text:
+                        if drawn and stop_matcher.active:
+                            emit, hit_stop = stop_matcher.feed(text)
+                            if emit:
+                                yield emit
+                            if hit_stop:
+                                ended = True
+                                break
+                        else:
+                            yield text
                 pos += 1
                 if loops and drawn:
-                    # T667: each period's run a step on (a step for each period: the token is the one a period before
-                    # it or the run is over), and a loop where a run and its period are least tokens and MIN_REPEATS
-                    # periods (the shortest period first)
-                    said += len(text)
-                    ends.append(said)
-                    last = len(written) - 1
-                    for period in range(1, min(MAX_PERIOD, last) + 1):
-                        same = runs[period - 1] + 1 if written[last - period] == token else 0
-                        runs[period - 1] = same
-                        if found is None and same + period >= least and same >= (MIN_REPEATS - 1) * period:
-                            found = period, last + 1 - same - period
+                    said, found = _detect_repetition_loop(written, token, text, least, runs, ends, said, found)
                     if found is not None:
                         ended = True
                         break
@@ -358,47 +501,11 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 break
         if found is not None:
             loop = ends[kept(prompt_tokens, written, *found) - 1]
-        text = utf8.decode(b"", final=True)
-        if unreplaced is not None:
-            text = unreplaced(text, final=True)
-        if stop_matcher.active and stop_matcher.matched is None:
-            if text:
-                emit, hit_stop = stop_matcher.feed(text)
-                if emit:
-                    yield emit
-                if not hit_stop:
-                    rem = stop_matcher.flush()
-                    if rem:
-                        yield rem
-            else:
-                rem = stop_matcher.flush()
-                if rem:
-                    yield rem
-        elif text:
-            yield text
+        yield from _flush_final_text(utf8, unreplaced, stop_matcher)
     finally:
-        # an abandoned generator that is finalized late must not overwrite the stats of a newer run
-        if run == model._run:
-            if can_reuse_prefix(model):
-                model._kv_tokens = history[:kv_len]
-            now = time.perf_counter()
-            model.stats = {
-                "tokens": count,
-                "seconds": now - start,
-                # the prompt is not counted: its tokens skip the classifier, so they are much cheaper
-                "tokens_per_second": sampled / (now - sampling_start) if now > sampling_start else 0.0,
-                # The prompt costs a forward pass per token too, and it is what the reader waits for first.
-                # sampled counts the sampling steps, one more than "tokens" shows when a stop token ended it.
-                "sampled": sampled,
-                "prompt_tokens": forced,
-                "prefix_reused_tokens": reused,
-                "prompt_seconds": sampling_start - start,
-                "prompt_tokens_per_second": forced / (sampling_start - start) if sampling_start > start else 0.0,
-                "first_token_seconds": first_token - start if first_token is not None else 0.0,
-                # T520: the tokens of the thought (to its closing mark, or all of it where it never closed; None: no
-                # thought), and whether the budget closed it
-                "thought": thought,
-                "thought_cut": cut,
-                # T667: where the run ended in a loop (only where loops were told)
-                **({"loop": loop} if loops else {}),
-            }
+        _record_generation_stats(
+            model, run, history, kv_len,
+            count=count, sampled=sampled, forced=forced, reused=reused,
+            start=start, sampling_start=sampling_start, first_token=first_token,
+            thought=thought, cut=cut, loops=loops, loop=loop,
+        )

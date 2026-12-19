@@ -5,7 +5,7 @@ import { TERNARY_PACKED } from "./prompttiles.ts";
 import { BLOCK_COMMON, SUPERBLOCKS } from "./superblocks.ts";
 import { SCALE_WORD, PACKED_WORD, ROW_RMS, NORM_STRUCT } from "./steps.ts";
 import type { BlockPacking, Packing } from "./common.ts";
-import { FUSED_PARAMS, FUSED_WRITES, ORT_DP4A_MATVEC_ROWS } from "./fused.ts";
+import { DP4A_MAIN_HEAD, DP4A_TILE_LOAD, FUSED_PARAMS, FUSED_WRITES, ORT_DP4A_MATVEC_ROWS, dp4aReduceTotals } from "./fused.ts";
 import type { FusedOutput } from "./fused.ts";
 
 // ---- T175: T150's layer on ONNX Runtime's DP4A for small M (T149's ortDp4aMatVec), the form that read Llama 3.2 1B's
@@ -255,31 +255,14 @@ var<workgroup> totals: array<f32, tile_size * MATRICES>;
 
 ${DP4A_LOAD_VECTOR}
 
-@compute @workgroup_size(workgroup_size_x)
-fn main(@builtin(workgroup_id) wg_id: vec3<u32>, @builtin(num_workgroups) num_wg: vec3<u32>,
-        @builtin(local_invocation_index) local_idx: u32) {
-    let workgroup_idx = wg_id.y * num_wg.x + wg_id.x;
-    let num_N_tile = (params.rows + tile_size - 1u) / tile_size;
-    if (workgroup_idx >= num_N_tile) {
-        return;
-    }
+${DP4A_MAIN_HEAD}
     let K32 = params.perRow;${packing.rowScales}
     let b_global_base = workgroup_idx * tile_size;
     // Handle each workgroup threads as a block of [sub_tile_count][tile_size_k_vec]
     let local_col = local_idx % tile_size_k_vec;
     let local_row = local_idx / tile_size_k_vec;
 
-    for (var kidx_v:u32 = 0; kidx_v < K32; kidx_v += tile_size_k_vec)
-    {
-        // Load Phase: Populate shared memory for the workgroup.
-        if (local_idx < double_tile_size_k_vec)
-        {
-        loadSHMA(kidx_v * 2, local_idx);
-        }
-        workgroupBarrier();
-        var own_a: vec4<u32> = tile_A[local_col * 2];
-        var own_a1: vec4<u32> = tile_A[local_col * 2 + 1];
-        var own_scale_a = scale_A[local_col];${packing.own}
+${DP4A_TILE_LOAD}${packing.own}
         let k_offset = kidx_v + local_col;
         // k_offset - covers 32 values of k in input_b
         // calculate intermediate results into inter_results.
@@ -292,20 +275,7 @@ fn main(@builtin(workgroup_id) wg_id: vec3<u32>, @builtin(num_workgroups) num_wg
         workgroupBarrier();
     }
 
-    if (local_idx < tile_size * MATRICES) {
-      // Do reduce sum to get final output.
-      var output_value = f32(0);
-      for (var b = 0u; b < tile_size_k_vec; b++) {
-        output_value += inter_results[local_idx][b];
-      }
-      totals[local_idx] = output_value;
-    }
-
-    workgroupBarrier();
-
-    let thread_id = local_idx;
-    let row_base = b_global_base;
-    let scale = 1.0;  // the norm is the quantizer's (NORM_QUANTIZE)
+${dp4aReduceTotals("tile_size * MATRICES", "  // the norm is the quantizer's (NORM_QUANTIZE)")}
 ${FUSED_WRITES[output].write}
 }`;
 };

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Container, Mapping, Sequence
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from convert.families.family import Family, head_size, positive, refuse
 from convert.families.llama import gguf_config
@@ -42,13 +42,13 @@ def _is_finite_number(value: object) -> TypeGuard[int | float]:
 def _require_mapping(value: object, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _require_container(value: object, name: str) -> Container[Any]:
     if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Container):
         raise TypeError(f"{name} must be a non-string container, got {type(value).__name__}")
-    return value
+    return cast(Container[Any], value)
 
 
 def _require_positive_int(value: object, name: str) -> int:
@@ -85,9 +85,9 @@ def spark_config(config: Mapping[str, Any]) -> dict[str, Any]:
     of = by_kind(cfg)
     scaling = scaling_of(cfg, of)
     raw_full = of(FULL)
-    full_rope: Mapping[str, Any] = raw_full if isinstance(raw_full, Mapping) else {}
+    full_rope: Mapping[str, Any] = raw_full if isinstance(cast(object, raw_full), Mapping) else {}
     raw_sliding = of(SLIDING)
-    sliding_rope: Mapping[str, Any] = raw_sliding if isinstance(raw_sliding, Mapping) else {}
+    sliding_rope: Mapping[str, Any] = raw_sliding if isinstance(cast(object, raw_sliding), Mapping) else {}
     return {
         **without_rope(cfg),
         **({"rope_scaling": scaling} if scaling else {}),
@@ -112,7 +112,7 @@ def turns(config: Mapping[str, Any]) -> tuple[int, ...]:
     if isinstance(layer_types, (str, bytes, bytearray)) or not isinstance(layer_types, Sequence) or not layer_types:
         raise ValueError(f"layer_types must be a non-empty sequence, got {layer_types!r}")
     part = int(size * float(raw_pct)) // 2 * 2
-    return tuple(size if kind == SLIDING else part for kind in layer_types)
+    return tuple(size if kind == SLIDING else part for kind in cast(list[Any] | tuple[Any, ...], layer_types))
 
 
 def spark_check(config: Mapping[str, Any]) -> None:
@@ -145,7 +145,7 @@ def spark_sources(d: Any, prefix: str, rotary: int | tuple[int, ...]) -> dict[st
     q and k are interleaved as a Llama's are, over the values RoPE turns of that layer's heads (rotary: a number for
     each layer, Family.turns(); one number for all, or 0 for the whole head, where nothing says which layer is which:
     a plan that only sizes a model)."""
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"prefix must be a str, got {type(prefix).__name__}")
     q_dim = _require_positive_int(getattr(d, "q_dim", None), "d.q_dim")
     kv_dim = _require_positive_int(getattr(d, "kv_dim", None), "d.kv_dim")
@@ -209,7 +209,7 @@ def spark_gguf_config(key: Callable[..., Any], tensors: Container[str]) -> dict[
     size = raw_size if _is_positive_int(raw_size) else 0
 
     if isinstance(pattern, list):
-        kinds = [SLIDING if here else FULL for here in pattern]
+        kinds = [SLIDING if here else FULL for here in cast(list[Any], pattern)]
     else:
         raw_blocks = key("block_count")
         if raw_blocks is None:

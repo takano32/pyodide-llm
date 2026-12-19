@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from pyodide_llm.commands import EXIT_OK
 from pyodide_llm.commands import emit_json as _emit_json
+
+__all__ = ["_cmd_catalog", "cmd_catalog", "filter_catalog_models"]
 
 
 def _default_catalog_path() -> Path:
@@ -25,22 +27,23 @@ def filter_catalog_models(models: list[Any], query: str | None) -> list[dict[str
     for entry in models:
         if not isinstance(entry, dict):
             continue
+        entry_dict = cast(dict[str, Any], entry)
         if not needle:
-            matched.append(entry)
+            matched.append(entry_dict)
             continue
         fields = (
-            str(entry.get("id", "")),
-            str(entry.get("family", "")),
-            str(entry.get("name", "")),
-            str(entry.get("arch", "")),
-            str(entry.get("architecture", "")),
+            str(entry_dict.get("id", "")),
+            str(entry_dict.get("family", "")),
+            str(entry_dict.get("name", "")),
+            str(entry_dict.get("arch", "")),
+            str(entry_dict.get("architecture", "")),
         )
         if any(needle in field.lower() for field in fields):
-            matched.append(entry)
+            matched.append(entry_dict)
     return matched
 
 
-def _cmd_catalog(
+def cmd_catalog(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
@@ -50,20 +53,23 @@ def _cmd_catalog(
     if not catalog_path.is_file():
         raise FileNotFoundError(f"Catalog file not found: {catalog_path}")
     try:
-        raw = json.loads(catalog_path.read_text(encoding="utf-8"))
+        raw: Any = json.loads(catalog_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid catalog JSON in {catalog_path}: {exc}") from exc
 
+    models: Any
     if isinstance(raw, dict):
-        models = raw.get("models", [])
+        raw_dict = cast(dict[str, Any], raw)
+        models = raw_dict.get("models", [])
     elif isinstance(raw, list):
-        models = raw
+        models = cast(list[Any], raw)
     else:
         raise ValueError(f"Unexpected catalog format in {catalog_path}: expected object or list")
 
     raw_query = getattr(args, "search", None) or getattr(args, "filter", None) or ""
     query = raw_query.strip()
-    matched = filter_catalog_models(models if isinstance(models, list) else [], query)
+    models_list: list[Any] = cast(list[Any], models) if isinstance(models, list) else []
+    matched = filter_catalog_models(models_list, query)
 
     if args.as_json:
         _emit_json(
@@ -91,3 +97,6 @@ def _cmd_catalog(
             family_col = f"\t{family}" if family else ""
             stdout.write(f"{m.get('id', '?')}{family_col}\t{m.get('name', '')}\n")
     return EXIT_OK
+
+
+_cmd_catalog = cmd_catalog

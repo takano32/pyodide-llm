@@ -1,4 +1,5 @@
 // src/page/opfs-repair.ts (T931.1.2, T931.1.3): OPFS incomplete/orphan cache GC & repair UI.
+import { getDomElement } from "./dom-registry.ts";
 // Uses withOpfsGcLock (T943) so garbage collection never races concurrent writes or tabs.
 
 import { type LockOptions, withOpfsGcLock } from "./multitab-locks.ts";
@@ -310,9 +311,9 @@ export function mountOpfsRepairUI(
 ): OpfsRepairController {
   const controller = new OpfsRepairController();
   if (typeof document === "undefined") return controller;
-  const repairBtn = document.getElementById("opfs-repair-btn");
-  const refetchBtn = document.getElementById("opfs-refetch-btn");
-  const bannerText = document.getElementById("storage-banner-text");
+  const repairBtn = getDomElement("opfs-repair-btn");
+  const refetchBtn = getDomElement("opfs-refetch-btn");
+  const bannerText = getDomElement("storage-banner-text");
 
   if (repairBtn instanceof HTMLButtonElement && onRepair) {
     repairBtn.addEventListener("click", () => {

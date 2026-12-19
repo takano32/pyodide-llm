@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { wgslFn } from "../../src/runtime/shaders/common.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const DP4A_WGSL_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -41,7 +42,7 @@ describe("wgsl/dp4a.wgsl Dawn/naga compatibility and contract audit", () => {
   const source = fs.readFileSync(DP4A_WGSL_PATH, "utf8");
 
   it("matches WGSL_MODULES.dp4a and declares valid module headers and feature directive", () => {
-    expect(source.trim()).toBe(WGSL_MODULES.dp4a.trim());
+    expect(minifyWgsl(source)).toBe(WGSL_MODULES.dp4a.trim());
     expect(source).toContain("// @module dp4a");
     expect(source).toContain("// @exports SDP8AI, blk_sum, blk_dot, BLK");
     expect(source).toContain("requires packed_4x8_integer_dot_product;");

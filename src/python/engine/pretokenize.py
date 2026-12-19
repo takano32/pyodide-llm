@@ -23,10 +23,13 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import re
 import struct
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from typing import Any, Literal, cast
 
 from engine.proxy import plain
 
@@ -61,7 +64,7 @@ UNNORMALIZED = re.compile("([" + "".join(
         (0x1E4EC, 0x1E4EF), (0x1E5EE, 0x1E5EF), (0x1F16C, 0x1F16C), (0x1FBF0, 0x1FBF9))) + "])")
 
 
-def normalized_as_read(text, form):
+def normalized_as_read(text: str, form: Literal["NFC", "NFD", "NFKC", "NFKD"]) -> str:
     """The text in the normalization form ("NFC", "NFKC") as the tokenizers library makes it (T663: UNNORMALIZED)."""
     if unicodedata.is_normalized(form, text):  # (so is each stretch between the characters: nearly every text, quickly)
         return text
@@ -69,19 +72,19 @@ def normalized_as_read(text, form):
     return "".join(part if i % 2 else unicodedata.normalize(form, part) for i, part in enumerate(parts))
 
 
-def longest_written(words):
+def longest_written(words: Iterable[str]) -> str:
     """A regular expression that matches the longest of the words written at a place: the words as a trie, each
     character one branch, a word that ends where longer ones go on an optional rest (greedy, so the longer is tried
     first). T509: as one alternation of the words, the longest first, re tried every word at each place a word could
     begin: a Gemma 3's 6,242 <unusedN> at each "<", 88 µs, and 32 ms for an HTML text of 4,000 characters."""
-    trie = {}
+    trie: dict[str, Any] = {}
     for word in words:
-        node = trie
+        node: dict[str, Any] = trie
         for char in word:
             node = node.setdefault(char, {})
         node[""] = {}
 
-    def written(node):
+    def written(node: dict[str, Any]) -> str:
         branches = [re.escape(char) + written(rest) for char, rest in sorted(node.items()) if char]
         if not branches:
             return ""
@@ -91,7 +94,7 @@ def longest_written(words):
     return written(trie)
 
 
-def byte_chars():
+def byte_chars() -> dict[int, str]:
     """GPT-2's byte <-> character table: every byte becomes one printable character, so that a byte-level BPE
     vocabulary is plain text. 0x20 is "\u0120", 0x0A is "\u010a"."""
     printable = list(range(33, 127)) + list(range(161, 173)) + list(range(174, 256))
@@ -104,23 +107,23 @@ def byte_chars():
     return {byte: chr(char) for byte, char in zip(printable, chars, strict=False)}
 
 
-BYTE_CHARS = byte_chars()
-CHAR_BYTES = {char: byte for byte, char in BYTE_CHARS.items()}
+BYTE_CHARS: dict[int, str] = byte_chars()
+CHAR_BYTES: dict[str, int] = {char: byte for byte, char in BYTE_CHARS.items()}
 
 
-def letter(char):
+def letter(char: str) -> bool:
     return unicodedata.category(char)[0] == "L"
 
 
-def number(char):
+def number(char: str) -> bool:
     return unicodedata.category(char)[0] == "N"
 
 
-def mark(char):
+def mark(char: str) -> bool:
     return unicodedata.category(char)[0] == "M"
 
 
-class CharClasses(dict):
+class CharClasses(dict[int, str]):
     r"""What the pre-tokenizer's patterns tell apart, one character for each character (T200): the ASCII letters,
     the apostrophe, the space, \r and \n as they are (the contractions and the line breaks name them) and ſ (U+017F,
     which (?i:'s) takes for s), any other whitespace "\t", any other letter (\p{L}) "a", a number (\p{N}) "0", a
@@ -132,7 +135,7 @@ class CharClasses(dict):
     Whitespace is what the real tokenizers' regex (Oniguruma) calls \s (T206): str.isspace less \x1c to \x1f, which
     Oniguruma takes for neither whitespace nor a letter nor a number."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if char.isascii() and char.isalpha() or char in "' \r\nſ":
             kind = char
@@ -150,13 +153,13 @@ class CharClasses(dict):
         return kind
 
 
-CHAR_CLASSES = CharClasses()
+CHAR_CLASSES: CharClasses = CharClasses()
 # pretokenize()'s patterns on the classes: \p{L} is [A-Za-zſ], \p{N} is 0, \s is [ \t\r\n], \p{M} is ~, anything
 # else ['!] (['!~] where the pattern does not name the marks).
 # Under (?i) re takes ſ for s, as Oniguruma does; GPT-2's case-sensitive 's does not.
 CONTRACTED = "'s|'t|'re|'ve|'m|'ll|'d"
 SPACES = r"[ \t\r\n]+(?![^ \t\r\n])|[ \t\r\n]+"
-PATTERNS = {
+PATTERNS: dict[str, re.Pattern[str]] = {
     "gpt2": re.compile(CONTRACTED + r"| ?[A-Za-zſ]+| ?0+| ?['!~]+|" + SPACES),
     "qwen": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
     "llama3": re.compile(f"(?i:{CONTRACTED})" + r"|[^\r\nA-Za-zſ0]?[A-Za-zſ]+|0{1,3}| ?['!~]+[\r\n]*|[ \t\r\n]*[\r\n]+|" + SPACES),
@@ -170,10 +173,13 @@ PATTERNS = {
 DIGITS = re.compile("0|[^0]+")  # Digits(individual_digits) on the classes: every number a piece of its own
 THREES = re.compile("0{1,3}|[^0]+")  # Split(\p{N}{1,3}) on the classes: numbers cut off, three at a time (T254)
 # the pre-tokenizers of two stages: what cuts the text first, and the pattern that then runs on each piece alone
-STAGED = {"gpt2-digits": (DIGITS, PATTERNS["gpt2"]), "minicpm5": (THREES, PATTERNS["llama3"])}
+STAGED: dict[str, tuple[re.Pattern[str], re.Pattern[str]]] = {
+    "gpt2-digits": (DIGITS, PATTERNS["gpt2"]),
+    "minicpm5": (THREES, PATTERNS["llama3"]),
+}
 
 
-class SparkClasses(dict):
+class SparkClasses(dict[int, str]):
     r"""T340: the classes Spark-X2.5's pre-tokenizer tells apart, which are others than CharClasses' (its patterns name
     punctuation and symbols, \p{P} and \p{S}, apart from what is neither; the ASCII letters apart from the others; and a
     block of the CJK ideographs and the kana, whatever their categories): the ASCII letters "A", any other letter "a",
@@ -183,7 +189,7 @@ class SparkClasses(dict):
     letter), "q" (punctuation or a symbol), "m" (a mark) or "z" (unassigned) instead: it is what it was and of that
     block too. (None of the block is a number or whitespace.)"""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         kind = unicodedata.category(char)[0]
         if char in " \r\n":
@@ -207,17 +213,17 @@ class SparkClasses(dict):
 # T340: the block Spark-X2.5's second Split takes whole ([一-龥぀-ゟ゠-ヿ]+: the ideographs to U+9FA5, the hiragana
 # and the katakana blocks)
 KANJI_KANA = ((0x4E00, 0x9FA5), (0x3040, 0x309F), (0x30A0, 0x30FF))
-SPARK_CLASSES = SparkClasses()
+SPARK_CLASSES: SparkClasses = SparkClasses()
 
 
-class TekkenClasses(dict):
+class TekkenClasses(dict[int, str]):
     r"""T611: the classes Mistral's Tekken pre-tokenizer tells apart (its pattern names the letters by their cases): an
     upper or title case letter (Lu, Lt) "U", a lower case letter (Ll) "l", a letter of neither case (Lm, Lo, which its
     pattern takes on both sides) "o", a combining mark "~", a number "0", the space, \r, \n and "/" as they are (its
     punctuation takes "/" after it as it takes a line break), any other whitespace "\t" (Oniguruma's \s, as CharClasses
     has it), anything else "!"."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         kind = unicodedata.category(char)
         if char in " \r\n/":
@@ -236,7 +242,7 @@ class TekkenClasses(dict):
         return found
 
 
-TEKKEN_CLASSES = TekkenClasses()
+TEKKEN_CLASSES: TekkenClasses = TekkenClasses()
 # T256: the letters of the contractions, which GPT-4o's pattern takes after a word whatever their case (ſ: (?i) takes
 # it for s, as Oniguruma does)
 CONTRACTION_UPPER, CONTRACTION_LOWER = "STREVMLD", "strevmldſ"
@@ -248,14 +254,14 @@ class GptFourClasses(TekkenClasses):
     which (?i:'ll) would take for the letter). An upper case letter of a contraction is still one of the "U" letters, a
     lower case one or ſ one of the "w" ones: the patterns name them with their classes."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         found = char if char in "'" + CONTRACTION_UPPER + CONTRACTION_LOWER else TEKKEN_CLASSES[code].replace("l", "w")
         self[code] = found
         return found
 
 
-GPT4O_CLASSES = GptFourClasses()
+GPT4O_CLASSES: GptFourClasses = GptFourClasses()
 GPT4O_UPPER, GPT4O_LOWER = "Uo~" + CONTRACTION_UPPER, "wo~" + CONTRACTION_LOWER
 GPT4O_LETTERS = "Uwo" + CONTRACTION_UPPER + CONTRACTION_LOWER
 # The pre-tokenizers of their own classes: the classes, and a pattern for each of their stages, each of which cuts
@@ -280,17 +286,17 @@ _ONIG_WS = "\x09\x0a\x0b\x0c\x0d \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2
 class KimiK2Classes(GptFourClasses):
     """T3077: Kimi-K2 pre-tokenizer classes: GPT-4o classes with Han characters isolated as 'h'."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         if any(low <= code <= high for low, high in HAN_RANGES):
             self[code] = "h"
             return "h"
         return super().__missing__(code)
 
 
-class DeepseekCoderClasses(dict):
+class DeepseekCoderClasses(dict[int, str]):
     """T3077: DeepSeek-Coder pre-tokenizer classes distinguishing letters, punctuation, digits, and CJK/Hangul."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if char in "\r\n":
             found = char
@@ -306,10 +312,10 @@ class DeepseekCoderClasses(dict):
         return found
 
 
-class FalconClasses(dict):
+class FalconClasses(dict[int, str]):
     """T3077: Falcon pre-tokenizer classes distinguishing ASCII digits ('9'), punctuation/symbols (';'), and GPT-2 classes."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if char.isascii() and char.isalpha() or char in "' \r\nſ":
             found = char
@@ -329,10 +335,10 @@ class FalconClasses(dict):
         return found
 
 
-class BloomClasses(dict):
+class BloomClasses(dict[int, str]):
     """T3077: BLOOM / Poro / Viking pre-tokenizer classes."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if char == " ":
             found = " "
@@ -348,10 +354,10 @@ class BloomClasses(dict):
         return found
 
 
-class SuperBpeClasses(dict):
+class SuperBpeClasses(dict[int, str]):
     """T3077: SuperBPE pre-tokenizer classes separating ASCII digits ('9') and other Unicode numbers ('0')."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if "0" <= char <= "9":
             found = "9"
@@ -363,10 +369,10 @@ class SuperBpeClasses(dict):
         return found
 
 
-class ChameleonPunctClasses(dict):
+class ChameleonPunctClasses(dict[int, str]):
     r"""T3077: Chameleon punctuation stage classes matching [\p{P}!-/:-@\[-`{-~]."""
 
-    def __missing__(self, code):
+    def __missing__(self, code: int) -> str:
         char = chr(code)
         if unicodedata.category(char)[0] == "P" or (
             0x21 <= code <= 0x2F or 0x3A <= code <= 0x40 or 0x5B <= code <= 0x60 or 0x7B <= code <= 0x7E
@@ -378,14 +384,14 @@ class ChameleonPunctClasses(dict):
         return found
 
 
-KIMI_K2_CLASSES = KimiK2Classes()
-DEEPSEEK_CODER_CLASSES = DeepseekCoderClasses()
-FALCON_CLASSES = FalconClasses()
-BLOOM_CLASSES = BloomClasses()
-SUPERBPE_CLASSES = SuperBpeClasses()
-CHAMELEON_PUNCT_CLASSES = ChameleonPunctClasses()
+KIMI_K2_CLASSES: KimiK2Classes = KimiK2Classes()
+DEEPSEEK_CODER_CLASSES: DeepseekCoderClasses = DeepseekCoderClasses()
+FALCON_CLASSES: FalconClasses = FalconClasses()
+BLOOM_CLASSES: BloomClasses = BloomClasses()
+SUPERBPE_CLASSES: SuperBpeClasses = SuperBpeClasses()
+CHAMELEON_PUNCT_CLASSES: ChameleonPunctClasses = ChameleonPunctClasses()
 
-STAGES = {
+STAGES: dict[str, tuple[dict[int, str], tuple[re.Pattern[str], ...]]] = {
     "spark2_5": (SPARK_CLASSES, (
         re.compile("0|[^0]+"),
         re.compile("[kqmz]+|[^kqmz]+"),
@@ -436,7 +442,7 @@ STAGES = {
 }
 
 # T3077: Pre-tokenizers combining literal-text regex stages (table=None) with Unicode class-table stages
-MIXED_STAGES = {
+MIXED_STAGES: dict[str, tuple[tuple[dict[int, str] | None, re.Pattern[str]], ...]] = {
     "deepseek-llm": (
         (None, re.compile("[\r\n]")),
         (None, re.compile(f"[{_ONIG_WS}]?[{DEEPSEEK_LLM_LETTERS}]+")),
@@ -454,6 +460,7 @@ MIXED_STAGES = {
         (CHAR_CLASSES, PATTERNS["gpt2"]),
     ),
 }
+
 
 def bert_pretokenize(text: str) -> list[str]:
     """Split text like Hugging Face BertPreTokenizer: whitespace split + isolate punctuation."""
@@ -479,7 +486,7 @@ def bert_pretokenize(text: str) -> list[str]:
     return tokens
 
 
-def isolated(pattern, classes, start, end):
+def isolated(pattern: re.Pattern[str], classes: str, start: int, end: int) -> Iterator[tuple[int, int]]:
     """The pieces a Split (Isolated) cuts classes[start:end] into, as (start, end): every match of the pattern and every
     stretch between two (none of the patterns matches nothing)."""
     at = start
@@ -556,7 +563,7 @@ PRETOKENIZER_REGISTRY: dict[str, Callable[[str], list[str]]] = {
 SUPPORTED_PRETOKENIZERS: frozenset[str] = frozenset(PRETOKENIZER_REGISTRY)
 
 
-def pretokenize(text, pattern):
+def pretokenize(text: str, pattern: str) -> list[str]:
     r"""Split text the way the tokenizer.json's pre_tokenizer does. Those patterns need \p{L} and \p{N}, which the
     standard re module has not, so they run on the text's character classes (CharClasses) and the pieces are cut
     from the text at the same places (T200: a loop of Python over the characters did it before, a tenth as fast).
@@ -606,7 +613,7 @@ MAX_VOCAB_SIZE = 1_000_000
 MAX_TOKEN_BYTES = 65_536
 
 
-def pieces_of(data):
+def pieces_of(data: bytes | bytearray | memoryview) -> Iterator[tuple[float, bytes, int]]:
     """The pieces of a tokenizer.bin, one (score, piece, end) at a time: its score, its bytes and where it ends, after
     the 4 bytes of max_token_length; as far as the file holds whole pieces (T639.7: the one walk Tokenizer and
     check_tokenizer() read). It does not know the vocabulary's size, so past the last piece it reads what follows
@@ -614,23 +621,23 @@ def pieces_of(data):
     offset = 4
     while offset + 8 <= len(data):
         score, length = struct.unpack_from("<fi", data, offset)
-        end = offset + 8 + length
+        end = offset + 8 + int(length)
         if length > MAX_TOKEN_BYTES:
             raise ValueError(f"tokenizer piece length {length} exceeds limit {MAX_TOKEN_BYTES}.")
         if length < 0 or end > len(data):
             return
-        yield score, bytes(data[offset + 8:end]), end
+        yield float(score), bytes(data[offset + 8:end]), end
         offset = end
 
 
-def charsmap_after(data, offset):
+def charsmap_after(data: bytes | bytearray | memoryview, offset: int) -> tuple[bytes | None, int]:
     """(a sentencepiece model's precompiled_charsmap, where it ends) if the tokenizer.bin has one at offset, after its
     pieces (T216), else (None, offset)."""
     if bytes(data[offset:offset + len(CHARSMAP)]) != CHARSMAP or offset + len(CHARSMAP) + 4 > len(data):
         return None, offset
     (size,) = struct.unpack_from("<I", data, offset + len(CHARSMAP))
     start = offset + len(CHARSMAP) + 4
-    return bytes(data[start:start + size]), start + size
+    return bytes(data[start:start + int(size)]), start + int(size)
 
 
 class Charsmap:
@@ -642,10 +649,16 @@ class Charsmap:
     shifted by 8 more where bit 9 says). The model's own map: not Python's NFKC, whose Unicode is another version (the
     four letters T126 found in tiny-lm), and not a table of the nmt_ kinds, which differ between models (rinna's)."""
 
-    def __init__(self, blob):
+    units: tuple[int, ...]
+    texts: bytes
+    found: dict[int, bytes]
+    starts: frozenset[int]
+    begins: re.Pattern[bytes] | None
+
+    def __init__(self, blob: bytes | bytearray | memoryview) -> None:
         (size,) = struct.unpack_from("<I", blob)
-        self.units = struct.unpack_from(f"<{size // 4}I", blob, 4)
-        self.texts = bytes(blob[4 + size:])
+        self.units = cast(tuple[int, ...], struct.unpack_from(f"<{int(size) // 4}I", blob, 4))
+        self.texts = bytes(blob[4 + int(size):])
         self.found = {}  # the normalized text at each value, read once
         # T222: the bytes a key may begin with, the root's children (the first step of the walk below). The text
         # between two of them is kept as it is, without a walk at each byte. No continuation byte of UTF-8 begins a
@@ -657,11 +670,11 @@ class Charsmap:
         self.begins = re.compile(b"[" + re.escape(begins) + b"]") if begins else None
 
     @staticmethod
-    def offset(unit):
+    def offset(unit: int) -> int:
         return (unit >> 10) << ((unit & 0x200) >> 6)
 
-    def replaced(self, text):
-        data, units, out, i = text.encode("utf-8"), self.units, [], 0
+    def replaced(self, text: str) -> str:
+        data, units, out, i = text.encode("utf-8"), self.units, list[bytes](), 0
         offset, begins, starts = self.offset, self.begins, self.starts
         root, size = offset(units[0]), len(units)
         while i < len(data):
@@ -703,50 +716,71 @@ PLAMO_UNKNOWN = 10_000_000
 PLAMO_CONTROL = re.compile(r"<\|plamo:|plamo\|>")
 
 
-def plamo_breaks(breaks):
+def plamo_breaks(breaks: Mapping[str, int | None]) -> re.Pattern[str] | None:
     """The pattern of the runs a "plamo" tokenizer cuts a text around (Tokenizer's breaks), or None: one character so
     many times or more, then so many spaces or more, in that order (tokenization_plamo.py's)."""
     unknown = set(breaks) - {"spaces", "repeats"}
     if unknown:
         raise ValueError(f"Unsupported breaks: {sorted(unknown)} (the runs a text is cut around: spaces, repeats)")
-    patterns = ([rf"(.)\2{{{breaks['repeats'] - 1},}}"] if breaks.get("repeats") is not None else []) + \
-               ([rf" {{{breaks['spaces']},}}"] if breaks.get("spaces") is not None else [])
+    repeats = breaks.get("repeats")
+    spaces = breaks.get("spaces")
+    patterns = ([rf"(.)\2{{{repeats - 1},}}"] if repeats is not None else []) + \
+               ([rf" {{{spaces},}}"] if spaces is not None else [])
     return re.compile(f"({'|'.join(patterns)})") if patterns else None
 
 
 # T639.1: the settings of the reading a model is given with its options (a Llama's, the converter's), each under the
 # name of the Tokenizer's argument it is: a setting that is added is a line here and an argument of the Tokenizer, whose
 # default is the default
-SETTINGS = {"tokenizer_kind": "kind", "nfkc": "nfkc", "nfc": "nfc", "pretokenizer": "pretokenizer",
-            "ignore_merges": "ignore_merges", "collapse": "collapse", "unknown": "unknown", "lowercase": "lowercase",
-            "prefixed": "prefixed", "spaced": "spaced", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped",
-            "continuing_subword_prefix": "continuing_subword_prefix",
-            "max_input_chars_per_word": "max_input_chars_per_word"}
+SETTINGS: dict[str, str] = {
+    "tokenizer_kind": "kind",
+    "nfkc": "nfkc",
+    "nfc": "nfc",
+    "pretokenizer": "pretokenizer",
+    "ignore_merges": "ignore_merges",
+    "collapse": "collapse",
+    "unknown": "unknown",
+    "lowercase": "lowercase",
+    "prefixed": "prefixed",
+    "spaced": "spaced",
+    "breaks": "breaks",
+    "replaced": "replaced",
+    "stripped": "stripped",
+    "continuing_subword_prefix": "continuing_subword_prefix",
+    "max_input_chars_per_word": "max_input_chars_per_word",
+}
 # T258: the whitespace an added token with lstrip or rstrip takes in with it (the real tokenizers' char::is_whitespace,
 # Unicode's White_Space: str.isspace less \x1c to \x1f, which tests/unit/test_stripped.py holds this to)
 WHITE_SPACE = "\x09\x0a\x0b\x0c\x0d \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
 
 
-def strippings(stripped):
+def strippings(stripped: Any) -> tuple[frozenset[str], frozenset[str]]:
     """T258: a Tokenizer's stripped, checked: {"right": the specials that take in the whitespace after them (a
     tokenizer.json's rstrip), "left": those that take in the whitespace before them (lstrip)}, each a list of strings
     (an entry's options, a JsProxy in Pyodide: unwrapped as every other one). Nothing: ((), ())."""
-    said = plain(stripped) or {}
-    sides = tuple(said.get(side) or () for side in ("right", "left")) if isinstance(said, dict) else None
-    if sides is None or set(said) - {"right", "left"} or not all(isinstance(side, (list, tuple)) for side in sides) \
-            or not all(isinstance(s, str) and s for side in sides for s in side):
+    said: Any = plain(stripped) or {}
+    if not isinstance(said, dict):
         raise ValueError(f"Unsupported stripped: {stripped!r} (the specials that take in the whitespace on their right "
                          "and on their left: {\"right\": [...], \"left\": [...]})")
-    return frozenset(sides[0]), frozenset(sides[1])
+    said_dict = cast(dict[Any, Any], said)
+    sides = (said_dict.get("right") or (), said_dict.get("left") or ())
+    if (
+        set(said_dict) - {"right", "left"}
+        or not all(isinstance(side, (list, tuple)) for side in sides)
+        or not all(isinstance(s, str) and s for side in sides for s in cast(list[Any] | tuple[Any, ...], side))
+    ):
+        raise ValueError(f"Unsupported stripped: {stripped!r} (the specials that take in the whitespace on their right "
+                         "and on their left: {\"right\": [...], \"left\": [...]})")
+    return frozenset(cast(Sequence[str], sides[0])), frozenset(cast(Sequence[str], sides[1]))
 
 
-def replacements(replaced):
+def replacements(replaced: Any) -> tuple[tuple[str, str], ...]:
     """T617: the pairs (what is written, what the model reads in its place) of a Tokenizer's replaced, checked: two
     strings each, neither empty (an entry's options, a JsProxy in Pyodide: unwrapped as every other one)"""
     pairs = tuple(tuple(pair) for pair in plain(replaced) or ())
     if not all(len(pair) == 2 and all(isinstance(side, str) and side for side in pair) for pair in pairs):
         raise ValueError(f"Unsupported replaced: {replaced!r} (pairs of two strings that are not empty: what is written, what the model reads)")
-    return pairs
+    return cast(tuple[tuple[str, str], ...], pairs)
 
 
 class Unreplaced:
@@ -754,11 +788,14 @@ class Unreplaced:
     out a token or so at a time. A replacement may be written over several tokens ("<", "N", "L", ">"), so the end of
     what came that could still become one is held back until the next text says (or until the end: final)."""
 
-    def __init__(self, pairs):
+    pairs: list[tuple[str, str]]
+    held: str
+
+    def __init__(self, pairs: Iterable[tuple[str, str]]) -> None:
         self.pairs = [(read, said) for said, read in pairs]  # what the model writes, what it is turned back into
         self.held = ""
 
-    def __call__(self, text, final=False):
+    def __call__(self, text: str, final: bool = False) -> str:
         text = self.held + text
         for read, said in self.pairs:
             text = text.replace(read, said)

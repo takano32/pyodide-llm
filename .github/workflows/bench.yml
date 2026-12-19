@@ -56,11 +56,20 @@ jobs:
           ref: ${{ inputs.build }}
           persist-credentials: false
 
+      - name: Cache node_modules
+        id: npm-cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Set up Python and Node
-        uses: ./.github/actions/setup
+        uses: ./.github/actions/setup-env
         with:
           python: '3.14'
-          node: 'true'
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
+          pip: 'numpy sentencepiece'
 
       - name: Cache WASM kernels
         id: kernels-cache
@@ -69,20 +78,9 @@ jobs:
           path: src/runtime/built
           key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
-      - name: Cache node_modules
-        id: npm-cache
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
-
       - name: Build the site with tiny-lm alone
         shell: bash
         run: |
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
-          python3 -m pip install --quiet numpy sentencepiece
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
             make kernels
           else
@@ -120,17 +118,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
-        with:
-          python: ''
-
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
         with:
           path: node_modules
           key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Set up Node
+        uses: ./.github/actions/setup-env
+        with:
+          python: ''
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
 
       - name: Get Playwright version
         id: pw-version
@@ -153,9 +153,6 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             if [ "${{ runner.os }}" = "Linux" ]; then
               npx playwright-core install-deps chromium firefox webkit
@@ -208,17 +205,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
-        with:
-          python: ''
-
       - name: Cache node_modules
         id: npm-cache
         uses: actions/cache@v4
         with:
           path: node_modules
           key: npm-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Set up Node
+        uses: ./.github/actions/setup-env
+        with:
+          python: ''
+          npm: 'true'
+          npm-cache-hit: ${{ steps.npm-cache.outputs.cache-hit }}
 
       - name: Get Playwright version
         id: pw-version
@@ -237,9 +236,6 @@ jobs:
         shell: bash
         run: |
           bash tests/scripts/apt-timeouts.sh
-          if [ "${{ steps.npm-cache.outputs.cache-hit }}" != "true" ] || [ ! -d node_modules ]; then
-            npm ci --prefer-offline --no-audit --no-fund
-          fi
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright-core install-deps chromium
           else

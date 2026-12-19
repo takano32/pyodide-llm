@@ -1,4 +1,5 @@
 // src/page/settings.ts (T355): the generation settings and their sheet, the engine's switches and bits in it, and
+import { getDomElement } from "./dom-registry.ts";
 // what the page shows of a model as it is chosen.
 import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
@@ -157,11 +158,11 @@ export function showSettings() {
   if (document.activeElement !== field("seed")) {
     field("seed").value = settings.seed === undefined ? "" : String(settings.seed);
   }
-  const mirostatBox = document.getElementById("mirostat-mode");
+  const mirostatBox = getDomElement("mirostat-mode");
   if (mirostatBox instanceof HTMLInputElement) {
     mirostatBox.checked = settings.mirostat_mode === 2;
   }
-  const stopInput = document.getElementById("stop-strings");
+  const stopInput = getDomElement("stop-strings");
   if (stopInput instanceof HTMLInputElement && document.activeElement !== stopInput) {
     stopInput.value = settings.stop?.join(", ") ?? "";
   }
@@ -190,14 +191,14 @@ $("seed-clear").onclick = () => {
   settings.seed = undefined;
   showSettings();
 };
-const mirostatEl = document.getElementById("mirostat-mode");
+const mirostatEl = getDomElement("mirostat-mode");
 if (mirostatEl instanceof HTMLInputElement) {
   mirostatEl.onchange = () => {
     settings.mirostat_mode = mirostatEl.checked ? 2 : undefined;
     showSettings();
   };
 }
-const stopEl = document.getElementById("stop-strings");
+const stopEl = getDomElement("stop-strings");
 if (stopEl instanceof HTMLInputElement) {
   stopEl.oninput = () => {
     const parsed = parseStopStrings(stopEl.value);
@@ -247,7 +248,7 @@ function bindRadioParam(param: "bits" | "activations", allowed: readonly string[
 bindRadioParam("bits", ["6", "8"]);
 bindRadioParam("activations", ["7", "7-out", "7-down", "8"]);
 // T841.3.2: reasoning effort (?reasoning=off|low|high|xhigh)
-const reasoningEl = document.getElementById("reasoning-effort");
+const reasoningEl = getDomElement("reasoning-effort");
 const reasoningSelect = reasoningEl instanceof HTMLSelectElement ? reasoningEl : null;
 const parseEffort = (raw: string | null): ReasoningEffort | undefined =>
   raw ? REASONING_EFFORTS.find((value) => value === raw) : undefined;

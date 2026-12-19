@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/vit_attn.wgsl");
 const wgsl = fs.readFileSync(WGSL_PATH, "utf8");
@@ -34,7 +35,7 @@ function checkBalancedDelimiters(source: string): boolean {
 describe("wgsl/vit_attn.wgsl contracts (T1873)", () => {
   it("matches wgsl-bundle.ts verbatim and has balanced delimiters", () => {
     expect(wgsl.startsWith("// @module vit_attn")).toBe(true);
-    expect(wgsl.trim()).toBe(WGSL_MODULES.vit_attn.trim());
+    expect(minifyWgsl(wgsl)).toBe(WGSL_MODULES.vit_attn.trim());
     expect(checkBalancedDelimiters(stripLineComments(wgsl))).toBe(true);
   });
 

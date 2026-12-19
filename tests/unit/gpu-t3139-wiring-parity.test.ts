@@ -23,8 +23,19 @@ import {
   vitPatchEmbedProjPass,
   wkv7StepPass,
 } from "../../src/runtime/gpu/extended-shaders.ts";
-import { prepareGpuExtensions } from "../../src/runtime/gpu/extensions.ts";
-import { capabilitiesFromPlan, selectRequiredShaderFamilies } from "../../src/runtime/gpu/lazy-extensions.ts";
+import {
+  ensureExtendedShaders,
+  isExtendedShadersLoaded,
+  llama4AttnPass as extLlama4AttnPass,
+  mamba2StepPass as extMamba2StepPass,
+  mlaAttnPass as extMlaAttnPass,
+  mlx4MatvecPass as extMlx4MatvecPass,
+  prepareGpuExtensions,
+  releaseGpuExtensions,
+  resetLazyExtensionCache,
+  wkv7StepPass as extWkv7StepPass,
+} from "../../src/runtime/gpu/extensions.ts";
+import { capabilitiesFromPlan, loadExtensionChunk, selectRequiredShaderFamilies } from "../../src/runtime/gpu/lazy-extensions.ts";
 import { moeGroupRouterPass, prepareMoe } from "../../src/runtime/gpu/moe.ts";
 import { tokenPass } from "../../src/runtime/gpu/tokenrun.ts";
 import type { TokenForm } from "../../src/runtime/gpu/tokens.ts";
@@ -553,5 +564,151 @@ describe("T3139.1.2: Wiring and parity for the 6 WGSL shaders", () => {
     const x = new Float32Array(32).fill(1.0);
     const out = matvecMxfp4InterleavedLikeCpu(rawBytes, x, 1, 32);
     expect(out[0]).toBeCloseTo(32.0, 4);
+  });
+});
+
+describe("T3158.2.1: Lazy wiring of lazy-extensions.ts into extensions.ts", () => {
+  it("keeps extended-shaders.ts unloaded for base-only extension requests and throws clearly if pass builders run before load", async () => {
+    resetLazyExtensionCache();
+    expect(isExtendedShadersLoaded()).toBe(false);
+
+    const { m } = makeMockGpuModel();
+    const baseExt = await prepareGpuExtensions(m, { kvQ8Attn: true });
+    expect(baseExt?.kvQ8Attn).toBeDefined();
+    expect(baseExt?.mlx4).toBeUndefined();
+    expect(baseExt?.mlaAttn).toBeUndefined();
+    expect(baseExt?.llama4Attn).toBeUndefined();
+    expect(baseExt?.mamba2).toBeUndefined();
+    expect(baseExt?.extended).toBeUndefined();
+    expect(isExtendedShadersLoaded()).toBe(false);
+
+    expect(() =>
+      extMlx4MatvecPass(
+        m,
+        { matvecPipe: fakePipe("MLX4_MATVEC"), group: MLX4_GROUP },
+        {
+          wBuf: fakeBuf("w"),
+          scalesBuf: fakeBuf("s"),
+          biasesBuf: fakeBuf("b"),
+          xBuf: fakeBuf("x"),
+          yBuf: fakeBuf("y"),
+          rows: 64,
+          cols: 64,
+        },
+      ),
+    ).toThrow(/extended shaders chunk is not loaded/i);
+  });
+
+  it("loads extended-shaders.ts lazily on demand, caches the chunk, and delegates all synchronous pass builders", async () => {
+    resetLazyExtensionCache();
+    expect(isExtendedShadersLoaded()).toBe(false);
+
+    const { m } = makeMockGpuModel();
+    const ext = await prepareGpuExtensions(m, {
+      mlx4: true,
+      mlaAttn: true,
+      llama4Attn: true,
+      mamba2: true,
+      rwkv7: true,
+    });
+    expect(isExtendedShadersLoaded()).toBe(true);
+    expect(ext?.lazyFallbacks).toBeUndefined();
+    expect(ext?.mlx4).toBeDefined();
+    expect(ext?.mlaAttn).toBeDefined();
+    expect(ext?.llama4Attn).toBeDefined();
+    expect(ext?.mamba2).toBeDefined();
+    expect(ext?.extended?.wkv7Step).toBeDefined();
+
+    // Cached chunk returns immediately on subsequent ensureExtendedShaders() calls
+    const cached = await ensureExtendedShaders();
+    expect(cached.ok).toBe(true);
+
+    if (ext?.mlx4 && ext.mlaAttn && ext.llama4Attn && ext.mamba2 && ext.extended?.wkv7Step) {
+      const pMlx4 = extMlx4MatvecPass(m, ext.mlx4, {
+        wBuf: fakeBuf("w"),
+        scalesBuf: fakeBuf("s"),
+        biasesBuf: fakeBuf("b"),
+        xBuf: fakeBuf("x"),
+        yBuf: fakeBuf("y"),
+        rows: 64,
+        cols: 64,
+      });
+      const pMla = extMlaAttnPass(m, ext.mlaAttn, {
+        qAbsBuf: fakeBuf("qa"),
+        qRopeBuf: fakeBuf("qr"),
+        kvCacheBuf: fakeBuf("kv"),
+        latentOutBuf: fakeBuf("out"),
+        nHeads: 4,
+        kvLoraRank: 64,
+        qkRopeHeadDim: 16,
+        qkHeadDim: 32,
+        pos: 2,
+      });
+      const pLlama4 = extLlama4AttnPass(m, ext.llama4Attn, {
+        qBuf: fakeBuf("q"),
+        kCacheBuf: fakeBuf("k"),
+        vCacheBuf: fakeBuf("v"),
+        outBuf: fakeBuf("out"),
+        pos: 4,
+        chunkSize: 8,
+        isNope: false,
+      });
+      const pMamba2 = extMamba2StepPass(m, ext.mamba2, {
+        xBuf: fakeBuf("x"),
+        bBuf: fakeBuf("b"),
+        cBuf: fakeBuf("c"),
+        dtBuf: fakeBuf("dt"),
+        aLogBuf: fakeBuf("alog"),
+        skipDBuf: fakeBuf("d"),
+        stateBuf: fakeBuf("st"),
+        outBuf: fakeBuf("out"),
+        nHeads: 2,
+        headDim: 16,
+        stateDim: 8,
+      });
+      const pWkv7 = extWkv7StepPass(m, ext.extended.wkv7Step, {
+        stateBuf: fakeBuf("st"),
+        wBuf: fakeBuf("w"),
+        kkBuf: fakeBuf("kk"),
+        aBuf: fakeBuf("a"),
+        vBuf: fakeBuf("v"),
+        kTildeBuf: fakeBuf("kt"),
+        rBuf: fakeBuf("r"),
+        yBuf: fakeBuf("y"),
+        nHeads: 2,
+        headDim: 16,
+      });
+      expect(pMlx4[2]).toBe(1);
+      expect(pMla[3]).toBe(4);
+      expect(pLlama4[2]).toBe(1);
+      expect(pMamba2[2]).toBe(1);
+      expect(pWkv7[2]).toBe(1);
+    }
+
+    // releaseGpuExtensions releases all owned uniform/scratch buffers safely via releaseExtensionResources
+    const released = releaseGpuExtensions(ext);
+    expect(released).toBeGreaterThanOrEqual(3);
+  });
+
+  it("falls back to CPU gracefully without throwing when lazy extended chunk load fails", async () => {
+    resetLazyExtensionCache();
+    const { m } = makeMockGpuModel();
+    const ext = await prepareGpuExtensions(m, {
+      kvQ8Attn: true,
+      mlx4: true,
+      mlaAttn: true,
+      loadExtended: () =>
+        loadExtensionChunk("extensions", async () => {
+          throw new Error("HTTP 404 Not Found: extended-shaders.chunk.js");
+        }),
+    });
+    expect(isExtendedShadersLoaded()).toBe(false);
+    expect(ext?.kvQ8Attn).toBeDefined();
+    expect(ext?.mlx4).toBeUndefined();
+    expect(ext?.mlaAttn).toBeUndefined();
+    expect(ext?.lazyFallbacks).toHaveLength(1);
+    expect(ext?.lazyFallbacks?.[0]?.chunk).toBe("extensions");
+    expect(ext?.lazyFallbacks?.[0]?.fallback).toBe("cpu");
+    expect(ext?.lazyFallbacks?.[0]?.reason).toContain("404");
   });
 });

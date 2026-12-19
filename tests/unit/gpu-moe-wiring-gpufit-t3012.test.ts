@@ -15,6 +15,7 @@ import type { Model } from "../../src/runtime/gpu/device.ts";
 import { tokenPass } from "../../src/runtime/gpu/tokenrun.ts";
 import type { TokenForm } from "../../src/runtime/gpu/tokens.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 function makeHeld(rows: number, n: number, offset = 0): Held {
   return {
@@ -213,7 +214,7 @@ describe("T3012: ergo_moe.wgsl layer bias offset", () => {
     expect(src).toContain("let bias_base = r_base / em_p.dim;");
     expect(src).toContain("em_bias[bias_base + e]");
     expect(src).not.toContain("em_bias[e]");
-    expect(WGSL_MODULES.ergo_moe.trim()).toBe(src.trim());
+    expect(WGSL_MODULES.ergo_moe.trim()).toBe(minifyWgsl(src));
   });
 });
 

@@ -10,7 +10,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from engine.mcp_server import (
     ERR_MODEL_NOT_LOADED,
@@ -110,33 +110,40 @@ def register_extended_tools(
 
     def _tool_rerank(
         *,
-        query: str | None = None,
-        documents: list[str] | None = None,
-        top_k: int | None = None,
-        dim: int = 256,
+        query: object = None,
+        documents: object = None,
+        top_k: object = None,
+        dim: object = 256,
         cancel_token: CancelToken | None = None,
     ) -> dict[str, Any]:
         if cancel_token is not None:
             cancel_token.raise_if_cancelled()
-        if (
-            not isinstance(query, str)
-            or documents is None
-            or not isinstance(documents, list)
-            or not all(isinstance(doc, str) for doc in documents)
-        ):
+        if not isinstance(query, str) or not isinstance(documents, list):
             raise McpError(
                 ERR_TOOL_VALIDATION,
                 "Both 'query' (string) and 'documents' (list of strings) are required for rerank.",
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "rerank"},
             )
-        if top_k is not None and (isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1):
+        raw_docs = cast(list[object], documents)
+        if not all(isinstance(doc, str) for doc in raw_docs):
             raise McpError(
                 ERR_TOOL_VALIDATION,
-                "'top_k' must be a positive integer for rerank.",
+                "Both 'query' (string) and 'documents' (list of strings) are required for rerank.",
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "rerank"},
             )
+        doc_list = [doc for doc in raw_docs if isinstance(doc, str)]
+        parsed_top_k: int | None = None
+        if top_k is not None:
+            if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+                raise McpError(
+                    ERR_TOOL_VALIDATION,
+                    "'top_k' must be a positive integer for rerank.",
+                    error_type="TOOL_VALIDATION_ERROR",
+                    data={"tool": "rerank"},
+                )
+            parsed_top_k = top_k
         if isinstance(dim, bool) or not isinstance(dim, int) or dim < 1:
             raise McpError(
                 ERR_TOOL_VALIDATION,
@@ -144,15 +151,15 @@ def register_extended_tools(
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "rerank"},
             )
-        results = rerank(query, documents, model=model, top_k=top_k, dim=dim)
+        results = rerank(query, doc_list, model=model, top_k=parsed_top_k, dim=dim)
         return {"results": results, "count": len(results)}
 
     def _tool_seq2seq(
         *,
-        text: str | None = None,
-        token_ids: list[int] | None = None,
-        max_new_tokens: int = 64,
-        forced_bos_token_id: int | None = None,
+        text: object = None,
+        token_ids: object = None,
+        max_new_tokens: object = 64,
+        forced_bos_token_id: object = None,
         cancel_token: CancelToken | None = None,
     ) -> dict[str, Any]:
         if cancel_token is not None:
@@ -171,16 +178,24 @@ def register_extended_tools(
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "seq2seq"},
             )
-        if token_ids is not None and (
-            not isinstance(token_ids, list)
-            or any(isinstance(tok, bool) or not isinstance(tok, int) for tok in token_ids)
-        ):
-            raise McpError(
-                ERR_TOOL_VALIDATION,
-                "'token_ids' must be a list of integers for seq2seq.",
-                error_type="TOOL_VALIDATION_ERROR",
-                data={"tool": "seq2seq"},
-            )
+        parsed_token_ids: list[int] | None = None
+        if token_ids is not None:
+            if not isinstance(token_ids, list):
+                raise McpError(
+                    ERR_TOOL_VALIDATION,
+                    "'token_ids' must be a list of integers for seq2seq.",
+                    error_type="TOOL_VALIDATION_ERROR",
+                    data={"tool": "seq2seq"},
+                )
+            raw_tokens = cast(list[object], token_ids)
+            if any(isinstance(tok, bool) or not isinstance(tok, int) for tok in raw_tokens):
+                raise McpError(
+                    ERR_TOOL_VALIDATION,
+                    "'token_ids' must be a list of integers for seq2seq.",
+                    error_type="TOOL_VALIDATION_ERROR",
+                    data={"tool": "seq2seq"},
+                )
+            parsed_token_ids = [tok for tok in raw_tokens if isinstance(tok, int) and not isinstance(tok, bool)]
         if isinstance(max_new_tokens, bool) or not isinstance(max_new_tokens, int) or max_new_tokens < 1:
             raise McpError(
                 ERR_TOOL_VALIDATION,
@@ -188,15 +203,16 @@ def register_extended_tools(
                 error_type="TOOL_VALIDATION_ERROR",
                 data={"tool": "seq2seq"},
             )
-        if forced_bos_token_id is not None and (
-            isinstance(forced_bos_token_id, bool) or not isinstance(forced_bos_token_id, int)
-        ):
-            raise McpError(
-                ERR_TOOL_VALIDATION,
-                "'forced_bos_token_id' must be an integer for seq2seq.",
-                error_type="TOOL_VALIDATION_ERROR",
-                data={"tool": "seq2seq"},
-            )
+        parsed_bos: int | None = None
+        if forced_bos_token_id is not None:
+            if isinstance(forced_bos_token_id, bool) or not isinstance(forced_bos_token_id, int):
+                raise McpError(
+                    ERR_TOOL_VALIDATION,
+                    "'forced_bos_token_id' must be an integer for seq2seq.",
+                    error_type="TOOL_VALIDATION_ERROR",
+                    data={"tool": "seq2seq"},
+                )
+            parsed_bos = forced_bos_token_id
         target_model = seq2seq_model if seq2seq_model is not None else translator
         if target_model is None:
             raise McpError(
@@ -205,12 +221,12 @@ def register_extended_tools(
                 error_type="MODEL_NOT_LOADED",
                 data={"tool": "seq2seq"},
             )
-        source: str | list[int] = token_ids if token_ids is not None else str(text)
+        source: str | list[int] = parsed_token_ids if parsed_token_ids is not None else str(text)
         return seq2seq(
             target_model,
             source,
             max_new_tokens=max_new_tokens,
-            forced_bos_token_id=forced_bos_token_id,
+            forced_bos_token_id=parsed_bos,
         )
 
     server.register_tool(
@@ -233,8 +249,9 @@ def register_extended_tools(
 
 
 def create_server_from_args(args: argparse.Namespace) -> McpServer:
-    if args is None or not hasattr(args, "model") or not hasattr(args, "translator_model"):
-        raise TypeError(f"args must be an argparse.Namespace, got {type(args).__name__}")
+    raw_args: object = cast(object, args)
+    if raw_args is None or not hasattr(raw_args, "model") or not hasattr(raw_args, "translator_model"):
+        raise TypeError(f"args must be an argparse.Namespace, got {type(raw_args).__name__}")
 
     no_kernel = getattr(args, "no_kernel", False)
     if not isinstance(no_kernel, bool):
@@ -288,22 +305,26 @@ def main(
         raise TypeError("stdin must be a readable text stream or None")
 
     err_stream = sys.stderr if stderr is None else stderr
+    clean_argv: list[str] | None = None
     if argv is not None:
-        if isinstance(argv, (str, bytes, bytearray)) or not isinstance(argv, Sequence):
-            raise TypeError(f"argv must be a sequence of strings or None, got {type(argv).__name__}")
-        if len(argv) > MAX_ARGV_LENGTH:
-            err_stream.write(f"error: argv length ({len(argv)}) exceeds limit ({MAX_ARGV_LENGTH})\n")
+        raw_argv: object = cast(object, argv)
+        if isinstance(raw_argv, (str, bytes, bytearray)) or not isinstance(raw_argv, Sequence):
+            raise TypeError(f"argv must be a sequence of strings or None, got {type(raw_argv).__name__}")
+        argv_seq = cast(Sequence[object], raw_argv)
+        if len(argv_seq) > MAX_ARGV_LENGTH:
+            err_stream.write(f"error: argv length ({len(argv_seq)}) exceeds limit ({MAX_ARGV_LENGTH})\n")
             return 2
-        if not all(isinstance(item, str) for item in argv):
+        if not all(isinstance(item, str) for item in argv_seq):
             err_stream.write("error: all argv entries must be strings\n")
             return 2
-        if any("\x00" in item for item in argv):
+        clean_argv = [item for item in argv_seq if isinstance(item, str)]
+        if any("\x00" in item for item in clean_argv):
             err_stream.write("error: argv contains invalid NUL byte\n")
             return 2
 
     parser = build_mcp_parser()
     try:
-        args = parser.parse_args(list(argv) if argv is not None else None)
+        args = parser.parse_args(clean_argv)
         server = create_server_from_args(args)
         return server.serve_stdio(stdin=stdin, stdout=stdout)
     except FileNotFoundError as exc:

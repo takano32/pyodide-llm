@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Container, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from engine.layout import linear_form
 
@@ -33,12 +33,13 @@ def linear(config: Mapping[str, Any]) -> dict[str, Any]:
     heads and the convolution of the others (T229). layer_types is every full_attention_interval-th layer a
     full-attention one in every published model; any other order is refused, for the file is laid out by that one
     number."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     kinds, layers = config.get("layer_types"), config.get("num_hidden_layers")
     every = config.get("full_attention_interval")
     if every is None:
-        every = kinds.index("full_attention") + 1 if isinstance(kinds, list) and "full_attention" in kinds else 4
+        kinds_list = cast(list[Any], kinds) if isinstance(kinds, list) else None
+        every = kinds_list.index("full_attention") + 1 if kinds_list is not None and "full_attention" in kinds_list else 4
     numbers = {key: config.get(key, default) for key, default in LINEAR_DEFAULTS.items()}
     if not all(_is_positive_int(value) for value in (every, *numbers.values())) or not _is_positive_int(every) or every < 2:
         raise ValueError("This model cannot be converted: its config.json has no usable linear-attention layers.")
@@ -66,14 +67,19 @@ def language_model(config: Mapping[str, Any]) -> dict[str, Any]:
     model's is not read: text alone). It names no BOS: every text here begins with one (T131), and that is the
     end-of-text token, as the config.json of Qwen3.8-27B says (bos_token_id 248044, its eos_token_id) and as a
     Qwen2.5's and a Qwen3's do. A config without a text_config stays what it is, and is refused by its name."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     text = config.get("text_config")
     if not isinstance(text, Mapping):
         return config if isinstance(config, dict) else dict(config)
-    merged: dict[str, Any] = {**text, "model_type": "qwen3_5_text"}
-    end = text.get("eos_token_id")
-    end = end[0] if isinstance(end, list) and end else end
+    text_map = cast(Mapping[str, Any], text)
+    merged: dict[str, Any] = {**text_map, "model_type": "qwen3_5_text"}
+    raw_end: Any = text_map.get("eos_token_id")
+    if isinstance(raw_end, list):
+        raw_end_list = cast(list[Any], raw_end)
+        end: Any = raw_end_list[0] if raw_end_list else raw_end_list
+    else:
+        end = raw_end
     if merged.get("bos_token_id") is None and _is_non_negative_int(end):
         merged["bos_token_id"] = end
     return merged
@@ -84,7 +90,7 @@ def defaults(config: Mapping[str, Any]) -> dict[str, Any]:
     quarter of a head (partial_rotary_factor, at the top where there is no rope_parameters: it is the config's
     own name for it) and heads of 256. Every published Qwen3.5 and Qwen3.8 config.json says both, but a config
     that did not would have run with whole heads turning (and sizes dim / heads), without a word."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     raw_rotary = config.get("rotary_pct")
     if raw_rotary is None:
@@ -96,7 +102,7 @@ def defaults(config: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def qwen35_check(config: Mapping[str, Any]) -> None:
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     check(config)
     lin = linear_form(linear(config))
@@ -120,7 +126,7 @@ def qwen35_check(config: Mapping[str, Any]) -> None:
 
 def qwen35_prefix(source: Container[str]) -> str:
     """"model.language_model." (the vision-language checkpoint) or "model." (the language model saved alone)."""
-    if not isinstance(source, Container):
+    if not isinstance(cast(object, source), Container):
         refuse(f"source must support membership checks, got {type(source).__name__}")
     return "model.language_model." if "model.language_model.embed_tokens.weight" in source else "model."
 
@@ -128,7 +134,7 @@ def qwen35_prefix(source: Container[str]) -> str:
 def qwen35_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, Any]]:
     # T229: RoPE turns the first rotary rows of each head of q and k (and so of the norms of their heads); the
     # gate's rows are taken as they are
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         refuse(f"prefix must be a string, got {type(prefix).__name__}")
     if not _is_non_negative_int(rotary):
         refuse(f"rotary must be a non-negative integer, got {rotary!r}")
@@ -275,7 +281,7 @@ QWEN35_NORMS: tuple[str, ...] = (
 def qwen35_own(part: str) -> str:
     """llama.cpp's name after the layer of a linear-attention layer's tensor, by Hugging Face's after "linear_attn."
     (QWEN35_TILED's): of the table above, the other way round. A name the table has not is a KeyError."""
-    if not isinstance(part, str) or not part:
+    if not isinstance(cast(object, part), str) or not part:
         raise KeyError(part)
     named = {target: name for name, target in QWEN35_GGUF_LAYER.items() if target.startswith("linear_attn.")}
     whole = "linear_attn." + part

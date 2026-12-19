@@ -8,18 +8,18 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from convert.families.family import Family, f32, nothing, positive, refuse
 from convert.families.llama import GGUF_LAYER, GGUF_NAMES, check, gguf_config, has_bias
 from convert.families.moe import (
     GGUF_MOE_LAYER,
-    _moe_split_prefix,
-    _unwrap_split,
     moe_check,
     moe_defaults,
     moe_from_config,
     moe_gguf_config,
+    moe_split_prefix,
+    unwrap_split,
 )
 
 OLMO2_DEFAULT_EPS: float = 1e-6
@@ -30,7 +30,7 @@ OLMOE_DEFAULT_TOP_K: int = 8
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _clip_qkv_value(config: Mapping[str, Any]) -> float | None:
@@ -221,11 +221,11 @@ def olmoe_defaults(config: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def olmoe_prefix(source: Any) -> str:
-    return _moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
+    return moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
 
 
 def olmoe_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, Any]]:
-    split, _ = _unwrap_split(prefix)
+    split, _ = unwrap_split(prefix)
     layer = "model.layers.{}."
     exp = layer + ("mlp.experts.{}." if split else "mlp.experts.")
     sources: dict[str, tuple[str, Any]] = {

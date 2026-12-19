@@ -15,8 +15,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, cast
 
+from convert.families._common import (
+    lookup_first_in_configs as _lookup_first,
+)
+from convert.families._common import (
+    require_non_neg_int as _require_nonneg_int,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA
 from convert.families.whisper import WHISPER
@@ -152,9 +161,9 @@ class AudioFamilySpec:
     ctc_head_prefixes: tuple[str, ...] = ()
     vision_encoder_prefixes: tuple[str, ...] = ()
     text_backbone_prefixes: tuple[str, ...] = ()
-    hf_tensors: Mapping[str, str] = field(default_factory=dict)
-    gguf_tensors: Mapping[str, str] = field(default_factory=dict)
-    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict)
+    hf_tensors: Mapping[str, str] = field(default_factory=dict[str, str])
+    gguf_tensors: Mapping[str, str] = field(default_factory=dict[str, str])
+    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict[str, Any])
 
 
 def _speech_llm_hf_map(
@@ -582,47 +591,24 @@ QWEN2_5_OMNI: Final[Family] = LLAMA._replace(title="Qwen2.5-Omni", gguf="qwen2_5
 QWEN3_OMNI: Final[Family] = LLAMA._replace(title="Qwen3-Omni", gguf="qwen3_omni")
 
 
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
-def _require_nonneg_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        refuse(f"{model_type} requires non-negative integer {name}, got {value!r}")
-    return value
-
-
-def _lookup_first(
-    configs: tuple[Mapping[str, Any], ...],
-    keys: tuple[str, ...],
-    default: Any = None,
-) -> Any:
-    for cfg in configs:
-        for key in keys:
-            if key in cfg and cfg[key] is not None:
-                return cfg[key]
-    return default
-
-
 def _nested_audio_configs(config: Mapping[str, Any]) -> tuple[Mapping[str, Any], ...]:
     """Collect nested audio/thinker config dicts in priority order, followed by the top-level config."""
     out: list[Mapping[str, Any]] = []
     for key in _NESTED_AUDIO_CONFIG_KEYS:
         nested = config.get(key)
         if isinstance(nested, Mapping):
-            inner_audio = nested.get("audio_config")
+            nested_map = cast(Mapping[str, Any], nested)
+            inner_audio = nested_map.get("audio_config")
             if isinstance(inner_audio, Mapping):
-                out.append(inner_audio)
-            out.append(nested)
+                out.append(cast(Mapping[str, Any], inner_audio))
+            out.append(nested_map)
     out.append(config)
     return tuple(out)
 
 
 def classify_audio_tensor_key(key: str, model_type: str | None = None) -> AudioTensorKind:
     """Classify an audio/ASR/Speech-LLM/Omni checkpoint tensor key by component."""
-    if not isinstance(key, str) or not key:
+    if not isinstance(cast(object, key), str) or not key:
         return "unknown"
     if model_type is not None:
         spec = AUDIO_FAMILY_SPECS.get(model_type)
@@ -679,7 +665,7 @@ def split_audio_tensor_keys(
 
 def normalize_audio_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Validate and normalize an audio/ASR/Speech-LLM/Omni `config.json` with frontend and GGUF metadata."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
     raw_type = config.get("model_type")
     if not isinstance(raw_type, str) or not raw_type.strip():
@@ -795,7 +781,8 @@ def audio_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str], d
     spec = AUDIO_FAMILY_SPECS.get(model_type)
     if spec is None:
         refuse(f"unknown audio model_type {model_type!r}; expected one of {sorted(AUDIO_FAMILY_SPECS)}")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}
     gguf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.gguf_tensors.items()}

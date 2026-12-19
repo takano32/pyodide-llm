@@ -1,7 +1,7 @@
 // tests/contracts/rag-panel-check.ts (T928.3.3, T1265): verify end-to-end local document attachment ->
 // line-tracked chunking -> query -> XSS-safe citation card & click preview rendering,
 // mobile narrow-viewport CSS guards, document removal, and index.html DOM hooks.
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -102,7 +102,7 @@ for (const hook of [
   assert.ok(html.includes(hook), `index.html missing ${hook}`);
 }
 
-const css = readCssBundle("src/styles/chat.css");
+const css = readProductionChatCssBundle();
 assert.match(css, /\.rag-citation-toggle\b[^}]*min-height:\s*36px/, "citation toggle must have >=36px mobile touch height");
 assert.match(css, /\.rag-preview-close\b[^}]*min-width:\s*36px/, "preview close button must have >=36px mobile touch width");
 assert.match(css, /\.rag-citations-card\b[^}]*overflow-x:\s*hidden/, "citation card must prevent horizontal overflow");

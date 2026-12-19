@@ -18,8 +18,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    llama_gguf_map as _llama_gguf_map,
+)
+from convert.families._common import (
+    llama_hf_map as _llama_hf_map,
+)
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.gpt2 import GPT2, gpt2_sources
 from convert.families.llama import LLAMA
@@ -48,40 +60,6 @@ class ClassicFamilySpec:
     default_bias: bool = False
     default_norm_eps: float = DEFAULT_RMS_NORM_EPS
     uses_moe: bool = False
-
-
-def _llama_hf_map(prefix: str = "model.layers.{i}.") -> dict[str, str]:
-    return {
-        "embed_tokens": "model.embed_tokens.weight",
-        "attn_norm": f"{prefix}input_layernorm.weight",
-        "q_proj": f"{prefix}self_attn.q_proj.weight",
-        "k_proj": f"{prefix}self_attn.k_proj.weight",
-        "v_proj": f"{prefix}self_attn.v_proj.weight",
-        "o_proj": f"{prefix}self_attn.o_proj.weight",
-        "ffn_norm": f"{prefix}post_attention_layernorm.weight",
-        "gate_proj": f"{prefix}mlp.gate_proj.weight",
-        "up_proj": f"{prefix}mlp.up_proj.weight",
-        "down_proj": f"{prefix}mlp.down_proj.weight",
-        "output_norm": "model.norm.weight",
-        "lm_head": "lm_head.weight",
-    }
-
-
-def _llama_gguf_map() -> dict[str, str]:
-    return {
-        "embed_tokens": "token_embd.weight",
-        "attn_norm": "blk.{i}.attn_norm.weight",
-        "q_proj": "blk.{i}.attn_q.weight",
-        "k_proj": "blk.{i}.attn_k.weight",
-        "v_proj": "blk.{i}.attn_v.weight",
-        "o_proj": "blk.{i}.attn_output.weight",
-        "ffn_norm": "blk.{i}.ffn_norm.weight",
-        "gate_proj": "blk.{i}.ffn_gate.weight",
-        "up_proj": "blk.{i}.ffn_up.weight",
-        "down_proj": "blk.{i}.ffn_down.weight",
-        "output_norm": "output_norm.weight",
-        "lm_head": "output.weight",
-    }
 
 
 CLASSIC_FAMILY_SPECS: Final[dict[str, ClassicFamilySpec]] = {
@@ -504,22 +482,9 @@ DBRX: Final[Family] = LLAMA._replace(
 ARCTIC: Final[Family] = LLAMA._replace(title="Arctic", arch="arctic", gguf="arctic")
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
 def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a classic/code/multilingual HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     model_type = str(config.get("model_type", "")).strip().lower().replace("-", "_")
     if model_type not in CLASSIC_FAMILY_SPECS:
@@ -527,8 +492,10 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
     spec = CLASSIC_FAMILY_SPECS[model_type]
 
     # DBRX nests attention/ffn parameters inside sub-dicts.
-    attn_cfg = config.get("attn_config") if isinstance(config.get("attn_config"), Mapping) else {}
-    ffn_cfg = config.get("ffn_config") if isinstance(config.get("ffn_config"), Mapping) else {}
+    raw_attn_cfg = config.get("attn_config")
+    raw_ffn_cfg = config.get("ffn_config")
+    attn_cfg: Mapping[str, Any] = cast(Mapping[str, Any], raw_attn_cfg) if isinstance(raw_attn_cfg, Mapping) else {}
+    ffn_cfg: Mapping[str, Any] = cast(Mapping[str, Any], raw_ffn_cfg) if isinstance(raw_ffn_cfg, Mapping) else {}
 
     hidden_size = _require_pos_int(
         _lookup_first(config, ("hidden_size", "d_model", "n_embd")),
@@ -549,7 +516,7 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
         config,
         ("num_key_value_heads", "num_kv_heads", "n_head_kv"),
     )
-    if n_kv_raw is None and isinstance(attn_cfg, Mapping):
+    if n_kv_raw is None and attn_cfg:
         n_kv_raw = _lookup_first(attn_cfg, ("kv_n_heads", "n_kv_heads"))
     if n_kv_raw is None and config.get("multi_query"):
         n_kv_raw = 1
@@ -564,7 +531,7 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
         head_dim = hidden_size // n_heads
 
     ffn_raw = _lookup_first(config, ("intermediate_size", "ffn_dim", "d_ff"))
-    if ffn_raw is None and isinstance(ffn_cfg, Mapping):
+    if ffn_raw is None and ffn_cfg:
         ffn_raw = _lookup_first(ffn_cfg, ("ffn_hidden_size",))
     if ffn_raw is None and config.get("expansion_ratio") is not None:
         ffn_raw = int(hidden_size * float(config["expansion_ratio"]))
@@ -585,7 +552,7 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
         )
     )
     rope_theta = float(_lookup_first(config, ("rope_theta", "rotary_emb_base"), DEFAULT_ROPE_THETA))
-    if rope_theta == DEFAULT_ROPE_THETA and isinstance(attn_cfg, Mapping) and attn_cfg.get("rope_theta") is not None:
+    if rope_theta == DEFAULT_ROPE_THETA and attn_cfg.get("rope_theta") is not None:
         rope_theta = float(attn_cfg["rope_theta"])
 
     hidden_act = str(
@@ -594,10 +561,10 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
     tie_word_embeddings = bool(config.get("tie_word_embeddings", spec.default_tie_word_embeddings))
 
     num_experts = _lookup_first(config, ("num_local_experts", "num_experts"))
-    if num_experts is None and isinstance(ffn_cfg, Mapping):
+    if num_experts is None:
         num_experts = ffn_cfg.get("moe_num_experts")
     num_experts_per_tok = _lookup_first(config, ("num_experts_per_tok", "moe_top_k"))
-    if num_experts_per_tok is None and isinstance(ffn_cfg, Mapping):
+    if num_experts_per_tok is None:
         num_experts_per_tok = ffn_cfg.get("moe_top_k")
 
     return {
@@ -629,11 +596,12 @@ def normalize_classic_config(config: Mapping[str, Any]) -> dict[str, Any]:
 
 def classic_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str], dict[str, str]]:
     """Return `(hf_tensors, gguf_tensors)` formatted for layer `layer_idx`."""
-    canonical = model_type.strip().lower().replace("-", "_") if isinstance(model_type, str) else model_type
+    canonical = model_type.strip().lower().replace("-", "_") if isinstance(cast(object, model_type), str) else model_type
     if canonical not in CLASSIC_FAMILY_SPECS:
         refuse(f"unknown classic model_type {model_type!r}; expected one of {sorted(CLASSIC_FAMILY_SPECS)}")
     model_type = canonical
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     spec = CLASSIC_FAMILY_SPECS[model_type]
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}

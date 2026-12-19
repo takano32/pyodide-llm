@@ -4,25 +4,35 @@ error handling, deterministic rendering, idempotent writes, and bundle checks.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
-import subprocess
-import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scripts import build_wgsl
 
-SCRIPT_PATH = Path(__file__).resolve().parents[2] / "scripts" / "build_wgsl.py"
 
-
-def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = build_wgsl.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def test_cli_rejects_unknown_flags_and_positional_args() -> None:

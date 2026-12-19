@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 MAX_DECODE_PIXELS: Final[int] = 4096 * 4096
 MAX_IM2COL_ELEMENTS: Final[int] = 256 * 1024 * 1024
@@ -49,7 +50,7 @@ def _require_finite_float(
 ) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.floating, np.integer)):
         raise TypeError(f"{name} must be a real number, got {type(value).__name__}")
-    fval = float(value)
+    fval = float(cast(Any, value))
     if not math.isfinite(fval):
         raise ValueError(f"{name} must be finite, got {value!r}")
     if min_value is not None and fval < min_value:
@@ -59,7 +60,7 @@ def _require_finite_float(
     return fval
 
 
-def _as_finite_f32(value: Any, name: str, *, allow_empty: bool = False) -> np.ndarray:
+def _as_finite_f32(value: Any, name: str, *, allow_empty: bool = False) -> NDArray[Any]:
     arr = np.asarray(value)
     if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.number):
         raise TypeError(f"{name} must be a numeric array, got dtype {arr.dtype}")
@@ -72,12 +73,15 @@ def _as_finite_f32(value: Any, name: str, *, allow_empty: bool = False) -> np.nd
 
 
 def _require_pair(value: Any, name: str) -> tuple[Any, Any]:
-    if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Sequence) or len(value) != 2:
+    if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Sequence):
         raise ValueError(f"{name} must be a 2-element (weight, bias) pair")
-    return value[0], value[1]
+    seq = cast(Sequence[Any], value)
+    if len(seq) != 2:
+        raise ValueError(f"{name} must be a 2-element (weight, bias) pair")
+    return seq[0], seq[1]
 
 
-def cfg_logits(cond: np.ndarray, uncond: np.ndarray, scale: float = 5.0) -> np.ndarray:
+def cfg_logits(cond: NDArray[Any], uncond: NDArray[Any], scale: float = 5.0) -> NDArray[Any]:
     """Classifier-Free Guidance: uncond + scale * (cond - uncond)."""
     s = _require_finite_float(scale, "scale")
     c = _as_finite_f32(cond, "cond")
@@ -91,7 +95,7 @@ def cfg_logits(cond: np.ndarray, uncond: np.ndarray, scale: float = 5.0) -> np.n
     return out
 
 
-def silu(x: np.ndarray) -> np.ndarray:
+def silu(x: NDArray[Any]) -> NDArray[Any]:
     """Numerically stable SiLU activation: x * sigmoid(x)."""
     arr = _as_finite_f32(x, "x", allow_empty=True)
     if arr.size == 0:
@@ -106,13 +110,13 @@ def silu(x: np.ndarray) -> np.ndarray:
 
 
 def group_norm(
-    x: np.ndarray,
-    weight: np.ndarray,
-    bias: np.ndarray,
+    x: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any],
     *,
     num_groups: int = 32,
     eps: float = 1e-6,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """GroupNorm for (C, H, W) float32 tensor."""
     arr = _as_finite_f32(x, "x")
     if arr.ndim != 3:
@@ -138,7 +142,7 @@ def group_norm(
     return (normed * w_arr[:, None, None] + b_arr[:, None, None]).astype(np.float32, copy=False)
 
 
-def upsample_2x(x: np.ndarray) -> np.ndarray:
+def upsample_2x(x: NDArray[Any]) -> NDArray[Any]:
     """Nearest-neighbor 2x spatial upsampling for (C, H, W)."""
     arr = np.asarray(x)
     if arr.ndim != 3 or any(d <= 0 for d in arr.shape):
@@ -152,13 +156,13 @@ def upsample_2x(x: np.ndarray) -> np.ndarray:
 
 
 def conv2d_im2col(
-    x: np.ndarray,
-    weight: np.ndarray,
-    bias: np.ndarray | None = None,
+    x: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any] | None = None,
     *,
     stride: int = 1,
     padding: int = 1,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Vectorized 2D convolution via im2col + GEMM for (C_in, H, W) and weight (C_out, C_in, kH, kW)."""
     x_arr = _as_finite_f32(x, "x")
     w_arr = _as_finite_f32(weight, "weight")
@@ -175,7 +179,7 @@ def conv2d_im2col(
     if c_in != w_in:
         raise ValueError(f"Channel mismatch: input {c_in} vs weight {w_in}")
 
-    b_arr: np.ndarray | None = None
+    b_arr: NDArray[Any] | None = None
     if bias is not None:
         b_arr = _as_finite_f32(bias, "bias")
         if b_arr.shape != (c_out,):
@@ -217,10 +221,10 @@ class VQ16Decoder:
 
     def __init__(
         self,
-        codebook: np.ndarray,
+        codebook: NDArray[Any],
         stages: Sequence[Mapping[str, Any]],
-        out_norm: tuple[np.ndarray, np.ndarray],
-        out_conv: tuple[np.ndarray, np.ndarray],
+        out_norm: tuple[NDArray[Any], NDArray[Any]],
+        out_conv: tuple[NDArray[Any], NDArray[Any]],
         *,
         num_groups: int = 32,
         max_output_pixels: int = MAX_DECODE_PIXELS,
@@ -228,10 +232,12 @@ class VQ16Decoder:
         cb = _as_finite_f32(codebook, "codebook")
         if cb.ndim != 2:
             raise ValueError(f"codebook must be 2D (vocab, n_embed), got shape {cb.shape}")
-        if isinstance(stages, (str, bytes, bytearray)) or not isinstance(stages, Sequence):
+        raw_stages: object = cast(object, stages)
+        if isinstance(raw_stages, (str, bytes, bytearray)) or not isinstance(raw_stages, Sequence):
             raise TypeError(f"stages must be a sequence of stage dicts, got {type(stages).__name__}")
         for idx, stage in enumerate(stages):
-            if not isinstance(stage, Mapping):
+            raw_stage: object = cast(object, stage)
+            if not isinstance(raw_stage, Mapping):
                 raise TypeError(f"stages[{idx}] must be a mapping, got {type(stage).__name__}")
 
         out_norm_w, out_norm_b = _require_pair(out_norm, "out_norm")
@@ -240,20 +246,20 @@ class VQ16Decoder:
         if out_conv_w_arr.ndim != 4 or out_conv_w_arr.shape[0] != 3:
             raise ValueError(f"out_conv weight must have shape (3, C_in, kH, kW), got {out_conv_w_arr.shape}")
 
-        self.codebook: np.ndarray = cb  # (vocab, n_embed)
+        self.codebook: NDArray[Any] = cb  # (vocab, n_embed)
         self.stages: list[Mapping[str, Any]] = list(stages)
-        self.out_norm: tuple[np.ndarray, np.ndarray] = (
+        self.out_norm: tuple[NDArray[Any], NDArray[Any]] = (
             _as_finite_f32(out_norm_w, "out_norm[0]"),
             _as_finite_f32(out_norm_b, "out_norm[1]"),
         )
-        self.out_conv: tuple[np.ndarray, np.ndarray] = (
+        self.out_conv: tuple[NDArray[Any], NDArray[Any]] = (
             out_conv_w_arr,
             _as_finite_f32(out_conv_b, "out_conv[1]"),
         )
         self.num_groups: int = _require_int(num_groups, "num_groups", min_value=1)
         self.max_output_pixels: int = _require_int(max_output_pixels, "max_output_pixels", min_value=1)
 
-    def decode(self, token_ids: np.ndarray | Sequence[int], grid_h: int, grid_w: int) -> np.ndarray:
+    def decode(self, token_ids: NDArray[Any] | Sequence[int], grid_h: int, grid_w: int) -> NDArray[Any]:
         """Decode (grid_h * grid_w) VQ token IDs into an RGBA uint8 image of shape (H_out, W_out, 4)."""
         gh = _require_int(grid_h, "grid_h", min_value=1)
         gw = _require_int(grid_w, "grid_w", min_value=1)
@@ -324,7 +330,7 @@ class VQ16Decoder:
 
 
 def generate_image_tokens(
-    step_fn: Callable[[int, int], tuple[np.ndarray, np.ndarray]],
+    step_fn: Callable[[int, int], tuple[NDArray[Any], NDArray[Any]]],
     num_tokens: int,
     *,
     cfg_scale: float = 5.0,

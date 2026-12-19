@@ -30,9 +30,11 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import math
-from collections.abc import Callable
-from typing import Any, NamedTuple
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, NamedTuple, cast
 
 from engine.dtypes import BLOCKS, DTYPES
 from engine.proxy import plain
@@ -61,13 +63,13 @@ from engine.proxy import plain
 # shared_form(): they have no k, v and norm of k's heads. None: none.
 # per_layer (T329): the width of the input every layer takes of its own table (a Gemma 4's per-layer embedding:
 # hidden_size_per_layer_input, 256); 0: none.
-FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
+FORM: dict[str, Any] = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
         "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None,
         "attn_sinks": False, "post_norm": False}
 
 
-def form_of(options=None):
+def form_of(options: Any = None) -> dict[str, Any]:
     """The form (FORM's keys, each with its default where options has none) out of options, a dict with those and
     any others (the options of a model, a manifest's). Dicts from JavaScript are read too (a JsProxy). A key given as
     None (a JSON null, or JavaScript's undefined) says nothing, as head_size() reads "head_dim": null: it had
@@ -80,7 +82,7 @@ def form_of(options=None):
 LINEAR = ("every", "key_heads", "value_heads", "key_dim", "value_dim", "conv")
 
 
-def linear_form(linear, n_layers=None):
+def linear_form(linear: Any, n_layers: int | None = None) -> dict[str, Any] | None:
     """The numbers of a hybrid model's linear-attention layers, FORM's "linear", as a dict of ints (LINEAR's keys:
     every "every"-th layer is a full-attention one, the heads and their sizes, the taps of the convolution), from a
     dict of Python or of JavaScript. None for a model without such layers. n_layers: the header's, which have to be
@@ -103,7 +105,7 @@ def linear_form(linear, n_layers=None):
     return out
 
 
-def linear_widths(linear):
+def linear_widths(linear: Mapping[str, Any]) -> tuple[int, int, int]:
     """(the values the convolution runs over: q, k and v; those of q or of k; those of v) of a linear-attention layer."""
     keys, values = linear["key_heads"] * linear["key_dim"], linear["value_heads"] * linear["value_dim"]
     return 2 * keys + values, keys, values
@@ -115,7 +117,7 @@ def linear_widths(linear):
 MOE = ("experts", "top_k", "shared", "expert_dim", "shared_dim", "norm_topk")
 
 
-def moe_form(moe):
+def moe_form(moe: Any) -> dict[str, Any] | None:
     """T836.1: Sparse MoE form parameters as a validated dict, or None for dense FFN models."""
     if moe is None:
         return None
@@ -130,7 +132,7 @@ def moe_form(moe):
         raise ValueError(f"Invalid MoE form parameters: {moe!r}.")
     if (shared > 0) != (shared_dim > 0):
         raise ValueError(f"MoE shared ({shared}) and shared_dim ({shared_dim}) must both be zero or both positive.")
-    out = {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
+    out: dict[str, Any] = {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
            "shared_dim": shared_dim, "norm_topk": norm_topk}
     if "router" in moe and moe["router"] is not None:
         router = str(moe["router"])
@@ -192,7 +194,7 @@ def moe_form(moe):
 SPARSE_ATTN = ("index_heads", "index_dim", "block_size", "top_blocks")
 
 
-def sparse_attn_form(sparse_attn):
+def sparse_attn_form(sparse_attn: Any) -> dict[str, Any] | None:
     """T837.1.1, T3009.3: Qwen Sparse Attention Indexer parameters as a validated dict, or None for dense attention."""
     if sparse_attn is None:
         return None
@@ -203,7 +205,7 @@ def sparse_attn_form(sparse_attn):
     top_blocks = int(sparse_attn.get("top_blocks", 512))
     if index_heads < 1 or index_dim < 1 or block_size < 1 or top_blocks < 1:
         raise ValueError(f"Invalid sparse_attn form parameters: {sparse_attn!r}.")
-    out: dict = {"index_heads": index_heads, "index_dim": index_dim,
+    out: dict[str, Any] = {"index_heads": index_heads, "index_dim": index_dim,
                  "block_size": block_size, "top_blocks": top_blocks}
     if sparse_attn.get("weights"):
         out["weights"] = True
@@ -214,7 +216,7 @@ def sparse_attn_form(sparse_attn):
 GATED_RESIDUAL = ("streams", "rank")
 
 
-def gated_residual_form(gated_residual):
+def gated_residual_form(gated_residual: Any) -> dict[str, int | bool] | None:
     """T838.1, T3009.2: Gated Residuals / Hyper-Connections parameters as a validated dict, or None."""
     if gated_residual is None:
         return None
@@ -237,7 +239,7 @@ def gated_residual_form(gated_residual):
 NGRAM_PLE = ("n", "buckets", "dim", "target_layer", "quant")
 
 
-def ngram_ple_form(ngram_ple):
+def ngram_ple_form(ngram_ple: Any) -> dict[str, Any] | None:
     """T839.1, T3009.3: N-gram PLE parameters as a validated dict, or None where absent."""
     if ngram_ple is None:
         return None
@@ -249,7 +251,7 @@ def ngram_ple_form(ngram_ple):
     quant = str(ngram_ple.get("quant", "int8"))
     if n < 1 or buckets < 1 or dim < 1 or target_layer < 0 or quant not in ("int8", "int4"):
         raise ValueError(f"Invalid ngram_ple form parameters: {ngram_ple!r}.")
-    out: dict = {"n": n, "buckets": buckets, "dim": dim, "target_layer": target_layer, "quant": quant}
+    out: dict[str, Any] = {"n": n, "buckets": buckets, "dim": dim, "target_layer": target_layer, "quant": quant}
     if ngram_ple.get("weights"):
         out["weights"] = True
     if ngram_ple.get("layers") is not None:
@@ -299,7 +301,7 @@ def ngram_ple_form(ngram_ple):
 CONVOLUTION = ("layers", "taps")
 
 
-def convolution_form(convolution, n_layers=None):
+def convolution_form(convolution: Any, n_layers: int | None = None) -> dict[str, Any] | None:
     """The convolution layers of an LFM2, FORM's "convolution", as {"layers": a letter for every layer, "c" for a
     convolution layer and "a" for one that attends, "taps": how many tokens the convolution reads}, from a dict of
     Python or of JavaScript. None for a model without such layers. n_layers: the header's, which the letters have to be
@@ -313,7 +315,7 @@ def convolution_form(convolution, n_layers=None):
     return {"layers": layers, "taps": taps}
 
 
-def row_kind(row, kind):
+def row_kind(row: str, kind: Any) -> str:
     """T502.4: a row's own kind in FORM's "kinds" (a block's or a dtype's), naming the row and blocks on refusal."""
     name = str(kind)
     if name in BLOCKS or name in DTYPES:
@@ -321,17 +323,18 @@ def row_kind(row, kind):
     raise ValueError(f"The form gives {row} the kind {name}: a row of a kind of its own is one of llama.cpp's blocks, int8, int6, ternary, binary, float16 or float32.")
 
 
-def kinds_form(kinds):
+def kinds_form(kinds: Any) -> dict[str, str | tuple[str, ...]] | None:
     """The rows of a file that are stored in a kind of their own, FORM's "kinds", as {the row's name: the kind's (a
     dtype's or a block's), or a tuple of them, one for each layer of its stack}, from a dict of Python or of
     JavaScript (a list for the tuple): a file whose tensors are of several kinds (T363) says here which, since its
     size cannot. None where there are none."""
     kinds = plain(kinds)
-    named = lambda row, kind: row_kind(row, kind) if isinstance(kind, str) else tuple(row_kind(row, one) for one in kind)
+    def named(row: str, kind: Any) -> str | tuple[str, ...]:
+        return row_kind(row, kind) if isinstance(kind, str) else tuple(row_kind(row, one) for one in kind)
     return {str(name): named(str(name), kind) for name, kind in kinds.items()} if kinds else None
 
 
-def layer_list(layers, n_layers):
+def layer_list(layers: Any, n_layers: int | None) -> tuple[int, ...]:
     """Layers by their numbers, sorted and each once, from a list of Python's or of JavaScript's; a ValueError for one
     that a model of n_layers layers has not (n_layers None: any)."""
     layers = plain(layers)
@@ -341,7 +344,7 @@ def layer_list(layers, n_layers):
     return layers
 
 
-def wide_form(wide, n_layers=None):
+def wide_form(wide: Any, n_layers: int | None = None) -> dict[str, Any] | None:
     """T331: the layers whose heads are of a size of their own, FORM's "wide", as {"layers": which they are, in order,
     "head_dim": the size of their heads} (and T332 optionally "kv_heads", the key-value heads of those layers where they
     differ, and "k_eq_v", True where they have no v_proj of their own), from a dict of Python or of JavaScript. None for
@@ -354,7 +357,7 @@ def wide_form(wide, n_layers=None):
         raise ValueError(f"A head of {head} values is no head that RoPE can turn.")
     if not layers:
         return None
-    said = {"layers": layers, "head_dim": head}
+    said: dict[str, Any] = {"layers": layers, "head_dim": head}
     if wide.get("kv_heads") is not None:
         kv_heads = int(wide["kv_heads"])
         if kv_heads < 1:
@@ -365,14 +368,14 @@ def wide_form(wide, n_layers=None):
     return said
 
 
-def double_form(double, n_layers=None):
+def double_form(double: Any, n_layers: int | None = None) -> tuple[int, ...] | None:
     """T331: the layers whose FFN is twice as wide as hidden_dim, FORM's "double", in order, from a list of Python or
     of JavaScript. None for a model without any (transformers' use_double_wide_mlp: a Gemma 4 E2B's layers that read
     the keys and values of another)."""
     return layer_list(double, n_layers) or None
 
 
-def shared_form(shared, n_layers=None):
+def shared_form(shared: Any, n_layers: int | None = None) -> dict[str, tuple[int, ...]] | None:
     """T330: the layers that read another's keys and values, FORM's "kv_shared", as {"layers": which they are, in order,
     "from": the layer each reads, in the same order}, from a dict of Python or of JavaScript. None for a model without
     any (a Gemma 4's last num_kv_shared_layers). A layer is read from that comes before it and reads its own: what the
@@ -389,11 +392,11 @@ def shared_form(shared, n_layers=None):
     return {"layers": layers, "from": tuple(source for _, source in pairs)} if layers else None
 
 
-def check_shared_windows(sharing, local):
+def check_shared_windows(sharing: Mapping[str, Any] | None, local: Mapping[str, Any] | None) -> None:
     """T518: a layer that reads another's keys and values attends what that one does: both a window (local, the
     model's local layers) or neither (the CPU's cache keeps a window's in a ring of its own, which the reader takes
     as the layer it reads keeps it: forward/cache.ts). sharing: Dims.sharing; local: local_layers()'s, or None"""
-    windowed = set(local["layers"]) if local else set()
+    windowed: set[int] = set(local["layers"]) if local else set()
     for layer, source in zip(*sharing.values(), strict=False) if sharing else ():
         if (layer in windowed) != (source in windowed):
             raise ValueError(f"Layer {layer} cannot read the keys and values of layer {source}: one of them attends a window and the other does not.")
@@ -408,20 +411,29 @@ class Stateful(NamedTuple):
     name: str
     # (the form's value, the header's layers) -> the numbers as the layouts read them, None for None, and a ValueError
     # for what are no numbers of such layers, or of none a model of that many layers can have
-    parse: Callable
+    parse: Callable[..., Any]
     # (the numbers, the header's layers) -> for every layer, whether it is of this kind
-    layers: Callable
+    layers: Callable[[Any, int], list[bool]]
 
 
-GATED_DELTA = Stateful("linear", linear_form, lambda linear, n_layers: [(l + 1) % linear["every"] != 0 for l in range(n_layers)])
-SHORT_CONVOLUTION = Stateful("convolution", convolution_form, lambda convolution, n_layers: [kind == "c" for kind in convolution["layers"]])
+def _gated_delta_layers(linear: Mapping[str, Any], n_layers: int) -> list[bool]:
+    return [(l + 1) % int(linear["every"]) != 0 for l in range(n_layers)]
 
 
-def slots_of(stateful):
+def _short_conv_layers(convolution: Mapping[str, Any], _n_layers: int) -> list[bool]:
+    return [kind == "c" for kind in convolution["layers"]]
+
+
+GATED_DELTA = Stateful("linear", linear_form, _gated_delta_layers)
+SHORT_CONVOLUTION = Stateful("convolution", convolution_form, _short_conv_layers)
+
+
+def slots_of(stateful: Iterable[bool]) -> list[tuple[bool, int]]:
     """For every layer: (whether it keeps a state in place of keys and values, its place among the layers of its
     kind), which is where its tensors are in the file's stacks, from whether each layer keeps a state: a model whose
     layers all attend has (False, l) for layer l."""
-    slots, counts = [], [0, 0]
+    slots: list[tuple[bool, int]] = []
+    counts = [0, 0]
     for kind in stateful:
         slots.append((kind, counts[kind]))
         counts[kind] += 1
@@ -459,8 +471,9 @@ PLE_LAYERS = "ple_layers"
 
 
 
-def kinds_of(row):
+def kinds_of(row: Any) -> tuple[str, ...]:
     """The kinds a form gave a row, as a tuple: none, the one, or its layers'."""
-    return row.kind if isinstance(row.kind, tuple) else () if row.kind is None else (row.kind,)
+    kind: Any = row.kind
+    return cast(tuple[str, ...], kind) if isinstance(kind, tuple) else () if kind is None else (str(kind),)
 
 

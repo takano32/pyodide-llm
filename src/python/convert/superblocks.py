@@ -15,12 +15,20 @@
 # Every product below is exact in float32 (a float16's 11 bits times integers of a few bits), so the order of the
 # products does not matter to the value; it is llama.cpp's all the same, which settles the sign of a zero. The one
 # rounding is the subtraction of the two K types.
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Buffer
+
 import numpy as np
-from engine.dtypes import BLOCK, BLOCKS
+from numpy.typing import NDArray
 
 from convert.grids import IQ4NL, grid
 
-VALUES = BLOCK  # the weights of a block, whatever the type
+VALUES = 256  # the weights of a super-block, whatever the type
 # how many blocks are read at once: what is in between (the indices, the looked-up values) stays a few megabytes
 AT_ONCE = 2048
 # the eighth sign of a group of 8 is not stored where the signs take 7 bits: the number of minus signs is even
@@ -31,32 +39,32 @@ EIGHTH = np.float32(0.125)  # IQ1's shift of a group's values
 SHIFTS = {step: (step * np.arange(4)).astype(np.uint32) for step in (2, 3, 7)}
 
 
-def halves(raw):
+def halves(raw: NDArray[Any]) -> NDArray[Any]:
     """Little-endian float16 as float32."""
     return np.ascontiguousarray(raw).view("<f2").astype(np.float32)
 
 
-def words(raw, size):
+def words(raw: NDArray[Any], size: int) -> NDArray[Any]:
     """Little-endian unsigned integers of size bytes."""
     return np.ascontiguousarray(raw).view(f"<u{size}")
 
 
-def signs(held):
+def signs(held: NDArray[Any]) -> NDArray[Any]:
     """A byte of signs -> its 8 factors: bit j set is a minus for the j-th value."""
     return np.where(held[..., None] & BITS, np.float32(-1), np.float32(1))
 
 
-def nibbles(held):
+def nibbles(held: NDArray[Any]) -> NDArray[Any]:
     """(blocks, n) bytes -> (blocks, 2 n): the low four bits of a byte, then its high four."""
     return np.stack([held & 15, held >> 4], axis=2).reshape(len(held), -1)
 
 
-def odd(scale):
+def odd(scale: NDArray[Any]) -> NDArray[Any]:
     """2 s + 1 of a group's integer scale s, float32."""
     return (2 * scale.astype(np.int32) + 1).astype(np.float32)
 
 
-def q2_k(b):
+def q2_k(b: NDArray[Any]) -> NDArray[Any]:
     """84 bytes: scales[16], qs[64], d, dmin. A group of 16 has a byte of scales: the low four bits its scale sc, the
     high four its minimum m, and a weight is d sc q - dmin m for its two bits q. The weights are not in the order of
     the bytes: a block is two halves of 128, and of a half's 32 bytes, bits 2 s and 2 s + 1 of byte b are weight
@@ -68,7 +76,7 @@ def q2_k(b):
     return scale[:, :, None] * q.reshape(n, 16, 16).astype(np.float32) - minimum[:, :, None]
 
 
-def six_bit_scales(s):
+def six_bit_scales(s: NDArray[Any]) -> tuple[NDArray[Any], NDArray[Any]]:
     """Q4_K's and Q5_K's 12 bytes of scales -> (the scales sc, the minima m) of the eight groups, six bits each: for the
     first four groups the low six bits of bytes j and j + 4; for the last four the low and the high four bits of byte
     j + 4, with the top two bits of bytes j - 4 and j above them."""
@@ -76,7 +84,7 @@ def six_bit_scales(s):
             np.concatenate([s[:, 4:8] & 63, (s[:, 8:] >> 4) | ((s[:, 4:8] >> 6) << 4)], axis=1))
 
 
-def q4_k(b):
+def q4_k(b: NDArray[Any]) -> NDArray[Any]:
     """144 bytes: d, dmin, scales[12], qs[128]. Eight groups of 32, each a scale sc and a minimum m of six bits in the
     12 bytes (six_bit_scales). A weight is d sc q - dmin m for its four bits q; of every 32 bytes the low halves are
     32 weights and the high halves the next 32."""
@@ -89,7 +97,7 @@ def q4_k(b):
     return scale[:, :, None] * q.astype(np.float32) - minimum[:, :, None]
 
 
-def seven_bit_signs(aux):
+def seven_bit_signs(aux: NDArray[Any]) -> NDArray[Any]:
     """The signs of four groups of 8 held as four indices of 7 bits in the low 28 bits of a word: (.., 4, 8) factors."""
     return signs(SEVEN[(aux[..., None] >> SHIFTS[7]) & 127])
 
@@ -101,7 +109,7 @@ _IQ3XXS = grid("IQ3XXS")
 _IQ3S = grid("IQ3S")
 _IQ1S = grid("IQ1S")
 
-def iq2_xxs(b, grid=_IQ2XXS):
+def iq2_xxs(b: NDArray[Any], grid: NDArray[Any] = _IQ2XXS) -> NDArray[Any]:
     """66 bytes: d, then 8 bytes for each 32 weights: four indices of 8 bits into the grid, each 8 weights, and a word
     whose low 28 bits are their signs (seven_bit_signs) and whose top four the group's scale s. A weight is
     d (s + 1/2) / 4 times the grid's value, with its sign."""
@@ -112,21 +120,21 @@ def iq2_xxs(b, grid=_IQ2XXS):
     return scale[:, :, None, None] * grid[groups[:, :, :4]].astype(np.float32) * seven_bit_signs(aux)
 
 
-def halved(d, scales):
+def halved(d: NDArray[Any], scales: NDArray[Any]) -> NDArray[Any]:
     """IQ2_XS's and IQ2_S's scales: a byte for each 32 weights, the low four bits the scale s of the first 16 and the
     high four of the last 16, as d (s + 1/2) / 4 for each group of 8: (blocks, 32, 1)."""
     scale = d * (np.float32(0.5) + nibbles(scales).astype(np.float32)) * np.float32(0.25)
     return np.repeat(scale, 2, axis=1)[:, :, None]
 
 
-def iq2_xs(b, grid=_IQ2XS):
+def iq2_xs(b: NDArray[Any], grid: NDArray[Any] = _IQ2XS) -> NDArray[Any]:
     """74 bytes: d, 32 words of 16 bits, scales[8]. A word is 8 weights: its low 9 bits the index into the grid, its
     high 7 their signs. The scales and the formula: halved() and iq2_xxs."""
     q = words(b[:, 2:66], 2)
     return halved(halves(b[:, :2]), b[:, 66:]) * grid[q & 511].astype(np.float32) * signs(SEVEN[q >> 9])
 
 
-def iq2_s(b, grid=_IQ2S):
+def iq2_s(b: NDArray[Any], grid: NDArray[Any] = _IQ2S) -> NDArray[Any]:
     """82 bytes: d, qs[32], signs[32], qh[8], scales[8]. 8 weights are an index of 10 bits into the grid, its low 8 in
     qs and its high 2 in qh (a byte for each 32 weights: bits 2 l and 2 l + 1 for the l-th index), and a whole byte of
     signs. The scales and the formula: halved() and iq2_xxs."""
@@ -135,7 +143,7 @@ def iq2_s(b, grid=_IQ2S):
     return halved(halves(b[:, :2]), b[:, 74:]) * grid[index].astype(np.float32) * signs(b[:, 34:66])
 
 
-def iq3_xxs(b, grid=_IQ3XXS):
+def iq3_xxs(b: NDArray[Any], grid: NDArray[Any] = _IQ3XXS) -> NDArray[Any]:
     """98 bytes: d, qs[64], 8 words of 32 bits. A byte of qs is an index into the grid, 4 weights; a word is for 32
     weights, as iq2_xxs's: the signs of its four groups of 8 and the scale s. A weight is d (s + 1/2) / 2 times the
     grid's value, with its sign."""
@@ -145,7 +153,7 @@ def iq3_xxs(b, grid=_IQ3XXS):
     return scale[:, :, None, None] * grid[b[:, 2:66]].reshape(n, 8, 4, 8).astype(np.float32) * seven_bit_signs(aux)
 
 
-def iq3_s(b, grid=_IQ3S):
+def iq3_s(b: NDArray[Any], grid: NDArray[Any] = _IQ3S) -> NDArray[Any]:
     """110 bytes: d, qs[64], qh[8], signs[32], scales[4]. 4 weights are an index of 9 bits into the grid: a byte of
     qs, and above it bit k of the byte of qh of its 32 weights, for the k-th index of them. 8 weights have a byte of
     signs. A byte of scales is for 64 weights: its low four bits the scale s of the first 32, its high four of the
@@ -157,7 +165,7 @@ def iq3_s(b, grid=_IQ3S):
     return scale[:, :, None, None] * grid[index].reshape(n, 8, 4, 8).astype(np.float32) * signs(b[:, 74:106].reshape(n, 8, 4))
 
 
-def iq1_s(b, grid=_IQ1S):
+def iq1_s(b: NDArray[Any], grid: NDArray[Any] = _IQ1S) -> NDArray[Any]:
     """50 bytes: d, qs[32], 8 words of 16 bits (qh). 8 weights are an index of 11 bits into the grid of -1, 0 and 1:
     a byte of qs and, above it, three bits of the word of its 32 weights (bits 3 l to 3 l + 2 for the l-th index). The
     word's bits 12 to 14 are the scale s of the 32 and its top bit the sign of their shift: a weight is d (2 s + 1)
@@ -170,7 +178,7 @@ def iq1_s(b, grid=_IQ1S):
     return scale[:, :, None, None] * (grid[index].astype(np.float32) + shift[:, :, None, None])
 
 
-def iq1_m(b, grid=_IQ1S):
+def iq1_m(b: NDArray[Any], grid: NDArray[Any] = _IQ1S) -> NDArray[Any]:
     """56 bytes: qs[32], qh[16], 4 words of 16 bits (scales), and no d of its own: the float16 d is the top four bits
     of the four words, the first word's the lowest. 8 weights are an index of 11 bits into IQ1_S's grid: a byte of qs
     and the low three bits of their four bits of qh (a byte of qh is for 16 weights, its low half the first 8), whose
@@ -186,7 +194,7 @@ def iq1_m(b, grid=_IQ1S):
     return scale[:, :, None, None] * (grid[index].astype(np.float32) + shift[:, :, None]).reshape(n, 16, 2, 8)
 
 
-def iq4_xs(b):
+def iq4_xs(b: NDArray[Any]) -> NDArray[Any]:
     """136 bytes: d, a word of 16 bits (scales_h), scales_l[4], qs[128]. Eight groups of 32, each a scale ls of six
     bits: four in scales_l (a byte for two groups, the low half first) and two above them in the word (bits 2 g and
     2 g + 1 for group g). A weight is d (ls - 32) times IQ4NL's value for its four bits; of a group's 16 bytes the low
@@ -199,7 +207,7 @@ def iq4_xs(b):
 
 
 # ---- T505.1: the K types that are read and not kept (no kernel multiplies their blocks: WIDENED, below)
-def q3_k(b):
+def q3_k(b: NDArray[Any]) -> NDArray[Any]:
     """110 bytes: hmask[32], qs[64], scales[12], d. Sixteen groups of 16, each a scale s of six bits: its low four bits
     are a half of one of the first 8 bytes (the low halves are groups 0 to 7, the high halves groups 8 to 15), its high
     two are two bits of one of the last 4 bytes (bits 2 k and 2 k + 1 of byte j for group 4 k + j). A weight is
@@ -217,7 +225,7 @@ def q3_k(b):
     return scale[:, :, None] * value.reshape(n, 16, 16).astype(np.float32)
 
 
-def q5_k(b):
+def q5_k(b: NDArray[Any]) -> NDArray[Any]:
     """176 bytes: d, dmin, scales[12], qh[32], qs[128]. Q4_K with a fifth bit: the scales and the minima are Q4_K's
     (six_bit_scales), the low four bits of a weight are where Q4_K has them, and its fifth is bit g of byte l of qh for
     weight l of group g. A weight is d sc q - dmin m."""
@@ -231,7 +239,7 @@ def q5_k(b):
     return scale[:, :, None] * q.astype(np.float32) - minimum[:, :, None]
 
 
-def q6_k(b):
+def q6_k(b: NDArray[Any]) -> NDArray[Any]:
     """210 bytes: ql[128], qh[64], scales[16], d. Sixteen groups of 16, each a signed byte of scale s. A block is two
     halves of 128 weights, a half four runs of 32: of a half's 64 bytes of ql, the low halves of the first 32 are the
     first run, those of the last 32 the second, and the high halves the third and the fourth; the top two of a weight's
@@ -246,10 +254,10 @@ def q6_k(b):
     return scale[:, :, None] * q.reshape(n, 16, 16).astype(np.float32)
 
 
-def reader(size, read):
+def reader(size: int, read: Callable[[NDArray[Any]], NDArray[Any]]) -> Callable[[Buffer], NDArray[Any]]:
     """read (blocks of size bytes as (blocks, size) of uint8 -> their weights in any shape, float32) as a reader of
     the bytes of whole blocks: -> float32, 256 for each block. AT_ONCE blocks at a time."""
-    def whole(raw):
+    def whole(raw: Buffer) -> NDArray[Any]:
         raw_u8 = np.frombuffer(raw, dtype=np.uint8)
         if len(raw_u8) % size != 0:
             raise ValueError(f"{read.__name__}: raw byte length {len(raw_u8)} is not a multiple of block size {size}")
@@ -265,13 +273,18 @@ def reader(size, read):
 # the type's name in a GGUF -> (its id in ggml, the bytes of a block, the reader). The bytes of a block are the
 # engine's to say (engine/dtypes.py's BLOCKS, which lays a checkpoint's rows of these types out, T363), and the
 # engine reads such a row with the reader here, by the name.
-SUPERBLOCKS = {name: (ggml, BLOCKS[name].block, reader(BLOCKS[name].block, read)) for name, ggml, read in (
-    ("Q2_K", 10, q2_k), ("Q3_K", 11, q3_k), ("Q4_K", 12, q4_k), ("Q5_K", 13, q5_k), ("Q6_K", 14, q6_k),
-    ("IQ2_XXS", 16, iq2_xxs), ("IQ2_XS", 17, iq2_xs), ("IQ3_XXS", 18, iq3_xxs), ("IQ1_S", 19, iq1_s),
-    ("IQ3_S", 21, iq3_s), ("IQ2_S", 22, iq2_s), ("IQ4_XS", 23, iq4_xs), ("IQ1_M", 29, iq1_m))}
+SUPERBLOCKS = {name: (ggml, size, reader(size, read)) for name, ggml, size, read in (
+    ("Q2_K", 10, 84, q2_k), ("Q3_K", 11, 110, q3_k), ("Q4_K", 12, 144, q4_k), ("Q5_K", 13, 176, q5_k),
+    ("Q6_K", 14, 210, q6_k), ("IQ2_XXS", 16, 66, iq2_xxs), ("IQ2_XS", 17, 74, iq2_xs),
+    ("IQ3_XXS", 18, 98, iq3_xxs), ("IQ1_S", 19, 50, iq1_s), ("IQ3_S", 21, 110, iq3_s),
+    ("IQ2_S", 22, 82, iq2_s), ("IQ4_XS", 23, 136, iq4_xs), ("IQ1_M", 29, 56, iq1_m))}
 # ---- T3071: widened 256-weight superblocks (read to float32 by converter, not kept as raw GPU/WASM blocks)
-def _base3_trits(packed, digits):
-    """Unpack base-3 digits (0, 1, or 2) from bytes (rows, bytes) -> (rows, digits, bytes), matching llama.cpp TQ1_0."""
+def base3_trits(packed: NDArray[Any], digits: int) -> NDArray[Any]:
+    """Unpack base-3 digits (0, 1, or 2) from bytes (rows, bytes) -> (rows, digits, bytes).
+
+    Matches both llama.cpp TQ1_0 and Prism ML PTQ1_0: each digit is the high byte
+    of three times the running value, and the low byte carries forward.
+    """
     left = packed.astype(np.uint16)
     out = np.empty((packed.shape[0], digits, packed.shape[1]), dtype=np.uint8)
     for digit in range(digits):
@@ -281,7 +294,10 @@ def _base3_trits(packed, digits):
     return out
 
 
-def tq1_0(b):
+_base3_trits = base3_trits
+
+
+def tq1_0(b: Any) -> NDArray[Any]:
     """54 bytes: qs[48], qh[4], d (float16). 256 ternary weights (-d, 0, +d) packed in base 3:
     first 32 bytes hold 5 digits each (160 weights: 32*n + m), next 16 bytes hold 5 digits each
     (80 weights: 160 + 16*n + m), and qh[4] holds 4 digits each (16 weights: 240 + 4*n + m)."""
@@ -298,7 +314,7 @@ def tq1_0(b):
     return (digits.view(np.int8) - np.int8(1)).astype(np.float32) * d
 
 
-def tq2_0(b):
+def tq2_0(b: Any) -> NDArray[Any]:
     """66 bytes: qs[64], d (float16). 256 signed ternary weights (q - 1) * d from 2-bit codes
     {0: -1, 1: 0, 2: +1} (code 3 -> +2 if present). Laid out in two 32-byte halves: for each half,
     bits 2*l..2*l+1 of byte m hold weight 32*l + m."""
@@ -311,7 +327,7 @@ def tq2_0(b):
     return (q.reshape(n, VALUES).astype(np.int8) - np.int8(1)).astype(np.float32) * d
 
 
-def q8_k(b):
+def q8_k(b: Any) -> NDArray[Any]:
     """292 bytes: float32 d (4B), int8 qs[256] (256B), int16 bsums[16] (32B). Weight is d * qs."""
     b_arr = np.asarray(b, dtype=np.uint8)
     if b_arr.ndim != 2 or b_arr.shape[1] != 292:
@@ -334,7 +350,7 @@ WIDENED = {name: (ggml, size, reader(size, read)) for name, ggml, size, read in 
 # ------------------------------------------------------------------ T962.2.1: imatrix-weighted quantization
 
 
-def _broadcast_imatrix_groups(values: np.ndarray, importance: np.ndarray | None, group_size: int) -> np.ndarray:
+def _broadcast_imatrix_groups(values: NDArray[Any], importance: NDArray[Any] | None, group_size: int) -> NDArray[Any]:
     arr = np.asarray(values, dtype=np.float32)
     if arr.shape[-1] % group_size != 0:
         raise ValueError(f"Last dimension {arr.shape[-1]} must be a multiple of {group_size}.")
@@ -348,7 +364,7 @@ def _broadcast_imatrix_groups(values: np.ndarray, importance: np.ndarray | None,
     return np.maximum(imp.reshape(-1, group_size), np.float32(1e-8)).astype(np.float32, copy=False)
 
 
-def pack_six_bit_scales(sc: np.ndarray, m: np.ndarray) -> np.ndarray:
+def pack_six_bit_scales(sc: NDArray[Any], m: NDArray[Any]) -> NDArray[Any]:
     """Inverse of `six_bit_scales`: pack eight 6-bit (sc, m) pairs into 12 bytes per superblock."""
     sc_u = np.clip(np.asarray(sc, dtype=np.int32), 0, 63).astype(np.uint8)
     m_u = np.clip(np.asarray(m, dtype=np.int32), 0, 63).astype(np.uint8)
@@ -361,11 +377,11 @@ def pack_six_bit_scales(sc: np.ndarray, m: np.ndarray) -> np.ndarray:
 
 
 def quantize_q4_k_imatrix(
-    values: np.ndarray,
-    importance: np.ndarray | None = None,
+    values: NDArray[Any],
+    importance: NDArray[Any] | None = None,
     *,
     scale_factors: tuple[float, ...] = (0.65, 0.75, 0.85, 0.92, 1.0, 1.08),
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Quantize float32 weights (multiples of 256) to llama.cpp Q4_K blocks (144 B/block) using imatrix weights.
 
     Minimizes importance-weighted MSE sum(I_j * (w_j - (scale * q_j - min))^2) per 32-weight subgroup
@@ -453,11 +469,11 @@ def quantize_q4_k_imatrix(
 
 
 def quantize_int6_imatrix(
-    values: np.ndarray,
-    importance: np.ndarray | None = None,
+    values: NDArray[Any],
+    importance: NDArray[Any] | None = None,
     *,
     scale_factors: tuple[float, ...] = (0.60, 0.70, 0.80, 0.88, 0.94, 1.0, 1.06),
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Importance-weighted int6 quantization (32 values -> 24 packed bytes + float32 scale).
 
     Returns `(packed_uint8, scales_f32)` compatible with `engine.packing.unpack6`.
@@ -497,11 +513,11 @@ def quantize_int6_imatrix(
 
 
 def quantize_int8_imatrix(
-    values: np.ndarray,
-    importance: np.ndarray | None = None,
+    values: NDArray[Any],
+    importance: NDArray[Any] | None = None,
     *,
     scale_factors: tuple[float, ...] = (0.75, 0.85, 0.92, 1.0, 1.05),
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Importance-weighted int8 quantization (group32 -> int8 values + float32 scales)."""
     from engine.packing import group32
 
@@ -539,7 +555,7 @@ def quantize_int8_imatrix(
 # ------------------------------------------------------------------ T1134: Q8_K, Q5_K/Q6_K/Q8_K packers & boundary padding
 
 
-def pad_superblock_rows(values: np.ndarray, *, block_size: int = VALUES) -> tuple[np.ndarray, int]:
+def pad_superblock_rows(values: NDArray[Any], *, block_size: int = VALUES) -> tuple[NDArray[Any], int]:
     """Zero-pad the last dimension of `values` to a multiple of `block_size` (default 256)."""
     if block_size <= 0:
         raise ValueError(f"block_size must be positive, got {block_size}")
@@ -555,7 +571,7 @@ def pad_superblock_rows(values: np.ndarray, *, block_size: int = VALUES) -> tupl
     return np.pad(arr, pad_spec, mode="constant", constant_values=np.float32(0.0)), pad_w
 
 
-def unpad_superblock_rows(values: np.ndarray, original_cols: int) -> np.ndarray:
+def unpad_superblock_rows(values: NDArray[Any], original_cols: int) -> NDArray[Any]:
     """Slice the last dimension of a superblock-unpacked array back to `original_cols`."""
     arr = np.asarray(values, dtype=np.float32)
     if original_cols < 0 or original_cols > arr.shape[-1]:
@@ -563,7 +579,7 @@ def unpad_superblock_rows(values: np.ndarray, original_cols: int) -> np.ndarray:
     return arr[..., :original_cols]
 
 
-def pack_q5_k(values: np.ndarray) -> np.ndarray:
+def pack_q5_k(values: NDArray[Any]) -> NDArray[Any]:
     """Pack float32 weights (last dim multiple of 256) into llama.cpp Q5_K blocks (176 B/block)."""
     arr = np.asarray(values, dtype=np.float32)
     if arr.shape[-1] % VALUES != 0:
@@ -608,7 +624,7 @@ def pack_q5_k(values: np.ndarray) -> np.ndarray:
     return out
 
 
-def pack_q6_k(values: np.ndarray) -> np.ndarray:
+def pack_q6_k(values: NDArray[Any]) -> NDArray[Any]:
     """Pack float32 weights (last dim multiple of 256) into llama.cpp Q6_K blocks (210 B/block)."""
     arr = np.asarray(values, dtype=np.float32)
     if arr.shape[-1] % VALUES != 0:
@@ -649,7 +665,7 @@ def pack_q6_k(values: np.ndarray) -> np.ndarray:
     return out
 
 
-def pack_q8_k(values: np.ndarray) -> np.ndarray:
+def pack_q8_k(values: NDArray[Any]) -> NDArray[Any]:
     """Pack float32 weights (last dim multiple of 256) into llama.cpp Q8_K blocks (292 B/block)."""
     arr = np.asarray(values, dtype=np.float32)
     if arr.shape[-1] % VALUES != 0:
@@ -677,7 +693,7 @@ MXFP4_BLOCK_ELEMENTS = 32
 MXFP4_BLOCK_BYTES = 17
 
 
-def mxfp4(b):
+def mxfp4(b: Any) -> NDArray[Any]:
     """17 bytes: e (uint8 E8M0 shared exponent), qs[16] (packed FP4 E2M1 nibbles).
 
     Decodes 32 float32 weights per block using the repository's canonical OCP MXFP4
@@ -705,7 +721,7 @@ def mxfp4(b):
     return out.astype(np.float32, copy=False)
 
 
-def read_mxfp4(raw):
+def read_mxfp4(raw: Buffer) -> NDArray[Any]:
     """Read raw interleaved GGML MXFP4 (type 39) bytes into a 1D float32 array.
 
     Validates that the buffer length is a multiple of 17 bytes and processes

@@ -32,7 +32,7 @@ type AstNode = Record<string, any> & { type: string };
 // (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
 const tree = treeOf();
-const linked = windowed("forward.ts", { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)) as string[], more: ["jobs.ts", "built/facts/architectures.ts", "built/facts/blocks.ts"] } as Parameters<typeof windowed>[1]);  // (T628.1: Python's facts, scripts/python_facts.py)
+const linked = windowed("forward.ts", { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)) as string[], more: ["jobs.ts", "jobs-work.ts", "jobs-packed.ts", "built/facts/architectures.ts", "built/facts/blocks.ts"] } as Parameters<typeof windowed>[1]);  // (T628.1: Python's facts, scripts/python_facts.py)
 const modules = linked.there;
 const programs = new Map<string, AstNode>([...linked.files].map(([name, { program }]) => [name, program as AstNode]));
 

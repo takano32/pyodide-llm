@@ -10,10 +10,8 @@ import type { Architecture } from "./architectures.ts";
 import { LAYER_KINDS } from "./kinds.ts";
 import { kindsHad, sizesOfForm } from "./sizes.ts";
 import { REASONS } from "./reasons.ts";
-import type { Header } from "./memory.ts";
-import type { Formed, Sizes } from "./sizes.ts";
-import type { CacheForm } from "./attention.ts";
-import type { Rows } from "./perlayer.ts";
+import type { CacheForm, Direct, Formed, Header, Sizes } from "./engine-types.ts";
+export type { Direct };
 import type { Dtype, Rotated } from "../contracts/form.ts";
 import type { Force, GpuPacking } from "../contracts/gpu/protocol.ts";
 import type { Alone, CpuSpeed, Usage } from "../contracts/messages.ts";
@@ -41,17 +39,6 @@ export type Hole = [number, number];
 // is faster here (the page keeps it). T334.3: rows, what reads the rows of a table of every layer's inputs (a Gemma
 // 4's) from where the model is kept, where the table is neither in the memory nor on the GPU (place() leaves its
 // offsets as they are in the checkpoint then: its stretch is one of the holes, gpuOnlyWeights()'s apart)
-export type Direct = {
-  stored: number;
-  size: number;
-  place(offset: number): number;
-  rows?: Rows;
-  layerWeights: number;
-  cpu: CpuSpeed | undefined;
-  usage: Usage;
-  onLost?(why: string): void;
-  verdict?: Alone;
-};
 // T156: the weights of a model on the GPU alone as they come (what gpuOnlyWeights() returns)
 
 // ---- T156: a model on the GPU alone. Where the layers could not be held twice (in this memory and on the GPU), the
@@ -184,10 +171,31 @@ export const placer = (holes: Hole[]) => (offset: number) => holes.reduce((at, [
  * matrices and what the forward pass puts after that (footprint with direct); gpu: gpuBytes. Returns { mode: "both" |
  * "gpu" | "cpu", gpuRoom } */
 export const BOTH_ON_8 = 6.5 * 2 ** 30;
+/** T3157.3.2: normalize reported navigator.deviceMemory to a positive finite GiB value (default 4). */
+export const normalizeDeviceMemoryGiB = (raw: number | undefined): number =>
+  typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 4;
+/** T3157.3.2: allowed total placement byte budget for a given deviceMemory GiB reading. */
+export const placementRoomBytes = (deviceMemory?: number): number => {
+  const mem = normalizeDeviceMemoryGiB(deviceMemory);
+  return mem >= 8 ? BOTH_ON_8 : (mem * 2 ** 30) / 2;
+};
+/** T3157.3.2: shared human-readable CPU SIMD backend label builder (mirrors worker_load_plan.py). */
+export function formatCpuBackendLabel(opts: {
+  int8: boolean;
+  tabled: boolean;
+  woKind?: string;
+  woLayers?: boolean;
+  relaxed: boolean;
+  wide: boolean;
+}): string {
+  const said = opts.tabled ? "llama.cpp's blocks" : opts.woKind && !opts.woLayers && opts.woKind !== "f32" ? opts.woKind : "int8";
+  return (opts.int8 ? `SIMD kernels, ${said}${opts.relaxed ? ", relaxed SIMD" : ""}` : "SIMD kernels, float32") +
+    (opts.wide ? ", 64-bit memory" : "");
+}
 export type PlacementInput = { cpu: number; gpuOnly?: number; gpu: number; deviceMemory?: number; eligible?: boolean; forced?: boolean };
 export function weightsPlace({ cpu, gpuOnly, gpu, deviceMemory = 4, eligible = false, forced = false }: PlacementInput): Place {
-  const mem = Number.isFinite(deviceMemory) ? deviceMemory : 4;
-  const room = mem >= 8 ? BOTH_ON_8 : (mem * 2 ** 30) / 2;
+  const mem = normalizeDeviceMemoryGiB(deviceMemory);
+  const room = placementRoomBytes(mem);
   if (forced && eligible) return { mode: "gpu" };
   if (cpu + gpu <= room) return { mode: "both", gpuRoom: room - cpu };
   if (eligible && (mem >= 8 || (gpuOnly ?? Infinity) + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
@@ -212,8 +220,8 @@ export type PlacementTelemetry = {
 /** T1329: Build quantitative memory placement telemetry and a structured diagnostic log line. */
 export function formatPlacementTelemetry(input: PlacementInput, place: Place = weightsPlace(input)): PlacementTelemetry {
   const GiB = 2 ** 30;
-  const deviceMemoryGiB = input.deviceMemory ?? 4;
-  const thresholdBytes = deviceMemoryGiB >= 8 ? BOTH_ON_8 : (deviceMemoryGiB * GiB) / 2;
+  const deviceMemoryGiB = normalizeDeviceMemoryGiB(input.deviceMemory);
+  const thresholdBytes = placementRoomBytes(deviceMemoryGiB);
   const cpuGiB = input.cpu / GiB;
   const gpuGiB = input.gpu / GiB;
   const combinedGiB = (input.cpu + input.gpu) / GiB;

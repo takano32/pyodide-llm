@@ -9,15 +9,30 @@ Vocos/WavTokenizer codec LMs.
 
 from __future__ import annotations
 
-import io
-import wave
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
+
+_np_any: Any = np
+_EINSUM: Callable[..., NDArray[Any]] = _np_any.einsum
+
+from engine.audio_projectors import (
+    OmniAudioDecodeResult,
+    OmniAudioDecoderHook,
+    decode_omni_audio_tokens,
+)
+from engine.audio_projectors import (
+    extract_audio_tokens as extract_audio_tokens,
+)
+from engine.audio_projectors import (
+    write_wav_pcm16 as write_wav_pcm16,
+)
 
 
-def gelu(x: np.ndarray) -> np.ndarray:
+def gelu(x: NDArray[Any]) -> NDArray[Any]:
     """Fast GELU activation (tanh approximation)."""
     x = np.asarray(x, dtype=np.float32)
     c = np.float32(np.sqrt(2.0 / np.pi))
@@ -27,11 +42,11 @@ def gelu(x: np.ndarray) -> np.ndarray:
 
 
 def layer_norm_1d(
-    x: np.ndarray,
-    weight: np.ndarray,
-    bias: np.ndarray,
+    x: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any],
     eps: float = 1e-6,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Channel-wise LayerNorm over (C, L) tensor."""
     x = np.asarray(x, dtype=np.float32)
     mean = x.mean(axis=0, keepdims=True)
@@ -41,14 +56,14 @@ def layer_norm_1d(
 
 
 def conv1d_im2col(
-    x: np.ndarray,
-    weight: np.ndarray,
-    bias: np.ndarray | None = None,
+    x: NDArray[Any],
+    weight: NDArray[Any],
+    bias: NDArray[Any] | None = None,
     stride: int = 1,
     padding: int = 0,
     dilation: int = 1,
     groups: int = 1,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """1D convolution for (C_in, L) input and (C_out, C_in // groups, K) weight."""
     x = np.asarray(x, dtype=np.float32)
     weight = np.asarray(weight, dtype=np.float32)
@@ -81,7 +96,7 @@ def conv1d_im2col(
         out = w_mat @ c_mat
     elif groups == c_in == c_out:
         # Depthwise Conv1D: weight is (C, 1, K)
-        out = np.einsum("ck,ckl->cl", weight[:, 0, :], cols)
+        out = _EINSUM("ck,ckl->cl", weight[:, 0, :], cols)
     else:
         c_out_g = c_out // groups
         out = np.empty((c_out, l_out), dtype=np.float32)
@@ -95,21 +110,21 @@ def conv1d_im2col(
     return out.astype(np.float32, copy=False)
 
 
-def hann_window_periodic(length: int) -> np.ndarray:
+def hann_window_periodic(length: int) -> NDArray[Any]:
     """Periodic Hann window matching torch.hann_window(length, periodic=True)."""
     n = np.arange(length, dtype=np.float32)
     return (0.5 - 0.5 * np.cos(2.0 * np.pi * n / length)).astype(np.float32)
 
 
 def istft(
-    mag: np.ndarray,
-    phase: np.ndarray,
+    mag: NDArray[Any],
+    phase: NDArray[Any],
     n_fft: int,
     hop_length: int,
     win_length: int | None = None,
-    window: np.ndarray | None = None,
+    window: NDArray[Any] | None = None,
     center: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Inverse STFT with overlap-add synthesis from magnitude and phase (n_fft//2+1, T)."""
     mag = np.asarray(mag, dtype=np.float32)
     phase = np.asarray(phase, dtype=np.float32)
@@ -152,17 +167,17 @@ def istft(
 class ConvNeXtBlock1D:
     """Vocos / WavTokenizer ConvNeXt-1D residual block."""
 
-    dwconv_weight: np.ndarray  # (C, 1, K)
-    dwconv_bias: np.ndarray  # (C,)
-    norm_weight: np.ndarray  # (C,)
-    norm_bias: np.ndarray  # (C,)
-    pwconv1_weight: np.ndarray  # (H, C)
-    pwconv1_bias: np.ndarray  # (H,)
-    pwconv2_weight: np.ndarray  # (C, H)
-    pwconv2_bias: np.ndarray  # (C,)
-    gamma: np.ndarray | None = None  # (C,)
+    dwconv_weight: NDArray[Any]  # (C, 1, K)
+    dwconv_bias: NDArray[Any]  # (C,)
+    norm_weight: NDArray[Any]  # (C,)
+    norm_bias: NDArray[Any]  # (C,)
+    pwconv1_weight: NDArray[Any]  # (H, C)
+    pwconv1_bias: NDArray[Any]  # (H,)
+    pwconv2_weight: NDArray[Any]  # (C, H)
+    pwconv2_bias: NDArray[Any]  # (C,)
+    gamma: NDArray[Any] | None = None  # (C,)
 
-    def __call__(self, x: np.ndarray) -> np.ndarray:
+    def __call__(self, x: NDArray[Any]) -> NDArray[Any]:
         residual = x
         k = self.dwconv_weight.shape[2]
         h = conv1d_im2col(
@@ -186,22 +201,22 @@ class ConvNeXtBlock1D:
 class VocosCodecDecoder:
     """Vocos / WavTokenizer audio codec token decoder."""
 
-    codebook: np.ndarray  # (V, D_in)
-    embed_weight: np.ndarray  # (C, D_in, K)
-    embed_bias: np.ndarray  # (C,)
-    norm_in_weight: np.ndarray  # (C,)
-    norm_in_bias: np.ndarray  # (C,)
+    codebook: NDArray[Any]  # (V, D_in)
+    embed_weight: NDArray[Any]  # (C, D_in, K)
+    embed_bias: NDArray[Any]  # (C,)
+    norm_in_weight: NDArray[Any]  # (C,)
+    norm_in_bias: NDArray[Any]  # (C,)
     blocks: Sequence[ConvNeXtBlock1D]
-    norm_out_weight: np.ndarray  # (C,)
-    norm_out_bias: np.ndarray  # (C,)
-    head_weight: np.ndarray  # (n_fft + 2, C)
-    head_bias: np.ndarray  # (n_fft + 2,)
+    norm_out_weight: NDArray[Any]  # (C,)
+    norm_out_bias: NDArray[Any]  # (C,)
+    head_weight: NDArray[Any]  # (n_fft + 2, C)
+    head_bias: NDArray[Any]  # (n_fft + 2,)
     n_fft: int = 1024
     hop_length: int = 256
     sample_rate: int = 24000
     max_mag: float = 1e2
 
-    def decode_tokens(self, tokens: Sequence[int] | np.ndarray) -> np.ndarray:
+    def decode_tokens(self, tokens: Sequence[int] | NDArray[Any]) -> NDArray[Any]:
         idx = np.asarray(tokens, dtype=np.int64)
         if idx.ndim != 1 or idx.size == 0:
             raise ValueError("tokens must be a non-empty 1D sequence")
@@ -225,10 +240,8 @@ class VocosCodecDecoder:
         self,
         audio_token_start: int,
         codebook_size: int,
-    ) -> object:
+    ) -> OmniAudioDecoderHook:
         """Create an ``OmniAudioDecoderHook`` bound to this decoder instance."""
-        from engine.audio_projectors import OmniAudioDecoderHook
-
         return OmniAudioDecoderHook(
             audio_token_start=audio_token_start,
             codebook_size=codebook_size,
@@ -237,39 +250,14 @@ class VocosCodecDecoder:
         )
 
 
-def extract_audio_tokens(
-    token_ids: Sequence[int],
-    audio_token_start: int,
-    codebook_size: int,
-) -> list[int]:
-    """Filter LM token IDs to codec indices in [0, codebook_size)."""
-    end = audio_token_start + codebook_size
-    return [int(t - audio_token_start) for t in token_ids if audio_token_start <= t < end]
-
-
-def write_wav_pcm16(waveform: np.ndarray, sample_rate: int = 24000) -> bytes:
-    """Encode a 1D float32 waveform in [-1, 1] as 16-bit mono PCM WAV bytes."""
-    wf = np.clip(np.asarray(waveform, dtype=np.float32), -1.0, 1.0)
-    pcm = np.round(wf * 32767.0).astype("<i2")
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(sample_rate)
-        w.writeframes(pcm.tobytes())
-    return buf.getvalue()
-
-
 def create_omni_decoder_hook(
     audio_token_start: int,
     codebook_size: int,
     *,
     decoder: VocosCodecDecoder | None = None,
     sample_rate: int = 24000,
-) -> object:
+) -> OmniAudioDecoderHook:
     """Construct an ``OmniAudioDecoderHook`` backed by ``engine.tts``."""
-    from engine.audio_projectors import OmniAudioDecoderHook
-
     eff_sr = decoder.sample_rate if decoder is not None else sample_rate
     return OmniAudioDecoderHook(
         audio_token_start=audio_token_start,
@@ -287,10 +275,8 @@ def decode_omni_tokens(
     decoder: VocosCodecDecoder | None = None,
     sample_rate: int = 24000,
     return_wav: bool = False,
-) -> object:
+) -> OmniAudioDecodeResult:
     """Decode Omni LLM audio output tokens via ``engine.audio_projectors.decode_omni_audio_tokens``."""
-    from engine.audio_projectors import decode_omni_audio_tokens
-
     eff_sr = decoder.sample_rate if decoder is not None else sample_rate
     return decode_omni_audio_tokens(
         token_ids,

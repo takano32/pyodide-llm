@@ -124,6 +124,178 @@ const katexWoff2Only = (): Plugin => ({
   },
 });
 
+/**
+ * T3155.2.2: Share heavy runtime modules across independent Vite worker sub-builds by emitting
+ * canonical chunks with allow-extension signatures and matching codeSplitting groups so every
+ * non-GPU worker produces the identical content hash (required by coi.js family deduplication
+ * in tests/checks/dist-check.ts).
+ * The GPU worker (`src/runtime/gpu.ts`) is excluded because dist-check's keysSaid() evaluates
+ * `gpu.<hash>.js` as a self-contained script with no top-level static imports.
+ */
+const WORKER_SHARED_CHUNKS: ReadonlyArray<{
+  readonly name: string;
+  readonly entrySuffix: string;
+  readonly memberSuffixes: readonly string[];
+}> = [
+  { name: "wgsl-bundle", entrySuffix: "/src/runtime/shaders/wgsl-bundle.ts", memberSuffixes: ["/src/runtime/shaders/wgsl-bundle.ts"] },
+  { name: "pipeline-cache", entrySuffix: "/src/runtime/gpu/pipeline-cache.ts", memberSuffixes: ["/src/runtime/gpu/pipeline-cache.ts"] },
+  { name: "worker-failure", entrySuffix: "/src/runtime/failure.ts", memberSuffixes: ["/src/runtime/failure.ts"] },
+  { name: "worker-built", entrySuffix: "/src/runtime/built.ts", memberSuffixes: ["/src/runtime/built.ts"] },
+  { name: "worker-updated", entrySuffix: "/src/runtime/updated.ts", memberSuffixes: ["/src/runtime/updated.ts"] },
+  {
+    name: "worker-jobs",
+    entrySuffix: "/src/runtime/jobs.ts",
+    memberSuffixes: ["/src/runtime/jobs.ts", "/src/runtime/jobs-work.ts", "/src/runtime/jobs-packed.ts", "/src/runtime/built/facts/blocks.ts"],
+  },
+  { name: "forward-classic-ops", entrySuffix: "/src/runtime/forward/classic-ops.ts", memberSuffixes: ["/src/runtime/forward/classic-ops.ts"] },
+  { name: "forward-ergo", entrySuffix: "/src/runtime/forward/ergo.ts", memberSuffixes: ["/src/runtime/forward/ergo.ts"] },
+  { name: "forward-sparse-attn", entrySuffix: "/src/runtime/forward/sparse-attn.ts", memberSuffixes: ["/src/runtime/forward/sparse-attn.ts"] },
+  { name: "shaders-vit", entrySuffix: "/src/runtime/shaders/vit.ts", memberSuffixes: ["/src/runtime/shaders/vit.ts"] },
+  { name: "shaders-moe", entrySuffix: "/src/runtime/shaders/moe.ts", memberSuffixes: ["/src/runtime/shaders/moe.ts"] },
+  { name: "shaders-mxfp4", entrySuffix: "/src/runtime/shaders/mxfp4.ts", memberSuffixes: ["/src/runtime/shaders/mxfp4.ts"] },
+  { name: "shaders-sparse-attn", entrySuffix: "/src/runtime/shaders/sparse-attn.ts", memberSuffixes: ["/src/runtime/shaders/sparse-attn.ts"] },
+];
+
+const SHADERS_ENGINE_VIRTUAL = "\0worker-shaders-engine";
+const SHADERS_ENGINE_MODULES: readonly string[] = [
+  "common.ts",
+  "superblocks.ts",
+  "prompttiles.ts",
+  "prompt.ts",
+  "steps.ts",
+  "stateful.ts",
+  "attention.ts",
+  "attentionvec.ts",
+  "fused.ts",
+  "fuseddp4a.ts",
+  "run.ts",
+  "halves.ts",
+  "sample.ts",
+  "rotate.ts",
+  "mlx4.ts",
+  "gated-residual.ts",
+  "kv-q8-0.ts",
+  "kv-q4-0.ts",
+  "mla.ts",
+  "llama4.ts",
+  "extended-kernels-1.ts",
+  "extended-kernels-2.ts",
+  "engine.ts",
+];
+const SHADERS_ENGINE_SUFFIXES: readonly string[] = SHADERS_ENGINE_MODULES.map(
+  (file) => `/src/runtime/shaders/${file}`,
+);
+
+const inputMatchesSuffix = (input: unknown, suffix: string): boolean => {
+  const check = (entry: string) => entry.replace(/\\/g, "/").endsWith(suffix);
+  if (typeof input === "string") return check(input);
+  if (Array.isArray(input)) return input.some((item) => typeof item === "string" && check(item));
+  if (input && typeof input === "object") {
+    return Object.values(input).some((item) => typeof item === "string" && check(item));
+  }
+  return false;
+};
+
+type ChunkModuleInfo = {
+  readonly id: string;
+  readonly isEntry: boolean;
+  readonly importers: readonly string[];
+  readonly dynamicImporters: readonly string[];
+};
+
+const isInsideGpuWorkerGraph = (
+  moduleId: string,
+  getModuleInfo: (id: string) => ChunkModuleInfo | null,
+): boolean => {
+  const visited = new Set<string>();
+  const stack = [moduleId];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!current || visited.has(current)) continue;
+    visited.add(current);
+    const info = getModuleInfo(current);
+    if (!info) continue;
+    if (info.isEntry && info.id.replace(/\\/g, "/").endsWith("/src/runtime/gpu.ts")) {
+      return true;
+    }
+    for (const imp of info.importers) stack.push(imp);
+    for (const imp of info.dynamicImporters) stack.push(imp);
+  }
+  return false;
+};
+
+const workerSharedChunks = (): Plugin => {
+  let skipForGpu = false;
+  const emitted = new Set<string>();
+  return {
+    name: "worker-shared-chunks",
+    buildStart(options) {
+      skipForGpu = inputMatchesSuffix(options.input, "/src/runtime/gpu.ts");
+      emitted.clear();
+    },
+    resolveId(id) {
+      if (id === SHADERS_ENGINE_VIRTUAL) return SHADERS_ENGINE_VIRTUAL;
+      return null;
+    },
+    load(id) {
+      if (id !== SHADERS_ENGINE_VIRTUAL) return null;
+      return SHADERS_ENGINE_MODULES.map((file) => {
+        const abs = path.join(ROOT, "src", "runtime", "shaders", file).replace(/\\/g, "/");
+        return `export * from ${JSON.stringify(abs)};`;
+      }).join("\n");
+    },
+    transform(code, id) {
+      if (skipForGpu) return null;
+      const normalized = id.replace(/\\/g, "/");
+      if (
+        normalized.endsWith("/src/runtime/shaders/key.ts") ||
+        normalized.endsWith("/src/runtime/shaders.ts")
+      ) {
+        return {
+          code: `import ${JSON.stringify(SHADERS_ENGINE_VIRTUAL)};\n${code}`,
+          map: null,
+        };
+      }
+      return null;
+    },
+    moduleParsed(info) {
+      if (skipForGpu) return;
+      if (info.id === SHADERS_ENGINE_VIRTUAL && !emitted.has("shaders-engine")) {
+        emitted.add("shaders-engine");
+        this.emitFile({
+          type: "chunk",
+          id: SHADERS_ENGINE_VIRTUAL,
+          name: "shaders-engine",
+          preserveSignature: "allow-extension",
+        });
+        return;
+      }
+      const normalized = info.id.replace(/\\/g, "/");
+      for (const spec of WORKER_SHARED_CHUNKS) {
+        if (normalized.endsWith(spec.entrySuffix) && !emitted.has(spec.name)) {
+          emitted.add(spec.name);
+          this.emitFile({
+            type: "chunk",
+            id: info.id,
+            name: spec.name,
+            preserveSignature: "allow-extension",
+          });
+          return;
+        }
+      }
+    },
+    generateBundle(_options, bundle) {
+      if (skipForGpu) return;
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (item.type !== "chunk" || !item.isEntry || !emitted.has(item.name)) continue;
+        if (item.moduleIds.length === 0) {
+          delete bundle[fileName];
+        }
+      }
+    },
+  };
+};
+
 export default defineConfig({
   base: "/pyodide-llm/",
   plugins: [katexWoff2Only(), codegenAssets(), pythonArchives(), preact(), htmlPages()],
@@ -144,6 +316,8 @@ export default defineConfig({
           if (fid.includes("@shikijs/core") || fid.includes("/shiki/dist/core")) return "_astro/shiki-core.[hash].js";
           if (fid.includes("@shikijs/engine-javascript") || fid.includes("/shiki/dist/engine-javascript")) return "_astro/shiki-engine-js.[hash].js";
           if (fid.endsWith("/src/bench.ts")) return "_astro/bench-entry.[hash].js";
+          if (fid.endsWith("/catalog/generated/recipes.json")) return "_astro/recipes-entry.[hash].js";
+          if (chunk.name === "catalog-index") return "_astro/models.[hash].js";
           return "_astro/[name].[hash].js";
         },
         assetFileNames: "_astro/[name].[hash][extname]",
@@ -166,15 +340,37 @@ export default defineConfig({
   },
   worker: {
     format: "es",
+    plugins: () => [workerSharedChunks()],
     rolldownOptions: {
       output: {
         minify: false,
+        minifyInternalExports: false,
         entryFileNames: (chunk) =>
           chunk.facadeModuleId?.includes("/runtime/benchmark/")
             ? "_astro/benchmark-[name].[hash].js"
             : "_astro/[name].[hash].js",
         chunkFileNames: "_astro/[name].[hash].js",
         assetFileNames: "_astro/[name].[hash][extname]",
+        codeSplitting: {
+          groups: [
+            ...WORKER_SHARED_CHUNKS.map((spec) => ({
+              name: (moduleId: string, ctx: { getModuleInfo: (id: string) => ChunkModuleInfo | null }) => {
+                const normalized = moduleId.replace(/\\/g, "/");
+                if (!spec.memberSuffixes.some((suffix) => normalized.endsWith(suffix))) return null;
+                return isInsideGpuWorkerGraph(moduleId, (id) => ctx.getModuleInfo(id)) ? null : spec.name;
+              },
+            })),
+            {
+              name: (moduleId: string, ctx: { getModuleInfo: (id: string) => ChunkModuleInfo | null }) => {
+                const normalized = moduleId.replace(/\\/g, "/");
+                if (moduleId !== SHADERS_ENGINE_VIRTUAL && !SHADERS_ENGINE_SUFFIXES.some((suffix) => normalized.endsWith(suffix))) {
+                  return null;
+                }
+                return isInsideGpuWorkerGraph(moduleId, (id) => ctx.getModuleInfo(id)) ? null : "shaders-engine";
+              },
+            },
+          ],
+        },
       },
     },
   },

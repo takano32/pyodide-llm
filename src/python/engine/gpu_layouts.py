@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Literal, TypeGuard
+from typing import Literal, TypeGuard, cast
 
 __all__ = [
     "LAYOUT_BY_SIGNATURE",
@@ -65,11 +65,13 @@ class BindGroupBindingSpec:
             raise ValueError(
                 f"binding must be an integer in [0, {MAX_BINDING_INDEX - 1}], got {self.binding!r}"
             )
-        if not isinstance(self.buffer_type, str) or self.buffer_type not in _VALID_BUFFER_TYPES:
+        raw_buffer_type = cast(object, self.buffer_type)
+        if not isinstance(raw_buffer_type, str) or raw_buffer_type not in _VALID_BUFFER_TYPES:
             raise ValueError(
                 f"buffer_type must be one of {_VALID_BUFFER_TYPES}, got {self.buffer_type!r}"
             )
-        if not isinstance(self.role, str):
+        raw_role = cast(object, self.role)
+        if not isinstance(raw_role, str):
             raise TypeError(f"role must be a str, got {type(self.role).__name__}")
 
     @property
@@ -90,17 +92,21 @@ class PipelineLayoutSpec:
     bindings: tuple[BindGroupBindingSpec, ...]
 
     def __post_init__(self) -> None:
-        if not isinstance(self.name, str) or not self.name.strip():
+        raw_name = cast(object, self.name)
+        if not isinstance(raw_name, str) or not raw_name.strip():
             raise ValueError("PipelineLayoutSpec.name must be a non-empty string")
-        if not isinstance(self.description, str):
+        raw_description = cast(object, self.description)
+        if not isinstance(raw_description, str):
             raise TypeError(
                 f"PipelineLayoutSpec.description must be a str, got {type(self.description).__name__}"
             )
-        if not isinstance(self.bindings, tuple) or not self.bindings:
+        raw_bindings = cast(object, self.bindings)
+        if not isinstance(raw_bindings, tuple) or not raw_bindings:
             raise ValueError("PipelineLayoutSpec.bindings must be a non-empty tuple of BindGroupBindingSpec")
         seen: set[int] = set()
         for item in self.bindings:
-            if not isinstance(item, BindGroupBindingSpec):
+            raw_item = cast(object, item)
+            if not isinstance(raw_item, BindGroupBindingSpec):
                 raise TypeError(
                     f"PipelineLayoutSpec.bindings elements must be BindGroupBindingSpec, got {type(item).__name__}"
                 )
@@ -168,7 +174,8 @@ LAYOUT_BY_SIGNATURE: dict[str, PipelineLayoutSpec] = {
 
 def strip_wgsl_comments(code: str, *, max_bytes: int = MAX_WGSL_SOURCE_BYTES) -> str:
     """Remove WGSL line and block comments before scanning bindings."""
-    if not isinstance(code, str):
+    raw_code = cast(object, code)
+    if not isinstance(raw_code, str):
         raise TypeError(f"code must be a str, got {type(code).__name__}")
     if not _is_positive_int(max_bytes):
         raise ValueError(f"max_bytes must be a positive integer, got {max_bytes!r}")

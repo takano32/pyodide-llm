@@ -4,9 +4,11 @@ from __future__ import annotations
 import json
 import math
 import time
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.grammar import (
     JsonSchemaGrammar,
@@ -22,14 +24,14 @@ from engine.sampler import NumpySampler, Sampling
 from engine.schema_record import encode_record, option_rows
 
 
-def _extract_vocab_index(tokenizer) -> VocabIndex:
+def _extract_vocab_index(tokenizer: Any) -> VocabIndex:
     """Build a VocabIndex from any tokenizer exposing vocab/id_to_token/decode."""
     eos_id = getattr(tokenizer, "eos_id", None)
     if eos_id is None:
         eos_id = getattr(tokenizer, "eos_token_id", None)
     raw_vocab = getattr(tokenizer, "vocab", None)
     if isinstance(raw_vocab, (list, tuple)):
-        return VocabIndex(raw_vocab, eos_token_id=eos_id)
+        return VocabIndex(list(cast(list[Any] | tuple[Any, ...], raw_vocab)), eos_token_id=eos_id)
     vocab_size = getattr(tokenizer, "vocab_size", None)
     if isinstance(vocab_size, int) and vocab_size > 0:
         if hasattr(tokenizer, "id_to_token"):
@@ -41,7 +43,7 @@ def _extract_vocab_index(tokenizer) -> VocabIndex:
     raise ValueError("tokenizer must expose vocab list, id_to_token(), or decode() with vocab_size")
 
 
-def _encode_prompt(tokenizer, record: dict[str, Any]) -> list[int]:
+def _encode_prompt(tokenizer: Any, record: dict[str, Any]) -> list[int]:
     if hasattr(tokenizer, "encode"):
         prompt = json.dumps(record, ensure_ascii=False, sort_keys=True)
         ids = tokenizer.encode(prompt)
@@ -51,7 +53,7 @@ def _encode_prompt(tokenizer, record: dict[str, Any]) -> list[int]:
     return [int(bos) if bos is not None else 0]
 
 
-def _next_logits(model, token: int, pos: int) -> np.ndarray:
+def _next_logits(model: Any, token: int, pos: int) -> NDArray[np.float32]:
     if hasattr(model, "forward"):
         out = model.forward(int(token), pos)
     elif callable(model):
@@ -62,7 +64,7 @@ def _next_logits(model, token: int, pos: int) -> np.ndarray:
 
 
 def evaluate_decision_constrained(
-    model,
+    model: Any,
     record: dict[str, Any],
     *,
     json_schema: dict[str, Any] | None = None,
@@ -72,7 +74,8 @@ def evaluate_decision_constrained(
     fallback_unconstrained: bool = False,
 ) -> dict[str, Any]:
     """Run JSON Schema constrained sampling for a /decide/ record using grammar.py + sampler.py."""
-    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
+    raw_max_tokens = cast(object, max_tokens)
+    if isinstance(raw_max_tokens, bool) or not isinstance(raw_max_tokens, int) or raw_max_tokens <= 0:
         raise ValueError(f"max_tokens must be a positive integer, got {max_tokens!r}")
     try:
         schema = json_schema if json_schema is not None else schema_from_questions(record.get("questions", []))
@@ -100,7 +103,7 @@ def evaluate_decision_constrained(
     mask_time_ns = 0
     mask_calls = 0
 
-    def logit_mask(_history, _written):
+    def logit_mask(_history: list[int], _written: list[int]) -> NDArray[Any]:
         nonlocal mask_time_ns, mask_calls
         t0 = time.perf_counter_ns()
         mask = allowed_token_mask(grammar, state, vocab_index, eos_token_id=eos_id)
@@ -108,13 +111,16 @@ def evaluate_decision_constrained(
         mask_calls += 1
         return mask
 
-    draw = NumpySampler().drawing(active_sampling, active_rng, logit_mask=logit_mask)
+    sampler_obj: Any = NumpySampler()
+    draw: Callable[[NDArray[Any], list[int], list[int]], int] = sampler_obj.drawing(
+        active_sampling, active_rng, logit_mask=logit_mask
+    )
     prompt_ids = _encode_prompt(tokenizer, record)
     history = list(prompt_ids)
     written: list[int] = []
 
     pos = 0
-    logits = np.empty(vocab_index.size, dtype=np.float32)
+    logits: NDArray[np.float32] = np.empty(vocab_index.size, dtype=np.float32)
     for tok in prompt_ids:
         logits = _next_logits(model, tok, pos)
         pos += 1
@@ -123,7 +129,7 @@ def evaluate_decision_constrained(
     for _ in range(max_tokens):
         if state.is_complete() and eos_id is None:
             break
-        token_id = draw(logits, history, written)
+        token_id = int(draw(logits, history, written))
         if eos_id is not None and token_id == eos_id:
             break
         history.append(token_id)
@@ -165,7 +171,7 @@ def evaluate_decision_constrained(
 
 
 def _run_unconstrained_fallback(
-    model,
+    model: Any,
     record: dict[str, Any],
     *,
     reason: str,
@@ -178,20 +184,21 @@ def _run_unconstrained_fallback(
     eos_id = vocab_index.eos_token_id
     active_sampling = sampling if sampling is not None else Sampling(temperature=0.0)
     active_rng = rng if rng is not None else np.random.default_rng(0)
-    draw = NumpySampler().drawing(active_sampling, active_rng)
+    sampler_obj: Any = NumpySampler()
+    draw: Callable[[NDArray[Any], list[int], list[int]], int] = sampler_obj.drawing(active_sampling, active_rng)
 
     prompt_ids = _encode_prompt(tokenizer, record)
     history = list(prompt_ids)
     written: list[int] = []
     pos = 0
-    logits = np.empty(vocab_index.size, dtype=np.float32)
+    logits: NDArray[np.float32] = np.empty(vocab_index.size, dtype=np.float32)
     for tok in prompt_ids:
         logits = _next_logits(model, tok, pos)
         pos += 1
 
     pieces: list[str] = []
     for _ in range(min(max_tokens, 64)):
-        token_id = draw(logits, history, written)
+        token_id = int(draw(logits, history, written))
         if eos_id is not None and token_id == eos_id:
             break
         history.append(token_id)
@@ -223,13 +230,13 @@ def _run_unconstrained_fallback(
 
 
 def evaluate_decision(
-    model,
-    record: dict,
+    model: Any,
+    record: dict[str, Any],
     *,
     head_kind: str = "joint",
-    head=None,
+    head: Any = None,
     head_bytes: bytes | bytearray | memoryview | None = None,
-    head_config: dict | None = None,
+    head_config: dict[str, Any] | None = None,
     temperature: float = 1.0,
     enforce_schema: bool = False,
     json_schema: dict[str, Any] | None = None,
@@ -237,11 +244,13 @@ def evaluate_decision(
     rng: np.random.Generator | None = None,
     max_tokens: int = 256,
     fallback_unconstrained: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Evaluate a typed decision record using JointSchemaHead, PointerHead, or JSON Schema constrained sampling."""
-    if not isinstance(record, dict):
+    raw_record = cast(object, record)
+    if not isinstance(raw_record, dict):
         raise TypeError(f"record must be a dict, got {type(record).__name__}")
-    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature < 0:
+    raw_temp = cast(object, temperature)
+    if isinstance(raw_temp, bool) or not isinstance(raw_temp, (int, float)) or not math.isfinite(raw_temp) or raw_temp < 0:
         raise ValueError(f"temperature must be a finite non-negative number, got {temperature!r}")
     if enforce_schema or head_kind == "grammar":
         active_sampling = sampling if sampling is not None else Sampling(temperature=temperature)
@@ -256,13 +265,23 @@ def evaluate_decision(
         )
 
     if head_kind == "pointer":
-        ptr_head = head if head is not None else PointerHead.from_safetensors(head_bytes)
+        if head is not None:
+            ptr_head: PointerHead = head
+        else:
+            if head_bytes is None:
+                raise ValueError("head_bytes is required when head is not provided")
+            ptr_head = PointerHead.from_safetensors(head_bytes)
         return predict_decision(model, model.tokenizer, ptr_head, record, temperature=temperature)
 
     if head_kind != "joint":
         raise ValueError(f"Unknown decision head_kind: {head_kind!r}")
 
-    joint_head = head if head is not None else JointSchemaHead.from_safetensors(head_bytes, head_config or {})
+    if head is not None:
+        joint_head: JointSchemaHead = head
+    else:
+        if head_bytes is None:
+            raise ValueError("head_bytes is required when head is not provided")
+        joint_head = JointSchemaHead.from_safetensors(head_bytes, head_config or {})
     encoded = encode_record(model.tokenizer, record)
     if hasattr(model, "hidden_states"):
         hidden_states = np.asarray(model.hidden_states(encoded.input_ids, pos=0), dtype=np.float32)
@@ -291,50 +310,64 @@ def _extract_question_summaries(
     raw_result: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], float]:
     """Normalize evaluate_decision() output into per-question probabilities and mean confidence."""
-    raw_q_field = record.get("questions", [])
+    raw_q_field: Any = record.get("questions", [])
+    questions: list[dict[str, Any]]
     if isinstance(raw_q_field, dict):
-        questions = [{"name": k, **v} for k, v in raw_q_field.items() if isinstance(v, dict)]
+        q_dict = cast(dict[Any, Any], raw_q_field)
+        questions = [{"name": k, **cast(dict[str, Any], v)} for k, v in q_dict.items() if isinstance(v, dict)]
     else:
         questions = list(raw_q_field)
     summaries: list[dict[str, Any]] = []
     confidences: list[float] = []
 
-    raw_questions = raw_result.get("questions") if isinstance(raw_result, dict) else None
-    raw_probs_map = raw_result.get("probabilities") if isinstance(raw_result, dict) else None
+    raw_result_obj = cast(object, raw_result)
+    is_result_dict = isinstance(raw_result_obj, dict)
+    raw_questions: Any = raw_result.get("questions") if is_result_dict else None
+    raw_probs_map: Any = raw_result.get("probabilities") if is_result_dict else None
 
     for idx, q in enumerate(questions):
         name = str(q.get("name", f"q{idx}"))
         q_type = str(q.get("type", "choice"))
-        raw_opts = q.get("options")
+        raw_opts: Any = q.get("options")
         if not raw_opts and isinstance(q.get("criteria"), dict):
             raw_opts = sorted(str(k) for k in q["criteria"])
         options = [str(o) for o in (raw_opts or (["yes", "no"] if q_type == "noul" else ["0", "1"]))]
 
         probs: list[float] | None = None
-        if isinstance(raw_questions, list) and idx < len(raw_questions):
-            item = raw_questions[idx]
-            if isinstance(item, dict) and isinstance(item.get("probabilities"), (list, tuple)):
-                probs = [float(x) for x in item["probabilities"]]
+        if isinstance(raw_questions, list):
+            rq_list = cast(list[Any], raw_questions)
+            if idx < len(rq_list):
+                item: Any = rq_list[idx]
+                if isinstance(item, dict):
+                    item_dict = cast(dict[str, Any], item)
+                    if isinstance(item_dict.get("probabilities"), (list, tuple)):
+                        item_probs = cast(list[Any] | tuple[Any, ...], item_dict["probabilities"])
+                        probs = [float(x) for x in item_probs]
         elif isinstance(raw_probs_map, dict) and name in raw_probs_map:
-            val = raw_probs_map[name]
+            val: Any = cast(dict[str, Any], raw_probs_map)[name]
             if isinstance(val, dict):
-                probs = [float(val.get(opt, 0.0)) for opt in options]
+                val_dict = cast(dict[str, Any], val)
+                probs = [float(val_dict.get(opt, 0.0)) for opt in options]
             elif isinstance(val, (list, tuple)):
-                probs = [float(x) for x in val]
-        elif isinstance(raw_result, dict) and name in raw_result:
+                val_seq = cast(list[Any] | tuple[Any, ...], val)
+                probs = [float(x) for x in val_seq]
+        elif is_result_dict and name in raw_result:
             val = raw_result[name]
-            if isinstance(val, dict) and isinstance(val.get("probabilities"), (list, tuple)):
-                probs = [float(x) for x in val["probabilities"]]
+            if isinstance(val, dict) and isinstance(cast(dict[str, Any], val).get("probabilities"), (list, tuple)):
+                val_probs = cast(list[Any] | tuple[Any, ...], cast(dict[str, Any], val)["probabilities"])
+                probs = [float(x) for x in val_probs]
             elif isinstance(val, dict):
-                probs = [float(val.get(opt, 0.0)) for opt in options]
+                val_dict = cast(dict[str, Any], val)
+                probs = [float(val_dict.get(opt, 0.0)) for opt in options]
             elif isinstance(val, (list, tuple)):
-                probs = [float(x) for x in val]
+                val_seq = cast(list[Any] | tuple[Any, ...], val)
+                probs = [float(x) for x in val_seq]
 
         if not probs or len(probs) != len(options):
             # Fallback to grammar parsed answer or uniform
-            parsed = raw_result.get("parsed") if isinstance(raw_result, dict) else None
+            parsed: Any = raw_result.get("parsed") if is_result_dict else None
             if isinstance(parsed, dict) and name in parsed:
-                chosen = str(parsed[name])
+                chosen = str(cast(dict[str, Any], parsed)[name])
                 probs = [1.0 if opt == chosen else 0.0 for opt in options]
             else:
                 u = 1.0 / max(1, len(options))
@@ -443,9 +476,10 @@ def evaluate_jsonl_batch(
             cancelled = True
             break
         try:
-            record = json.loads(raw_line)
-            if not isinstance(record, dict):
+            record_raw: Any = json.loads(raw_line)
+            if not isinstance(record_raw, dict):
                 raise ValueError("JSONL line must decode to a JSON object")
+            record = cast(dict[str, Any], record_raw)
         except Exception as exc:
             errors.append({"line": lineno, "error": str(exc), "raw": raw_line})
             if on_progress is not None:
@@ -458,7 +492,7 @@ def evaluate_jsonl_batch(
                 raw_out = eval_fn(record, temperature)
                 latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
                 questions, confidence = _extract_question_summaries(record, raw_out)
-                item = {
+                item: dict[str, Any] = {
                     "line": lineno,
                     "head_kind": head_kind,
                     "temperature": float(temperature),
@@ -556,9 +590,10 @@ def validate_questions_payload(raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise ValueError("Expected a JSON array of questions")
     out: list[dict[str, Any]] = []
-    for item in raw:
-        if not isinstance(item, dict):
+    for item_raw in cast(list[Any], raw):
+        if not isinstance(item_raw, dict):
             raise ValueError("Expected each question item to be an object")
+        item = cast(dict[str, Any], item_raw)
         name = item.get("name", "")
         qtype = item.get("type", "")
         prompt = item.get("prompt", "")
@@ -566,7 +601,9 @@ def validate_questions_payload(raw: Any) -> list[dict[str, Any]]:
         nullable = item.get("nullable", False)
         if not isinstance(name, str) or not isinstance(qtype, str) or not isinstance(prompt, str):
             raise ValueError("Question fields name/type/prompt must be strings")
-        if options is not None and (not isinstance(options, list) or not all(isinstance(o, str) for o in options)):
+        if options is not None and (
+            not isinstance(options, list) or not all(isinstance(o, str) for o in cast(list[Any], options))
+        ):
             raise ValueError("Question field options must be a list of strings")
         if not isinstance(nullable, bool):
             raise ValueError("Question field nullable must be a boolean")
@@ -576,6 +613,6 @@ def validate_questions_payload(raw: Any) -> list[dict[str, Any]]:
         normalized["prompt"] = prompt
         normalized["nullable"] = nullable
         if options is not None:
-            normalized["options"] = list(options)
+            normalized["options"] = list(cast(list[str], options))
         out.append(normalized)
     return out

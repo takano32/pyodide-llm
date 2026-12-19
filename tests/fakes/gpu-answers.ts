@@ -47,6 +47,7 @@ const pythonOf = () => (loaded ??= (async () => {
   const py = await loadPyodide();
   await py.loadPackage("numpy", { messageCallback: () => {} });
   placePython(py, treeOf());
+  py.FS.writeFile("reference_common.py", fs.readFileSync(new URL("../lib/reference_common.py", import.meta.url)));
   py.FS.writeFile("gpu_answers.py", fs.readFileSync(new URL("../gpu/gpu_answers.py", import.meta.url)));
   return py.pyimport("gpu_answers");
 })());

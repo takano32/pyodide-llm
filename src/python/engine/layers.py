@@ -23,27 +23,50 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import math
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
-from engine.classic_ops import (  # noqa: F401
-    DEFAULT_ALIBI_BIAS_MAX,
-    DEFAULT_XIELU_ALPHA_N,
-    DEFAULT_XIELU_ALPHA_P,
-    DEFAULT_XIELU_BETA,
-    DEFAULT_XIELU_EPS,
-    alibi_bias,
-    alibi_slopes,
-    quick_gelu,
-    relu2,
-    xielu,
+from engine.classic_ops import (
+    DEFAULT_ALIBI_BIAS_MAX as DEFAULT_ALIBI_BIAS_MAX,
+)
+from engine.classic_ops import (
+    DEFAULT_XIELU_ALPHA_N as DEFAULT_XIELU_ALPHA_N,
+)
+from engine.classic_ops import (
+    DEFAULT_XIELU_ALPHA_P as DEFAULT_XIELU_ALPHA_P,
+)
+from engine.classic_ops import (
+    DEFAULT_XIELU_BETA as DEFAULT_XIELU_BETA,
+)
+from engine.classic_ops import (
+    DEFAULT_XIELU_EPS as DEFAULT_XIELU_EPS,
+)
+from engine.classic_ops import (
+    alibi_bias as alibi_bias,
+)
+from engine.classic_ops import (
+    alibi_slopes as alibi_slopes,
+)
+from engine.classic_ops import (
+    quick_gelu as quick_gelu,
+)
+from engine.classic_ops import (
+    relu2 as relu2,
+)
+from engine.classic_ops import (
+    xielu as xielu,
 )
 from engine.layout import linear_widths
 from engine.proxy import plain
 
 
-def partial_rope(heads, cos, sin, rotary):
+def partial_rope(heads: NDArray[Any], cos: NDArray[Any], sin: NDArray[Any], rotary: int) -> NDArray[Any]:
     """GPT-NeoX rotates the first rotary values of every head and leaves the rest alone."""
     turned = rope(heads[:, :rotary], cos[:rotary // 2], sin[:rotary // 2])
     return np.concatenate([turned, heads[:, rotary:]], axis=1) if rotary < heads.shape[1] else turned
@@ -53,26 +76,26 @@ def partial_rope(heads, cos, sin, rotary):
 RMS_EPS = 1e-5
 
 
-def rmsnorm(x, weight=None, eps=RMS_EPS):
+def rmsnorm(x: np.ndarray[Any, Any], weight: np.ndarray[Any, Any] | None = None, eps: float = RMS_EPS) -> np.ndarray[Any, Any]:
     with np.errstate(over="ignore", invalid="ignore"):
         normed = x / np.sqrt(x.dot(x) / x.size + np.float32(eps))
         return normed if weight is None else weight * normed
 
 
-def head_norm(x, weight, eps=RMS_EPS):
+def head_norm(x: NDArray[Any], weight: NDArray[Any], eps: float = RMS_EPS) -> NDArray[Any]:
     """rmsnorm() of every head of x (heads one after another), all with the same weight of one head's size."""
     heads = x.reshape(-1, weight.size)
     return (weight * heads / np.sqrt((heads * heads).mean(axis=1, keepdims=True) + np.float32(eps))).reshape(-1)
 
 
-def head_layernorm(x, weight, eps=RMS_EPS):
+def head_layernorm(x: NDArray[Any], weight: NDArray[Any], eps: float = RMS_EPS) -> NDArray[Any]:
     """T3063: Cohere per-head LayerNorm without bias (heads one after another), all with the same weight of one head's size."""
     heads = x.reshape(-1, weight.size)
     centred = heads - heads.mean(axis=1, keepdims=True)
     return (weight * centred / np.sqrt((centred * centred).mean(axis=1, keepdims=True) + np.float32(eps))).reshape(-1)
 
 
-def layernorm(x, weight=None, bias=None, eps=RMS_EPS):
+def layernorm(x: NDArray[Any], weight: NDArray[Any] | None = None, bias: NDArray[Any] | None = None, eps: float = RMS_EPS) -> NDArray[Any]:
     """GPT-2/NeoX/StableLM/Cohere/OLMo LayerNorm: normalize by mean and variance, optional weight and bias."""
     centred = x - x.mean()
     normed = centred / np.sqrt(centred.dot(centred) / x.size + np.float32(eps))
@@ -83,7 +106,7 @@ def layernorm(x, weight=None, bias=None, eps=RMS_EPS):
     return normed
 
 
-def gelu(x):
+def gelu(x: Any) -> np.ndarray[Any, Any]:
     """GPT-2's gelu_new: the tanh approximation, written with exp so that the kernel can do the same.
     (T261: a Gemma's activations go past where float32's exp overflows, to an infinity that makes the 0 it should be:
     the same numbers as ever, without NumPy's warning of it.)"""
@@ -92,7 +115,7 @@ def gelu(x):
         return x * (1.0 / (1.0 + np.exp(-2.0 * inner)))
 
 
-def gelu_erf(x):
+def gelu_erf(x: Any) -> np.ndarray[Any, Any]:
     """T342: the exact GELU, x * (1 + erf(x / sqrt(2))) / 2 (transformers' "gelu", a Spark-X2.5's), written as the
     kernel computes it: erf by Abramowitz and Stegun's 7.1.26 (Handbook of Mathematical Functions, 1964: within 1.5e-7
     of erf everywhere), a polynomial in t = 1 / (1 + p z) times exp(-z * z), z = |x| / sqrt(2). For x of either sign
@@ -150,14 +173,14 @@ def gelu_erf(x):
 # (the numbers of these layers, FORM's "linear", are read by linear_form() in engine/layout.py)
 
 
-def silu(x):
+def silu(x: Any) -> np.ndarray[Any, Any]:
     return x / (1.0 + np.exp(-x))
 
 
 GPT_OSS_SWIGLU_ALPHA = 1.702
 
 
-def gpt_oss_swiglu(gate, up, limit=7.0, alpha=GPT_OSS_SWIGLU_ALPHA):
+def gpt_oss_swiglu(gate: Any, up: Any, limit: float = 7.0, alpha: float = GPT_OSS_SWIGLU_ALPHA) -> NDArray[Any]:
     """T3007.2: Clipped gpt-oss SwiGLU activation:
     gate_c = min(gate, limit), up_c = clamp(up, -limit, limit),
     out = (up_c + 1.0) * gate_c * sigmoid(alpha * gate_c)."""
@@ -169,18 +192,18 @@ def gpt_oss_swiglu(gate, up, limit=7.0, alpha=GPT_OSS_SWIGLU_ALPHA):
     return ((u + np.float32(1.0)) * g * sig).astype(np.float32, copy=False)
 
 
-def softplus(x):
+def softplus(x: NDArray[Any]) -> NDArray[Any]:
     """log(1 + exp(x)), and x itself past 20: torch's softplus as Qwen3.5 calls it."""
     return np.where(x > 20.0, x, np.log1p(np.exp(np.minimum(x, 20.0)))).astype(np.float32)
 
 
-def l2_heads(x, heads):
+def l2_heads(x: NDArray[Any], heads: int) -> NDArray[Any]:
     """Each of heads rows of x over its length: x / sqrt(sum(x * x) + 1e-6), the l2norm of the gated delta rule."""
     rows = x.reshape(heads, -1)
     return rows / np.sqrt((rows * rows).sum(axis=1, keepdims=True) + np.float32(1e-6))
 
 
-def delta_rule(state, q, k, v, beta, decay):
+def delta_rule(state: NDArray[Any], q: NDArray[Any], k: NDArray[Any], v: NDArray[Any], beta: NDArray[Any], decay: NDArray[Any]) -> NDArray[Any]:
     """One token of the gated delta rule: state (value heads, key_dim, value_dim) is updated in place, and what q reads
     of it is returned (value heads, value_dim). q and k: (value heads, key_dim), v: (value heads, value_dim), beta and
     decay (exp(g)): one of each a head."""
@@ -333,7 +356,7 @@ def delta_rule(state, q, k, v, beta, decay):
 # ggml/src/ggml-cpu/ops.cpp (12066 to 12140: times 1 / sqrt(block), then the butterflies of 1, 2, 4, ... apart).
 # A layer whose value heads outnumber its key heads needs no more: the fork turns that layer's output into Hugging
 # Face's order of heads before the signs (gdn_v_grouped), which is the order this engine computes in.
-def hadamard(x, block):
+def hadamard(x: Any, block: int) -> NDArray[Any]:
     """The normalized Walsh-Hadamard transform of every block values of x in turn (its last axis, a multiple of block
     long; block a power of two): x / sqrt(block), then sums and differences of values 1, 2, 4, ... apart, the order
     the kernel and the fork compute in. Its own inverse."""
@@ -348,24 +371,24 @@ def hadamard(x, block):
     return y.reshape(np.shape(x))
 
 
-def rotate(x, signs, block):
+def rotate(x: NDArray[Any], signs: NDArray[Any], block: int) -> NDArray[Any]:
     """R x of the rotated basis: the signs, then the transform. What a matrix of the file is multiplied by, and how a
     row of a matrix (or of the embedding) is stored: W R^-1 has the rows rotate(w)."""
     return hadamard(x * signs, block)
 
 
-def unrotate(z, signs, block):
+def unrotate(z: NDArray[Any], signs: NDArray[Any], block: int) -> NDArray[Any]:
     """R^-1 z: the transform, then the signs. A row of the embedding as the model reads it."""
     return hadamard(z, block) * signs
 
 
-def sign_bits(signs):
+def sign_bits(signs: Any) -> str:
     """A vector of +1 and -1 as the text the options carry: its bits (1 for -1, the first value the highest bit of the
     first byte) in hexadecimal."""
     return np.packbits(np.asarray(signs) < 0).tobytes().hex()
 
 
-def rotated_form(rotated, widths=()):
+def rotated_form(rotated: Any, widths: Iterable[int] = ()) -> dict[str, Any] | None:
     """The rotated basis of a model, FORM's "rotated", as {"block": the block of the transform, "signs": {width: a
     float32 vector of +1 and -1}}, from a dict of Python or of JavaScript whose signs are sign_bits() texts by the
     width (a text itself, as JSON's keys are). None for a model in its own basis. widths: the widths the model's
@@ -376,7 +399,7 @@ def rotated_form(rotated, widths=()):
     block = int(rotated["block"])
     if block < 1 or block & (block - 1):
         raise ValueError(f"The block of a rotated basis is a power of two, not {block}.")
-    signs = {}
+    signs: dict[int, NDArray[Any]] = {}
     for width, bits in dict(rotated["signs"]).items():
         width = int(width)
         raw = np.frombuffer(bytes.fromhex(str(bits)), dtype=np.uint8)
@@ -389,13 +412,13 @@ def rotated_form(rotated, widths=()):
     return {"block": block, "signs": signs}
 
 
-def rotated_widths(dim, q_dim, hidden_dim, linear=None):
+def rotated_widths(dim: int, q_dim: int, hidden_dim: int, linear: Mapping[str, Any] | None = None) -> list[int]:
     """The widths of what a model's matrices read: the residual stream, an attention's output (and a linear-attention
     layer's), the FFN's inside."""
     return sorted({dim, q_dim, hidden_dim} | ({linear_widths(linear)[2]} if linear else set()))
 
 
-def rope(x, cos, sin):
+def rope(x: NDArray[Any], cos: NDArray[Any], sin: NDArray[Any]) -> NDArray[Any]:
     # Rotate each pair (x[2i], x[2i+1]) of every head by the angle for this position
     pairs = x.reshape(-1, cos.size, 2)
     x0, x1 = pairs[..., 0], pairs[..., 1]
@@ -405,7 +428,7 @@ def rope(x, cos, sin):
     return out.reshape(-1, 2 * cos.size)
 
 
-def rope_frequencies(width, theta, scaling=None):
+def rope_frequencies(width: int, theta: float, scaling: Any = None) -> NDArray[np.float64]:
     """The angle per position of each pair of a head's first width values (float64), for the RoPE tables.
 
     scaling: config.json's rope_scaling, of three kinds (T258: and longrope's table, below). "linear" (T126: deepseek-coder): every pair turns factor times
@@ -437,7 +460,8 @@ def rope_frequencies(width, theta, scaling=None):
     if kind == "yarn":
         original = float(scaling["original_max_position_embeddings"])
         # the pair whose angle makes this many turns in the original context (a real number: the pairs slow down evenly)
-        pair = lambda turns: width * math.log(original / (turns * 2 * math.pi)) / (2 * math.log(theta))
+        def pair(turns: float) -> float:
+            return width * math.log(original / (turns * 2 * math.pi)) / (2 * math.log(theta))
         low, high = pair(scaling.get("beta_fast") or 32), pair(scaling.get("beta_slow") or 1)
         if scaling.get("truncate", True):
             low, high = math.floor(low), math.ceil(high)
@@ -456,7 +480,7 @@ def rope_frequencies(width, theta, scaling=None):
                     np.where(wavelength > original / low, frequencies / factor, blended))
 
 
-def rope_magnitude(scaling=None):
+def rope_magnitude(scaling: Any = None) -> float:
     """What the cos and sin of the RoPE tables are multiplied by: 1, but 0.1 ln(factor) + 1 under yarn (T235), which so
     makes q and k that much longer and the attention's scores sharper by its square (yarn's temperature: transformers'
     attention_factor, which scales cos and sin, and llama.cpp's mscale in rope_yarn(), where it comes to the same).
@@ -476,7 +500,8 @@ def rope_magnitude(scaling=None):
     if scaling.get("attention_factor") is not None:
         return float(scaling["attention_factor"])
     factor = float(scaling["factor"])
-    grown = lambda mscale: 0.1 * mscale * math.log(factor) + 1.0 if factor > 1 else 1.0
+    def grown(mscale: float) -> float:
+        return 0.1 * mscale * math.log(factor) + 1.0 if factor > 1 else 1.0
     if scaling.get("mscale") and scaling.get("mscale_all_dim"):
         return grown(float(scaling["mscale"])) / grown(float(scaling["mscale_all_dim"]))
     return grown(1.0)
@@ -484,20 +509,20 @@ def rope_magnitude(scaling=None):
 
 # T960.2: Meta's Llama 4 (llama4_text) iRoPE (NoPE global layers with long-context query temperature scaling)
 # and Chunked Local Attention on RoPE layers.
-def nope_temperature_scale(pos, floor_scale=8192.0, attn_scale=0.1):
+def nope_temperature_scale(pos: int, floor_scale: float = 8192.0, attn_scale: float = 0.1) -> float:
     """Long-context query temperature scaling applied on Llama 4 NoPE global attention layers:
     log(floor((pos + 1) / floor_scale) + 1) * attn_scale + 1.0."""
     return math.log(math.floor((float(pos) + 1.0) / float(floor_scale)) + 1.0) * float(attn_scale) + 1.0
 
 
-def apply_irope(x, cos, sin, is_nope=False):
+def apply_irope(x: Any, cos: Any, sin: Any, is_nope: bool = False) -> NDArray[Any]:
     """Apply RoPE on RoPE layers or bypass rotary embedding on NoPE layers (Llama 4 iRoPE)."""
     if is_nope:
         return np.asarray(x, dtype=np.float32)
     return rope(np.asarray(x, dtype=np.float32), cos, sin)
 
 
-def chunked_attention_bounds(pos, chunk_size):
+def chunked_attention_bounds(pos: int, chunk_size: int) -> tuple[int, int]:
     """Causal non-overlapping chunk bounds `[start, end)` for Llama 4 Chunked Local Attention."""
     c = int(chunk_size)
     if c <= 0:
@@ -509,7 +534,7 @@ def chunked_attention_bounds(pos, chunk_size):
     return start, p + 1
 
 
-def chunked_attention_mask(seq_len, chunk_size):
+def chunked_attention_mask(seq_len: int, chunk_size: int) -> NDArray[Any]:
     """Boolean causal Chunked Local Attention mask `(seq_len, seq_len)` where `mask[q, k]` is True iff
     `k <= q` and `q // chunk_size == k // chunk_size`."""
     c = int(chunk_size)
@@ -522,17 +547,17 @@ def chunked_attention_mask(seq_len, chunk_size):
 
 
 def llama4_attention_step(
-    q,
-    k_cache,
-    v_cache,
-    pos,
+    q: Any,
+    k_cache: Any,
+    v_cache: Any,
+    pos: int,
     *,
-    is_nope=False,
-    chunk_size=8192,
-    use_temperature_tuning=True,
-    floor_scale=8192.0,
-    attn_scale=0.1,
-):
+    is_nope: bool = False,
+    chunk_size: int = 8192,
+    use_temperature_tuning: bool = True,
+    floor_scale: float = 8192.0,
+    attn_scale: float = 0.1,
+) -> NDArray[Any]:
     """Single-token Llama 4 GQA attention step.
 
     - NoPE layers (`is_nope=True`): attend globally over `[0, pos]` with optional query temperature scaling.

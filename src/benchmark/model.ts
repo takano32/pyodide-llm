@@ -18,7 +18,7 @@ type Heard = Answered[keyof Answered] | Unanswered;
 // (a round of ?bench=1 as src/benchmark/tables/rounds.ts lists it: the contract's Round)
 export let measured: Measured | undefined;
 export async function modelSection(): Promise<Result<"model">> {
-  const entry = model();
+  const entry = await model();
   const w: ModelWorker = worker("worker.js");
   // T214: where the browser does not say its memory, the round without the kernels is a row that says why
   const asked: Round[] = roundsHere(isChecked("full") ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory);

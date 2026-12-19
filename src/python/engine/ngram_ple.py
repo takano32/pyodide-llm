@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import struct
 from collections.abc import Sequence
-from typing import Final, Literal
+from typing import Final, Literal, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -43,7 +43,7 @@ def _is_valid_int(value: object) -> bool:
 
 def _as_numeric_f32(values: object, name: str) -> npt.NDArray[np.float32]:
     if values is None or isinstance(values, (bool, str, bytes, bytearray, memoryview)):
-        raise ValueError(f"{name} must be a numeric array-like, got {type(values).__name__}.")
+        raise ValueError(f"{name} must be a numeric array-like, got {type(cast(object, values)).__name__}.")
     arr = np.asarray(values)
     if arr.dtype == np.bool_ or not (
         np.issubdtype(arr.dtype, np.floating) or np.issubdtype(arr.dtype, np.integer)
@@ -55,7 +55,7 @@ def _as_numeric_f32(values: object, name: str) -> npt.NDArray[np.float32]:
 def _as_buffer(data: object, name: str) -> memoryview:
     if not isinstance(data, (bytes, bytearray, memoryview)):
         raise TypeError(f"{name} must be bytes-like, got {type(data).__name__}.")
-    return memoryview(data)
+    return memoryview(cast(bytes | bytearray | memoryview, data))
 
 
 def ngram_bucket(tokens: Sequence[int], n: int, buckets: int, prime: int = DEFAULT_PRIME) -> int:
@@ -66,7 +66,8 @@ def ngram_bucket(tokens: Sequence[int], n: int, buckets: int, prime: int = DEFAU
         raise ValueError(f"Invalid n-gram parameters: n={n!r}, buckets={buckets!r}")
     if not _is_valid_int(prime) or prime < 1:
         raise ValueError(f"Invalid n-gram prime: {prime!r}")
-    if not isinstance(tokens, Sequence) or isinstance(tokens, (str, bytes, bytearray)):
+    raw_tokens = cast(object, tokens)
+    if not isinstance(raw_tokens, Sequence) or isinstance(raw_tokens, (str, bytes, bytearray)):
         raise TypeError(f"tokens must be a sequence of integers, got {type(tokens).__name__}.")
 
     n_int = int(n)
@@ -117,8 +118,8 @@ def quantize_ple_table(table: npt.ArrayLike, quant: str = "int8") -> tuple[bytes
         if quant == "int8":
             scale = max_abs / 127.0 if max_abs > 0.0 else 0.0
             struct.pack_into("<f", out, off, scale)
-            q = (
-                np.clip(np.round(row / scale), -127, 127).astype(np.int8)
+            q: npt.NDArray[np.int8] = (
+                np.asarray(np.clip(np.asarray(np.round(row / scale), dtype=np.float32), -127, 127), dtype=np.int8)
                 if scale > 0.0
                 else np.zeros(dim, dtype=np.int8)
             )
@@ -127,7 +128,7 @@ def quantize_ple_table(table: npt.ArrayLike, quant: str = "int8") -> tuple[bytes
             scale = max_abs / 7.0 if max_abs > 0.0 else 0.0
             struct.pack_into("<f", out, off, scale)
             q = (
-                np.clip(np.round(row / scale), -8, 7).astype(np.int8)
+                np.asarray(np.clip(np.asarray(np.round(row / scale), dtype=np.float32), -8, 7), dtype=np.int8)
                 if scale > 0.0
                 else np.zeros(dim, dtype=np.int8)
             )
@@ -287,7 +288,8 @@ def qwen4_ple_step(
     depthwise Conv1D + RMSNorm + SiLU over the gated value stream, and adds the residual to `hidden`.
     Returns `(updated_hidden, next_conv_state)`.
     """
-    if not isinstance(eps, (int, float)) or isinstance(eps, bool) or not math.isfinite(eps) or eps <= 0.0:
+    raw_eps = cast(object, eps)
+    if not isinstance(raw_eps, (int, float)) or isinstance(raw_eps, bool) or not math.isfinite(raw_eps) or raw_eps <= 0.0:
         raise ValueError(f"eps must be finite positive float, got {eps!r}.")
     x = _as_numeric_f32(hidden, "hidden")
     emb = _as_numeric_f32(ple_emb, "ple_emb")

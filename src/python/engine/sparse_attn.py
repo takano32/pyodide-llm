@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -51,7 +51,8 @@ def _as_numeric_f32(
     ndim: int,
     check_finite: bool = True,
 ) -> Float32Array:
-    if raw is None or isinstance(raw, (str, bytes, bytearray, Mapping)):
+    raw_obj = cast(object, raw)
+    if raw_obj is None or isinstance(raw_obj, (str, bytes, bytearray, Mapping)):
         raise TypeError(f"{label} must be a numeric array, got {type(raw).__name__}")
     arr = np.asarray(raw)
     if arr.dtype == object or arr.dtype.kind not in ("i", "u", "f"):
@@ -69,7 +70,8 @@ def _as_numeric_f32(
 
 
 def _as_block_indices(raw: ArrayLike) -> Int64Array:
-    if raw is None or isinstance(raw, (str, bytes, bytearray, Mapping)):
+    raw_obj = cast(object, raw)
+    if raw_obj is None or isinstance(raw_obj, (str, bytes, bytearray, Mapping)):
         raise TypeError(f"selected_blocks must be a 1D integer array, got {type(raw).__name__}")
     arr = np.asarray(raw)
     if arr.ndim != 1:
@@ -167,10 +169,11 @@ def sparse_attention(
         (n_heads * head_size,) float32
     """
     bs = _strict_int(block_size, "block_size", min_value=1, max_value=MAX_BLOCK_SIZE)
+    raw_softcap = cast(object, score_softcap)
     if (
-        isinstance(score_softcap, bool)
-        or not isinstance(score_softcap, (int, float))
-        or not math.isfinite(score_softcap)
+        isinstance(raw_softcap, bool)
+        or not isinstance(raw_softcap, (int, float))
+        or not math.isfinite(raw_softcap)
         or score_softcap < 0.0
     ):
         raise ValueError(f"score_softcap must be a finite non-negative float, got {score_softcap!r}")
@@ -251,7 +254,8 @@ def project_indexer_qk(
     and shared indexer key `(index_dim,)`, applying optional per-head RMSNorm weights."""
     heads = _strict_int(index_heads, "index_heads", min_value=1)
     idim = _strict_int(index_dim, "index_dim", min_value=1)
-    if not isinstance(eps, (int, float)) or isinstance(eps, bool) or not math.isfinite(eps) or eps <= 0.0:
+    raw_eps = cast(object, eps)
+    if not isinstance(raw_eps, (int, float)) or isinstance(raw_eps, bool) or not math.isfinite(raw_eps) or raw_eps <= 0.0:
         raise ValueError(f"eps must be finite positive float, got {eps!r}")
 
     x_f = _as_numeric_f32(xb, "xb", ndim=1, check_finite=True)

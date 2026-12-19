@@ -12,8 +12,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, cast
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_non_neg_int as _require_nonneg_int,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA
 
@@ -120,9 +129,9 @@ class TTSFamilySpec:
     acoustic_prefixes: tuple[str, ...]
     text_encoder_prefixes: tuple[str, ...]
     speaker_encoder_prefixes: tuple[str, ...] = ()
-    hf_tensors: Mapping[str, str] = field(default_factory=dict)
-    gguf_tensors: Mapping[str, str] = field(default_factory=dict)
-    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict)
+    hf_tensors: Mapping[str, str] = field(default_factory=dict[str, str])
+    gguf_tensors: Mapping[str, str] = field(default_factory=dict[str, str])
+    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict[str, Any])
 
 
 def _llama_codec_hf_map(prefix: str = "model.layers.{i}.") -> dict[str, str]:
@@ -390,28 +399,9 @@ BARK: Final[Family] = LLAMA._replace(title="Bark", gguf="bark")
 F5_TTS: Final[Family] = LLAMA._replace(title="F5-TTS", gguf="f5_tts")
 
 
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
-def _require_nonneg_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        refuse(f"{model_type} requires non-negative integer {name}, got {value!r}")
-    return value
-
-
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
 def classify_tts_tensor_key(key: str, model_type: str | None = None) -> TTSTensorKind:
     """Classify a TTS checkpoint tensor key into vocoder, acoustic, text_encoder, speaker_encoder, or unknown."""
-    if not isinstance(key, str) or not key:
+    if not isinstance(cast(object, key), str) or not key:
         return "unknown"
     if model_type is not None:
         spec = TTS_FAMILY_SPECS.get(model_type)
@@ -459,7 +449,7 @@ def split_tts_tensor_keys(
 
 def normalize_tts_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Validate and normalize a TTS model `config.json` with vocoder, acoustic, and text-encoder metadata."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"its config.json is not a JSON object (got {type(config).__name__})")
     raw_type = config.get("model_type")
     if not isinstance(raw_type, str) or not raw_type.strip():
@@ -569,7 +559,8 @@ def tts_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str], dic
     spec = TTS_FAMILY_SPECS.get(model_type)
     if spec is None:
         refuse(f"unknown TTS model_type {model_type!r}; expected one of {sorted(TTS_FAMILY_SPECS)}")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}
     gguf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.gguf_tensors.items()}

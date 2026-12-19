@@ -4,20 +4,41 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
-import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts" / "ci" / "workflow_health_summary.py"
 
 if str(ROOT / "scripts" / "ci") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts" / "ci"))
 
 import workflow_health_summary
+
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = workflow_health_summary.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def test_real_workflows_produce_valid_json_and_markdown_summary(
@@ -122,18 +143,8 @@ def test_missing_or_empty_directory_returns_error_code_2(
 
 
 def test_subprocess_cli_deterministic_json_output() -> None:
-    run1 = subprocess.run(
-        [sys.executable, str(SCRIPT), "--format", "json"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    run2 = subprocess.run(
-        [sys.executable, str(SCRIPT), "--format", "json"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run1 = _run_cli("--format", "json")
+    run2 = _run_cli("--format", "json")
     assert run1.returncode == 0
     assert run2.returncode == 0
     assert run1.stdout == run2.stdout

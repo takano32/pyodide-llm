@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from convert.families.moe import QWEN3_MOE, moe_from_config, moe_gguf_config
 
@@ -23,7 +23,7 @@ MAX_ERGO_SLIDING_WINDOW: int = 10_000_000
 def _require_mapping(config: object, *, caller: str) -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         raise TypeError(f"{caller}: expected a mapping for config, got {type(config).__name__}")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _parse_int(
@@ -116,9 +116,9 @@ def _parse_dense_layers(dense_raw: object, *, first_k_raw: object) -> list[int]:
         )
         return list(range(max(0, first_k)))
     if isinstance(dense_raw, (str, bytes, bytearray, Mapping)) or not isinstance(dense_raw, Iterable):
-        raise ValueError(f"dense_layers: expected sequence of layer indices, got {type(dense_raw).__name__}")
+        raise ValueError(f"dense_layers: expected sequence of layer indices, got {type(cast(object, dense_raw)).__name__}")
     result: list[int] = []
-    for idx, item in enumerate(dense_raw):
+    for idx, item in enumerate(cast(Iterable[Any], dense_raw)):
         if idx >= MAX_ERGO_LAYERS:
             raise ValueError(f"dense_layers: exceeds maximum length {MAX_ERGO_LAYERS}")
         layer = _parse_int(

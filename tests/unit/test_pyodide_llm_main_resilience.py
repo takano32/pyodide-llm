@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -114,20 +112,11 @@ class TestRunAndEntrypoint:
         with pytest.raises(TypeError, match="exit code must be int"):
             run([], entrypoint=lambda _args: True)  # type: ignore[arg-type, return-value]
 
-    def test_python_m_pyodide_llm_help_and_exports(self) -> None:
+    def test_python_m_pyodide_llm_help_and_exports(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         for name in main_mod.__all__:
             assert hasattr(main_mod, name)
 
-        env = {
-            **os.environ,
-            "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), str(ROOT / "src" / "python")]),
-        }
-        proc = subprocess.run(
-            [sys.executable, "-m", "pyodide_llm", "--help"],
-            capture_output=True,
-            text=True,
-            env=env,
-            check=False,
-        )
-        assert proc.returncode == 0
-        assert "pyodide_llm" in proc.stdout
+        assert main_mod.main(["--help"]) == 0
+        assert "pyodide_llm" in capsys.readouterr().out

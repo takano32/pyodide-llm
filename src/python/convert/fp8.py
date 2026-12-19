@@ -7,7 +7,7 @@ Supports standard Hugging Face / DeepSeek / Qwen / PLaMo FP8 safetensors weights
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from typing import Final, Literal
+from typing import Any, Final, Literal, TypeGuard, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -31,7 +31,7 @@ FP8_E5M2_MAX: Final[float] = 57344.0
 
 def normalize_fp8_dtype(dtype: str = "e4m3fn") -> FP8Dtype:
     """Normalize an FP8 dtype alias string to ``"e4m3fn"`` or ``"e5m2"``."""
-    if not isinstance(dtype, str):
+    if not isinstance(cast(object, dtype), str):
         raise ValueError(f"Unsupported FP8 dtype {dtype!r}; expected 'e4m3fn' or 'e5m2'.")
     key = dtype.strip().lower()
     if key in _E4M3_DTYPE_ALIASES:
@@ -41,18 +41,17 @@ def normalize_fp8_dtype(dtype: str = "e4m3fn") -> FP8Dtype:
     raise ValueError(f"Unsupported FP8 dtype {dtype!r}; expected 'e4m3fn' or 'e5m2'.")
 
 
-def _is_valid_int(value: object) -> bool:
+def _is_valid_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _validate_block_size(block_size: object) -> tuple[int, int]:
-    if (
-        not isinstance(block_size, Sequence)
-        or isinstance(block_size, (str, bytes, bytearray))
-        or len(block_size) != 2
-    ):
+    if not isinstance(block_size, Sequence) or isinstance(block_size, (str, bytes, bytearray)):
         raise ValueError(f"FP8 block_size must be a 2-tuple of positive integers, got {block_size!r}.")
-    br, bc = block_size[0], block_size[1]
+    seq = cast(Sequence[Any], block_size)
+    if len(seq) != 2:
+        raise ValueError(f"FP8 block_size must be a 2-tuple of positive integers, got {block_size!r}.")
+    br, bc = seq[0], seq[1]
     if not _is_valid_int(br) or not _is_valid_int(bc) or br <= 0 or bc <= 0:
         raise ValueError(f"FP8 block_size must be positive, got {block_size!r}.")
     return int(br), int(bc)
@@ -60,22 +59,23 @@ def _validate_block_size(block_size: object) -> tuple[int, int]:
 
 def _as_uint8_view(raw: object) -> npt.NDArray[np.uint8]:
     if isinstance(raw, np.ndarray):
-        if raw.dtype == np.uint8:
-            return raw
-        if raw.dtype == np.object_ or raw.dtype.kind in ("U", "S"):
-            raise ValueError(f"Unsupported ndarray dtype {raw.dtype} for FP8 decode.")
+        arr = cast(npt.NDArray[Any], raw)
+        if arr.dtype == np.uint8:
+            return cast(npt.NDArray[np.uint8], arr)
+        if arr.dtype == np.object_ or arr.dtype.kind in ("U", "S"):
+            raise ValueError(f"Unsupported ndarray dtype {arr.dtype} for FP8 decode.")
         try:
-            return raw.view(np.uint8)
+            return arr.view(np.uint8)
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"Cannot view ndarray of dtype {raw.dtype} as uint8: {exc}") from exc
+            raise ValueError(f"Cannot view ndarray of dtype {arr.dtype} as uint8: {exc}") from exc
     if isinstance(raw, (bytes, bytearray, memoryview)):
-        return np.frombuffer(raw, dtype=np.uint8)
+        return np.frombuffer(cast(bytes | bytearray | memoryview, raw), dtype=np.uint8)
     raise ValueError(f"Expected bytes-like or numpy ndarray for FP8 decode, got {type(raw).__name__}.")
 
 
 def _as_weight_u8(weight_u8: object) -> npt.NDArray[np.uint8]:
     if weight_u8 is None or isinstance(weight_u8, (bool, str, bytes, bytearray, memoryview)):
-        raise ValueError(f"FP8 weight must be a uint8 array-like, got {type(weight_u8).__name__}.")
+        raise ValueError(f"FP8 weight must be a uint8 array-like, got {type(cast(object, weight_u8)).__name__}.")
     arr = np.asarray(weight_u8)
     if arr.dtype == np.uint8:
         return arr
@@ -88,7 +88,7 @@ def _as_weight_u8(weight_u8: object) -> npt.NDArray[np.uint8]:
 
 def _as_float32_array(value: object, name: str) -> npt.NDArray[np.float32]:
     if value is None or isinstance(value, (bool, str, bytes, bytearray, memoryview)):
-        raise ValueError(f"{name} must be a numeric array or scalar, got {type(value).__name__}.")
+        raise ValueError(f"{name} must be a numeric array or scalar, got {type(cast(object, value)).__name__}.")
     raw = np.asarray(value)
     if raw.dtype == np.bool_ or not (
         np.issubdtype(raw.dtype, np.floating) or np.issubdtype(raw.dtype, np.integer)
@@ -121,7 +121,7 @@ _FINITE_CODES: Final[npt.NDArray[np.uint8]] = np.array(
 _FINITE_VALS: Final[npt.NDArray[np.float32]] = FP8_E4M3_LUT[_FINITE_CODES]
 
 
-def decode_fp8_e4m3(raw: bytes | bytearray | memoryview | np.ndarray) -> npt.NDArray[np.float32]:
+def decode_fp8_e4m3(raw: bytes | bytearray | memoryview | npt.NDArray[Any]) -> npt.NDArray[np.float32]:
     """Decode raw FP8 E4M3FN bytes or uint8 array into float32 via lookup table."""
     u8 = _as_uint8_view(raw)
     return FP8_E4M3_LUT[u8]
@@ -219,7 +219,7 @@ _E5M2_FINITE_CODES: Final[npt.NDArray[np.uint8]] = np.array(
 _E5M2_FINITE_VALS: Final[npt.NDArray[np.float32]] = FP8_E5M2_LUT[_E5M2_FINITE_CODES]
 
 
-def decode_fp8_e5m2(raw: bytes | bytearray | memoryview | np.ndarray) -> npt.NDArray[np.float32]:
+def decode_fp8_e5m2(raw: bytes | bytearray | memoryview | npt.NDArray[Any]) -> npt.NDArray[np.float32]:
     """Decode raw FP8 E5M2 bytes or uint8 array into float32 via lookup table."""
     u8 = _as_uint8_view(raw)
     return FP8_E5M2_LUT[u8]
@@ -261,7 +261,7 @@ def dequantize_fp8_e5m2(
 
 
 def decode_fp8(
-    raw: bytes | bytearray | memoryview | np.ndarray,
+    raw: bytes | bytearray | memoryview | npt.NDArray[Any],
     *,
     dtype: str = "e4m3fn",
 ) -> npt.NDArray[np.float32]:
@@ -331,7 +331,7 @@ def stream_repack_fp8(
     block_size: tuple[int, int] = (128, 128),
     row_chunk: int = 128,
     dtype: str = "e4m3fn",
-) -> Iterator[bytes | tuple[np.ndarray, np.ndarray]]:
+) -> Iterator[bytes | tuple[npt.NDArray[Any], npt.NDArray[Any]]]:
     """Stream-repack a 2D FP8 (E4M3FN or E5M2) weight matrix row-by-row into int8, mxfp4, q4_0, float16, or float32."""
     fmt = normalize_fp8_dtype(dtype)
     if scale_inv is None:
@@ -339,7 +339,7 @@ def stream_repack_fp8(
     wu = _as_weight_u8(weight_u8)
     if wu.ndim != 2:
         raise ValueError(f"stream_repack_fp8 requires a 2D weight tensor, got shape {wu.shape}.")
-    if not isinstance(target, str) or target not in VALID_REPACK_TARGETS:
+    if not isinstance(cast(object, target), str) or target not in VALID_REPACK_TARGETS:
         raise ValueError(f"Unsupported FP8 repack target {target!r}.")
     if not _is_valid_int(row_chunk) or row_chunk <= 0:
         raise ValueError(f"row_chunk must be a positive integer, got {row_chunk!r}.")
@@ -352,7 +352,7 @@ def stream_repack_fp8(
     if scale_arr.ndim == 2 and scale_arr.shape != (rows, 1) and step % br != 0:
         step = br
 
-    def _iter_chunks() -> Iterator[bytes | tuple[np.ndarray, np.ndarray]]:
+    def _iter_chunks() -> Iterator[bytes | tuple[npt.NDArray[Any], npt.NDArray[Any]]]:
         for r0 in range(0, rows, step):
             r1 = min(r0 + step, rows)
             sub_w = wu[r0:r1]

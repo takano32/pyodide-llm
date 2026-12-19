@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 import struct
 from collections.abc import Iterable, Mapping
-from typing import Any, NamedTuple, TypeGuard
+from typing import Any, NamedTuple, TypeGuard, cast
 
 from engine.layers import RMS_EPS
 from engine.layout import FORM
@@ -43,13 +43,14 @@ def _extract_str_tokens(tokens: object, name: str) -> list[str]:
         return []
     if isinstance(tokens, (str, bytes, bytearray)) or not isinstance(tokens, Iterable):
         raise TypeError(f"{name} must be an iterable of strings or None, got {type(tokens).__name__}")
-    return [token for token in tokens if isinstance(token, str)]
+    return [token for token in cast(Iterable[object], tokens) if isinstance(token, str)]
 
 
 def _safe_piece_ids(tokenizer: object, vocab_size: int) -> dict[bytes, int]:
+    tok_buf: Any = tokenizer
     if not isinstance(tokenizer, (bytes, bytearray, memoryview)):
         raise TypeError(f"vocabulary.tokenizer must be bytes-like, got {type(tokenizer).__name__}")
-    buf = memoryview(tokenizer)
+    buf = memoryview(tok_buf)
     total_len = len(buf)
     if total_len < 4:
         raise ValueError(f"Truncated tokenizer.bin: expected at least 4-byte header, got {total_len} bytes")
@@ -69,7 +70,7 @@ def _safe_piece_ids(tokenizer: object, vocab_size: int) -> dict[bytes, int]:
                 f"piece length {length} exceeds remaining {total_len - (offset + 8)} bytes"
             )
         offset += 8 + length
-    return piece_ids(tokenizer, vocab_size)
+    return piece_ids(tok_buf, vocab_size)
 
 
 def turn_head(
@@ -98,21 +99,21 @@ def turn_head(
     the tokenizer.bin."""
     if turn is None or turn == "":
         return turn, None, None
-    if not isinstance(turn, str):
+    if not isinstance(cast(object, turn), str):
         raise TypeError(f"turn must be a str or None, got {type(turn).__name__}")
-    if named is not None and not isinstance(named, str):
+    if named is not None and not isinstance(cast(object, named), str):
         raise TypeError(f"named must be a str or None, got {type(named).__name__}")
-    if options is not None and not isinstance(options, Mapping):
+    if options is not None and not isinstance(cast(object, options), Mapping):
         raise TypeError(f"options must be a mapping or None, got {type(options).__name__}")
-    if ids is not None and not isinstance(ids, Mapping):
+    if ids is not None and not isinstance(cast(object, ids), Mapping):
         raise TypeError(f"ids must be a mapping or None, got {type(ids).__name__}")
 
     if named and turn.startswith(named):
         return turn[len(named):], None, None
 
     token_list = _extract_str_tokens(tokens, "tokens")
-    opts = options if options is not None else {}
-    id_map = ids if ids is not None else {}
+    opts: Mapping[str, Any] = options if options is not None else {}
+    id_map: Mapping[bytes, int] = ids if ids is not None else {}
 
     heads: list[str] = []
     for token in token_list:
@@ -147,13 +148,13 @@ def beginning_and_stops(
     """The Beginning of a model: config.json (as the conversion reads it), its Vocabulary and the text of its
     chat_template.jinja where there is one (T127). headless (T505.2): what to refuse a model with whose template
     begins with no token of its own (a GGUF that names no BOS: nothing else says what its texts begin with)."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     if vocabulary is None:
         raise TypeError("vocabulary must not be None")
-    if chat_template is not None and not isinstance(chat_template, str):
+    if chat_template is not None and not isinstance(cast(object, chat_template), str):
         raise TypeError(f"chat_template must be a str or None, got {type(chat_template).__name__}")
-    if headless is not None and not isinstance(headless, str):
+    if headless is not None and not isinstance(cast(object, headless), str):
         raise TypeError(f"headless must be a str or None, got {type(headless).__name__}")
 
     vocab_size = config.get("vocab_size")
@@ -167,17 +168,17 @@ def beginning_and_stops(
     raw_described = vocabulary.described
     if raw_described is not None and not isinstance(raw_described, Mapping):
         raise TypeError(f"vocabulary.described must be a mapping or None, got {type(raw_described).__name__}")
-    said_config: dict[str, Any] = dict(raw_described) if raw_described is not None else {}
+    said_config: dict[str, Any] = dict(cast(Mapping[str, Any], raw_described)) if raw_described is not None else {}
 
     raw_options = vocabulary.options
     if raw_options is not None and not isinstance(raw_options, Mapping):
         raise TypeError(f"vocabulary.options must be a mapping or None, got {type(raw_options).__name__}")
-    vocab_options: Mapping[str, Any] = raw_options if raw_options is not None else {}
+    vocab_options: Mapping[str, Any] = cast(Mapping[str, Any], raw_options) if raw_options is not None else {}
 
     raw_dropped = vocabulary.dropped
     if raw_dropped is not None and not isinstance(raw_dropped, Mapping):
         raise TypeError(f"vocabulary.dropped must be a mapping or None, got {type(raw_dropped).__name__}")
-    dropped: Mapping[Any, Any] = raw_dropped if raw_dropped is not None else {}
+    dropped: Mapping[Any, Any] = cast(Mapping[Any, Any], raw_dropped) if raw_dropped is not None else {}
 
     specials = _extract_str_tokens(vocabulary.specials, "vocabulary.specials")
     added = _extract_str_tokens(vocabulary.added, "vocabulary.added")
@@ -196,7 +197,7 @@ def beginning_and_stops(
 
     eos = config.get("eos_token_id", 2)
     if isinstance(eos, (list, tuple)):
-        eos_ids = [token for token in eos if _is_non_negative_int(token)]
+        eos_ids = [token for token in cast(Iterable[object], eos) if _is_non_negative_int(token)]
     elif _is_non_negative_int(eos):
         eos_ids = [eos]
     else:
@@ -224,7 +225,7 @@ def beginning_and_stops(
     # template; transformers' generate() stops at either. Without it an answer went on past <|im_end|> to the mark
     # of the next turn
     ending_text = config_token(said_config, "eos_token")
-    ending_bytes = _encode_utf8(ending_text) if isinstance(ending_text, str) and ending_text else None
+    ending_bytes = _encode_utf8(ending_text) if isinstance(cast(object, ending_text), str) and ending_text else None
     ending = ids.get(ending_bytes) if ending_bytes is not None else None  # (no name is no piece: the padding's are empty)
     if _is_non_negative_int(ending) and ending not in stop:
         stop.append(ending)
@@ -279,17 +280,17 @@ def options_of(
 ) -> dict[str, Any]:
     """What the engine gets (Llama()'s options) of a model converted: the stream's form and the dtype it stores,
     config.json (as the conversion reads it), the Vocabulary's options and the Beginning."""
-    if not isinstance(form, Mapping):
+    if not isinstance(cast(object, form), Mapping):
         raise TypeError(f"form must be a mapping, got {type(form).__name__}")
-    if not isinstance(dtype, str):
+    if not isinstance(cast(object, dtype), str):
         raise TypeError(f"dtype must be a str, got {type(dtype).__name__}")
     if not dtype.strip():
         raise ValueError("dtype must be a non-empty string")
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     if vocabulary is None or not isinstance(getattr(vocabulary, "options", None), Mapping):
         raise TypeError("vocabulary must provide a mapping 'options' attribute")
-    if not isinstance(beginning, Beginning):
+    if not isinstance(cast(object, beginning), Beginning):
         raise TypeError(f"beginning must be a Beginning instance, got {type(beginning).__name__}")
 
     raw_theta = config.get("rope_theta", 10000.0)
@@ -341,7 +342,7 @@ def options_of(
             raise TypeError(f"config['rope_scaling'] must be a mapping or None, got {type(rope_scaling).__name__}")
         if rope_scaling:
             # the int8 file has no RoPE tables: the engine makes them, and needs the scaling for that (Llama 3)
-            options["rope_scaling"] = dict(rope_scaling)
+            options["rope_scaling"] = dict(cast(Mapping[str, Any], rope_scaling))
     if family.partly:
         # GPT-NeoX and Qwen3.5 turn part of every head: the file does not say how much
         options["rotary"] = rotary_dim(config)

@@ -13,105 +13,16 @@ import { perLayerParams, softcapParams } from "../shaders/steps.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { PACKINGS, isBlock, packingsOf, asTernary } from "./packings.ts";
 import { PYTHON_TOKENFORMS } from "../built/facts/tokenforms.ts";
-import type { Model, Bound, Pass } from "./device.ts";
+import type { Candidate, Entry, Feed, Held, Model, TokenBuffers, TokenForm, TokenRole, Uniforms } from "./device.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { gatedBy } from "./activations.ts";
-import type { Kept } from "./block.ts";
-import type { Steps } from "./kinds.ts";
-import type { LayerKind, TensorName } from "../contracts/plan.ts";
+import type { TensorName } from "../contracts/plan.ts";
 import type { FusedOutput } from "../shaders/fused.ts";
 import type { Gated } from "../forward/alone.ts";
 import type { GpuPacking } from "../contracts/gpu/protocol.ts";
 
-// T368.6: a form of a token's layer: one of TOKEN_FORMS (Candidate), and, once tokenforms.ts's choose() tries it, its
-// pipelines by their keys (tokenCodes()'s: normQuantize and the roles, TokenRole) and its steps' dispatches, made
-// for the cache they bind and kept by the attention's parts a head (tokenStep())
-type Candidate = { name: string; dp4a: boolean; subgroups: boolean; normApart?: boolean };
-// (T547.2.4: a matrix of llama.cpp's blocks takes the pipeline of its role's key with ":" and its type after it; T579:
-// a role's keys are those of the packings of its matrices alone, tokenShape's roles)
-type TokenForm = Candidate & { pipes: { [key: string]: GPUComputePipeline }; steps?: { cache: Kept | null; lists: Map<string, Pass[]> } };
-// T579: the roles of a token's matrices, by the fused output each writes: q, k and v (qkv), a matrix whose output adds
-// to the stream (add), gate and up (glu), a matrix of a vector written as it is (write; a Gemma 3's o and down where
-// their norms behind come after), a matrix of the normed stream written as it is (mix), the classifier
-type TokenRole = "qkv" | "add" | "glu" | "write" | "mix" | "classifier";
 const TOKEN_ROLES: ReadonlySet<string> = new Set<TokenRole>(["qkv", "add", "glu", "write", "mix", "classifier"]);
 const isTokenRole = (role: string): role is TokenRole => TOKEN_ROLES.has(role);
-// a binding and what is bound there (bindAt()), and what a matrix reads: the dispatches before it and its bindings
-type Entry = [number, Bound];
-// (T547.3.3: a matrix as a token's step reads it: its values, its scales, and its packing where it is one of llama.cpp's
-// blocks, which takes its type's pipeline: weights.ts's Piece and Joined; a table has none)
-type Held = [Bound, Bound | null, GpuPacking?];
-type Feed = { norm: Pass[]; quantize: Pass[]; input: Entry[] };
-// A token's uniforms: every model's, and what only some have (Qwen2's biases of q, k and v as one, Qwen3's norms of
-// the heads, GPT-2's and GPT-NeoX's biases and positions, a ternary classifier's outlier channels; hidden is GELU's
-// size, set for every model and read where the FFN has no gate)
-// (T261.4.2: flash a layer, the tiles' Params with the layer's window in them)
-// (T568.2: what a kind of layers has of its own, an attending layer's q, k and v and its attention's among them, is
-// the kind's: kinds)
-// (T334.2: down, quantizeGate and hidden by the FFN's width, a Gemma 4's wider one's too)
-type Uniforms = {
-  embed: GPUBuffer[];
-  down: Record<number, GPUBuffer>;
-  gateUp: GPUBuffer[];
-  norm: GPUBuffer[];
-  final: GPUBuffer;
-  classifier: GPUBuffer[];
-  quantizeGate: Record<number, GPUBuffer>;
-  quantizeNormed: GPUBuffer;
-  biases?: { [name: string]: GPUBuffer }[];
-  positions?: GPUBuffer;
-  take?: GPUBuffer;
-  columns?: GPUBuffer[];
-  hidden: Record<number, GPUBuffer>;
-  // T334.2: the cap of a Gemma 4's logits (SOFTCAP's), and the number of each layer (SCALE's: none without)
-  softcap?: GPUBuffer;
-  scales?: GPUBuffer[];
-  // T271.1: a rotated basis's Shape of each width (ROTATE_QUANTIZE's and UNROTATE's: n, xStride, block)
-  rotate?: Record<number, GPUBuffer>;
-};
-// What tokenBuffers() makes, the model's record of a token's buffers (tokenforms.ts sets it as m.tokens, T466): the
-// pipelines every form shares, the buffers, the uniforms, and what only some models have (null without)
-type TokenBuffers = {
-  embed: GPUComputePipeline;
-  sample: GPUComputePipeline;
-  most: number;
-  vocab: number;
-  h: GPUBuffer;
-  q: GPUBuffer;
-  att: GPUBuffer;
-  gate: GPUBuffer;
-  // (T547.3.2: up's rows where gate and up are apart, which the activation joins into gate's; null where they are one)
-  up: GPUBuffer | null;
-  logits: GPUBuffer;
-  probs: GPUBuffer;
-  order: GPUBuffer;
-  state: GPUBuffer;
-  chosen: GPUBuffer;
-  randoms: GPUBuffer;
-  step: GPUBuffer;
-  settings: GPUBuffer;
-  xq: GPUBuffer;
-  xs: GPUBuffer;
-  xb: GPUBuffer;
-  readback: GPUBuffer;
-  u: Uniforms;
-  take: GPUComputePipeline | null;
-  columns: GPUComputePipeline | null;
-  picked: GPUBuffer | null;
-  // T568.2: what each kind the model's layers are of made of a token (gpu/kinds.ts: its buffers and uniforms, its
-  // layers' steps), by its name
-  kinds: Partial<Record<LayerKind, Steps>>;
-  // T334.2: SOFTCAP (null: logits as they are); a Gemma 4's inputs of every layer of the token (null: none)
-  softcap: GPUComputePipeline | null;
-  perLayer: PerLayerToken | null;
-};
-// T334.2: a Gemma 4's inputs of every layer of a token, as a block's (block.ts): the rows of the table the CPU read for
-// the token fed ([layer][width]: requests.ts's generate() puts them up), the projection of the embedded row, the inputs
-// PER_LAYER_INPUTS makes of the two (a layer's at stride × width floats: where a device binds a buffer, which GEGLU binds
-// a layer's at), the gate of a layer's, and the uniforms: the matrices' Params (the projection, the gate, the
-// projection back), PER_LAYER_INPUTS' Norm, QUANTIZE's of the gate and GEGLU's size
-type PerLayerToken = { rows: GPUBuffer; projected: GPUBuffer; inputs: GPUBuffer; gate: GPUBuffer; width: number; stride: number;
-  u: { project: GPUBuffer; gate: GPUBuffer; back: GPUBuffer; norm: GPUBuffer; quantize: GPUBuffer; size: GPUBuffer } };
 // a run of steps: what runTokens() is given, and what it read back (kv where it was asked to keep them)
 export type Run = { count: number; pos: number; state: GPUAllowSharedBufferSource; settings?: GPUAllowSharedBufferSource; randoms?: Float32Array<ArrayBuffer>; keep?: boolean;
   extra?: (encoder: GPUCommandEncoder) => void };

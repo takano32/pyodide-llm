@@ -23,9 +23,14 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
+from __future__ import annotations
+
 import math
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 from engine.dtypes import DTYPES, KINDS, PACKED, dtype_of
 from engine.layout import (
@@ -34,6 +39,8 @@ from engine.layout import (
     MATRIX,
     TABLE,
     Dims,
+    Place,
+    Row,
     check_suited,
     file_size,
     form_of,
@@ -43,7 +50,7 @@ from engine.layout import (
     suited,
     tensor_rows,
 )
-from engine.tokenizer import charsmap_after, pieces_of
+from engine.pretokenize import charsmap_after, pieces_of
 
 # The classifier's input has a few channels that the final norm's weight blows up (openai-community/gpt2: 12 to 17
 # times, 316 against a median of 0.3). With the int8 kernels the activations are quantized in groups of 32, so one
@@ -68,17 +75,39 @@ class Tensor:
 
     __slots__ = ("kind", "offset", "shape", "group", "scales", "layers")
 
-    def __init__(self, kind, offset, shape, group=0, scales=0, layers=()):
+    kind: str
+    offset: int
+    shape: tuple[int, ...]
+    group: int
+    scales: int
+    layers: tuple[Tensor, ...]
+
+    def __init__(
+        self,
+        kind: str,
+        offset: int,
+        shape: Iterable[int],
+        group: int = 0,
+        scales: int = 0,
+        layers: Iterable[Tensor] = (),
+    ) -> None:
         self.kind, self.offset, self.shape, self.group, self.scales = kind, offset, tuple(shape), group, scales
         self.layers = tuple(layers)
 
-    def plan(self):
-        said = {"kind": self.kind, "offset": self.offset, "shape": list(self.shape), "group": self.group,
-                "scales": self.scales}
+    def plan(self) -> dict[str, Any]:
+        said: dict[str, Any] = {
+            "kind": self.kind,
+            "offset": self.offset,
+            "shape": list(self.shape),
+            "group": self.group,
+            "scales": self.scales,
+        }
         # (a key of such a stack alone: the plan of every other tensor is what it was)
         if self.layers:
-            said["layers"] = [{"kind": layer.kind, "offset": layer.offset, "group": layer.group, "scales": layer.scales}
-                              for layer in self.layers]
+            said["layers"] = [
+                {"kind": layer.kind, "offset": layer.offset, "group": layer.group, "scales": layer.scales}
+                for layer in self.layers
+            ]
         return said
 
 
@@ -86,24 +115,33 @@ class Tensor:
 LAYERS = "layers"
 
 
-def held(place):
+def held(place: Place) -> Tensor:
     """The Tensor of a row's Place: of a stack with a kind for each layer, with its layers'."""
     if place.layers:
         return Tensor(LAYERS, place.offset, place.row.shape, layers=[held(layer) for layer in place.layers])
+    if not isinstance(place.kind, str):
+        raise ValueError(f"Place {place.row.name!r} has no storage kind")
     return Tensor(KINDS[place.kind].short, place.offset, place.row.shape, place.group, place.scales)
 
 
-def outside(rows, dtype):
+def outside(rows: Sequence[Row], dtype: str) -> dict[str, Tensor]:
     """{name: Tensor} of the rows of a checkpoint of this dtype (by name) that the engine reads from the file: where
     Llama(external=) says they are. The RoPE tables are the file's in float32 alone (half precision is too coarse for
     the angles, and a quantized file leaves them out): the engine computes the others. ValueError where no file of
     this dtype can hold these rows."""
     check_suited(rows, dtype)
-    return {place.row.name: held(place)
-            for place in placed(rows, dtype) if place.kind is not None and (place.row.role != TABLE or dtype == "float32")}
+    return {
+        place.row.name: held(place)
+        for place in placed(rows, dtype)
+        if place.kind is not None and (place.row.role != TABLE or dtype == "float32")
+    }
 
 
-def external_tensors(header, dtype, form=None):
+def external_tensors(
+    header: Sequence[int],
+    dtype: str,
+    form: Mapping[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
     """Where every tensor of a checkpoint with this header, dtype and form (FORM) is, {name: Tensor.plan()}, as
     Llama(external=) hands them to src/runtime/forward.ts, before any of its bytes are there (T156: the worker sends the
     layers' matrices to the GPU as they come, and keeps the rest). A model whose embedding is its classifier has it
@@ -114,18 +152,31 @@ def external_tensors(header, dtype, form=None):
     return {name: tensor.plan() for name, tensor in tensors.items()}
 
 
-def dtype_weights(header, dtype, form=None):
+def dtype_weights(
+    header: Sequence[int],
+    dtype: str,
+    form: Mapping[str, Any] | None = None,
+) -> int:
     """How many weights of the matrices an engine multiplies by (every matrix, and the classifier or the embedding that
     is it) a checkpoint of this header, dtype and form stores in the dtype itself: all of them, but for the rows and
     layers its form gives kinds of their own (T363.5). forward.ts's footprint() counts what the dtype's kernels put
     beside them (relaxed SIMD's corrections) by this, where there is a form with kinds: it has no rows to ask."""
-    dims, dtype = Dims(header, form), dtype_of(dtype)
+    dims, resolved_dtype = Dims(header, form), dtype_of(dtype)
     multiplied = (MATRIX, CLASSIFIER, *((EMBEDDING,) if dims.shared else ()))
-    return sum(math.prod(part.row.shape) for place in placed(dims.rows(), dtype) if place.row.role in multiplied
-               for part in place.parts if part.kind == dtype)
+    return sum(
+        math.prod(part.row.shape)
+        for place in placed(dims.rows(), resolved_dtype)
+        if place.row.role in multiplied
+        for part in place.parts
+        if part.kind == resolved_dtype
+    )
 
 
-def outlier_channels(weight, count=OUTLIER_CHANNELS, ratio=OUTLIER_RATIO):
+def outlier_channels(
+    weight: ArrayLike,
+    count: int = OUTLIER_CHANNELS,
+    ratio: float = OUTLIER_RATIO,
+) -> NDArray[np.intp]:
     """The count channels with the largest final-norm weight, in order, or none when the weight has no outliers
     (its largest is less than ratio times its median)."""
     size = np.abs(np.asarray(weight, dtype=np.float32))
@@ -134,16 +185,23 @@ def outlier_channels(weight, count=OUTLIER_CHANNELS, ratio=OUTLIER_RATIO):
     return np.sort(np.argsort(-size)[:count])
 
 
-def outlier_columns(classifier, channels):
+def outlier_columns(
+    classifier: tuple[NDArray[Any], NDArray[Any]],
+    channels: Iterable[int],
+) -> NDArray[np.float32]:
     """The columns of the int8 classifier for these channels, as float32, one column per row (len(channels),
     vocab_size): what the add_columns kernel multiplies (see OUTLIER_CHANNELS)."""
     values, scales = classifier  # (vocab_size, dim / group, group) int8 and (vocab_size, dim / group, 1) float32
-    group = values.shape[-1]
+    group = int(values.shape[-1])
     columns = np.stack([values[:, c // group, c % group].astype(np.float32) * scales[:, c // group, 0] for c in channels])
-    return np.ascontiguousarray(columns)
+    return np.ascontiguousarray(columns, dtype=np.float32)
 
 
-def checkpoint_dtype(header, size, form=None):
+def checkpoint_dtype(
+    header: Iterable[int],
+    size: int,
+    form: Mapping[str, Any] | None = None,
+) -> str:
     """"float32", "float16", "int8", "int6", "ternary" or "binary": what a checkpoint file of size bytes with this header (7
     ints) holds.
 
@@ -153,21 +211,30 @@ def checkpoint_dtype(header, size, form=None):
     T363: one of the five whatever kinds the form gives the rows: how the others are stored. Where every matrix has
     a kind of its own, int8, int6, ternary and binary are one size (float32 vectors, no tables), and the answer is "int8".
     """
-    form = form_of(form)
-    dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len = (int(value) for value in header)
-    head_size = int(form["head_dim"]) or (dim // n_heads if n_heads and dim % n_heads == 0 else 0)
+    resolved_form = form_of(form)
+    header_tuple = tuple(int(value) for value in header)
+    dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len = header_tuple
+    head_size = int(resolved_form["head_dim"]) or (dim // n_heads if n_heads and dim % n_heads == 0 else 0)
     limit = 1 << 24
-    if not (0 < dim < limit and 0 < hidden_dim < limit and 0 < n_layers < 4096 and 0 < n_kv_heads <= n_heads <= dim
-            and 0 < abs(vocab_size) < limit and 0 < seq_len < limit and 0 < head_size < limit and n_heads % n_kv_heads == 0):
+    if not (
+        0 < dim < limit
+        and 0 < hidden_dim < limit
+        and 0 < n_layers < 4096
+        and 0 < n_kv_heads <= n_heads <= dim
+        and 0 < abs(vocab_size) < limit
+        and 0 < seq_len < limit
+        and 0 < head_size < limit
+        and n_heads % n_kv_heads == 0
+    ):
         raise ValueError("This is not a llama2.c checkpoint: the header makes no sense.")
-    layout_of(form["arch"])  # (a name that is no architecture's is refused as everywhere)
+    layout_of(resolved_form["arch"])  # (a name that is no architecture's is refused as everywhere)
     try:
         # (the layers that keep a state, which the form has to say as its architecture has them: the rows' own
         # check, with what this function says of a file that is none of the engine's in front)
-        stateful_form(form["arch"], form, n_layers)
+        stateful_form(resolved_form["arch"], resolved_form, n_layers)
     except ValueError as refusal:
         raise ValueError(f"This is not a llama2.c checkpoint: {refusal}") from None
-    rows = tensor_rows(header, form)
+    rows = tensor_rows(header_tuple, resolved_form)
     # scripts/quantize.py: int8 values and a float32 scale per group; the vectors stay float32, the RoPE tables are left out
     sizes = {file_size(rows, name): name for name in DTYPES if name not in PACKED}
     for name in PACKED:
@@ -181,13 +248,15 @@ def checkpoint_dtype(header, size, form=None):
         if suited(rows, name):
             sizes.setdefault(file_size(rows, name), name)
     if size not in sizes:
-        raise ValueError(f"This is not a llama2.c checkpoint: its header asks for {file_size(rows, 'float32')} bytes as "
-                         f"float32, {file_size(rows, 'float16')} as float16 or {file_size(rows, 'int8')} as int8, and "
-                         f"the file has {size}.")
+        raise ValueError(
+            f"This is not a llama2.c checkpoint: its header asks for {file_size(rows, 'float32')} bytes as "
+            f"float32, {file_size(rows, 'float16')} as float16 or {file_size(rows, 'int8')} as int8, and "
+            f"the file has {size}."
+        )
     return sizes[size]
 
 
-def check_tokenizer(tokenizer, header):
+def check_tokenizer(tokenizer: bytes | bytearray | memoryview, header: Iterable[int]) -> None:
     """ValueError unless tokenizer (a tokenizer.bin) holds exactly the vocabulary of the checkpoint with this header.
 
     The engine would read the first pieces of a larger vocabulary without complaint, and write nonsense.
@@ -203,5 +272,7 @@ def check_tokenizer(tokenizer, header):
     if offset != len(tokenizer) or pieces == 0:
         raise ValueError("The smaller file is not a llama2.c tokenizer.bin.")
     if pieces != vocab_size:
-        raise ValueError(f"This tokenizer.bin holds {pieces} pieces, but the checkpoint has a vocabulary of "
-                         f"{vocab_size}: they do not belong together.")
+        raise ValueError(
+            f"This tokenizer.bin holds {pieces} pieces, but the checkpoint has a vocabulary of "
+            f"{vocab_size}: they do not belong together."
+        )

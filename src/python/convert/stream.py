@@ -1,10 +1,15 @@
 # The conversion itself: the file fed in its own order, each tensor converted as it arrives and written to its place.
+from __future__ import annotations
+
 import math
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
 from engine.dtypes import BLOCKS, EITHER, dtype_of
 from engine.layout import CLASSIFIER, EMBEDDING, MATRIX, tensor_rows
 from engine.proxy import plain
+from numpy.typing import NDArray
 
 from convert.checkpoint import Writer, checkpoint_size
 from convert.config import check_config, checkpoint_header, head_size, normalize
@@ -30,7 +35,7 @@ from convert.sources import header_rotated
 PIECE = 1024 * 1024
 
 
-def convert_weights(source, config, dtype, max_seq_len, out, progress=None, quantize_rows=None, piece=PIECE):
+def convert_weights(source: Any, config: Mapping[str, Any], dtype: str, max_seq_len: int, out: Any, progress: Callable[[int, int], Any] | None = None, quantize_rows: Any = None, piece: int = PIECE) -> tuple[int, ...]:
     """Fill out, a writable buffer of checkpoint_size() bytes, from source (Safetensors or Arrays).
 
     progress(values done, values in all) is called after every piece. quantize_rows: see Writer. piece: the most
@@ -42,7 +47,7 @@ def convert_weights(source, config, dtype, max_seq_len, out, progress=None, quan
     return checkpoint_header(config, source, max_seq_len)
 
 
-def _part_shape(shape, count, per=None):
+def _part_shape(shape: tuple[int, ...], count: int, per: Any = None) -> tuple[int, ...]:
     """Shape of one source tensor feeding a row of shape `shape` split into `count` parts."""
     if count <= 1:
         return shape[1:] if per is not None and len(shape) > 1 and shape[0] == 1 else shape
@@ -51,7 +56,7 @@ def _part_shape(shape, count, per=None):
     return shape[1:]
 
 
-def piecewise(transform):
+def piecewise(transform: Any) -> bool:
     """Whether a tensor with this transform goes piece by piece, as it comes: one with none, and (T261) one that is
     multiplied by a number and nothing else, whose every row is the same whatever piece it comes in (a Gemma's
     embedding, a table of 262,144 rows, which would otherwise be held whole in float32). Every other transform is
@@ -59,7 +64,7 @@ def piecewise(transform):
     return transform is None or not isinstance(transform[0], tuple) and transform_of(transform).piecewise
 
 
-def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, piece=PIECE):
+def convert_pieces(source: Any, config: Mapping[str, Any], dtype: str, max_seq_len: int, out: Any, quantize_rows: Any = None, piece: int = PIECE) -> Iterator[tuple[int, int]]:
     """convert_weights() as a generator that yields (values done, values in all) after every piece: whoever drives
     it can show the progress, let other work in between, and stop half way (the worker of the page does all three)."""
     config = normalize(config)
@@ -74,7 +79,8 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
     layout_rows = tensor_rows(header, form)
     total, done = sum(math.prod(shape) for shape in shapes), 0
     # (T283: the number of a tensor a transform multiplies by, a tensor of one value)
-    factor = lambda name: number_of(name, source.shape(name) if name in source else None, lambda: source.rows(name, 0, 1))
+    def factor(name: str) -> float:
+        return number_of(name, source.shape(name) if name in source else None, lambda: source.rows(name, 0, 1))
 
     for index, (parts, shape) in enumerate(zip(plan, shapes, strict=False)):
         if not isinstance(parts, list):
@@ -85,8 +91,9 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
             continue
         first = 0
         name = ''
-        part_shape = _part_shape(shape, len(parts), layout_rows[index].per)
-        for name, transform in parts:
+        part_list = cast(list[tuple[str, Any]], parts)
+        part_shape = _part_shape(shape, len(part_list), layout_rows[index].per)
+        for name, transform in part_list:
             found = source.shape(name) if name in source else None
             expected = source_shape(part_shape, transform)
             if found is None or found != expected:
@@ -103,10 +110,11 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
                 first += values.size
                 done += values.size
                 yield done, total
-        assert first == math.prod(shape), name
+        if first != math.prod(shape):
+            raise ValueError(f"Tensor {name}: wrote {first} elements, expected {math.prod(shape)}")
 
 
-def number_of(name, shape, read):
+def number_of(name: str, shape: Sequence[int] | None, read: Callable[[], Any]) -> float:
     """T283: the one number of a tensor of the file a transform multiplies by (a BitNet's scale of a matrix): shape, the
     tensor's (None: the file has it not), read() its values."""
     if shape is None or math.prod(shape) != 1:
@@ -128,14 +136,14 @@ class Stream:
     answers stop at, where the conversion knows them (convert/beginning.py's): the sink gets them with the form.
     """
 
-    def __init__(self, header, base, config, dtype, max_seq_len, out=None, start=0, sink=None, quantize_rows=None,
-                 readers=None, piece=PIECE, stops=None):
+    def __init__(self, header: Mapping[str, Any], base: int, config: Mapping[str, Any], dtype: Any, max_seq_len: int, out: Any = None, start: int = 0, sink: Any = None, quantize_rows: Any = None,
+                 readers: Mapping[str, Any] | None = None, piece: int = PIECE, stops: Sequence[int] | None = None) -> None:
         config = normalize(config)
-        self.readers = readers or {}
-        self.piece = piece
+        self.readers: dict[str, Any] = dict(readers) if readers else {}
+        self.piece: int = piece
         # T385: how each stored type that has a kernel's reader was widened, by its name: "kernel" or "NumPy"
         # (a page's conversion without its reader is only slower, and said nowhere else)
-        self.widened = {}
+        self.widened: dict[str, str] = {}
         check_config(config)
         self.tensors = {name: info for name, info in header.items() if name != "__metadata__"}
         self.rotated = header_rotated(header)  # T237: what checkpoint_form() asks
@@ -162,15 +170,17 @@ class Stream:
         plan, shapes = model_plan(config, self, self.header, self.form)
         layout_rows = tensor_rows(self.header, self.form)
         self.total, self.done = sum(math.prod(shape) for shape in shapes), 0
-        wanted, self.factors = {}, {}
+        wanted: dict[str, list[tuple[int, int, Any]]] = {}
+        self.factors: dict[str, float | None] = {}
         for index, (parts, shape) in enumerate(zip(plan, shapes, strict=False)):
             if not isinstance(parts, list):
                 self.writer.write(index, 0, made(config, self.header, plan, index))
                 self.done += math.prod(shape)
                 continue
             first = 0
-            part_shape = _part_shape(shape, len(parts), layout_rows[index].per)
-            for name, transform in parts:
+            part_list = cast(list[tuple[str, Any]], parts)
+            part_shape = _part_shape(shape, len(part_list), layout_rows[index].per)
+            for name, transform in part_list:
                 found = tuple(self.tensors[name]["shape"]) if name in self.tensors else None
                 expected = source_shape(part_shape, transform)
                 if found != expected:
@@ -180,37 +190,41 @@ class Stream:
                 for by in factors(transform):
                     info = self.tensors.get(by)
                     number_of(by, info and tuple(info["shape"]), lambda: [0.0])
-                    assert info is not None
+                    if info is None:
+                        raise ValueError(f"Missing scale factor tensor: {by}")
                     source_of(by, info["dtype"])
                     self.factors.setdefault(by, None)
                 # GPT-2's c_attn holds q, k and v in one matrix, so one tensor of the file can feed several
                 wanted.setdefault(name, []).append((index, first, transform))
                 first += math.prod(part_shape)
         # what to do with each stretch of the file, in the order of the file
-        self.steps = []
-        for name, info in sorted(self.tensors.items(), key=lambda item: item[1]["data_offsets"][0]):
+        self.steps: list[tuple[int, int, str, Any]] = []
+        for name, info in sorted(self.tensors.items(), key=lambda item: int(item[1]["data_offsets"][0])):
             begin, end = info["data_offsets"]
             # T136: a table to check as it passes, not to convert (gguf_weights); T283: a number to multiply by
             target = wanted.get(name) or ("check" if info.get("rope_freqs") else "factor" if name in self.factors else None)
             self.steps.append((base + begin, base + end, name, target))
-        self.position, self.step, self.pending, self.first = start, 0, bytearray(), 0
+        self.position: int = start
+        self.step: int = 0
+        self.pending: bytearray = bytearray()
+        self.first: int = 0
         # T137: last completed tensor boundary (step, next_begin, done) for bit-exact conversion resume
         first_begin = self.steps[0][0] if self.steps else start
-        self.boundary = (0, first_begin, self.done)
-        self.config = config
+        self.boundary: tuple[int, int, int] = (0, first_begin, self.done)
+        self.config: dict[str, Any] = dict(config)
 
-    def shaped(self, config):
+    def shaped(self, config: Mapping[str, Any]) -> dict[str, Any]:
         return checkpoint_form(config, self)
 
-    def __contains__(self, name):  # what checkpoint_header() asks
+    def __contains__(self, name: str) -> bool:  # what checkpoint_header() asks
         return name in self.tensors
 
-    def size(self, dtype):
+    def size(self, dtype: str) -> int:
         """The bytes of the checkpoint in that dtype."""
         return checkpoint_size(self.header, dtype, self.form)
 
     @property
-    def state(self):
+    def state(self) -> dict[str, int]:
         """T137: resumable checkpoint state at the last completed tensor boundary."""
         step, begin, done = self.boundary
         return {
@@ -221,7 +235,7 @@ class Stream:
             "bytes": self.size(self.dtype),
         }
 
-    def resume(self, step, begin, done, total=None, bytes=None):
+    def resume(self, step: int, begin: int, done: int, total: int | None = None, bytes: int | None = None) -> int:
         """T137: resume streaming conversion at a verified tensor boundary (step, begin, done).
 
         Validates total, bytes, step range, and exact byte offset alignment so a mismatched or stale
@@ -250,7 +264,7 @@ class Stream:
         self.boundary = (step, begin, done)
         return begin
 
-    def feed(self, data):
+    def feed(self, data: Any) -> tuple[int, int]:
         """data: the next bytes of the file. Returns (values done, values in all)."""
         data = memoryview(plain(data)).cast("B")
         offset = 0
@@ -269,7 +283,8 @@ class Stream:
                 self.pending += data[offset:offset + take]
                 if here + take == end:
                     info = self.tensors[name]
-                    read = lambda _info=info: SOURCES[_info["dtype"]].read(bytes(self.pending))
+                    def read(_info: Mapping[str, Any] = info) -> NDArray[Any]:
+                        return SOURCES[_info["dtype"]].read(bytes(self.pending))
                     self.factors[name] = number_of(name, tuple(info["shape"]), read)
             elif target is not None:
                 self.pending += data[offset:offset + take]
@@ -282,7 +297,7 @@ class Stream:
         self.position += len(data)
         return self.done, self.total
 
-    def convert(self, name, targets, last):
+    def convert(self, name: str, targets: list[tuple[int, int, Any]], last: bool) -> None:
         info = self.tensors[name]
         source = SOURCES[info["dtype"]]
         reader = self.readers.get(source.name) or source.read
@@ -324,13 +339,14 @@ class Stream:
             del out
         self.first += 0 if whole else values.size
 
-    def factor(self, name):
+    def factor(self, name: str) -> float:
         """T283: the number a tensor of the file holds that a transform multiplies by, which has passed already."""
-        if self.factors.get(name) is None:
+        val = self.factors.get(name)
+        if val is None:
             raise ValueError(f"This model cannot be converted: {name} comes after the tensor it multiplies.")
-        return self.factors[name]
+        return val
 
-    def finish(self):
+    def finish(self) -> tuple[int, ...]:
         if self.step < len(self.steps) or self.done != self.total:
             raise ValueError("The file ended before all of its tensors were read.")
         return self.header
@@ -343,27 +359,30 @@ class Kept(Stream):
     blocks, so the rows llama.cpp or the plan move are moved as bytes. Stream itself is as it was, with nothing to ask
     on a piece's way."""
 
-    def __init__(self, *args, **more):
+    def __init__(self, *args: Any, **more: Any) -> None:
         super().__init__(*args, **more)
         # the tensors that stay, and for each the rows of the file that each of its rows of the checkpoint is made of
         # (order(); None: one row, in the file's own order)
-        self.stay = {}
+        self.stay: dict[str, list[NDArray[Any]] | None] = {}
         for _, _, name, targets in self.steps:
             if not isinstance(targets, list):
                 continue
-            stay = [self.writer.part(index, first)[0].kind in BLOCKS for index, first, _ in targets]
-            assert all(stay) or not any(stay), name  # (the rows one tensor feeds are kept or widened together)
+            target_list = cast(list[tuple[int, int, Any]], targets)
+            stay = [self.writer.part(index, first)[0].kind in BLOCKS for index, first, _ in target_list]
+            if not (all(stay) or not any(stay)):
+                # (the rows one tensor feeds are kept or widened together)
+                raise ValueError(f"Tensor {name}: rows must be kept or widened together")
             if stay[0]:
                 info = self.tensors[name]
-                orders = [order(info, transform, self.head_size) for _, _, transform in targets]
+                orders = [order(info, transform, self.head_size) for _, _, transform in target_list]
                 same = len(orders) == 1 and np.array_equal(orders[0], np.arange(held(info)[0]))
                 self.stay[name] = None if same else orders
 
-    def shaped(self, config):
+    def shaped(self, config: Mapping[str, Any]) -> dict[str, Any]:
         form = checkpoint_form(config, self)
         return {**form, **kept_form(model_plan(config, self, self.header, form)[0], tensor_rows(self.header, form), self.tensors)}
 
-    def convert(self, name, targets, last):
+    def convert(self, name: str, targets: list[tuple[int, int, Any]], last: bool) -> None:
         """A tensor that stays: its bytes to their place. In the file's order as they come, wherever a piece ends; a
         tensor whose rows move, once it is all there."""
         if name not in self.stay:
@@ -387,7 +406,7 @@ class Kept(Stream):
 KEPT = (MATRIX, EMBEDDING, CLASSIFIER)
 
 
-def stays(info, transform):
+def stays(info: Mapping[str, Any], transform: Any) -> bool:
     """Whether a tensor of the file can be its row's bytes as it is: in llama.cpp's blocks, and reaching the row by
     moves of whole rows alone (a row is whole blocks), with no value changed and nothing transposed. Value heads tiled
     along the columns (a Qwen3.5's ssm_out, by half a block) are no such move: they stay where they are, and the form
@@ -401,27 +420,29 @@ def stays(info, transform):
     return info["dtype"] in BLOCKS and all(transform_of(step).moves_rows for step in steps)
 
 
-def held(info):
+def held(info: Mapping[str, Any]) -> tuple[int, ...]:
     """The shape a tensor has in the file: the header's, but for one the reader says is transposed."""
     return tuple(reversed(info["shape"])) if info.get("transposed") else tuple(info["shape"])
 
 
-def kept_form(plan, rows, tensors):
+def kept_form(plan: Sequence[Any], rows: Sequence[Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
     """What the form says of a conversion that keeps a GGUF's blocks: "kinds", the rows whose tensors all stay
     (stays()) with the type of each (a stack's by its layers, or the one they all are), and "tiled", whether such a
     row's columns are in llama.cpp's order of the value heads. A stack of which one layer cannot stay is widened whole,
     as every row was. plan and rows: the plan and the rows without them, tensors: the header's."""
-    kinds, tiled = {}, False
+    kinds: dict[str, Any] = {}
+    tiled = False
     for row, parts in zip(rows, plan, strict=False):
-        if row.role in KEPT and isinstance(parts, list) and all(
-                name in tensors and stays(tensors[name], transform) for name, transform in parts):
-            types = [tensors[name]["dtype"] for name, _ in parts]
-            kinds[row.name] = types[0] if len(set(types)) == 1 else types
-            tiled = tiled or any(tensors[name].get("tiled", [0])[-1] == 1 for name, _ in parts)
+        if row.role in KEPT and isinstance(parts, list):
+            part_list = cast(list[tuple[str, Any]], parts)
+            if all(name in tensors and stays(tensors[name], transform) for name, transform in part_list):
+                types = [tensors[name]["dtype"] for name, _ in part_list]
+                kinds[row.name] = types[0] if len(set(types)) == 1 else types
+                tiled = tiled or any(tensors[name].get("tiled", [0])[-1] == 1 for name, _ in part_list)
     return {"kinds": kinds or None, "tiled": tiled or None}
 
 
-def order(info, transform, head_size):
+def order(info: Mapping[str, Any], transform: Any, head_size: int) -> NDArray[Any]:
     """The rows of a tensor of the file, by their numbers there, that its row of the checkpoint is made of, one after
     the other: what convert() does to the values (a GGUF's own order put back, then the plan's transform), done to the
     numbers of the rows. A transposed tensor's numbers are a row of the (in, out) the reader hands on (T636)."""
@@ -437,7 +458,7 @@ def order(info, transform, head_size):
     return transformed(rows, transform, head_size)
 
 
-def left_to_do(transform, done):
+def left_to_do(transform: Any, done: str | None) -> Any:
     """transform without the step a GGUF's tensor comes with (gguf_model()'s "done", T236: the 1 llama.cpp adds to a
     Qwen3.5's norms, its -exp(A_log)). A tensor said to come with a step the plan does not have for it is refused: the
     table of names and the plan would have drifted apart, and the values would go through changed once too often."""
@@ -450,19 +471,19 @@ def left_to_do(transform, done):
     return left or None
 
 
-def unturned(w, heads):
+def unturned(w: NDArray[Any], heads: int) -> NDArray[Any]:
     """The inverse of permute_heads: adjacent pairs of each head back to [first halves, second halves]."""
     rows = w.shape[0] // heads
     return w.reshape(heads, rows // 2, 2, -1).transpose(0, 2, 1, 3).reshape(w.shape)
 
 
-def unsplit(w, heads):
+def unsplit(w: NDArray[Any], heads: int) -> NDArray[Any]:
     """GPT-NeoX's query_key_value (or its bias) as llama.cpp stores it, [all of q; all of k; all of v], back to
     Hugging Face's order, q, k and v of the first head, then of the second, ... (T136's third stage)."""
     return w.reshape(3, heads, w.shape[0] // 3 // heads, -1).swapaxes(0, 1).reshape(w.shape)
 
 
-def untiled(w, first, key_heads, per, size, axis=0):
+def untiled(w: NDArray[Any], first: int, key_heads: int, per: int, size: int, axis: int = 0) -> NDArray[Any]:
     """The value heads of a Qwen3.5's linear-attention layer as llama.cpp stores them where a key head has per (more
     than one) of them, back to Hugging Face's order (T245). Hugging Face holds them grouped by their key head: the per
     value heads of key head 0, then those of key head 1, ... llama.cpp writes them tiled, every key head's first value

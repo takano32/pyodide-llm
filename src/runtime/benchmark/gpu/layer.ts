@@ -1,8 +1,9 @@
 // The steps "layer" and "layer steps": ms a layer by every form (T150, T175), where the time of a layer goes (T202, T208),
 // its attention by the cache's length, and the whole layer by timestamps.
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
-import { shared, MODELS, matrixBytes, gpu, STORAGE, COPY_DST, UNIFORM, COPY_SRC, buffer, floats, pipelinesFor, run,
-  readBack, validated, PAIRS, middle, interleaved, scoped } from "./device.ts";
+import { shared, MODELS, matrixBytes, gpu, STORAGE, COPY_DST, UNIFORM, buffer, floats, pipelinesFor, run,
+  validated, PAIRS, middle, interleaved, scoped } from "./device.ts";
+import { createTimestampQueryCollector, resolveTimingSource } from "../../gpu/timing.ts";
 import { toHalf } from "./halves.ts";
 import { LAYER_POS, LAYER_MOST, layerShape, LAYER_KINDS, layerForms, hasSubgroupId, engineTiles, vecAttention,
   attentionSteps, layerCheck, compiled, pipelineCompileStats, layerPipes, layerParts, MATRIX_KEYS, plainProduct } from "./layerparts.ts";
@@ -387,37 +388,61 @@ function stepForms(): { forms: Form[]; chosen: LayerStepsFound["chosen"] } {
 // only what runs on the GPU. { none } where the device gives no timestamp-query, { error } where it failed.
 const TIMESTAMP_LAYERS = 32;
 async function timestamps(parts: Pick<ReturnType<typeof layerParts>, "restart">, layers: Layers[]): Promise<Timestamps> {
-  if (!shared.device.features.has("timestamp-query")) return { none: "this device gives no timestamp-query (the GPU's own clock) to this page" };
-  if (!layers.length) return { none: "no form's layer ran" };
+  if (!shared.device.features.has("timestamp-query")) {
+    return { timingSource: "wall-clock", none: "this device gives no timestamp-query (the GPU's own clock) to this page" };
+  }
+  if (!layers.length) return { timingSource: resolveTimingSource(shared.device), none: "no form's layer ran" };
   const count = shared.fallback ? 1 : TIMESTAMP_LAYERS, rounds = shared.fallback ? 1 : PAIRS;
   try {
     return await scoped(async (owned) => {
-      const set = shared.device.createQuerySet({ type: "timestamp", count: 2 * count });
-      const resolved = buffer(16 * count, 0x200 | COPY_SRC);  // GPUBufferUsage.QUERY_RESOLVE
-      owned.push(resolved, { destroy: () => set.destroy() });
-      const means = layers.map((): number[] => []), spans = layers.map((): number[] => []);
-      for (let round = 0; round < rounds; round++) {
-        for (const [i, { each }] of layers.entries()) {
-          parts.restart();
-          const encoder = shared.device.createCommandEncoder();
-          for (let l = 0; l < count; l++) {
-            const pass = encoder.beginComputePass({ timestampWrites: { querySet: set, beginningOfPassWriteIndex: 2 * l, endOfPassWriteIndex: 2 * l + 1 } });
-            each[(round * count + l) % each.length].forEach((d) => run(pass, d));
-            pass.end();
-          }
-          encoder.resolveQuerySet(set, 0, 2 * count, resolved, 0);
-          const stamps = new BigInt64Array(await readBack(encoder, resolved, 16 * count));
-          let ns = 0;
-          for (let l = 0; l < count; l++) ns += Number(stamps[2 * l + 1] - stamps[2 * l]);
-          means[i].push(ns / count / 1e6);
-          spans[i].push(Number(stamps[2 * count - 1] - stamps[0]) / count / 1e6);
+      const set = createTimestampQueryCollector(shared.device, count);
+      owned.push({ destroy: () => set.destroy() });
+      try {
+        if (!set.supported) {
+          return { timingSource: set.timingSource, none: "timestamp-query allocation failed; using wall-clock timing" };
         }
-        postMessage({ alive: true } satisfies Alive);
+        const means = layers.map((): number[] => []), spans = layers.map((): number[] => []);
+        let anyDisjoint = false;
+        for (let round = 0; round < rounds; round++) {
+          for (const [i, { form, each }] of layers.entries()) {
+            set.reset();
+            parts.restart();
+            const encoder = shared.device.createCommandEncoder();
+            for (let l = 0; l < count; l++) {
+              const timestampWrites = set.timestampWritesFor(`${form}#${l}`);
+              const pass = encoder.beginComputePass(timestampWrites ? { timestampWrites } : undefined);
+              each[(round * count + l) % each.length].forEach((d) => run(pass, d));
+              pass.end();
+            }
+            set.resolve(encoder);
+            shared.device.queue.submit([encoder.finish()]);
+            const report = await set.readResults();
+            if (report.disjoint) {
+              anyDisjoint = true;
+            } else if (report.passes.length > 0) {
+              means[i].push(report.totalMs / count);
+              spans[i].push(report.spanMs / count);
+            }
+          }
+          postMessage({ alive: true } satisfies Alive);
+        }
+        return {
+          timingSource: set.timingSource,
+          ...(anyDisjoint ? { disjoint: true } : {}),
+          layers: count,
+          rounds,
+          forms: layers.map(({ form }, i) => ({
+            form,
+            ms: means[i].length > 0 ? middle(means[i]) : 0,
+            span: spans[i].length > 0 ? middle(spans[i]) : 0,
+          })),
+        };
+      } finally {
+        set.destroy();
       }
-      return { layers: count, rounds, forms: layers.map(({ form }, i) => ({ form, ms: middle(means[i]), span: middle(spans[i]) })) };
     });
   } catch (error) {
-    return { error: errorMessage(error) };
+    return { timingSource: "wall-clock", error: errorMessage(error) };
   }
 }
 

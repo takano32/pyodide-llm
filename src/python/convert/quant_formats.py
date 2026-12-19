@@ -10,7 +10,7 @@ Supports:
 """
 from __future__ import annotations
 
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -323,7 +323,8 @@ def dequantize_bnb_8bit(
     Computes `W_fp32[i, j] = W_int8[i, j] * (SCB[i] / scale_divisor)`, where `SCB` is the per-row
     absmax vector of shape `(out_features,)` or `(out_features, 1)` and `scale_divisor` defaults to `127.0`.
     """
-    if isinstance(scale_divisor, bool) or not isinstance(scale_divisor, (int, float)) or not np.isfinite(scale_divisor) or scale_divisor <= 0:
+    raw_sd = cast(object, scale_divisor)
+    if isinstance(raw_sd, bool) or not isinstance(raw_sd, (int, float)) or not np.isfinite(raw_sd) or raw_sd <= 0:
         raise ValueError(f"bitsandbytes 8-bit scale_divisor must be a positive finite number, got {scale_divisor!r}.")
 
     w_i8 = _as_int8(weights, name="bitsandbytes 8-bit weights")
@@ -480,7 +481,10 @@ def detect_extended_quantization_config(qcfg: dict[str, Any]) -> dict[str, Any]:
         }
 
     if method == "hqq":
-        wqp = qcfg.get("quant_params", {}).get("weight_quant_params", {}) if isinstance(qcfg.get("quant_params"), dict) else {}
+        raw_qp = qcfg.get("quant_params")
+        qp_dict: dict[str, Any] = cast(dict[str, Any], raw_qp) if isinstance(raw_qp, dict) else {}
+        raw_wqp = qp_dict.get("weight_quant_params")
+        wqp: dict[str, Any] = cast(dict[str, Any], raw_wqp) if isinstance(raw_wqp, dict) else {}
         nbits = wqp.get("nbits", qcfg.get("nbits", qcfg.get("bits", 4)))
         if isinstance(nbits, bool) or nbits not in HQQ_SUPPORTED_BITS:
             raise ValueError(f"Unsupported HQQ nbits {nbits!r}; expected one of {HQQ_SUPPORTED_BITS}.")
@@ -498,9 +502,9 @@ def detect_extended_quantization_config(qcfg: dict[str, Any]) -> dict[str, Any]:
 
 def dequantize_extended_tensor(
     prefix: str,
-    tensors: dict[str, np.ndarray],
+    tensors: dict[str, NDArray[Any]],
     quant_info: dict[str, Any],
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize a tensor prefix for MXFP4, NVFP4, bitsandbytes 4-bit, or HQQ safetensors dicts."""
     method = str(quant_info.get("method") or "").strip().lower()
     if method == "mxfp4":

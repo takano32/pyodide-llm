@@ -1,13 +1,18 @@
 # T1198 / T969.3: Python SSOT CPU-parity sampling reference helpers matching kernels/kernel/sample.ts.
+from __future__ import annotations
+
 import math
+from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 REPETITION_WINDOW = 64
 
 
 # T969.3: Python SSOT reference helpers replacing src/runtime/shaders/likecpu.ts.
-def penalize_like_cpu(logits, history, penalty, presence=0.0, written=None):
+def penalize_like_cpu(logits: Any, history: Iterable[int], penalty: float, presence: float = 0.0, written: int | None = None) -> NDArray[np.float32] | Any:
     """Apply repetition + presence penalties in-place matching kernels/kernel/sample.ts."""
     if penalty == 1.0 and not (presence > 0.0):
         return logits
@@ -19,7 +24,7 @@ def penalize_like_cpu(logits, history, penalty, presence=0.0, written=None):
         sampled = set(hist)
     else:
         w = min(int(written), REPETITION_WINDOW)
-        sampled = set(hist[-w:]) if w > 0 else set()
+        sampled: set[int] = set(hist[-w:]) if w > 0 else set()
     for token in set(hist):
         value = np.float32(arr[token])
         if penalty == 1.0:
@@ -32,7 +37,7 @@ def penalize_like_cpu(logits, history, penalty, presence=0.0, written=None):
     return arr
 
 
-def argmax_like_cpu(logits) -> int:
+def argmax_like_cpu(logits: Any) -> int:
     """First index of the largest logit (ignoring NaN)."""
     best = -math.inf
     first = 0
@@ -44,7 +49,7 @@ def argmax_like_cpu(logits) -> int:
     return first
 
 
-def finite_like_cpu(logits):
+def finite_like_cpu(logits: Any) -> Any:
     """Raise ValueError(NOT_FINITE) when largest logit is NaN, +inf, or all -inf (T195)."""
     best = -math.inf
     for v in logits:
@@ -58,7 +63,7 @@ def finite_like_cpu(logits):
     return logits
 
 
-def walk_like_cpu(logits, temperature: float, topp: float, topk: int = 0, minp: float = 0.0):
+def walk_like_cpu(logits: Any, temperature: float, topp: float, topk: int = 0, minp: float = 0.0) -> dict[str, Any]:
     """Kernel-parity probability walk (float32 probs, float64 cumulative sums)."""
     finite_like_cpu(logits)
     best = np.float32(logits[argmax_like_cpu(logits)])
@@ -70,8 +75,8 @@ def walk_like_cpu(logits, temperature: float, topp: float, topk: int = 0, minp: 
         else np.float32(-3.4028234663852886e38)
     )
     inverse = np.float32(np.float32(1.0) / temp32)
-    probs = []
-    index = []
+    probs: list[np.float32] = []
+    index: list[int] = []
     for i, raw in enumerate(logits):
         v = np.float32(raw)
         if v >= lowest:
@@ -108,8 +113,8 @@ def walk_like_cpu(logits, temperature: float, topp: float, topk: int = 0, minp: 
     elif minp > 0.0:
         order = [k for k in order if probs_f[k] >= least]
         last = len(order) - 1
-    tokens = []
-    cumulative = []
+    tokens: list[int] = []
+    cumulative: list[float] = []
     s = 0.0
     for k in range(last + 1):
         idx = order[k]
@@ -119,7 +124,7 @@ def walk_like_cpu(logits, temperature: float, topp: float, topk: int = 0, minp: 
     return {"tokens": tokens, "cumulative": cumulative, "mass": s}
 
 
-def sample_like_cpu(logits, temperature: float, topp: float, random_value: float, topk: int = 0, minp: float = 0.0) -> int:
+def sample_like_cpu(logits: Any, temperature: float, topp: float, random_value: float, topk: int = 0, minp: float = 0.0) -> int:
     """Draw a token matching kernels/kernel/sample.ts."""
     if temperature == 0.0:
         return argmax_like_cpu(finite_like_cpu(logits))
@@ -127,5 +132,5 @@ def sample_like_cpu(logits, temperature: float, topp: float, random_value: float
     goal = random_value * walk["mass"]
     for tok, cum in zip(walk["tokens"], walk["cumulative"], strict=True):
         if cum > goal:
-            return tok
-    return walk["tokens"][-1]
+            return int(tok)
+    return int(walk["tokens"][-1])

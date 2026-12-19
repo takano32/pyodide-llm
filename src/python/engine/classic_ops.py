@@ -9,9 +9,10 @@ Covers:
 from __future__ import annotations
 
 import math
-from typing import Any, Final, TypeGuard
+from typing import Any, Final, TypeGuard, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 __all__ = [
     "DEFAULT_ALIBI_BIAS_MAX",
@@ -46,7 +47,7 @@ def _is_non_negative_int(value: object) -> TypeGuard[int]:
 def _validate_finite_float(value: object, name: str, *, strictly_positive: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.floating, np.integer)):
         raise TypeError(f"{name} must be a real number, got {type(value).__name__}.")
-    out = float(value)
+    out = float(cast(int | float, value))
     if not math.isfinite(out):
         raise ValueError(f"{name} must be finite, got {out!r}.")
     if strictly_positive and out <= 0.0:
@@ -54,7 +55,7 @@ def _validate_finite_float(value: object, name: str, *, strictly_positive: bool 
     return out
 
 
-def _as_finite_f32(value: Any, name: str) -> np.ndarray:
+def _as_finite_f32(value: Any, name: str) -> NDArray[np.float32]:
     if value is None:
         raise ValueError(f"{name} must not be None.")
     arr = np.asarray(value)
@@ -76,7 +77,7 @@ def _softplus(x: float) -> float:
     return float(np.logaddexp(0.0, x))
 
 
-def alibi_slopes(n_heads: int, *, bias_max: float = DEFAULT_ALIBI_BIAS_MAX) -> np.ndarray:
+def alibi_slopes(n_heads: int, *, bias_max: float = DEFAULT_ALIBI_BIAS_MAX) -> NDArray[np.float32]:
     """Compute Press et al. (2021) ALiBi geometric slopes for `n_heads` attention heads.
 
     For power-of-2 head counts `h`, slopes are `r^1, r^2, ..., r^h` where
@@ -108,7 +109,7 @@ def alibi_bias(
     causal: bool = True,
     bias_max: float = DEFAULT_ALIBI_BIAS_MAX,
     offset: int = 0,
-) -> np.ndarray:
+) -> NDArray[np.float32]:
     """Build an additive ALiBi attention bias tensor of shape `(n_heads, seq_len, seq_len)`.
 
     For query position `q` and key position `k`, the bias is `slope[h] * (k - q)`
@@ -132,7 +133,7 @@ def alibi_bias(
     return bias.astype(np.float32)
 
 
-def relu2(x: Any) -> np.ndarray:
+def relu2(x: Any) -> NDArray[np.float32]:
     """Compute squared ReLU activation `max(x, 0)^2` in float32."""
     xf = _as_finite_f32(x, "x")
     r = np.maximum(xf, np.float32(0.0))
@@ -150,7 +151,7 @@ def xielu(
     alpha_n: float = DEFAULT_XIELU_ALPHA_N,
     beta: float = DEFAULT_XIELU_BETA,
     eps: float = DEFAULT_XIELU_EPS,
-) -> np.ndarray:
+) -> NDArray[np.float32]:
     """Compute the xIELU activation used by Apertus (Swiss AI) in float32.
 
     For `x > 0`:
@@ -173,7 +174,7 @@ def xielu(
     return out
 
 
-def quick_gelu(x: Any) -> np.ndarray:
+def quick_gelu(x: Any) -> NDArray[np.float32]:
     """T3132: QuickGELU activation ``x * sigmoid(1.702 * x)`` in float32."""
     xf = _as_finite_f32(x, "x").astype(np.float64)
     scaled = np.clip(-QUICK_GELU_SCALE * xf, -80.0, 80.0)

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, Protocol, TypeGuard
+from typing import Any, Protocol, TypeGuard, cast
 
 from convert.families.family import Family, f32, refuse
 from convert.families.llama import gguf_config
@@ -66,7 +66,7 @@ def plamo3_config(config: Mapping[str, Any]) -> dict[str, Any]:
     rope_scaling_factor is not 1 (from initial_context_length positions, the bounds unrounded). The model reads none of
     config.json's layer_types and rope_parameters (its own properties make them of these): nor does this. Twice is
     once: what it writes it reads back as it is."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse("PLaMo 3 config must be a mapping")
     layers = config.get("num_hidden_layers")
     pattern = config.get("sliding_window_pattern", PATTERN)
@@ -108,7 +108,7 @@ def plamo3_check(config: Mapping[str, Any]) -> None:
     """What the model's code computes and the engine has not: an embedding multiplied by the root of the width
     (scale_embedding), weights of another kind than plain matrices (linear_type: its FP8), a config.json that does not
     say its layers."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse("PLaMo 3 config must be a mapping")
     if config.get("scale_embedding"):
         refuse("it multiplies its embedding by the root of its width")
@@ -177,14 +177,14 @@ def plamo3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> d
     make the model's own of it and say nothing."""
     if not callable(key):
         raise TypeError("key must be callable")
-    if not isinstance(tensors, Mapping):
+    if not isinstance(cast(object, tensors), Mapping):
         raise TypeError("tensors must be a mapping")
 
     config: dict[str, Any] = gguf_config(key, tensors)
     scaling_raw = config.pop("rope_scaling", None)
     if scaling_raw is not None and not isinstance(scaling_raw, Mapping):
         refuse(f"its GGUF scales its RoPE otherwise than a PLaMo 3: {scaling_raw!r}")
-    scaling: dict[str, Any] = dict(scaling_raw) if scaling_raw else {}
+    scaling: dict[str, Any] = dict(cast(Mapping[str, Any], scaling_raw)) if scaling_raw else {}
 
     if scaling:
         beta_fast_raw = scaling.get("beta_fast", BETA_FAST)
@@ -229,7 +229,7 @@ PLAMO3_NORMS: tuple[str, ...] = (
 
 
 def plamo3_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, str]]:
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError("config must be a mapping")
     return {
         **{name: {"done": "one"} for name in PLAMO3_NORMS},
@@ -239,7 +239,7 @@ def plamo3_gguf_marks(config: Mapping[str, Any]) -> dict[str, dict[str, str]]:
 
 
 def plamo3_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[Any]:
-    if not isinstance(own, Mapping) or not isinstance(config, Mapping):
+    if not isinstance(cast(object, own), Mapping) or not isinstance(cast(object, config), Mapping):
         raise TypeError("own and config must be mappings")
     # which layers are local ones, their window and their base, which are no tensor
     return [local_agrees(own, config)]

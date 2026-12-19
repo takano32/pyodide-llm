@@ -2,8 +2,8 @@
 // parts of the page's script read these by the names they import (a static import of src/ is a live binding), and say
 // what happened to the functions below; none of them sets one. Nothing of a page is read here (no element, no address,
 // no storage): Node imports this file as it is (tests/contracts/page-parts-check.ts).
-import { DEFAULT_MODEL } from "../models.ts";
-import type { Generation, MODELS, Remote } from "../models.ts";
+import { DEFAULT_INDEX_MODEL } from "../models/catalog-index.ts";
+import type { Entry, Generation, Remote } from "../models/builders.ts";
 import type { Hf, OfTwoFiles, OfTwoUrls } from "../runtime/contracts/messages.ts";
 import type { Options } from "../runtime/contracts/python.ts";
 
@@ -24,12 +24,12 @@ type Made = { note: string; options: Options; generation: Generation; prompt: st
 type Unsorted = { japanese?: undefined };
 export type Unlisted = Omit<Remote, "download" | "hf" | "japanese"> & Unread & Unsorted & { download?: number; hf: { repo: string; revision: string; weights: string; config: string } };
 export type Folder = Omit<Remote, "download" | "hf" | "japanese"> & Unread & Unsorted & { download?: undefined; hf: Omit<Hf, "repo" | "revision"> & { repo?: undefined; revision?: undefined; files: File[]; weights: string } };
-export type Model = (typeof MODELS[number] & UnreadListed) | Unlisted | Folder | (OfTwoFiles & Made) | (OfTwoUrls & Made & { tokenizerFile?: undefined });
+export type Model = (Entry & UnreadListed) | Unlisted | Folder | (OfTwoFiles & Made) | (OfTwoUrls & Made & { tokenizerFile?: undefined });
 /** T553: what the reports of a fetch say so far: when the first came and its bytes, when the last came and its bytes,
  * when the bytes last grew (ms of the page's clock), and the speed in bytes a second (none before two reports). */
 export type Arriving = { began: number; first: number; at: number; bytes: number; moved: number; speed?: number };
 // A first visit starts with the default (T511.6); opening.ts says what this visit opens with instead.
-export let model: Model = DEFAULT_MODEL;
+export let model: Model = DEFAULT_INDEX_MODEL;
 // The model can be changed while one is loading: the worker cancels that download and starts the new one.
 // loads numbers them, and the worker's reports carry the number.
 export let loads = 1;

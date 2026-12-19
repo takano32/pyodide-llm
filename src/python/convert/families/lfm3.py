@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Final, Protocol, TypeGuard
+from typing import Any, Final, Protocol, TypeGuard, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -32,7 +32,7 @@ class _HeadDims(Protocol):
 def _require_config_mapping(config: object) -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         raise ValueError("This model cannot be converted: its config.json is not a mapping.")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _is_valid_int(value: object) -> TypeGuard[int]:
@@ -51,8 +51,8 @@ def lfm3_config(config: Mapping[str, Any]) -> dict[str, Any]:
     of = by_kind(cfg)
     full_raw = of(FULL)
     sliding_raw = of(SLIDING)
-    full: Mapping[str, Any] = full_raw if isinstance(full_raw, Mapping) else {}
-    sliding: Mapping[str, Any] = sliding_raw if isinstance(sliding_raw, Mapping) else {}
+    full: Mapping[str, Any] = full_raw if isinstance(cast(object, full_raw), Mapping) else {}
+    sliding: Mapping[str, Any] = sliding_raw if isinstance(cast(object, sliding_raw), Mapping) else {}
     scaling = scaling_of(cfg, of)
     return {
         **without_rope(cfg),
@@ -70,14 +70,15 @@ def lfm3_convolution(config: Mapping[str, Any]) -> dict[str, Any]:
     """FORM's "convolution" from an LFM3's config.json: "c" for conv layers, "a" for full_attention and
     sliding_attention layers, and conv_L_cache taps."""
     cfg = _require_config_mapping(config)
-    kinds = cfg.get("layer_types")
+    raw_kinds = cfg.get("layer_types")
     num_layers = cfg.get("num_hidden_layers")
+    kinds_list: list[Any] | None = cast(list[Any], raw_kinds) if isinstance(raw_kinds, list) else None
     if (
-        not isinstance(kinds, list)
+        kinds_list is None
         or not _is_valid_int(num_layers)
         or num_layers <= 0
-        or len(kinds) != num_layers
-        or any(not isinstance(kind, str) or kind not in VALID_LAYER_TYPES for kind in kinds)
+        or len(kinds_list) != num_layers
+        or any(not isinstance(kind, str) or kind not in VALID_LAYER_TYPES for kind in kinds_list)
     ):
         raise ValueError(
             "This model cannot be converted: its layers are not convolution, sliding-attention and "
@@ -86,7 +87,7 @@ def lfm3_convolution(config: Mapping[str, Any]) -> dict[str, Any]:
     taps = cfg.get("conv_L_cache", 7)
     if not _is_valid_int(taps) or taps < 2:
         raise ValueError("This model cannot be converted: its config.json has no usable conv_L_cache.")
-    return {"layers": "".join("c" if kind == "conv" else "a" for kind in kinds), "taps": taps}
+    return {"layers": "".join("c" if kind == "conv" else "a" for kind in kinds_list), "taps": taps}
 
 
 def lfm3_rotary(config: Mapping[str, Any]) -> int:
@@ -191,7 +192,8 @@ def lfm3_table(
     cfg = _require_config_mapping(config)
     if not _is_valid_int(which) or which not in (0, 1):
         raise ValueError(f"which must be 0 (cos) or 1 (sin), got {which!r}.")
-    if not isinstance(header, Sequence) or isinstance(header, (str, bytes, bytearray)) or len(header) < 7:
+    raw_header = cast(object, header)
+    if not isinstance(raw_header, Sequence) or isinstance(raw_header, (str, bytes, bytearray)) or len(header) < 7:
         raise ValueError("header must be a sequence with at least 7 integer entries.")
     seq_len = header[6]
     if not _is_valid_int(seq_len) or seq_len <= 0:
@@ -222,7 +224,7 @@ def lfm3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dic
     raw_groups = key("attention.head_count_kv")
     block_count = key("block_count")
     if isinstance(raw_groups, list):
-        groups: list[Any] = raw_groups
+        groups: list[Any] = cast(list[Any], raw_groups)
         if _is_valid_int(block_count) and block_count > 0 and len(groups) != block_count:
             raise ValueError(
                 f"This GGUF holds an LFM3 with {len(groups)} attention.head_count_kv entries "
@@ -248,13 +250,14 @@ def lfm3_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dic
     if pattern is None:
         layer_types = [FULL if count > 0 else "conv" for count in groups]
     elif isinstance(pattern, list):
-        if len(pattern) != len(groups):
+        pattern_list = cast(list[Any], pattern)
+        if len(pattern_list) != len(groups):
             raise ValueError(
-                f"This GGUF holds an LFM3 with {len(pattern)} attention.sliding_window_pattern entries "
+                f"This GGUF holds an LFM3 with {len(pattern_list)} attention.sliding_window_pattern entries "
                 f"for {len(groups)} blocks."
             )
-        layer_types = []
-        for idx, (count, is_sliding) in enumerate(zip(groups, pattern, strict=True)):
+        layer_types: list[str] = []
+        for idx, (count, is_sliding) in enumerate(zip(groups, pattern_list, strict=True)):
             if count == 0:
                 if is_sliding:
                     raise ValueError(

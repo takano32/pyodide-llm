@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -12,16 +12,44 @@ from numpy.typing import ArrayLike, NDArray
 from convert.families.family import refuse
 from convert.families.llama import LLAMA
 
+
+def normalize_deepseek_mla_config(config: Mapping[str, Any]) -> dict[str, Any]:
+    """T3156: Derive MLA `head_dim` (`qk_nope_head_dim + qk_rope_head_dim`) when `head_dim` is omitted and `q_lora_rank` is None.
+
+    DeepSeek-V2-Lite models (e.g. DeepSeek-Coder-V2-Lite-Base) omit `head_dim` and leave `q_lora_rank` as
+    `None`, so direct `q_proj.weight` has shape
+    `(num_attention_heads * (qk_nope_head_dim + qk_rope_head_dim), hidden_size)` rather than
+    `(hidden_size, hidden_size)`. Low-rank Q (`q_lora_rank != None`) and explicit `head_dim` configs are unchanged.
+    """
+    cfg = dict(config)
+    if cfg.get("head_dim") is not None or cfg.get("q_lora_rank") is not None:
+        return cfg
+    nope = cfg.get("qk_nope_head_dim")
+    rope = cfg.get("qk_rope_head_dim")
+    if (
+        isinstance(nope, int)
+        and not isinstance(nope, bool)
+        and nope > 0
+        and isinstance(rope, int)
+        and not isinstance(rope, bool)
+        and rope > 0
+    ):
+        cfg["head_dim"] = nope + rope
+    return cfg
+
+
 DEEPSEEK_MLA = LLAMA._replace(
     title="DeepSeek MLA",
     arch="deepseek_v2",
     gguf="deepseek2",
+    after=normalize_deepseek_mla_config,
 )
 
 DEEPSEEK_V3 = LLAMA._replace(
     title="DeepSeek V3",
     arch="deepseek_v3",
     gguf=None,
+    after=normalize_deepseek_mla_config,
 )
 
 
@@ -64,7 +92,7 @@ def _parse_int(value: object, field: str, *, use_refuse: bool = False) -> int:
         if use_refuse:
             refuse(msg)
         raise ValueError(msg)
-    return int(value)
+    return int(cast(int, value))
 
 
 def _parse_positive_int(value: object, field: str, *, use_refuse: bool = False) -> int:
@@ -93,7 +121,7 @@ def _parse_positive_float(value: object, field: str, *, use_refuse: bool = False
         if use_refuse:
             refuse(msg)
         raise ValueError(msg)
-    parsed = float(value)
+    parsed = float(cast(float, value))
     if not math.isfinite(parsed) or parsed <= 0.0:
         msg = f"DeepSeek MLA {field} must be a finite positive number, got {value!r}"
         if use_refuse:
@@ -132,7 +160,7 @@ def _validate_mla_dimensions(
 
 def extract_mla_config(config: Mapping[str, Any]) -> MlaConfigDict:
     """Extract and validate DeepSeek MLA dimensions from a Hugging Face `config.json`."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse("DeepSeek MLA config must be a mapping")
 
     dim = _parse_int(config.get("hidden_size", 0), "hidden_size", use_refuse=True)
@@ -181,13 +209,17 @@ def _extract_fp8_block_size(config: Mapping[str, Any]) -> tuple[int, int] | None
     qcfg = config.get("quantization_config")
     if not isinstance(qcfg, Mapping):
         return None
-    raw_bs = qcfg.get("weight_block_size")
+    qcfg_map = cast(Mapping[str, Any], qcfg)
+    raw_bs = qcfg_map.get("weight_block_size")
     if raw_bs is None:
         return None
-    if not isinstance(raw_bs, (list, tuple)) or len(raw_bs) != 2:
+    if not isinstance(raw_bs, (list, tuple)):
         refuse(f"DeepSeek V3 quantization_config.weight_block_size must be a 2-tuple, got {raw_bs!r}")
-    bh = _parse_positive_int(raw_bs[0], "weight_block_size[0]", use_refuse=True)
-    bw = _parse_positive_int(raw_bs[1], "weight_block_size[1]", use_refuse=True)
+    bs_seq = cast(list[Any] | tuple[Any, ...], raw_bs)
+    if len(bs_seq) != 2:
+        refuse(f"DeepSeek V3 quantization_config.weight_block_size must be a 2-tuple, got {raw_bs!r}")
+    bh = _parse_positive_int(bs_seq[0], "weight_block_size[0]", use_refuse=True)
+    bw = _parse_positive_int(bs_seq[1], "weight_block_size[1]", use_refuse=True)
     return (bh, bw)
 
 
@@ -306,7 +338,7 @@ def _pick_tensor(
     for name in candidates:
         if name in tensors:
             raw = tensors[name]
-            if raw is None:
+            if cast(object, raw) is None:
                 raise ValueError(f"Tensor {name!r} is None")
             try:
                 arr = np.asarray(raw)
@@ -321,7 +353,7 @@ def _pick_tensor(
             if not np.all(np.isfinite(f32)):
                 raise ValueError(f"Tensor {name!r} contains non-finite values (NaN or Inf)")
             scale_name = f"{name}_scale_inv"
-            if scale_name in tensors and tensors[scale_name] is not None:
+            if scale_name in tensors and cast(object, tensors[scale_name]) is not None:
                 bs = fp8_block_size if fp8_block_size is not None else (128, 128)
                 return dequant_fp8_block(f32, tensors[scale_name], block_size=bs)
             return f32
@@ -346,9 +378,9 @@ def convert_mla_weights(
     - `o_proj` -> `w_o` `(dim, n_heads * v_head_dim)`
     - Optional FP8 block scale (`*.weight_scale_inv`) dequantization
     """
-    if not isinstance(tensors, Mapping):
+    if not isinstance(cast(object, tensors), Mapping):
         raise TypeError("tensors must be a mapping")
-    if not isinstance(mla_cfg, Mapping):
+    if not isinstance(cast(object, mla_cfg), Mapping):
         raise TypeError("mla_cfg must be a mapping")
 
     layer_idx_int = _parse_int(layer_idx, "layer_idx")

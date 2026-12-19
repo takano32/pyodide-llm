@@ -14,7 +14,8 @@
 // src/python/engine/. The values (what a call takes and gives) are held by what runs the worker on the real Python:
 // tests/smoke.ts, tests/worker/worker-fetches-check.ts, the browsers.
 import type { Stats } from "./messages.ts";
-import type { Dtype, Form } from "./form.ts";
+import type { Dtype, Form, Options } from "./form.ts";
+export type { Options };
 import type { Tensors } from "./plan.ts";
 import type { Request } from "./conduct.ts";
 
@@ -35,9 +36,6 @@ export type List<T> = Proxy & { toJs(options?: { depth: number }): T };
 
 /** Proxy for a Python generator yielding `Given` values, accepting `Sent` via `next()`, and closing via `return()`. */
 export type Generator<Given, Sent = undefined> = Proxy & { next(sent?: Sent): { done?: boolean; value: Given }; return(): unknown };
-
-/** Model initialization/conversion options bag combining `Form` fields, optional `dtype`/`template`, and Python pass-through keys. */
-export type Options = Partial<Form> & { dtype?: Dtype; template?: string } & Record<string, unknown>;
 
 /** Proxy for `engine/model.py`'s `Llama` instance; callers must `release()` (if present) and `destroy()` on unload. */
 export type Llama = Proxy & {

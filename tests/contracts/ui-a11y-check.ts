@@ -1,7 +1,7 @@
 // tests/contracts/ui-a11y-check.ts (T893.1.2, T893.2):
 // Verifies ARIA attributes, aria-live regions, keyboard navigation & focus restoration
 // in ModelPicker / index.html, and OPFS storage management UI hooks.
-import { readCssBundle } from "../lib/read-css.ts";
+import { readCssBundle, readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -64,7 +64,8 @@ const shortcutsSrc = read("src/page/shortcuts.ts");
 for (const token of ['role", "dialog"', 'aria-modal", "true"', 'aria-labelledby", "shortcuts-title"', "previousFocus", '"Escape"', '"Tab"']) {
   assert.ok(shortcutsSrc.includes(token), `shortcuts.ts must include ${token}`);
 }
-for (const cssRel of ["src/styles/chat.css", "src/styles/benchmark.css", "src/styles/decide.css"]) {
+assert.ok(readProductionChatCssBundle().includes(":focus-visible"), "production chat CSS bundle must define :focus-visible styling");
+for (const cssRel of ["src/styles/benchmark.css", "src/styles/decide.css"]) {
   assert.ok(readCssBundle(cssRel).includes(":focus-visible"), `${cssRel} must define :focus-visible styling`);
 }
 
@@ -127,7 +128,7 @@ for (const [themeName, tokens] of [["light", lightTokens], ["dark", darkTokens]]
 const historyDrawerSrc = read("src/page/components/HistoryDrawer.tsx");
 assert.ok(historyDrawerSrc.includes('"Escape"'), "HistoryDrawer.tsx must support Escape key dismissal");
 assert.ok(historyDrawerSrc.includes("toggleRef.current?.focus()"), "HistoryDrawer.tsx must restore focus to toggle button on close");
-assert.ok(read("src/styles/picker/modal.css").includes(":focus-visible"), "picker/modal.css must define :focus-visible styling");
+assert.ok(readCssBundle("src/styles/picker.css").includes(":focus-visible"), "picker.css bundle must define :focus-visible styling");
 
 
 // 6. T1462: Streaming #chat and #status aria-live / aria-busy optimization (prevent per-token SR flooding)

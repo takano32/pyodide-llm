@@ -15,7 +15,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Final, Literal, TypeGuard
+from typing import Any, Final, Literal, TypeGuard, cast
 
 __all__ = [
     "MAX_CHAT_MESSAGES",
@@ -116,9 +116,10 @@ def _validate_panel_id(panel_id: object) -> str:
 def _validate_sequence(value: object, name: str, max_items: int) -> Sequence[Any]:
     if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Sequence):
         raise ValueError(f"{name} must be a sequence")
-    if len(value) > max_items:
+    seq = cast(Sequence[Any], value)
+    if len(seq) > max_items:
         raise ValueError(f"{name} exceeds maximum of {max_items} items")
-    return value
+    return seq
 
 
 @dataclass(frozen=True)
@@ -132,11 +133,11 @@ class PanelState:
 
     def __post_init__(self) -> None:
         _validate_panel_id(self.panel_id)
-        if not isinstance(self.status, str) or self.status not in VALID_PANEL_STATUSES:
+        if not isinstance(cast(object, self.status), str) or self.status not in VALID_PANEL_STATUSES:
             raise ValueError(f"Unsupported panel status: {self.status!r}")
-        if not isinstance(self.error_message, str):
+        if not isinstance(cast(object, self.error_message), str):
             raise ValueError(f"error_message must be a string, got {self.error_message!r}")
-        if not isinstance(self.busy_label, str):
+        if not isinstance(cast(object, self.busy_label), str):
             raise ValueError(f"busy_label must be a string, got {self.busy_label!r}")
 
     def to_dom_binding(self) -> dict[str, Any]:
@@ -165,9 +166,9 @@ def transition_panel_state(
     busy_label: str = "",
 ) -> PanelState:
     """Apply a deterministic state transition to a PanelState."""
-    if not isinstance(state, PanelState):
+    if not isinstance(cast(object, state), PanelState):
         raise ValueError(f"state must be a PanelState instance, got {state!r}")
-    if not isinstance(action, str) or action not in VALID_PANEL_ACTIONS:
+    if not isinstance(cast(object, action), str) or action not in VALID_PANEL_ACTIONS:
         raise ValueError(f"Unsupported panel action: {action!r}")
 
     if action == "open":
@@ -181,7 +182,7 @@ def transition_panel_state(
         return PanelState(
             panel_id=state.panel_id,
             status="busy",
-            busy_label="" if busy_label is None else str(busy_label),
+            busy_label="" if cast(object, busy_label) is None else str(busy_label),
         )
     if action == "finish_busy":
         if state.status == "closed":
@@ -212,7 +213,7 @@ class PanelRegistry:
         self._states: dict[str, PanelState] = {pid: PanelState(panel_id=pid) for pid in ids}
 
     def get(self, panel_id: str) -> PanelState:
-        if not isinstance(panel_id, str) or panel_id not in self._states:
+        if not isinstance(cast(object, panel_id), str) or panel_id not in self._states:
             raise KeyError(f"Unknown panel_id: {panel_id!r}")
         return self._states[panel_id]
 
@@ -279,7 +280,7 @@ def build_support_report(
     """Generate a redacted, structured support report payload."""
     normalized_timings: dict[str, float] = {}
     if timings_ms is not None:
-        if not isinstance(timings_ms, Mapping):
+        if not isinstance(cast(object, timings_ms), Mapping):
             raise ValueError("timings_ms must be a mapping")
         if len(timings_ms) > MAX_TIMING_ENTRIES:
             raise ValueError(f"timings_ms exceeds maximum of {MAX_TIMING_ENTRIES} entries")
@@ -308,7 +309,7 @@ def build_openai_chat_request(
     stream: bool = True,
 ) -> dict[str, Any]:
     """Build a normalized OpenAI-compatible /v1/chat/completions request body."""
-    if not isinstance(model, str) or not model.strip():
+    if not isinstance(cast(object, model), str) or not model.strip():
         raise ValueError(f"model must be a non-empty string, got {model!r}")
     msg_seq = _validate_sequence(messages, "messages", MAX_CHAT_MESSAGES)
     if not _is_finite_real(temperature):
@@ -320,8 +321,9 @@ def build_openai_chat_request(
     for idx, msg in enumerate(msg_seq):
         if not isinstance(msg, Mapping):
             raise ValueError(f"messages[{idx}] must be a mapping, got {msg!r}")
-        role = msg.get("role", "user")
-        content = msg.get("content", "")
+        msg_map = cast(Mapping[str, Any], msg)
+        role = msg_map.get("role", "user")
+        content = msg_map.get("content", "")
         cleaned.append(
             {
                 "role": "user" if role is None else str(role),
@@ -353,13 +355,13 @@ def export_history_json(
     for idx, conv in enumerate(conv_seq):
         if not isinstance(conv, Mapping):
             raise ValueError(f"conversations[{idx}] must be a mapping, got {conv!r}")
-        conv_list.append(dict(conv))
+        conv_list.append(dict(cast(Mapping[str, Any], conv)))
 
     preset_list: list[dict[str, Any]] = []
     for idx, preset in enumerate(preset_seq):
         if not isinstance(preset, Mapping):
             raise ValueError(f"presets[{idx}] must be a mapping, got {preset!r}")
-        preset_list.append(dict(preset))
+        preset_list.append(dict(cast(Mapping[str, Any], preset)))
 
     payload: dict[str, Any] = {
         "version": 1,
@@ -371,7 +373,7 @@ def export_history_json(
 
 def validate_checkpoint_transfer_manifest(manifest: Mapping[str, Any]) -> dict[str, Any]:
     """Validate an exported/imported checkpoint transfer manifest."""
-    if not isinstance(manifest, Mapping):
+    if not isinstance(cast(object, manifest), Mapping):
         raise ValueError("manifest must be a mapping")
     required = ("model_id", "dtype", "total_bytes")
     missing = [k for k in required if k not in manifest]

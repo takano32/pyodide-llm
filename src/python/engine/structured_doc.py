@@ -11,7 +11,7 @@ from __future__ import annotations
 import inspect
 import json
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, cast
 
 from engine.structured_doc_glossary import (
     apply_glossary_post,
@@ -20,14 +20,14 @@ from engine.structured_doc_glossary import (
     pre_replace_glossary,
 )
 from engine.structured_doc_parsers import (
-    _format_po_msgstr,
-    _set_json_path,
     extract_json,
     extract_markdown,
     extract_plain_text,
     extract_po,
     extract_srt,
     extract_vtt,
+    format_po_msgstr,
+    set_json_path,
 )
 from engine.structured_doc_types import (
     SUPPORTED_FORMATS,
@@ -248,7 +248,7 @@ def _flatten_config_paths(node: Any, prefix: str = "") -> list[tuple[str, str]]:
         if not node:
             return [(prefix, "{}")] if prefix else []
         pairs: list[tuple[str, str]] = []
-        for key, value in node.items():
+        for key, value in cast(dict[Any, Any], node).items():
             child_path = f"{prefix}.{key}" if prefix else str(key)
             pairs.extend(_flatten_config_paths(value, child_path))
         return pairs
@@ -256,7 +256,7 @@ def _flatten_config_paths(node: Any, prefix: str = "") -> list[tuple[str, str]]:
         if not node:
             return [(prefix, "[]")] if prefix else []
         pairs = []
-        for idx, item in enumerate(node):
+        for idx, item in enumerate(cast(list[Any], node)):
             child_path = f"{prefix}[{idx}]" if prefix else f"[{idx}]"
             pairs.extend(_flatten_config_paths(item, child_path))
         return pairs
@@ -265,11 +265,11 @@ def _flatten_config_paths(node: Any, prefix: str = "") -> list[tuple[str, str]]:
 
 def chunk_config_paths(text: str, *, fmt: str = "auto", max_chars: int = 800) -> list[str]:
     """Flatten and chunk JSON/YAML config documents while preserving `a.b.c` paths."""
-    if not isinstance(text, str):
+    if not isinstance(cast(object, text), str):
         raise TypeError("text must be a str")
-    if not isinstance(fmt, str):
+    if not isinstance(cast(object, fmt), str):
         raise TypeError("fmt must be a str")
-    if isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars <= 0:
+    if isinstance(max_chars, bool) or not isinstance(cast(object, max_chars), int) or max_chars <= 0:
         raise ValueError("max_chars must be a positive int")
     resolved_fmt = fmt.strip().lower()
     if resolved_fmt not in _CONFIG_FORMATS:
@@ -321,10 +321,10 @@ def parse_structured_document(
     filename: str | None = None,
 ) -> StructuredDocument:
     """Parse any supported structured document into a StructuredDocument."""
-    if not isinstance(text, str):
+    if not isinstance(cast(object, text), str):
         raise TypeError("text must be a str")
     if fmt is not None:
-        if not isinstance(fmt, str):
+        if not isinstance(cast(object, fmt), str):
             raise TypeError("fmt must be a str or None")
         resolved = fmt.strip().lower()
         if resolved and resolved not in SUPPORTED_FORMATS:
@@ -351,7 +351,7 @@ def reconstruct_document(
     translations: Sequence[str],
 ) -> str:
     """Reconstruct the document from translated segments while restoring protected syntax."""
-    if not isinstance(doc, StructuredDocument):
+    if not isinstance(cast(object, doc), StructuredDocument):
         raise TypeError("doc must be a StructuredDocument")
     trans_segments = doc.translatable_segments
     if len(translations) != len(trans_segments):
@@ -365,7 +365,7 @@ def reconstruct_document(
         root = json.loads(json.dumps(doc.meta["root"]))
         for seg, translated in zip(trans_segments, translations, strict=True):
             restored = restore_placeholders(translated, seg.placeholders)
-            root = _set_json_path(root, seg.meta["path"], restored)
+            root = set_json_path(root, seg.meta["path"], restored)
         dumped = json.dumps(root, ensure_ascii=False, indent=doc.meta.get("indent", 2))
         if doc.meta.get("trailing_newline"):
             dumped += "\n"
@@ -382,7 +382,7 @@ def reconstruct_document(
                 restored = restore_placeholders(translated, seg.placeholders)
                 kw = str(seg.meta["po_keyword"])
                 eol = str(seg.meta.get("po_eol", "\n"))
-                out_parts.append(_format_po_msgstr(kw, restored, eol))
+                out_parts.append(format_po_msgstr(kw, restored, eol))
         return "".join(out_parts)
 
     # Markdown, SRT, VTT, plain text

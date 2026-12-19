@@ -4,7 +4,7 @@ import type { Cache as Sent } from "../contracts/gpu/protocol.ts";
 import { flashParams } from "../shaders/attention.ts";
 import { kvQ4_0AttnParams, kvQ4_0CacheLayout, kvQ4_0QuantizeParams } from "../shaders/kv-q4-0.ts";
 import type { KvQ4CacheLayout } from "../shaders/kv-q4-0.ts";
-import type { Model, Pass } from "./device.ts";
+import type { Bound, Model, Pass } from "./device.ts";
 import {
   COPY_DST,
   COPY_SRC,
@@ -378,7 +378,7 @@ function createQ4KvCache(m: Model, nKvHeads: number, headSize: number, capacity:
 function q4KvQuantizePass(
   m: Model,
   pipe: GPUComputePipeline,
-  srcBuf: GPUBuffer,
+  srcBuf: Bound,
   quantsBuf: GPUBuffer,
   scalesBuf: GPUBuffer,
   nKvHeads: number,
@@ -391,11 +391,29 @@ function q4KvQuantizePass(
   return [pipe, bind(m, pipe, [srcBuf, quantsBuf, scalesBuf, params]), Math.ceil(blockPairs / 64), 1];
 }
 
+/** Build quantize passes for both K and V vectors into a Q4_0 KV cache at `pos` with capacity checking. */
+function q4KvWritePairPasses(
+  m: Model,
+  quantizePipe: GPUComputePipeline,
+  kSrcBuf: Bound,
+  vSrcBuf: Bound,
+  cache: Q4KvCacheState,
+  pos: number,
+): [Pass, Pass] {
+  if (pos >= cache.capacity) {
+    throw new Error(`q4KvWritePairPasses: pos (${pos}) exceeds Q4 KV cache capacity (${cache.capacity}).`);
+  }
+  return [
+    q4KvQuantizePass(m, quantizePipe, kSrcBuf, cache.kQuants, cache.kScales, cache.nKvHeads, cache.headSize, pos),
+    q4KvQuantizePass(m, quantizePipe, vSrcBuf, cache.vQuants, cache.vScales, cache.nKvHeads, cache.headSize, pos),
+  ];
+}
+
 /** Build a decode attention compute pass reading a block-32 Q4_0 quantized KV cache over positions 0..pos. */
 function q4KvAttnPass(
   m: Model,
   pipe: GPUComputePipeline,
-  qBuf: GPUBuffer,
+  qBuf: Bound,
   cache: Q4KvCacheState,
   outBuf: GPUBuffer,
   nHeads: number,
@@ -413,5 +431,5 @@ function q4KvAttnPass(
   ];
 }
 
-export { buildBlockCache, keysIn, keysOut, keysBack, createQ4KvCache, q4KvQuantizePass, q4KvAttnPass };
+export { buildBlockCache, keysIn, keysOut, keysBack, createQ4KvCache, q4KvQuantizePass, q4KvWritePairPasses, q4KvAttnPass };
 export type { Kept, Q4KvCacheState };

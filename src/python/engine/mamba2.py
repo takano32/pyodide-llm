@@ -11,23 +11,27 @@ Supports hybrid SSM / Mamba2 architectures (Falcon-H1, Nemotron-H, Jamba, Bamba,
 from __future__ import annotations
 
 import struct
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
+from numpy.typing import NDArray
+
+_np_any: Any = np
+_EINSUM: Callable[..., NDArray[Any]] = _np_any.einsum
 
 _SNAPSHOT_MAGIC = b"MAMBA2SP"
 _SNAPSHOT_VERSION = 1
 
 
-def silu(x: np.ndarray) -> np.ndarray:
+def silu(x: NDArray[Any]) -> NDArray[Any]:
     """Elementwise SiLU / Swish activation in float32."""
     x_f32 = np.asarray(x, dtype=np.float32)
     return x_f32 / (np.float32(1.0) + np.exp(np.clip(-x_f32, np.float32(-80.0), np.float32(80.0))))
 
 
-def softplus(x: np.ndarray) -> np.ndarray:
+def softplus(x: NDArray[Any]) -> NDArray[Any]:
     """Numerically stable softplus: log(1 + exp(x)) in float32."""
     x_f32 = np.asarray(x, dtype=np.float32)
     # Use log1p(exp(-|x|)) + max(x, 0) for full float32 stability.
@@ -35,11 +39,11 @@ def softplus(x: np.ndarray) -> np.ndarray:
 
 
 def group_rmsnorm(
-    x: np.ndarray,
-    weight: np.ndarray,
+    x: NDArray[Any],
+    weight: NDArray[Any],
     n_groups: int,
     eps: float = 1e-5,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Group RMSNorm over the last axis (supports `(d_inner,)` or `(seq_len, d_inner)`)."""
     arr = np.asarray(x, dtype=np.float32)
     w = np.asarray(weight, dtype=np.float32).reshape(-1)
@@ -55,14 +59,14 @@ def group_rmsnorm(
 
 
 def gated_group_rmsnorm(
-    y: np.ndarray,
-    gate: np.ndarray,
-    weight: np.ndarray,
+    y: NDArray[Any],
+    gate: NDArray[Any],
+    weight: NDArray[Any],
     n_groups: int,
     eps: float = 1e-5,
     *,
     norm_before_gate: bool = False,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Gated Group RMSNorm matching Mamba2's `RMSNormGated`."""
     g = silu(gate)
     if norm_before_gate:
@@ -154,8 +158,8 @@ class Mamba2Snapshot:
     """Immutable snapshot of a Mamba2 layer or stack state."""
 
     pos: int
-    conv_state: np.ndarray
-    ssm_state: np.ndarray
+    conv_state: NDArray[Any]
+    ssm_state: NDArray[Any]
 
     def to_bytes(self) -> bytes:
         n_layers, conv_state_len, conv_dim = self.conv_state.shape
@@ -218,6 +222,8 @@ class Mamba2Snapshot:
 class Mamba2State:
     """Mutable constant-size O(1) recurrent state container for Mamba2 SSD layers."""
 
+    family_kind: Final[str] = "mamba2"
+
     def __init__(self, cfg: Mamba2Config) -> None:
         self.cfg = cfg
         self.pos = 0
@@ -231,6 +237,10 @@ class Mamba2State:
     @property
     def memory_bytes(self) -> int:
         return int(self.conv_state.nbytes + self.ssm_state.nbytes)
+
+    def state_bytes(self) -> int:
+        """T3160.2.2: Unified O(1) recurrent state footprint in bytes."""
+        return self.memory_bytes
 
     def reset(self) -> None:
         self.pos = 0
@@ -257,11 +267,11 @@ class Mamba2State:
 
 
 def _conv1d_step(
-    x_bc: np.ndarray,
-    conv_state: np.ndarray,
-    conv_weight: np.ndarray,
-    conv_bias: np.ndarray | None,
-) -> np.ndarray:
+    x_bc: NDArray[Any],
+    conv_state: NDArray[Any],
+    conv_weight: NDArray[Any],
+    conv_bias: NDArray[Any] | None,
+) -> NDArray[Any]:
     """Apply one step of causal depthwise conv1d, updating `conv_state` in place."""
     w = np.asarray(conv_weight, dtype=np.float32)
     if w.ndim == 3 and w.shape[1] == 1:
@@ -283,11 +293,11 @@ def _conv1d_step(
 
 
 def _conv1d_prefill(
-    x_bc_seq: np.ndarray,
-    conv_state: np.ndarray,
-    conv_weight: np.ndarray,
-    conv_bias: np.ndarray | None,
-) -> np.ndarray:
+    x_bc_seq: NDArray[Any],
+    conv_state: NDArray[Any],
+    conv_weight: NDArray[Any],
+    conv_bias: NDArray[Any] | None,
+) -> NDArray[Any]:
     """Apply causal depthwise conv1d over `(seq_len, conv_dim)`, updating `conv_state` in place."""
     seq_len, conv_dim = x_bc_seq.shape
     w = np.asarray(conv_weight, dtype=np.float32)
@@ -311,11 +321,11 @@ def _conv1d_prefill(
 
 
 def _compute_dt_and_a(
-    dt: np.ndarray,
-    dt_bias: np.ndarray,
-    a_log: np.ndarray,
+    dt: NDArray[Any],
+    dt_bias: NDArray[Any],
+    a_log: NDArray[Any],
     dt_limit: tuple[float, float] | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Compute discretized `dt_soft` and continuous decay `A = -exp(A_log)`."""
     dt_soft = softplus(np.asarray(dt, dtype=np.float32) + np.asarray(dt_bias, dtype=np.float32))
     if dt_limit is not None:
@@ -326,20 +336,20 @@ def _compute_dt_and_a(
 
 
 def _ssd_step_core(
-    x_t: np.ndarray,
-    b_t: np.ndarray,
-    c_t: np.ndarray,
-    dt_soft: np.ndarray,
-    a: np.ndarray,
-    d_skip: np.ndarray,
-    ssm_state: np.ndarray,
-) -> np.ndarray:
+    x_t: NDArray[Any],
+    b_t: NDArray[Any],
+    c_t: NDArray[Any],
+    dt_soft: NDArray[Any],
+    a: NDArray[Any],
+    d_skip: NDArray[Any],
+    ssm_state: NDArray[Any],
+) -> NDArray[Any]:
     """Single-step Mamba2 SSM update, modifying `ssm_state` `(H, P, N)` in place."""
     d_a = np.exp(a * dt_soft)  # (H,)
     # x_t: (H, P), b_t: (H, N), c_t: (H, N)
     ssm_state *= d_a[:, None, None]
     ssm_state += (dt_soft[:, None] * x_t)[:, :, None] * b_t[:, None, :]
-    y = np.einsum("hpn,hn->hp", ssm_state, c_t)
+    y = _EINSUM("hpn,hn->hp", ssm_state, c_t)
     d_arr = np.asarray(d_skip, dtype=np.float32)
     if d_arr.ndim == 1:
         y = y + d_arr[:, None] * x_t
@@ -349,15 +359,15 @@ def _ssd_step_core(
 
 
 def _ssd_prefill_chunked(
-    x_seq: np.ndarray,
-    b_seq: np.ndarray,
-    c_seq: np.ndarray,
-    dt_seq: np.ndarray,
-    a: np.ndarray,
-    d_skip: np.ndarray,
-    ssm_state: np.ndarray,
+    x_seq: NDArray[Any],
+    b_seq: NDArray[Any],
+    c_seq: NDArray[Any],
+    dt_seq: NDArray[Any],
+    a: NDArray[Any],
+    d_skip: NDArray[Any],
+    ssm_state: NDArray[Any],
     chunk_size: int,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Chunked SSD prefill matching `_ssd_step_core` step-by-step, updating `ssm_state` in place."""
     seq_len, n_heads, head_dim = x_seq.shape
     y_out = np.empty((seq_len, n_heads, head_dim), dtype=np.float32)
@@ -387,12 +397,12 @@ def _ssd_prefill_chunked(
         tril = np.tril(np.ones((clen, clen), dtype=np.bool_))
         diff = cs[:, None, :] - cs[None, :, :]  # (C, C, H)
         l_mat = np.where(tril[:, :, None], np.exp(np.minimum(diff, 0.0)), 0.0)
-        cb = np.einsum("ihn,jhn->ijh", c_c, b_c)  # (C, C, H)
-        y_diag = np.einsum("ijh,ijh,jhp->ihp", l_mat, cb, dx_c)
+        cb = _EINSUM("ihn,jhn->ijh", c_c, b_c)  # (C, C, H)
+        y_diag = _EINSUM("ijh,ijh,jhp->ihp", l_mat, cb, dx_c)
 
         # 2. Inter-chunk state-to-output term
         decay_from_start = np.exp(cs)  # (C, H)
-        y_off = np.einsum("hpn,ihn->ihp", state_f64, c_c) * decay_from_start[:, :, None]
+        y_off = _EINSUM("hpn,ihn->ihp", state_f64, c_c) * decay_from_start[:, :, None]
 
         y_out[start:end] = (y_diag + y_off).astype(np.float32)
 
@@ -400,7 +410,7 @@ def _ssd_prefill_chunked(
         decay_end = np.exp(cs[-1])  # (H,)
         decay_to_end = np.exp(np.minimum(cs[-1][None, :] - cs, 0.0))  # (C, H)
         state_f64 *= decay_end[:, None, None]
-        state_f64 += np.einsum("jh,jhp,jhn->hpn", decay_to_end, dx_c, b_c)
+        state_f64 += _EINSUM("jh,jhp,jhn->hpn", decay_to_end, dx_c, b_c)
 
     ssm_state[...] = state_f64.astype(np.float32)
     y_out += (d_bcast * x_seq).astype(np.float32)
@@ -408,17 +418,18 @@ def _ssd_prefill_chunked(
 
 
 def mamba2_step(
-    x_hidden: np.ndarray,
-    weights: Mapping[str, np.ndarray],
+    x_hidden: NDArray[Any],
+    weights: Mapping[str, NDArray[Any]],
     cfg: Mamba2Config,
     state: Mamba2State,
     layer_idx: int = 0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Run one token through a Mamba2 SSD layer, updating `state` in place."""
     x = np.asarray(x_hidden, dtype=np.float32)
     proj = np.asarray(weights["in_proj"], dtype=np.float32) @ x
-    if "in_proj_bias" in weights and weights["in_proj_bias"] is not None:
-        proj = proj + np.asarray(weights["in_proj_bias"], dtype=np.float32)
+    in_proj_bias = weights.get("in_proj_bias")
+    if in_proj_bias is not None:
+        proj = proj + np.asarray(in_proj_bias, dtype=np.float32)
 
     d_inner = cfg.d_inner
     conv_dim = cfg.conv_dim
@@ -454,27 +465,36 @@ def mamba2_step(
         norm_before_gate=cfg.norm_before_gate,
     )
     out = np.asarray(weights["out_proj"], dtype=np.float32) @ y_norm
-    if "out_proj_bias" in weights and weights["out_proj_bias"] is not None:
-        out = out + np.asarray(weights["out_proj_bias"], dtype=np.float32)
+    out_proj_bias = weights.get("out_proj_bias")
+    if out_proj_bias is not None:
+        out = out + np.asarray(out_proj_bias, dtype=np.float32)
     return out.astype(np.float32)
 
 
 def mamba2_prefill(
-    x_seq: np.ndarray,
-    weights: Mapping[str, np.ndarray],
+    x_seq: NDArray[Any],
+    weights: Mapping[str, NDArray[Any]],
     cfg: Mamba2Config,
     state: Mamba2State,
     layer_idx: int = 0,
-) -> np.ndarray:
+    *,
+    chunk_size: int | None = None,
+) -> NDArray[Any]:
     """Run a `(seq_len, d_model)` sequence through a Mamba2 SSD layer using chunked SSD."""
     xs = np.asarray(x_seq, dtype=np.float32)
+    if xs.ndim != 2 or xs.shape[1] != cfg.d_model:
+        raise ValueError(f"Expected x_seq of shape (seq_len, {cfg.d_model}), got {xs.shape}")
+    resolved_chunk = cfg.chunk_size if chunk_size is None else int(chunk_size)
+    if isinstance(chunk_size, bool) or resolved_chunk <= 0:
+        raise ValueError(f"chunk_size must be a positive integer, got {chunk_size!r}")
     seq_len = xs.shape[0]
     if seq_len == 0:
         return np.empty((0, cfg.d_model), dtype=np.float32)
 
     proj = xs @ np.asarray(weights["in_proj"], dtype=np.float32).T
-    if "in_proj_bias" in weights and weights["in_proj_bias"] is not None:
-        proj = proj + np.asarray(weights["in_proj_bias"], dtype=np.float32)[None, :]
+    in_proj_bias = weights.get("in_proj_bias")
+    if in_proj_bias is not None:
+        proj = proj + np.asarray(in_proj_bias, dtype=np.float32)[None, :]
 
     d_inner = cfg.d_inner
     conv_dim = cfg.conv_dim
@@ -508,7 +528,7 @@ def mamba2_prefill(
         a,
         weights["D"],
         state.ssm_state[layer_idx],
-        chunk_size=cfg.chunk_size,
+        chunk_size=resolved_chunk,
     )
     y_norm = gated_group_rmsnorm(
         y.reshape(seq_len, d_inner),
@@ -519,8 +539,9 @@ def mamba2_prefill(
         norm_before_gate=cfg.norm_before_gate,
     )
     out = y_norm @ np.asarray(weights["out_proj"], dtype=np.float32).T
-    if "out_proj_bias" in weights and weights["out_proj_bias"] is not None:
-        out = out + np.asarray(weights["out_proj_bias"], dtype=np.float32)[None, :]
+    out_proj_bias = weights.get("out_proj_bias")
+    if out_proj_bias is not None:
+        out = out + np.asarray(out_proj_bias, dtype=np.float32)[None, :]
     return out.astype(np.float32)
 
 

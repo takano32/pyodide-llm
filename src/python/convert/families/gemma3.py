@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Container, Mapping
-from typing import Any, Final, Protocol, TypeGuard
+from typing import Any, Final, Protocol, TypeGuard, cast
 
 from convert.families.family import Family, f32, finite, head_size, positive, refuse
 from convert.families.llama import gguf_config
@@ -43,7 +43,7 @@ class _Dims(Protocol):
 def _require_mapping(value: Any, label: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{label} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _is_strict_int(value: object) -> TypeGuard[int]:
@@ -137,7 +137,8 @@ def gemma3_check(config: Mapping[str, Any]) -> None:
     if rope_scaling:
         if not isinstance(rope_scaling, Mapping):
             refuse(f"its rope_scaling is {type(rope_scaling).__name__}, not a mapping")
-        kind = rope_scaling.get("rope_type", rope_scaling.get("type"))
+        rope_scaling_map = cast(Mapping[str, Any], rope_scaling)
+        kind = rope_scaling_map.get("rope_type", rope_scaling_map.get("type"))
         if kind != "linear":
             refuse(f"it uses RoPE scaling of the {kind} kind")
     if config.get("local_rope_scaling"):
@@ -180,7 +181,7 @@ def gemma3_prefix(source: Container[str]) -> str:
     """T613: what stands in front of the language model's names: "model." (a Gemma3ForCausalLM, the 270M's and the 1B's,
     and a GGUF's names), or the whole model's (a Gemma3ForConditionalGeneration's, the 4B's and up) as transformers 4.51
     saved it ("language_model.model.", unsloth's copies) or as it saves it from 4.52 on ("model.language_model.")."""
-    if not isinstance(source, Container):
+    if not isinstance(cast(object, source), Container):
         raise TypeError(f"source must be a container of tensor names, got {type(source).__name__}")
     return next(
         (prefix for prefix in ("language_model.model.", "model.language_model.") if prefix + "embed_tokens.weight" in source),
@@ -198,7 +199,7 @@ def gemma3_sources(d: _Dims, prefix: str, rotary: Any) -> dict[str, tuple[str, A
     the logits would then be sqrt(dim) times the model's, and the last norm's weight is divided by it:
     (sqrt(dim) E) (n (1 + w) / sqrt(dim)) = E (n (1 + w)), the same logits. (T253 refused a Granite whose embedding has
     a multiplier, since no scaling of the one table is right for both of its uses; with the norm in between it is.)"""
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"prefix must be str, got {type(prefix).__name__}")
     if not positive(d.dim):
         raise ValueError(f"d.dim must be a positive finite number, got {d.dim!r}")
@@ -257,9 +258,10 @@ def gemma3_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     window = key("attention.sliding_window")
     pattern = key("attention.sliding_window_pattern", PATTERN)
     if isinstance(pattern, list):
-        if len(pattern) > MAX_LAYERS:
-            refuse(f"its GGUF sliding_window_pattern length {len(pattern)} exceeds {MAX_LAYERS}")
-        kinds = [SLIDING if here else FULL for here in pattern]
+        pattern_list = cast(list[Any], pattern)
+        if len(pattern_list) > MAX_LAYERS:
+            refuse(f"its GGUF sliding_window_pattern length {len(pattern_list)} exceeds {MAX_LAYERS}")
+        kinds = [SLIDING if here else FULL for here in pattern_list]
     else:
         if not _is_strict_int(pattern) or pattern <= 0:
             refuse(f"its GGUF sliding_window_pattern is {pattern!r}, not a positive integer or list")
@@ -323,10 +325,11 @@ def linear_scaling(config: Mapping[str, Any]) -> tuple[Any, float] | None:
         return None
     if not isinstance(raw_scaling, Mapping):
         refuse(f"its rope_scaling is {type(raw_scaling).__name__}, not a mapping")
-    raw_factor = raw_scaling.get("factor", 1.0)
+    scaling_map = cast(Mapping[str, Any], raw_scaling)
+    raw_factor = scaling_map.get("factor", 1.0)
     if not finite(raw_factor):
         refuse(f"its rope_scaling factor is {raw_factor!r}, not a finite number")
-    return (raw_scaling.get("rope_type", raw_scaling.get("type")), f32(raw_factor))
+    return (scaling_map.get("rope_type", scaling_map.get("type")), f32(raw_factor))
 
 
 def gemma3_agrees(own: Mapping[str, Any], config: Mapping[str, Any]) -> list[tuple[Any, ...]]:

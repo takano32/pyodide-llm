@@ -17,7 +17,7 @@ does a format's. The values are Python's: a page's arrays would be unwrapped whe
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Final, Protocol, TypeGuard
+from typing import Final, Protocol, TypeGuard, cast
 
 __all__ = [
     "EASY_ALIAS",
@@ -91,13 +91,15 @@ def _normalize_pairs(
 ) -> tuple[tuple[object, object], ...]:
     if pairs is None:
         return ()
-    if isinstance(pairs, (str, bytes, bytearray)) or not isinstance(pairs, Sequence):
+    raw_pairs = cast(object, pairs)
+    if isinstance(raw_pairs, (str, bytes, bytearray)) or not isinstance(raw_pairs, Sequence):
         raise ValueError(f"The {label} must be a sequence of two-text pairs.")
     if len(pairs) > MAX_PFML_PAIRS:
         raise ValueError(f"The {label} exceeds the maximum of {MAX_PFML_PAIRS} pairs.")
     normalized: list[tuple[object, object]] = []
     for pair in pairs:
-        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+        raw_pair = cast(object, pair)
+        if not isinstance(raw_pair, (tuple, list)) or len(pair) != 2:
             raise ValueError("A pair of the history or of the glossary is two texts.")
         normalized.append((pair[0], pair[1]))
     return tuple(normalized)
@@ -105,7 +107,8 @@ def _normalize_pairs(
 
 def mark(name: str) -> str:
     """the piece of one of PFML3's marks (tag, msg, key, val, index, item)"""
-    if not isinstance(name, str) or not name or not name.strip():
+    raw_name = cast(object, name)
+    if not isinstance(raw_name, str) or not raw_name or not raw_name.strip():
         raise ValueError("Mark name must be a non-empty string.")
     if any(ch.isspace() or ch in _FORBIDDEN_MARK_CHARS or ord(ch) < 0x20 or ord(ch) == 0x7F for ch in name):
         raise ValueError(f"Invalid PFML mark name {name!r}.")
@@ -118,7 +121,8 @@ def mark(name: str) -> str:
 
 def written(value: object, said: str, empty: bool = False) -> None:
     """refuses what is not a text, or (unless empty) is only whitespace"""
-    if not isinstance(said, str) or not said:
+    raw_said = cast(object, said)
+    if not isinstance(raw_said, str) or not raw_said:
         raise ValueError("Field description must be a non-empty string.")
     if not isinstance(value, str):
         raise ValueError(f"{said[0].upper()}{said[1:]} is a text, not {value!r}.")
@@ -160,22 +164,25 @@ def pfml_pieces(
     for value, said in said_texts:
         written(value, said)
 
-    if target is None:
+    if cast(object, target) is None:
         raise ValueError("A translation needs the language to translate into.")
-    norm_target: object = EASY_JAPANESE if target == EASY_ALIAS else target
-    norm_source: object = EASY_JAPANESE if source == EASY_ALIAS else source
+    norm_target: object = cast(object, EASY_JAPANESE if target == EASY_ALIAS else target)
+    norm_source: object = cast(object, EASY_JAPANESE if source == EASY_ALIAS else source)
     for code, said in ((norm_target, "target"), (norm_source, "source")):
         if code is not None and (not isinstance(code, str) or (code != EASY_JAPANESE and code not in LANGUAGES)):
             raise ValueError(
                 f"The {said} language {code!r} is not one PLaMo 3 Translate knows "
                 f"({', '.join(LANGUAGES)} or {EASY_JAPANESE})."
             )
-    assert isinstance(norm_target, str)
-    assert norm_source is None or isinstance(norm_source, str)
+    if not isinstance(norm_target, str):
+        raise ValueError(f"Target language must be a string, got {type(norm_target).__name__}")
+    if norm_source is not None and not isinstance(norm_source, str):
+        raise ValueError(f"Source language must be a string or None, got {type(norm_source).__name__}")
 
     if context is not None:
         written(context, "the context", empty=True)
-    if form is not None and (not isinstance(form, str) or form not in FORMS or norm_target != FORMED):
+    raw_form = cast(object, form)
+    if raw_form is not None and (not isinstance(raw_form, str) or raw_form not in FORMS or norm_target != FORMED):
         raise ValueError(f"A form is one of {', '.join(FORMS)}, and only a translation into {FORMED} has one.")
     for value, said in glossary_texts:
         written(value, said)
@@ -193,13 +200,15 @@ def pfml_pieces(
     if context:
         pieces += element("context", context)
     for said_str, translation_str in history_pairs:
-        assert isinstance(said_str, str) and isinstance(translation_str, str)
+        if not (isinstance(said_str, str) and isinstance(translation_str, str)):
+            raise ValueError("Translation history entries must be (str, str) pairs")
         pieces += element("input", said_str, **source_said) + element("output", translation_str, lang=norm_target)
     if glossary_pairs:
         pieces += [(True, tag), (False, "glossary")]
         index_mark, item_mark = mark("index"), mark("item")
         for term_str, translation_str in glossary_pairs:
-            assert isinstance(term_str, str) and isinstance(translation_str, str)
+            if not (isinstance(term_str, str) and isinstance(translation_str, str)):
+                raise ValueError("Glossary entries must be (str, str) pairs")
             pieces += [(True, index_mark), (False, term_str), (True, item_mark), (False, translation_str)]
     pieces += element("input", text, **source_said)
     pieces += element("output", lang=norm_target, **({"form": form} if form is not None else {}))
@@ -223,10 +232,11 @@ def pfml_tokens(
 ) -> list[int]:
     """The request's ids (after the BOS) in the tokenizer of a PLaMo 3 (a "plamo" one): each mark its token, each text
     read literally. Keyword arguments mirror ``pfml_pieces()``."""
-    index = getattr(tokenizer, "index", None)
+    raw_index: object = getattr(tokenizer, "index", None)
     encode = getattr(tokenizer, "encode", None)
-    if not isinstance(index, Mapping) or not callable(encode):
+    if not isinstance(raw_index, Mapping) or not callable(encode):
         raise ValueError("Tokenizer must provide an index mapping and a callable encode() method.")
+    index = cast(Mapping[bytes, object], raw_index)
 
     tokens: list[int] = []
     for marked, piece in pfml_pieces(
@@ -246,9 +256,10 @@ def pfml_tokens(
                 raise ValueError(f"Invalid token id {token!r} for mark {piece}.")
             tokens.append(token)
         else:
-            encoded = encode(piece, literal=True)
-            if isinstance(encoded, (str, bytes, bytearray)) or not isinstance(encoded, Sequence):
-                raise ValueError(f"Tokenizer encode() must return a sequence of non-negative token ids, got {encoded!r}.")
+            raw_encoded: object = encode(piece, literal=True)
+            if isinstance(raw_encoded, (str, bytes, bytearray)) or not isinstance(raw_encoded, Sequence):
+                raise ValueError(f"Tokenizer encode() must return a sequence of non-negative token ids, got {raw_encoded!r}.")
+            encoded = cast(Sequence[object], raw_encoded)
             for tok in encoded:
                 if not _is_non_negative_int(tok):
                     raise ValueError(f"Tokenizer encode() returned invalid token id {tok!r}.")

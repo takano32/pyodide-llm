@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
+from engine.kv_q4 import (
+    Q4_0_BLOCK_BYTES,
+    Q4_0_BLOCK_SIZE,
+    Q4_0_BYTES_PER_ELEM,
+    dequantize_q4_0,
+    kv_q4_0_vram_comparison,
+    pack_q4_0_bytes,
+    quantize_q4_0,
+    unpack_q4_0_bytes,
+)
 from engine.kv_q8 import (
     Q8_0_BLOCK_BYTES,
     Q8_0_BLOCK_SIZE,
@@ -41,30 +52,38 @@ __all__ = [
     "KvMode",
     "KvSnapshotError",
     "KvSnapshotMismatchError",
+    "Q4_0_BLOCK_BYTES",
+    "Q4_0_BLOCK_SIZE",
+    "Q4_0_BYTES_PER_ELEM",
     "Q8_0_BLOCK_BYTES",
     "Q8_0_BLOCK_SIZE",
     "Q8_0_BYTES_PER_ELEM",
     "can_reuse_prefix",
     "compute_prefix_hash",
+    "dequantize_q4_0",
     "dequantize_q8_0",
     "deserialize_kv_snapshot",
     "kv_cache_bytes_estimate",
+    "kv_q4_0_vram_comparison",
     "longest_common_prefix",
     "non_rewindable_reason",
+    "pack_q4_0_bytes",
     "pack_q8_0_bytes",
     "parse_kv_snapshot_header",
+    "quantize_q4_0",
     "quantize_q8_0",
     "serialize_kv_snapshot",
     "truncate_kv_cache",
     "check_pos0_invariants",
     "reset_pos0_state",
+    "unpack_q4_0_bytes",
     "unpack_q8_0_bytes",
     "verify_pos0_reevaluation",
 ]
 
 
 class KVCache:
-    """Multi-mode KV cache supporting FP32, FP16, and block-32 Q8_0 storage with dynamic growth."""
+    """Multi-mode KV cache supporting FP32, FP16, block-32 Q8_0, and block-32 Q4_0 storage with dynamic growth."""
 
     def __init__(
         self,
@@ -76,7 +95,7 @@ class KVCache:
         kv_start: int = 256,
         block_size: int = Q8_0_BLOCK_SIZE,
     ) -> None:
-        if mode not in ("fp32", "fp16", "q8_0"):
+        if mode not in ("fp32", "fp16", "q8_0", "q4_0"):
             raise ValueError(f"unsupported KV cache mode: {mode!r}")
         for name, val in (
             ("n_layers", n_layers),
@@ -85,8 +104,11 @@ class KVCache:
             ("seq_len", seq_len),
             ("block_size", block_size),
         ):
-            if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+            val_obj = cast(object, val)
+            if isinstance(val_obj, bool) or not isinstance(val_obj, int) or val <= 0:
                 raise ValueError(f"{name} must be a positive integer, got {val!r}")
+        if mode == "q4_0" and (block_size % 2) != 0:
+            raise ValueError(f"q4_0 block_size must be even, got {block_size!r}")
         self.n_layers = n_layers
         self.n_kv_heads = n_kv_heads
         self.head_size = head_size
@@ -96,21 +118,23 @@ class KVCache:
         self.n_blocks = (head_size + block_size - 1) // block_size
         self.capacity = min(max(1, kv_start), seq_len)
 
-        self._k_arr: np.ndarray | None = None
-        self._v_arr: np.ndarray | None = None
-        self._k_q: np.ndarray | None = None
-        self._k_s: np.ndarray | None = None
-        self._v_q: np.ndarray | None = None
-        self._v_s: np.ndarray | None = None
+        self._k_arr: NDArray[Any] | None = None
+        self._v_arr: NDArray[Any] | None = None
+        self._k_q: NDArray[Any] | None = None
+        self._k_s: NDArray[Any] | None = None
+        self._v_q: NDArray[Any] | None = None
+        self._v_s: NDArray[Any] | None = None
         self._alloc(self.capacity)
 
     def _alloc(self, cap: int) -> None:
-        if self.mode == "q8_0":
-            q_shape = (self.n_layers, self.n_kv_heads, cap, self.n_blocks, self.block_size)
+        if self.mode in ("q8_0", "q4_0"):
+            q_last = self.block_size if self.mode == "q8_0" else self.block_size // 2
+            q_dtype = np.int8 if self.mode == "q8_0" else np.uint8
+            q_shape = (self.n_layers, self.n_kv_heads, cap, self.n_blocks, q_last)
             s_shape = (self.n_layers, self.n_kv_heads, cap, self.n_blocks)
-            self._k_q = np.zeros(q_shape, dtype=np.int8)
+            self._k_q = np.zeros(q_shape, dtype=q_dtype)
             self._k_s = np.zeros(s_shape, dtype=np.float16)
-            self._v_q = np.zeros(q_shape, dtype=np.int8)
+            self._v_q = np.zeros(q_shape, dtype=q_dtype)
             self._v_s = np.zeros(s_shape, dtype=np.float16)
         else:
             dtype = np.float16 if self.mode == "fp16" else np.float32
@@ -125,22 +149,26 @@ class KVCache:
             raise IndexError(f"position {pos} exceeds seq_len {self.seq_len}")
         new_cap = min(max(self.capacity * 2, pos + 1), self.seq_len)
         add = new_cap - self.capacity
-        if self.mode == "q8_0":
-            assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
-            q_pad = (self.n_layers, self.n_kv_heads, add, self.n_blocks, self.block_size)
+        if self.mode in ("q8_0", "q4_0"):
+            if self._k_q is None or self._k_s is None or self._v_q is None or self._v_s is None:
+                raise RuntimeError(f"{self.mode} KV cache buffers are not initialized")
+            q_last = self.block_size if self.mode == "q8_0" else self.block_size // 2
+            q_dtype = np.int8 if self.mode == "q8_0" else np.uint8
+            q_pad = (self.n_layers, self.n_kv_heads, add, self.n_blocks, q_last)
             s_pad = (self.n_layers, self.n_kv_heads, add, self.n_blocks)
-            self._k_q = np.concatenate([self._k_q, np.zeros(q_pad, dtype=np.int8)], axis=2)
+            self._k_q = np.concatenate([self._k_q, np.zeros(q_pad, dtype=q_dtype)], axis=2)
             self._k_s = np.concatenate([self._k_s, np.zeros(s_pad, dtype=np.float16)], axis=2)
-            self._v_q = np.concatenate([self._v_q, np.zeros(q_pad, dtype=np.int8)], axis=2)
+            self._v_q = np.concatenate([self._v_q, np.zeros(q_pad, dtype=q_dtype)], axis=2)
             self._v_s = np.concatenate([self._v_s, np.zeros(s_pad, dtype=np.float16)], axis=2)
         else:
-            assert self._k_arr is not None and self._v_arr is not None
+            if self._k_arr is None or self._v_arr is None:
+                raise RuntimeError("KV cache buffers are not initialized")
             pad_shape = (self.n_layers, self.n_kv_heads, add, self.head_size)
             self._k_arr = np.concatenate([self._k_arr, np.zeros(pad_shape, dtype=self._k_arr.dtype)], axis=2)
             self._v_arr = np.concatenate([self._v_arr, np.zeros(pad_shape, dtype=self._v_arr.dtype)], axis=2)
         self.capacity = new_cap
 
-    def write(self, layer: int, pos: int, k: np.ndarray, v: np.ndarray) -> None:
+    def write(self, layer: int, pos: int, k: NDArray[Any], v: NDArray[Any]) -> None:
         """Write one position's K and V of shape `(n_kv_heads, head_size)` into `layer` at `pos`."""
         if layer < 0 or layer >= self.n_layers:
             raise IndexError(f"layer {layer} out of range [0, {self.n_layers})")
@@ -148,32 +176,38 @@ class KVCache:
             raise IndexError(f"position {pos} must be non-negative")
         if pos >= self.capacity:
             self._grow(pos)
-        if self.mode == "q8_0":
-            assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
-            kq, ks = quantize_q8_0(k, block_size=self.block_size)
-            vq, vs = quantize_q8_0(v, block_size=self.block_size)
+        if self.mode in ("q8_0", "q4_0"):
+            if self._k_q is None or self._k_s is None or self._v_q is None or self._v_s is None:
+                raise RuntimeError(f"{self.mode} KV cache buffers are not initialized")
+            quant_fn = quantize_q8_0 if self.mode == "q8_0" else quantize_q4_0
+            kq, ks = quant_fn(k, block_size=self.block_size)
+            vq, vs = quant_fn(v, block_size=self.block_size)
             self._k_q[layer, :, pos] = kq
             self._k_s[layer, :, pos] = ks
             self._v_q[layer, :, pos] = vq
             self._v_s[layer, :, pos] = vs
         else:
-            assert self._k_arr is not None and self._v_arr is not None
+            if self._k_arr is None or self._v_arr is None:
+                raise RuntimeError("KV cache buffers are not initialized")
             dtype = np.float16 if self.mode == "fp16" else np.float32
             self._k_arr[layer, :, pos] = np.asarray(k, dtype=dtype)
             self._v_arr[layer, :, pos] = np.asarray(v, dtype=dtype)
 
-    def read(self, layer: int, first: int, end: int) -> tuple[np.ndarray, np.ndarray]:
+    def read(self, layer: int, first: int, end: int) -> tuple[NDArray[Any], NDArray[Any]]:
         """Read `[first, end)` positions for `layer` as float32 arrays `(n_kv_heads, end - first, head_size)`."""
         if layer < 0 or layer >= self.n_layers:
             raise IndexError(f"layer {layer} out of range [0, {self.n_layers})")
         if first < 0 or end < first or end > self.capacity:
             raise IndexError(f"read range [{first}, {end}) out of bounds [0, {self.capacity}]")
-        if self.mode == "q8_0":
-            assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
-            keys = dequantize_q8_0(self._k_q[layer, :, first:end], self._k_s[layer, :, first:end], out_dim=self.head_size)
-            values = dequantize_q8_0(self._v_q[layer, :, first:end], self._v_s[layer, :, first:end], out_dim=self.head_size)
+        if self.mode in ("q8_0", "q4_0"):
+            if self._k_q is None or self._k_s is None or self._v_q is None or self._v_s is None:
+                raise RuntimeError(f"{self.mode} KV cache buffers are not initialized")
+            dequant_fn = dequantize_q8_0 if self.mode == "q8_0" else dequantize_q4_0
+            keys = dequant_fn(self._k_q[layer, :, first:end], self._k_s[layer, :, first:end], out_dim=self.head_size)
+            values = dequant_fn(self._v_q[layer, :, first:end], self._v_s[layer, :, first:end], out_dim=self.head_size)
             return keys, values
-        assert self._k_arr is not None and self._v_arr is not None
+        if self._k_arr is None or self._v_arr is None:
+            raise RuntimeError("KV cache buffers are not initialized")
         return (
             np.asarray(self._k_arr[layer, :, first:end], dtype=np.float32),
             np.asarray(self._v_arr[layer, :, first:end], dtype=np.float32),
@@ -185,23 +219,27 @@ class KVCache:
             raise ValueError(f"truncate position {pos} out of range [0, {self.seq_len}]")
         if pos >= self.capacity:
             return
-        if self.mode == "q8_0":
-            assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
+        if self.mode in ("q8_0", "q4_0"):
+            if self._k_q is None or self._k_s is None or self._v_q is None or self._v_s is None:
+                raise RuntimeError(f"{self.mode} KV cache buffers are not initialized")
             self._k_q[:, :, pos:] = 0
             self._k_s[:, :, pos:] = 0
             self._v_q[:, :, pos:] = 0
             self._v_s[:, :, pos:] = 0
         else:
-            assert self._k_arr is not None and self._v_arr is not None
+            if self._k_arr is None or self._v_arr is None:
+                raise RuntimeError("KV cache buffers are not initialized")
             self._k_arr[:, :, pos:] = 0
             self._v_arr[:, :, pos:] = 0
 
     def memory_bytes(self) -> int:
         """Exact currently allocated bytes held by this cache."""
-        if self.mode == "q8_0":
-            assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
+        if self.mode in ("q8_0", "q4_0"):
+            if self._k_q is None or self._k_s is None or self._v_q is None or self._v_s is None:
+                raise RuntimeError(f"{self.mode} KV cache buffers are not initialized")
             return int(self._k_q.nbytes + self._k_s.nbytes + self._v_q.nbytes + self._v_s.nbytes)
-        assert self._k_arr is not None and self._v_arr is not None
+        if self._k_arr is None or self._v_arr is None:
+            raise RuntimeError("KV cache buffers are not initialized")
         return int(self._k_arr.nbytes + self._v_arr.nbytes)
 
     def projected_memory_bytes(self, seq_len: int | None = None) -> int:
@@ -223,6 +261,28 @@ class KVCache:
         )
         cur_bytes = self.projected_memory_bytes(target)
         return 1.0 - (cur_bytes / fp16_bytes) if fp16_bytes > 0 else 0.0
+
+    def memory_savings_vs_q8(self, seq_len: int | None = None) -> float:
+        """Fractional memory savings relative to Q8_0 KV cache (positive = smaller than Q8_0)."""
+        target = self.seq_len if seq_len is None else seq_len
+        q8_bytes = kv_cache_bytes_estimate(
+            self.n_layers, self.n_kv_heads, self.head_size, target, "q8_0", block_size=self.block_size
+        )
+        cur_bytes = self.projected_memory_bytes(target)
+        return 1.0 - (cur_bytes / q8_bytes) if q8_bytes > 0 else 0.0
+
+    def check_nonzero_from(self, start_pos: int) -> list[str]:
+        """Return violation messages for any non-zero KV buffer entries at positions >= start_pos."""
+        found: list[str] = []
+        buffers: tuple[tuple[str, NDArray[Any] | None], ...] = (
+            (("_k_q", self._k_q), ("_k_s", self._k_s), ("_v_q", self._v_q), ("_v_s", self._v_s))
+            if self.mode in ("q8_0", "q4_0")
+            else (("_k_arr", self._k_arr), ("_v_arr", self._v_arr))
+        )
+        for lbl, arr in buffers:
+            if arr is not None and start_pos < arr.shape[2] and bool(np.any(arr[:, :, start_pos:] != 0)):
+                found.append(f"KVCache.{lbl} has non-zero entries at pos >= {start_pos}")
+        return found
 
 
 # ---------------------------------------------------------------------------
@@ -261,11 +321,13 @@ def _kv_slice_has_nonzero(arr: Any, start_pos: int) -> bool:
     if arr is None:
         return False
     if isinstance(arr, list):
-        return any(_kv_slice_has_nonzero(item, start_pos) for item in arr)
-    if isinstance(arr, np.ndarray) and arr.ndim >= 2:
-        if start_pos >= arr.shape[-2]:
-            return False
-        return bool(np.any(arr[..., start_pos:, :] != 0))
+        return any(_kv_slice_has_nonzero(item, start_pos) for item in cast(list[Any], arr))
+    if isinstance(arr, np.ndarray):
+        nd = cast(NDArray[Any], arr)
+        if nd.ndim >= 2:
+            if start_pos >= nd.shape[-2]:
+                return False
+            return bool(np.any(nd[..., start_pos:, :] != 0))
     return False
 
 
@@ -273,10 +335,12 @@ def _zero_kv_from(arr: Any, start_pos: int) -> None:
     if arr is None:
         return
     if isinstance(arr, list):
-        for item in arr:
+        for item in cast(list[Any], arr):
             _zero_kv_from(item, start_pos)
-    elif isinstance(arr, np.ndarray) and arr.ndim >= 2 and start_pos < arr.shape[-2]:
-        arr[..., start_pos:, :] = 0
+    elif isinstance(arr, np.ndarray):
+        nd = cast(NDArray[Any], arr)
+        if nd.ndim >= 2 and start_pos < nd.shape[-2]:
+            nd[..., start_pos:, :] = 0
 
 
 def reset_pos0_state(target: Any) -> None:
@@ -296,7 +360,7 @@ def reset_pos0_state(target: Any) -> None:
     for attr in _STATEFUL_ARRAY_ATTRS:
         arr = getattr(target, attr, None)
         if isinstance(arr, np.ndarray):
-            arr.fill(0.0)
+            cast(NDArray[Any], arr).fill(0.0)
     if hasattr(target, "state_at"):
         target.state_at = 0
     if hasattr(target, "_forward_tokens"):
@@ -322,22 +386,13 @@ def check_pos0_invariants(target: Any, *, expect_post_pos0: bool = False) -> Pos
     state_at_valid = True
 
     if isinstance(target, KVCache):
-        if target.mode == "q8_0":
-            for lbl, arr in (("_k_q", target._k_q), ("_k_s", target._k_s), ("_v_q", target._v_q), ("_v_s", target._v_s)):
-                if arr is not None and start_pos < arr.shape[2] and bool(np.any(arr[:, :, start_pos:] != 0)):
-                    kv_clean = False
-                    violations.append(f"KVCache.{lbl} has non-zero entries at pos >= {start_pos}")
-        else:
-            for lbl, arr in (("_k_arr", target._k_arr), ("_v_arr", target._v_arr)):
-                if arr is not None and start_pos < arr.shape[2] and bool(np.any(arr[:, :, start_pos:] != 0)):
-                    kv_clean = False
-                    violations.append(f"KVCache.{lbl} has non-zero entries at pos >= {start_pos}")
+        found = target.check_nonzero_from(start_pos)
         return Pos0InvariantReport(
-            ok=not violations,
-            kv_clean=kv_clean,
+            ok=not found,
+            kv_clean=not found,
             stateful_clean=True,
             state_at_valid=True,
-            violations=tuple(violations),
+            violations=tuple(found),
         )
 
     kv_obj = getattr(target, "kv_cache", None)
@@ -355,14 +410,16 @@ def check_pos0_invariants(target: Any, *, expect_post_pos0: bool = False) -> Pos
     mla_cache = getattr(target, "mla_cache", None)
     if mla_cache is not None:
         buf = getattr(mla_cache, "_buf", None)
-        if isinstance(buf, np.ndarray) and start_pos < buf.shape[1] and bool(np.any(buf[:, start_pos:, :] != 0)):
-            kv_clean = False
-            violations.append(f"mla_cache has non-zero entries at pos >= {start_pos}")
+        if isinstance(buf, np.ndarray):
+            buf_nd = cast(NDArray[Any], buf)
+            if start_pos < buf_nd.shape[1] and bool(np.any(buf_nd[:, start_pos:, :] != 0)):
+                kv_clean = False
+                violations.append(f"mla_cache has non-zero entries at pos >= {start_pos}")
 
     if not expect_post_pos0:
         for attr in _STATEFUL_ARRAY_ATTRS:
             arr = getattr(target, attr, None)
-            if isinstance(arr, np.ndarray) and bool(np.any(arr != 0)):
+            if isinstance(arr, np.ndarray) and bool(np.any(cast(NDArray[Any], arr) != 0)):
                 stateful_clean = False
                 violations.append(f"{attr} is non-zero before pos=0")
         rt = getattr(target, "stateful_runtime", None)
@@ -373,7 +430,7 @@ def check_pos0_invariants(target: Any, *, expect_post_pos0: bool = False) -> Pos
         if rwkv_state is not None:
             for s_attr in ("att_x_prev", "wkv_state", "ffn_x_prev"):
                 arr = getattr(rwkv_state, s_attr, None)
-                if isinstance(arr, np.ndarray) and bool(np.any(arr != 0)):
+                if isinstance(arr, np.ndarray) and bool(np.any(cast(NDArray[Any], arr) != 0)):
                     stateful_clean = False
                     violations.append(f"rwkv7_state.{s_attr} is non-zero before pos=0")
 

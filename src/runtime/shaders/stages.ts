@@ -54,7 +54,7 @@
  * an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
  * specific language governing permissions and limitations under the License.
  */
-import { SAMPLER_COMMON, SAMPLER_DRAW, largestLogit, softmaxTerms } from "./sample.ts";
+import { SAMPLER_COMMON, SAMPLER_DRAW, applyLogitPenalty, largestLogit, notFiniteAndGreedyGuard, softmaxTerms } from "./sample.ts";
 
 // ---- T191: the sampling in chunks of the vocabulary, many workgroups. SAMPLE's one workgroup reads the vocabulary on
 // one of the GPU's cores (the owner's Android: 5.9 ms of 11 a token of the CPU section's model, Llama 3's 128256
@@ -179,14 +179,7 @@ ${CHUNK_MAIN} {
                 sampled = sampled || (same && (state.history - 1u - j) % WINDOW < written);
             }
             if (!seen) {
-                var value = logits[token];
-                if (settings.penalty != 1.0) {
-                    value = select(value * settings.penalty, value / settings.penalty, value > 0.0);
-                }
-                if (sampled) {
-                    value = value - settings.presence;
-                }
-                logits[token] = value;
+${applyLogitPenalty("                ")}
             }
         }
     }
@@ -322,19 +315,7 @@ fn main(@builtin(local_invocation_id) lid: vec3<u32>) {
     for (var j = t; j < chunks; j += WG_SIZE) {
         bad = bad || flagged(j);
     }
-    if (any_of(bad || bitcast<u32>(top.value) == INFINITY_BITS || argmax == NONE, t)) {
-        if (t == 0u) {
-            state.not_finite = 1u;
-            state.stopped = 1u;
-        }
-        return;
-    }
-    if (settings.temperature == 0.0) {
-        if (t == 0u) {
-            finish(argmax);
-        }
-        return;
-    }
+${notFiniteAndGreedyGuard("bad || bitcast<u32>(top.value) == INFINITY_BITS || argmax == NONE", false)}
     let nucleus = settings.topp > 0.0 && settings.topp < 1.0;
     let r = min(randoms[state.sampled], BELOW_ONE);
 

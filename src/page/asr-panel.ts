@@ -80,30 +80,63 @@ export function mountAsrPanelUI(
 } {
   let currentSegments: readonly AsrSegmentView[] = [];
 
-  root.innerHTML = [
-    '<section class="asr-panel" aria-label="Offline speech transcription">',
-    '  <div class="asr-controls">',
-    '    <label class="asr-dropzone" id="asr-dropzone">',
-    '      <input id="asr-file-input" type="file" accept="audio/*" />',
-    '      <span>Drop audio file or click to transcribe offline</span>',
-    "    </label>",
-    '    <button type="button" id="asr-record-btn">Record Mic</button>',
-    '    <button type="button" id="asr-download-srt" disabled>Download .srt</button>',
-    '    <button type="button" id="asr-download-vtt" disabled>Download .vtt</button>',
-    '    <button type="button" id="asr-translate-subtitles" disabled>Translate Subtitles (T955)</button>',
-    "  </div>",
-    '  <div id="asr-status" class="asr-status" role="status">Ready for offline transcription.</div>',
-    '  <ol id="asr-segments" class="asr-segments"></ol>',
-    "</section>",
-  ].join("\n");
+  const section = document.createElement("section");
+  section.className = "asr-panel";
+  section.setAttribute("aria-label", "Offline speech transcription");
 
-  const fileInput = root.querySelector("#asr-file-input");
-  const recordBtn = root.querySelector("#asr-record-btn");
-  const srtBtn = root.querySelector("#asr-download-srt");
-  const vttBtn = root.querySelector("#asr-download-vtt");
-  const translateBtn = root.querySelector("#asr-translate-subtitles");
-  const statusEl = root.querySelector("#asr-status");
-  const listEl = root.querySelector("#asr-segments");
+  const controls = document.createElement("div");
+  controls.className = "asr-controls";
+
+  const dropzone = document.createElement("label");
+  dropzone.className = "asr-dropzone";
+  dropzone.id = "asr-dropzone";
+
+  const fileInput = document.createElement("input");
+  fileInput.id = "asr-file-input";
+  fileInput.type = "file";
+  fileInput.accept = "audio/*";
+
+  const dropLabel = document.createElement("span");
+  dropLabel.textContent = "Drop audio file or click to transcribe offline";
+  dropzone.append(fileInput, dropLabel);
+
+  const recordBtn = document.createElement("button");
+  recordBtn.type = "button";
+  recordBtn.id = "asr-record-btn";
+  recordBtn.textContent = "Record Mic";
+
+  const srtBtn = document.createElement("button");
+  srtBtn.type = "button";
+  srtBtn.id = "asr-download-srt";
+  srtBtn.disabled = true;
+  srtBtn.textContent = "Download .srt";
+
+  const vttBtn = document.createElement("button");
+  vttBtn.type = "button";
+  vttBtn.id = "asr-download-vtt";
+  vttBtn.disabled = true;
+  vttBtn.textContent = "Download .vtt";
+
+  const translateBtn = document.createElement("button");
+  translateBtn.type = "button";
+  translateBtn.id = "asr-translate-subtitles";
+  translateBtn.disabled = true;
+  translateBtn.textContent = "Translate Subtitles (T955)";
+
+  controls.append(dropzone, recordBtn, srtBtn, vttBtn, translateBtn);
+
+  const statusEl = document.createElement("div");
+  statusEl.id = "asr-status";
+  statusEl.className = "asr-status";
+  statusEl.setAttribute("role", "status");
+  statusEl.textContent = "Ready for offline transcription.";
+
+  const listEl = document.createElement("ol");
+  listEl.id = "asr-segments";
+  listEl.className = "asr-segments";
+
+  section.append(controls, statusEl, listEl);
+  root.replaceChildren(section);
 
   const setStatus = (text: string): void => {
     if (statusEl) statusEl.textContent = text;
@@ -116,7 +149,7 @@ export function mountAsrPanelUI(
     if (vttBtn instanceof HTMLButtonElement) vttBtn.disabled = !hasSegments;
     if (translateBtn instanceof HTMLButtonElement) translateBtn.disabled = !hasSegments;
     if (listEl) {
-      listEl.innerHTML = "";
+      listEl.replaceChildren();
       for (const seg of segments) {
         const li = document.createElement("li");
         li.textContent = `[${formatSubtitleTimestamp(seg.startSec, ".")} -> ${formatSubtitleTimestamp(seg.endSec, ".")}] ${seg.text}`;

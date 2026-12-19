@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from typing import Any, Final, TypeGuard
+from typing import Any, Final, TypeGuard, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 __all__ = [
     "MAX_ERGO_DIM",
@@ -42,7 +43,7 @@ def _is_non_negative_int(value: object) -> TypeGuard[int]:
 def _validate_finite_float(value: object, name: str, *, strictly_positive: bool = False) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float, np.floating, np.integer)):
         raise TypeError(f"{name} must be a real number, got {type(value).__name__}.")
-    val = float(value)
+    val = float(cast(Any, value))
     if not math.isfinite(val):
         raise ValueError(f"{name} must be finite, got {val!r}.")
     if strictly_positive and val <= 0.0:
@@ -57,7 +58,7 @@ def _as_finite_f32(
     ndim: int | None = None,
     expected_shape: tuple[int, ...] | None = None,
     max_elements: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     if value is None:
         raise ValueError(f"{name} must not be None.")
     arr = np.asarray(value)
@@ -81,7 +82,7 @@ def _as_finite_f32(
     return out
 
 
-def _rms_norm(x: np.ndarray, weight: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+def _rms_norm(x: NDArray[Any], weight: NDArray[Any], eps: float = 1e-6) -> NDArray[Any]:
     eps_f = _validate_finite_float(eps, "eps", strictly_positive=True)
     xf = _as_finite_f32(x, "x", ndim=1)
     wf = _as_finite_f32(weight, "weight", ndim=1, expected_shape=xf.shape)
@@ -95,13 +96,13 @@ def _rms_norm(x: np.ndarray, weight: np.ndarray, eps: float = 1e-6) -> np.ndarra
     return out
 
 
-def _sigmoid(x: np.ndarray) -> np.ndarray:
+def _sigmoid(x: NDArray[Any]) -> NDArray[Any]:
     xf = _as_finite_f32(x, "x")
     clipped = np.clip(xf, np.float32(-60.0), np.float32(60.0))
     return (np.float32(1.0) / (np.float32(1.0) + np.exp(-clipped))).astype(np.float32)
 
 
-def relu2(x: np.ndarray) -> np.ndarray:
+def relu2(x: NDArray[Any]) -> NDArray[Any]:
     xf = _as_finite_f32(x, "x")
     r = np.maximum(xf, np.float32(0.0))
     with np.errstate(over="ignore"):
@@ -112,14 +113,14 @@ def relu2(x: np.ndarray) -> np.ndarray:
 
 
 def ergo_route(
-    logits: np.ndarray,
+    logits: NDArray[Any],
     top_k: int,
     *,
     router: str = "sigmoid",
-    bias: np.ndarray | None = None,
+    bias: NDArray[Any] | None = None,
     norm_topk: bool = True,
     scaling_factor: float = 1.0,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Route one token's logits [E] to Top-K (indices, weights).
 
     When `router == "sigmoid"`, `bias` (if given) shifts only the selection score,
@@ -166,24 +167,24 @@ def ergo_route(
 
 
 def ergo_moe_layer(
-    x: np.ndarray,
+    x: NDArray[Any],
     layer_idx: int,
     *,
     dense_layers: Sequence[int] = (0,),
-    dense_mlp: Callable[[np.ndarray], np.ndarray] | None = None,
-    router_w: np.ndarray | None = None,
-    router_bias: np.ndarray | None = None,
-    expert_w1: np.ndarray | None = None,
-    expert_w2: np.ndarray | None = None,
-    expert_w3: np.ndarray | None = None,
-    expert_norms: np.ndarray | None = None,
-    shared_mlp: Callable[[np.ndarray], np.ndarray] | None = None,
+    dense_mlp: Callable[[NDArray[Any]], NDArray[Any]] | None = None,
+    router_w: NDArray[Any] | None = None,
+    router_bias: NDArray[Any] | None = None,
+    expert_w1: NDArray[Any] | None = None,
+    expert_w2: NDArray[Any] | None = None,
+    expert_w3: NDArray[Any] | None = None,
+    expert_norms: NDArray[Any] | None = None,
+    shared_mlp: Callable[[NDArray[Any]], NDArray[Any]] | None = None,
     top_k: int = 8,
     router: str = "sigmoid",
     norm_topk: bool = True,
     scaling_factor: float = 1.0,
     eps: float = 1e-6,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Compute one Ergo FFN layer: Dense MLP on `dense_layers`, otherwise Sigmoid Sparse MoE with per-expert RMSNorm."""
     if not _is_non_negative_int(layer_idx):
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}.")
@@ -259,14 +260,14 @@ def ergo_moe_layer(
 
 
 def ergo_per_dim_residual_add(
-    residual: np.ndarray,
-    sublayer_out: np.ndarray,
-    norm_out: np.ndarray,
-    gate: np.ndarray,
+    residual: NDArray[Any],
+    sublayer_out: NDArray[Any],
+    norm_out: NDArray[Any],
+    gate: NDArray[Any],
     *,
     eps: float = 1e-6,
     use_sigmoid: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T845.2.1: Post-sublayer RMSNorm + per-dim learned gate addition to FP32 residual stream."""
     res_f = _as_finite_f32(residual, "residual", ndim=1)
     if int(res_f.shape[0]) > MAX_ERGO_DIM:
@@ -284,15 +285,15 @@ def ergo_per_dim_residual_add(
 
 
 def ergo_double_norm_sublayer(
-    residual: np.ndarray,
-    sublayer_fn: Callable[[np.ndarray], np.ndarray],
-    norm_in: np.ndarray,
-    norm_out: np.ndarray,
-    gate: np.ndarray,
+    residual: NDArray[Any],
+    sublayer_fn: Callable[[NDArray[Any]], NDArray[Any]],
+    norm_in: NDArray[Any],
+    norm_out: NDArray[Any],
+    gate: NDArray[Any],
     *,
     eps: float = 1e-6,
     use_sigmoid: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T845.2.1: Pre-RMSNorm -> sublayer -> Post-RMSNorm -> per-dim gated residual add."""
     if not callable(sublayer_fn):
         raise TypeError(f"sublayer_fn must be callable, got {type(sublayer_fn).__name__}.")

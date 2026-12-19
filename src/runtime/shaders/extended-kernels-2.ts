@@ -1,9 +1,10 @@
-// shaders/extended-kernels-2.ts (T3088): Standalone TypeScript wiring for extended WGSL kernels
+// shaders/extended-kernels-2.ts (T3088, T3160.3.1): Standalone TypeScript wiring for extended WGSL kernels
 // matching `src/python/engine/gpu_extended_shaders.py`:
 // - mla_compressed_kv_proj (DeepSeek-V2/V3 MLA compressed KV latent + RoPE key projection)
 // - moe_sigmoid_group_topk (DeepSeek-V3 sigmoid + bias group-limited Top-K MoE router)
 // - bidirectional_attn_mask (BERT/Nomic-BERT/ModernBERT non-causal padding mask helper)
 // - vit_patch_embed_proj (ViT/VLM flattened patch embedding linear projection)
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 const EK2_MAX_U32 = 0xffff_ffff;
 const ek2F32 = Math.fround;
@@ -71,210 +72,13 @@ function ek2SigmoidF32(x: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// WGSL source templates (byte-for-byte parity with gpu_extended_shaders.py)
+// WGSL source templates (bundled from src/runtime/shaders/wgsl/*.wgsl)
 // ---------------------------------------------------------------------------
 
-export const MLA_COMPRESSED_KV_PROJ = `struct MlaProjParams {
-    dim: u32,
-    kv_lora_rank: u32,
-    qk_rope_head_dim: u32,
-    _pad0: u32,
-};
-
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> w_dkv: array<f32>;
-@group(0) @binding(2) var<storage, read> w_kr: array<f32>;
-@group(0) @binding(3) var<storage, read_write> c_kv: array<f32>;
-@group(0) @binding(4) var<storage, read_write> k_rope: array<f32>;
-@group(0) @binding(5) var<uniform> params: MlaProjParams;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let out_idx = gid.x;
-    let total_out = params.kv_lora_rank + params.qk_rope_head_dim;
-    if (out_idx >= total_out) {
-        return;
-    }
-    if (out_idx < params.kv_lora_rank) {
-        let base = out_idx * params.dim;
-        var acc = 0.0;
-        for (var k: u32 = 0u; k < params.dim; k = k + 1u) {
-            acc = acc + w_dkv[base + k] * x[k];
-        }
-        c_kv[out_idx] = acc;
-    } else {
-        let r_idx = out_idx - params.kv_lora_rank;
-        let base = r_idx * params.dim;
-        var acc = 0.0;
-        for (var k: u32 = 0u; k < params.dim; k = k + 1u) {
-            acc = acc + w_kr[base + k] * x[k];
-        }
-        k_rope[r_idx] = acc;
-    }
-}`;
-
-export const MOE_SIGMOID_GROUP_TOPK = `struct MoeRouterParams {
-    n_experts: u32,
-    n_groups: u32,
-    topk_groups: u32,
-    top_k: u32,
-    routed_scaling: f32,
-    _pad0: u32,
-    _pad1: u32,
-    _pad2: u32,
-};
-
-@group(0) @binding(0) var<storage, read> logits: array<f32>;
-@group(0) @binding(1) var<storage, read> bias: array<f32>;
-@group(0) @binding(2) var<storage, read_write> out_indices: array<u32>;
-@group(0) @binding(3) var<storage, read_write> out_weights: array<f32>;
-@group(0) @binding(4) var<uniform> params: MoeRouterParams;
-
-fn sigmoid(v: f32) -> f32 {
-    return 1.0 / (1.0 + exp(-clamp(v, -80.0, 80.0)));
-}
-
-@compute @workgroup_size(1)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    if (gid.x != 0u) {
-        return;
-    }
-    let n = params.n_experts;
-    let group_size = n / params.n_groups;
-    var active_mask: array<u32, 256>;
-    var scores: array<f32, 256>;
-    var biased: array<f32, 256>;
-    var group_scores: array<f32, 64>;
-    var group_used: array<u32, 64>;
-
-    for (var i: u32 = 0u; i < n; i = i + 1u) {
-        let s = sigmoid(logits[i]);
-        scores[i] = s;
-        biased[i] = s + bias[i];
-        active_mask[i] = 0u;
-    }
-
-    // Score each group by top-2 biased sum (or max when group_size == 1).
-    for (var g: u32 = 0u; g < params.n_groups; g = g + 1u) {
-        let start = g * group_size;
-        var best1 = -1e30;
-        var best2 = -1e30;
-        for (var j: u32 = 0u; j < group_size; j = j + 1u) {
-            let val = biased[start + j];
-            if (val > best1) {
-                best2 = best1;
-                best1 = val;
-            } else if (val > best2) {
-                best2 = val;
-            }
-        }
-        if (group_size > 1u) {
-            group_scores[g] = best1 + best2;
-        } else {
-            group_scores[g] = best1;
-        }
-        group_used[g] = 0u;
-    }
-
-    // Enable topk_groups groups.
-    for (var pick: u32 = 0u; pick < params.topk_groups; pick = pick + 1u) {
-        var best_g = 0u;
-        var best_val = -1e30;
-        for (var g: u32 = 0u; g < params.n_groups; g = g + 1u) {
-            if (group_used[g] == 0u && group_scores[g] > best_val) {
-                best_val = group_scores[g];
-                best_g = g;
-            }
-        }
-        group_used[best_g] = 1u;
-        let start = best_g * group_size;
-        for (var j: u32 = 0u; j < group_size; j = j + 1u) {
-            active_mask[start + j] = 1u;
-        }
-    }
-
-    // Select top_k experts among active groups using biased scores.
-    var sum_w = 0.0;
-    for (var k: u32 = 0u; k < params.top_k; k = k + 1u) {
-        var best_e = 0u;
-        var best_b = -1e30;
-        for (var i: u32 = 0u; i < n; i = i + 1u) {
-            if (active_mask[i] == 1u && biased[i] > best_b) {
-                best_b = biased[i];
-                best_e = i;
-            }
-        }
-        active_mask[best_e] = 2u;
-        out_indices[k] = best_e;
-        let w = scores[best_e];
-        out_weights[k] = w;
-        sum_w = sum_w + w;
-    }
-
-    let inv = select(0.0, params.routed_scaling / sum_w, sum_w > 0.0);
-    for (var k: u32 = 0u; k < params.top_k; k = k + 1u) {
-        out_weights[k] = out_weights[k] * inv;
-    }
-}`;
-
-export const BIDIRECTIONAL_ATTN_MASK = `struct AttnMaskParams {
-    n_heads: u32,
-    seq_len: u32,
-    mask_value: f32,
-    _pad0: u32,
-};
-
-@group(0) @binding(0) var<storage, read_write> scores: array<f32>;
-@group(0) @binding(1) var<storage, read> padding_mask: array<u32>;
-@group(0) @binding(2) var<uniform> params: AttnMaskParams;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let idx = gid.x;
-    let total = params.n_heads * params.seq_len * params.seq_len;
-    if (idx >= total) {
-        return;
-    }
-    let key_pos = idx % params.seq_len;
-    // Non-causal bidirectional mask: allow all valid key positions regardless of query position.
-    if (padding_mask[key_pos] == 0u) {
-        scores[idx] = params.mask_value;
-    }
-}`;
-
-export const VIT_PATCH_EMBED_PROJ = `struct VitPatchParams {
-    num_patches: u32,
-    patch_dim: u32,
-    hidden_dim: u32,
-    has_bias: u32,
-};
-
-@group(0) @binding(0) var<storage, read> patches: array<f32>;
-@group(0) @binding(1) var<storage, read> weight: array<f32>;
-@group(0) @binding(2) var<storage, read> bias: array<f32>;
-@group(0) @binding(3) var<storage, read_write> out: array<f32>;
-@group(0) @binding(4) var<uniform> params: VitPatchParams;
-
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let idx = gid.x;
-    let total = params.num_patches * params.hidden_dim;
-    if (idx >= total) {
-        return;
-    }
-    let p = idx / params.hidden_dim;
-    let h = idx % params.hidden_dim;
-    let p_base = p * params.patch_dim;
-    let w_base = h * params.patch_dim;
-    var acc = 0.0;
-    if (params.has_bias != 0u) {
-        acc = bias[h];
-    }
-    for (var k: u32 = 0u; k < params.patch_dim; k = k + 1u) {
-        acc = acc + patches[p_base + k] * weight[w_base + k];
-    }
-    out[idx] = acc;
-}`;
+export const MLA_COMPRESSED_KV_PROJ: string = WGSL_MODULES.mla_compressed_kv_proj;
+export const MOE_SIGMOID_GROUP_TOPK: string = WGSL_MODULES.moe_sigmoid_group_topk;
+export const BIDIRECTIONAL_ATTN_MASK: string = WGSL_MODULES.bidirectional_attn_mask;
+export const VIT_PATCH_EMBED_PROJ: string = WGSL_MODULES.vit_patch_embed_proj;
 
 export function mlaCompressedKvProjWgsl(): string {
   return MLA_COMPRESSED_KV_PROJ;

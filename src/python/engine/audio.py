@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 TARGET_SAMPLE_RATE = 16_000
 MAX_AUDIO_SECONDS = 30.0
@@ -74,7 +75,7 @@ def validate_audio_attachment(
     }
 
 
-def to_mono_float32(samples: np.ndarray) -> np.ndarray:
+def to_mono_float32(samples: NDArray[Any]) -> NDArray[Any]:
     """Convert 1D or 2D PCM audio into a contiguous 1D float32 mono array."""
     arr = np.asarray(samples, dtype=np.float32)
     if arr.size == 0:
@@ -93,12 +94,12 @@ def to_mono_float32(samples: np.ndarray) -> np.ndarray:
 
 
 def resample_mono_pcm(
-    samples: np.ndarray,
+    samples: NDArray[Any],
     src_sample_rate: int,
     *,
     target_sample_rate: int = TARGET_SAMPLE_RATE,
     max_seconds: float | None = MAX_AUDIO_SECONDS,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T945.1.1: Convert PCM to mono float32 and resample to 16 kHz using pure NumPy.
 
     When downsampling, applies a Hann-windowed sinc low-pass filter to prevent aliasing
@@ -139,7 +140,7 @@ def resample_mono_pcm(
     return np.ascontiguousarray(out, dtype=np.float32)
 
 
-def hz_to_mel(hz: np.ndarray | float, *, htk: bool = True) -> np.ndarray:
+def hz_to_mel(hz: NDArray[Any] | float, *, htk: bool = True) -> NDArray[Any]:
     """Convert frequency in Hz to Mel scale (HTK by default, or Slaney)."""
     f = np.asarray(hz, dtype=np.float64)
     if htk:
@@ -151,7 +152,7 @@ def hz_to_mel(hz: np.ndarray | float, *, htk: bool = True) -> np.ndarray:
     return np.where(f >= min_log_hz, min_log_mel + np.log(np.maximum(f, min_log_hz) / min_log_hz) / logstep, f / f_sp)
 
 
-def mel_to_hz(mel: np.ndarray | float, *, htk: bool = True) -> np.ndarray:
+def mel_to_hz(mel: NDArray[Any] | float, *, htk: bool = True) -> NDArray[Any]:
     """Convert Mel scale back to Hz."""
     m = np.asarray(mel, dtype=np.float64)
     if htk:
@@ -172,7 +173,7 @@ def mel_filterbank(
     fmax: float | None = None,
     htk: bool = True,
     norm: str | None = "slaney",
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T945.1.2: Build a triangular Mel filterbank matrix of shape ``(n_mels, n_fft // 2 + 1)``."""
     nyquist = float(sample_rate) * 0.5
     hi = nyquist if fmax is None else min(float(fmax), nyquist)
@@ -200,14 +201,14 @@ def mel_filterbank(
 
 
 def stft_power(
-    pcm: np.ndarray,
+    pcm: NDArray[Any],
     *,
     n_fft: int = DEFAULT_N_FFT,
     hop_length: int = DEFAULT_HOP_LENGTH,
     win_length: int = DEFAULT_WIN_LENGTH,
     center: bool = True,
     preemphasis: float = 0.0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T945.1.2: Compute STFT power spectrogram ``|X|^2`` of shape ``(n_frames, n_fft // 2 + 1)``."""
     x = to_mono_float32(pcm)
     if win_length > n_fft or hop_length <= 0 or n_fft <= 0:
@@ -248,7 +249,7 @@ def stft_power(
 
 
 def log_mel_spectrogram(
-    pcm: np.ndarray,
+    pcm: NDArray[Any],
     *,
     sample_rate: int = TARGET_SAMPLE_RATE,
     n_fft: int = DEFAULT_N_FFT,
@@ -262,7 +263,7 @@ def log_mel_spectrogram(
     htk: bool = True,
     norm: str | None = "slaney",
     normalize: bool = False,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T945.1.2: Compute log-Mel spectrogram of shape ``(n_frames, n_mels)`` in float32."""
     resampled = resample_mono_pcm(pcm, sample_rate, target_sample_rate=TARGET_SAMPLE_RATE, max_seconds=None)
     power = stft_power(resampled, n_fft=n_fft, hop_length=hop_length, win_length=win_length, center=center)
@@ -298,7 +299,7 @@ class Gemma4AudioConfig:
     rms_norm_eps: float = 1e-6
 
 
-def _rms_norm(x: np.ndarray, weight: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+def _rms_norm(x: NDArray[Any], weight: NDArray[Any], eps: float = 1e-6) -> NDArray[Any]:
     rms = np.sqrt(np.mean(x * x, axis=-1, keepdims=True) + np.float32(eps))
     return (x / rms) * weight
 
@@ -312,11 +313,11 @@ class Gemma4AudioTower:
     `(n_audio_tokens, text_hidden_size)`.
     """
 
-    def __init__(self, config: Gemma4AudioConfig, weights: dict[str, np.ndarray]):
+    def __init__(self, config: Gemma4AudioConfig, weights: dict[str, NDArray[Any]]):
         self.config = config
         self.weights = weights
 
-    def encode_features(self, log_mel: np.ndarray) -> np.ndarray:
+    def encode_features(self, log_mel: NDArray[Any]) -> NDArray[Any]:
         """Project log-Mel features `(T, n_mels)` into LM embeddings `(N, text_hidden_size)`."""
         feats = np.asarray(log_mel, dtype=np.float32)
         if feats.ndim != 2 or feats.shape[1] != self.config.n_mels:
@@ -344,7 +345,7 @@ class Gemma4AudioTower:
             out = out + self.weights["audio_projector.bias"].astype(np.float32, copy=False)
         return np.ascontiguousarray(out, dtype=np.float32)
 
-    def encode_pcm(self, samples: np.ndarray, src_sample_rate: int) -> np.ndarray:
+    def encode_pcm(self, samples: NDArray[Any], src_sample_rate: int) -> NDArray[Any]:
         """End-to-end PCM -> 16 kHz mono -> log-Mel -> LM audio embeddings."""
         pcm16 = resample_mono_pcm(samples, src_sample_rate, target_sample_rate=self.config.sample_rate)
         mel = log_mel_spectrogram(

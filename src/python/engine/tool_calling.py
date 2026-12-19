@@ -20,7 +20,7 @@ import operator
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from engine.grammar import validate_json_value
 
@@ -55,15 +55,16 @@ class ToolDefinition:
         spec: dict[str, Any],
         handler: Callable[..., Any] | None = None,
     ) -> ToolDefinition:
-        fn = spec.get("function", spec) if isinstance(spec, dict) else {}
+        raw_fn: Any = spec.get("function", spec) if isinstance(cast(object, spec), dict) else {}
+        fn: dict[str, Any] = cast(dict[str, Any], raw_fn) if isinstance(raw_fn, dict) else {}
         name = str(fn.get("name", "")).strip()
         if not name:
             raise ValueError("Tool definition must include a non-empty function name.")
         description = str(fn.get("description", ""))
-        params = fn.get("parameters") or {"type": "object", "properties": {}}
-        if not isinstance(params, dict):
+        raw_params: Any = fn.get("parameters") or {"type": "object", "properties": {}}
+        if not isinstance(raw_params, dict):
             raise ValueError(f"Tool {name!r} parameters must be a JSON Schema object.")
-        return cls(name=name, description=description, parameters=params, handler=handler)
+        return cls(name=name, description=description, parameters=cast(dict[str, Any], raw_params), handler=handler)
 
 
 @dataclass(frozen=True)
@@ -170,10 +171,11 @@ def format_tool_result(result: ToolExecutionResult, *, family: str = "qwen") -> 
 def _parse_call_object(obj: Any, idx: int, raw: str) -> ToolCall | None:
     if not isinstance(obj, dict):
         return None
-    name = obj.get("name")
+    obj_dict = cast(dict[str, Any], obj)
+    name = obj_dict.get("name")
     if not isinstance(name, str) or not name.strip():
         return None
-    args = obj.get("arguments", obj.get("parameters", {}))
+    args: Any = obj_dict.get("arguments", obj_dict.get("parameters", {}))
     if isinstance(args, str):
         try:
             args = json.loads(args)
@@ -181,8 +183,8 @@ def _parse_call_object(obj: Any, idx: int, raw: str) -> ToolCall | None:
             return None
     if not isinstance(args, dict):
         return None
-    call_id = str(obj.get("id") or f"call_{idx}")
-    return ToolCall(id=call_id, name=name.strip(), arguments=args, raw=raw)
+    call_id = str(obj_dict.get("id") or f"call_{idx}")
+    return ToolCall(id=call_id, name=name.strip(), arguments=cast(dict[str, Any], args), raw=raw)
 
 
 def parse_tool_calls(text: str, *, family: str | None = None) -> list[ToolCall]:
@@ -227,7 +229,8 @@ class StreamingToolCallParser:
         family: str | None = None,
         max_buffer_chars: int = MAX_STREAM_BUFFER_CHARS,
     ) -> None:
-        if isinstance(max_buffer_chars, bool) or not isinstance(max_buffer_chars, int) or max_buffer_chars <= 0:
+        raw_mbc = cast(object, max_buffer_chars)
+        if isinstance(raw_mbc, bool) or not isinstance(raw_mbc, int) or raw_mbc <= 0:
             raise ValueError("max_buffer_chars must be a positive integer.")
         self._family = _normalize_family(family) if family is not None else None
         self._max_buffer_chars = max_buffer_chars
@@ -235,7 +238,7 @@ class StreamingToolCallParser:
         self._emitted = 0
 
     def feed(self, chunk: str) -> list[ToolCall]:
-        if not isinstance(chunk, str):
+        if not isinstance(cast(object, chunk), str):
             raise TypeError("chunk must be a str.")
         if len(self._buffer) + len(chunk) > self._max_buffer_chars:
             raise ValueError(f"StreamingToolCallParser buffer exceeded max_buffer_chars ({self._max_buffer_chars}).")
@@ -259,7 +262,7 @@ class StreamingToolCallParser:
 
 def validate_tool_arguments(tool: ToolDefinition, arguments: dict[str, Any]) -> tuple[bool, list[str]]:
     """Validate tool arguments against the tool's JSON Schema via engine.grammar.validate_json_value (T944.1.3)."""
-    if not isinstance(arguments, dict):
+    if not isinstance(cast(object, arguments), dict):
         return False, ["$: arguments must be a JSON object"]
     schema = dict(tool.parameters)
     schema.setdefault("type", "object")
@@ -267,12 +270,21 @@ def validate_tool_arguments(tool: ToolDefinition, arguments: dict[str, Any]) -> 
 
 
 # ------------------------------------------------------------------ Built-in safe tools (T944.2.2)
+def _safe_truediv(a: float, b: float) -> float:
+    return a / b
+
+def _safe_floordiv(a: float, b: float) -> float:
+    return a // b
+
+def _safe_round(x: float, ndigits: float | None = None) -> float:
+    return float(round(x)) if ndigits is None else float(round(x, int(ndigits)))
+
 _SAFE_BIN_OPS: dict[type[ast.operator], Callable[[float, float], float]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
-    ast.FloorDiv: operator.floordiv,
+    ast.Div: _safe_truediv,
+    ast.FloorDiv: _safe_floordiv,
     ast.Mod: operator.mod,
 }
 _SAFE_UNARY_OPS: dict[type[ast.unaryop], Callable[[float], float]] = {
@@ -281,7 +293,7 @@ _SAFE_UNARY_OPS: dict[type[ast.unaryop], Callable[[float], float]] = {
 }
 _SAFE_FUNCS: dict[str, Callable[..., Any]] = {
     "abs": abs,
-    "round": lambda x, ndigits=None: round(x) if ndigits is None else round(x, int(ndigits)),
+    "round": _safe_round,
     "min": min,
     "max": max,
     "sqrt": math.sqrt,
@@ -296,7 +308,7 @@ _SAFE_CONSTS: dict[str, float] = {"pi": math.pi, "e": math.e}
 
 def safe_calculate(expression: str) -> float:
     """Evaluate a basic arithmetic expression via restricted AST (no eval, bounded exponents)."""
-    if not isinstance(expression, str) or not expression.strip() or len(expression) > 256:
+    if not isinstance(cast(object, expression), str) or not expression.strip() or len(expression) > 256:
         raise ValueError("Expression must be a non-empty string up to 256 characters.")
     tree = ast.parse(expression, mode="eval")
 
@@ -549,6 +561,97 @@ def _is_alternating_cycle(history: Sequence[str], next_sig: str) -> bool:
     return a != b and a == c and b == d and next_sig == a
 
 
+def _validate_tool_loop_params(
+    generate_fn: Any,
+    *,
+    max_iterations: int,
+    max_schema_retries: int,
+    max_total_calls: int,
+    max_identical_calls: int,
+    max_consecutive_errors: int,
+) -> None:
+    if not callable(generate_fn):
+        raise TypeError("generate_fn must be callable.")
+    if max_iterations < 1:
+        raise ValueError("max_iterations must be at least 1.")
+    if max_schema_retries < 0:
+        raise ValueError("max_schema_retries must be >= 0.")
+    if max_total_calls < 0:
+        raise ValueError("max_total_calls must be >= 0.")
+    if max_identical_calls < 0:
+        raise ValueError("max_identical_calls must be >= 0.")
+    if max_consecutive_errors < 0:
+        raise ValueError("max_consecutive_errors must be >= 0.")
+
+
+def _prepare_tool_loop_conversation(
+    messages: Sequence[dict[str, str]],
+    registry: ToolRegistry,
+    fam: str,
+    tool_choice: str | dict[str, Any],
+) -> tuple[list[dict[str, str]], str | None]:
+    convo = [dict(m) for m in messages]
+    active_tools = registry.list_tools()
+
+    required_name: str | None = None
+    if isinstance(tool_choice, dict):
+        fn_obj = tool_choice.get("function", {})
+        if isinstance(fn_obj, dict):
+            fn_name = cast(dict[str, Any], fn_obj).get("name")
+            if isinstance(fn_name, str):
+                required_name = fn_name
+
+    if tool_choice != "none" and active_tools:
+        tools_prompt = format_tools_prompt(active_tools, family=fam)
+        if convo and convo[0].get("role") == "system":
+            convo[0]["content"] = f"{convo[0]['content']}\n\n{tools_prompt}"
+        else:
+            convo.insert(0, {"role": "system", "content": tools_prompt})
+    return convo, required_name
+
+
+def _check_tool_call_guards(
+    call: ToolCall,
+    *,
+    total_calls: int,
+    max_total_calls: int,
+    sig: str,
+    prev_count: int,
+    max_identical_calls: int,
+    signature_history: Sequence[str],
+) -> tuple[str, dict[str, Any], str] | None:
+    if max_total_calls > 0 and total_calls >= max_total_calls:
+        return (
+            "max_total_calls",
+            {"kind": "max_total_calls", "name": call.name, "arguments": call.arguments, "limit": max_total_calls},
+            f"Stopped tool execution: reached max_total_calls ({max_total_calls}).",
+        )
+    if max_identical_calls > 0 and prev_count >= max_identical_calls:
+        return (
+            "repeated_tool_call",
+            {
+                "kind": "identical_call",
+                "name": call.name,
+                "arguments": call.arguments,
+                "count": prev_count + 1,
+                "limit": max_identical_calls,
+            },
+            f"Stopped tool loop: '{call.name}' was already called {prev_count} times with identical arguments.",
+        )
+    if max_identical_calls > 0 and _is_alternating_cycle(signature_history, sig):
+        return (
+            "repeated_tool_call",
+            {
+                "kind": "alternating_cycle",
+                "name": call.name,
+                "arguments": call.arguments,
+                "cycle": [signature_history[-2], signature_history[-1]],
+            },
+            f"Stopped tool loop: alternating cycle detected on '{call.name}'.",
+        )
+    return None
+
+
 def run_tool_loop(
     generate_fn: Callable[[list[dict[str, str]]], str],
     messages: Sequence[dict[str, str]],
@@ -573,42 +676,21 @@ def run_tool_loop(
     - `max_consecutive_errors`: maximum consecutive runtime tool failures before stopping
       with `stopped_reason="max_consecutive_errors"` (0 disables).
     """
-    if not callable(generate_fn):
-        raise TypeError("generate_fn must be callable.")
-    if max_iterations < 1:
-        raise ValueError("max_iterations must be at least 1.")
-    if max_schema_retries < 0:
-        raise ValueError("max_schema_retries must be >= 0.")
-    if max_total_calls < 0:
-        raise ValueError("max_total_calls must be >= 0.")
-    if max_identical_calls < 0:
-        raise ValueError("max_identical_calls must be >= 0.")
-    if max_consecutive_errors < 0:
-        raise ValueError("max_consecutive_errors must be >= 0.")
+    _validate_tool_loop_params(
+        generate_fn,
+        max_iterations=max_iterations,
+        max_schema_retries=max_schema_retries,
+        max_total_calls=max_total_calls,
+        max_identical_calls=max_identical_calls,
+        max_consecutive_errors=max_consecutive_errors,
+    )
     fam = _normalize_family(family)
-    convo = [dict(m) for m in messages]
-    active_tools = registry.list_tools()
-
-    required_name: str | None = None
-    if isinstance(tool_choice, dict):
-        fn_obj = tool_choice.get("function", {})
-        if isinstance(fn_obj, dict) and isinstance(fn_obj.get("name"), str):
-            required_name = fn_obj["name"]
-
-    if tool_choice != "none" and active_tools:
-        tools_prompt = format_tools_prompt(active_tools, family=fam)
-        if convo and convo[0].get("role") == "system":
-            convo[0]["content"] = f"{convo[0]['content']}\n\n{tools_prompt}"
-        else:
-            convo.insert(0, {"role": "system", "content": tools_prompt})
+    convo, required_name = _prepare_tool_loop_conversation(messages, registry, fam, tool_choice)
 
     trace: list[dict[str, Any]] = []
     signature_counts: dict[str, int] = {}
     signature_history: list[str] = []
-    schema_retries = 0
-    iterations = 0
-    total_calls = 0
-    consecutive_errors = 0
+    schema_retries = iterations = total_calls = consecutive_errors = 0
     final_text = ""
     stopped_reason = "completed"
     loop_detected: dict[str, Any] | None = None
@@ -633,60 +715,22 @@ def run_tool_loop(
             stopped_reason = "completed"
             break
 
-        retry_needed = False
-        halted = False
+        retry_needed = halted = False
         for call in calls:
-            if max_total_calls > 0 and total_calls >= max_total_calls:
-                stopped_reason = "max_total_calls"
-                loop_detected = {
-                    "kind": "max_total_calls",
-                    "name": call.name,
-                    "arguments": call.arguments,
-                    "limit": max_total_calls,
-                }
-                convo.append(
-                    {
-                        "role": "user",
-                        "content": f"Stopped tool execution: reached max_total_calls ({max_total_calls}).",
-                    }
-                )
-                halted = True
-                break
-
             sig = tool_call_signature(call)
             prev_count = signature_counts.get(sig, 0)
-            if max_identical_calls > 0 and prev_count >= max_identical_calls:
-                stopped_reason = "repeated_tool_call"
-                loop_detected = {
-                    "kind": "identical_call",
-                    "name": call.name,
-                    "arguments": call.arguments,
-                    "count": prev_count + 1,
-                    "limit": max_identical_calls,
-                }
-                convo.append(
-                    {
-                        "role": "user",
-                        "content": f"Stopped tool loop: '{call.name}' was already called {prev_count} times with identical arguments.",
-                    }
-                )
-                halted = True
-                break
-
-            if max_identical_calls > 0 and _is_alternating_cycle(signature_history, sig):
-                stopped_reason = "repeated_tool_call"
-                loop_detected = {
-                    "kind": "alternating_cycle",
-                    "name": call.name,
-                    "arguments": call.arguments,
-                    "cycle": [signature_history[-2], signature_history[-1]],
-                }
-                convo.append(
-                    {
-                        "role": "user",
-                        "content": f"Stopped tool loop: alternating cycle detected on '{call.name}'.",
-                    }
-                )
+            guard_hit = _check_tool_call_guards(
+                call,
+                total_calls=total_calls,
+                max_total_calls=max_total_calls,
+                sig=sig,
+                prev_count=prev_count,
+                max_identical_calls=max_identical_calls,
+                signature_history=signature_history,
+            )
+            if guard_hit is not None:
+                stopped_reason, loop_detected, guard_msg = guard_hit
+                convo.append({"role": "user", "content": guard_msg})
                 halted = True
                 break
 
@@ -696,25 +740,14 @@ def run_tool_loop(
 
             if required_name is not None and call.name != required_name:
                 res = ToolExecutionResult(
-                    call.id,
-                    call.name,
-                    call.arguments,
-                    ok=False,
-                    error=f"Expected tool {required_name!r}, got {call.name!r}.",
+                    call.id, call.name, call.arguments, ok=False, error=f"Expected tool {required_name!r}, got {call.name!r}."
                 )
             else:
                 res = registry.execute(call)
-            trace.append(
-                {
-                    "iteration": iterations,
-                    "call_id": res.call_id,
-                    "name": res.name,
-                    "arguments": res.arguments,
-                    "ok": res.ok,
-                    "output": res.output,
-                    "error": res.error,
-                }
-            )
+            trace.append({
+                "iteration": iterations, "call_id": res.call_id, "name": res.name,
+                "arguments": res.arguments, "ok": res.ok, "output": res.output, "error": res.error,
+            })
             convo.append({"role": "tool", "content": format_tool_result(res, family=fam)})
             if res.ok:
                 consecutive_errors = 0
@@ -726,28 +759,23 @@ def run_tool_loop(
                 if max_consecutive_errors > 0 and consecutive_errors >= max_consecutive_errors:
                     stopped_reason = "max_consecutive_errors"
                     loop_detected = {
-                        "kind": "consecutive_errors",
-                        "name": call.name,
-                        "count": consecutive_errors,
-                        "limit": max_consecutive_errors,
+                        "kind": "consecutive_errors", "name": call.name,
+                        "count": consecutive_errors, "limit": max_consecutive_errors,
                     }
                     halted = True
                     break
 
         if halted:
             break
-
         if retry_needed:
             schema_retries += 1
             if schema_retries > max_schema_retries:
                 stopped_reason = "max_schema_retries"
                 break
-            convo.append(
-                {
-                    "role": "user",
-                    "content": "The previous tool call had invalid arguments. Fix the JSON arguments to match the tool schema and retry.",
-                }
-            )
+            convo.append({
+                "role": "user",
+                "content": "The previous tool call had invalid arguments. Fix the JSON arguments to match the tool schema and retry.",
+            })
     else:
         stopped_reason = "max_iterations"
 

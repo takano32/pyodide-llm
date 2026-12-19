@@ -4,15 +4,14 @@ pip cache via ./.github/actions/setup, failure annotations, and shell-injection 
 from __future__ import annotations
 
 import re
-import subprocess
-import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_PATH = REPO_ROOT / ".github/workflows/quant-quality.yml"
-CHECK_WORKFLOWS_SCRIPT = REPO_ROOT / "scripts/ci/check_workflows.py"
+from scripts.ci import check_workflows
 
 UNTRUSTED_EXPRESSION_RE = re.compile(
     r"\$\{\{\s*github\.event\.(?:"
@@ -40,19 +39,15 @@ def _get_on_section(data: dict[str, object]) -> dict[str, object]:
     return on_block
 
 
-def test_workflow_passes_repo_validator_and_valid_yaml() -> None:
+def test_workflow_passes_repo_validator_and_valid_yaml(capsys: pytest.CaptureFixture[str]) -> None:
     text, data = _load_workflow()
     assert "\t" not in text
     assert data.get("name") == "Quantization Quality Regression"
 
-    proc = subprocess.run(
-        [sys.executable, str(CHECK_WORKFLOWS_SCRIPT), "--strict"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr
-    assert "check_workflows: ok" in proc.stdout
+    rc = check_workflows.main(["--strict"])
+    captured = capsys.readouterr()
+    assert rc == 0, captured.err
+    assert "check_workflows: ok" in captured.out
 
 
 def test_minimal_permissions_and_concurrency_rerun_resilience() -> None:

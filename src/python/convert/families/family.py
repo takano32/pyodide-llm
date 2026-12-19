@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
-from typing import Any, NamedTuple, NoReturn, TypeGuard, TypeVar
+from typing import Any, NamedTuple, NoReturn, TypeGuard, TypeVar, cast
 
 import numpy as np
 from engine.layout import PARTLY, layout_of
@@ -20,7 +20,8 @@ FormSpecs = Mapping[str, Callable[[ConfigDict], Any]]
 
 def refuse(reason: str) -> NoReturn:
     """ValueError, in words for the visitor: this config.json describes no model the engine can run."""
-    message = reason if isinstance(reason, str) and reason.strip() else "invalid configuration"
+    raw_reason = cast(object, reason)
+    message = raw_reason if isinstance(raw_reason, str) and raw_reason.strip() else "invalid configuration"
     raise ValueError(f"This model cannot be converted: {message}.")
 
 
@@ -41,13 +42,18 @@ def _is_positive_int(value: object) -> TypeGuard[int]:
 def head_size(config: ConfigMapping) -> int:
     """The size of an attention head: config.json's head_dim where it says one (Qwen3 0.6B: 128 in a dim of 1024,
     T124), else dim / heads. "head_dim": null says as much as no head_dim at all (cyberagent/CAT-Translate-7b)."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     head_dim = config.get("head_dim")
     if head_dim is not None:
         if not _is_positive_int(head_dim):
             refuse(f"head_dim must be a positive integer, got {head_dim!r}")
         return head_dim
+    if config.get("q_lora_rank") is None:
+        nope = config.get("qk_nope_head_dim")
+        rope = config.get("qk_rope_head_dim")
+        if _is_positive_int(nope) and _is_positive_int(rope):
+            return nope + rope
     hidden = config.get("hidden_size")
     if not _is_positive_int(hidden):
         refuse(f"hidden_size must be a positive integer, got {hidden!r}")
@@ -63,7 +69,7 @@ def head_size(config: ConfigMapping) -> int:
 def rotary_dim(config: ConfigMapping) -> int:
     """How many of each head's values GPT-NeoX rotates (rotary_pct of them, an even number), and Qwen3.5 (T229: its
     partial_rotary_factor, which normalize() gives the same name)."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     raw_pct = config.get("rotary_pct", 1.0)
     pct: object = 1.0 if raw_pct is None else raw_pct
@@ -74,25 +80,27 @@ def rotary_dim(config: ConfigMapping) -> int:
 
 def yarn(config: ConfigMapping) -> dict[str, Any] | None:
     """What a config.json whose RoPE scaling is yarn says of it besides its kind (T235), else None."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse(f"config must be a mapping, got {type(config).__name__}")
     scaling = config.get("rope_scaling")
     if scaling is None:
         return None
     if not isinstance(scaling, Mapping):
         refuse(f"rope_scaling must be a mapping or null, got {type(scaling).__name__}")
-    if scaling.get("rope_type", scaling.get("type")) != "yarn":
+    scaling_map = cast(Mapping[Any, Any], scaling)
+    if scaling_map.get("rope_type", scaling_map.get("type")) != "yarn":
         return None
     return {
         str(key): value
-        for key, value in scaling.items()
+        for key, value in scaling_map.items()
         if key not in ("rope_type", "type") and value is not None
     }
 
 
 def f32(value: int | float | np.integer[Any] | np.floating[Any]) -> float:
     """A number as a GGUF holds it, for a comparison with config.json's."""
-    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+    raw_value = cast(object, value)
+    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float, np.integer, np.floating)):
         refuse(f"expected a finite real number for float32 conversion, got {value!r}")
     numeric = float(value)
     if not math.isfinite(numeric):

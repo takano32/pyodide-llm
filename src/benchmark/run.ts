@@ -7,7 +7,7 @@ import { $, parameters, ALL, QUICK, setQuickMode, told } from "./dom.ts";
 import { SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
 import { current, gpuRewritten, results, runAt, runBegan, runEnded, sectionAt, sectionBegan, sectionEnded } from "./running.ts";
-import { parts, rendered, clock, staged, ticked, endWorkers, stalled } from "./section.ts";
+import { parts, renderMarkdownNodes, clock, staged, ticked, endWorkers, stalled } from "./section.ts";
 import { device, cpu } from "./cpu.ts";
 import { modelSection } from "./model.ts";
 import { gpu } from "./gpu.ts";
@@ -41,7 +41,7 @@ async function runSections(names: readonly Name[], options: { quick?: boolean } 
     const { section, state, progress, out } = parts[name];
     state.className = "state";
     state.textContent = "running...";
-    out.innerHTML = "";
+    out.replaceChildren();
     sectionBegan(name, performance.now());
     activeSection.value = name;
     staged(name, { stage: "starting" });
@@ -76,14 +76,14 @@ async function runSections(names: readonly Name[], options: { quick?: boolean } 
     progress.box.hidden = true;
     state.className = `state ${result.status}`;
     state.textContent = `${STATE[result.status].shown} · ${clock(performance.now() - sectionAt)}`;
-    out.innerHTML = rendered(result.markdown);
+    out.replaceChildren(...renderMarkdownNodes(result.markdown));
     // T157: the GPU section's tables hold the GPU against the CPU section; a CPU section run after it (on its own
     // button) writes them again, and the report with them
     const g = results.gpu;
     if (name === "cpu" && g?.data?.found) {
       const rewritten = { ...g, ...gpuMarkdown(g.data.found, g.data.bridge, g.data.lost, results.cpu) };
       gpuRewritten(rewritten);
-      parts.gpu.out.innerHTML = rendered(rewritten.markdown);
+      parts.gpu.out.replaceChildren(...renderMarkdownNodes(rewritten.markdown));
     }
     report();
   }
@@ -187,7 +187,7 @@ if (ended) {
   sectionEnded("memory", result);
   parts.memory.state.className = `state ${result.status}`;
   parts.memory.state.textContent = `${STATE[result.status].shown} · the page was loaded again`;
-  parts.memory.out.innerHTML = rendered(result.markdown);
+  parts.memory.out.replaceChildren(...renderMarkdownNodes(result.markdown));
   report();
 }
 told({ all: ALL });

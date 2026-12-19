@@ -13,9 +13,10 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 DEFAULT_INTERNVL_TILE_SIZE: Final[int] = 448
 DEFAULT_LLAVA_NEXT_TILE_SIZE: Final[int] = 336
@@ -75,7 +76,7 @@ class TiledImage:
         has_global: ``True`` if a full-image thumbnail/base/global tile is included.
     """
 
-    tiles: np.ndarray
+    tiles: NDArray[Any]
     grid: tuple[int, int]
     has_global: bool
 
@@ -118,7 +119,7 @@ def _require_bool(value: Any, name: str) -> bool:
     return value
 
 
-def _validate_image(image: Any, *, allow_any_channels: bool = False) -> np.ndarray:
+def _validate_image(image: Any, *, allow_any_channels: bool = False) -> NDArray[Any]:
     arr = np.asarray(image)
     if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.number):
         raise TypeError(f"image must be a numeric array, got dtype {arr.dtype}")
@@ -137,7 +138,7 @@ def _validate_hw(height: int, width: int) -> tuple[int, int]:
     return h, w
 
 
-def bilinear_resize(image: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
+def bilinear_resize(image: NDArray[Any], new_h: int, new_w: int) -> NDArray[Any]:
     """Bilinear resize for an ``(H, W, C)`` image in pure NumPy.
 
     Returns a contiguous ``float32`` array of shape ``(new_h, new_w, C)``.
@@ -162,12 +163,12 @@ def bilinear_resize(image: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
 
 
 def _resize_and_pad(
-    image: np.ndarray,
+    image: NDArray[Any],
     target_h: int,
     target_w: int,
     *,
     pad_value: float = 0.0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Resize image preserving aspect ratio to fit inside ``(target_h, target_w)`` and center-pad."""
     h, w, c = image.shape
     scale = min(target_w / float(w), target_h / float(h))
@@ -183,9 +184,9 @@ def _resize_and_pad(
     return canvas
 
 
-def _split_grid(image: np.ndarray, grid_h: int, grid_w: int, tile_size: int) -> list[np.ndarray]:
+def _split_grid(image: NDArray[Any], grid_h: int, grid_w: int, tile_size: int) -> list[NDArray[Any]]:
     """Split ``(grid_h * tile_size, grid_w * tile_size, C)`` into row-major tiles."""
-    tiles: list[np.ndarray] = []
+    tiles: list[NDArray[Any]] = []
     for row in range(grid_h):
         y0 = row * tile_size
         y1 = y0 + tile_size
@@ -234,7 +235,7 @@ def internvl_best_grid(
 
 
 def tile_internvl(
-    image: np.ndarray,
+    image: NDArray[Any],
     *,
     tile_size: int = DEFAULT_INTERNVL_TILE_SIZE,
     min_num: int = 1,
@@ -272,7 +273,8 @@ def llava_next_best_grid(
     """
     orig_h, orig_w = _validate_hw(height, width)
     _require_int(tile_size, "tile_size", min_value=1)
-    if isinstance(candidate_grids, (str, bytes, bytearray)) or not isinstance(candidate_grids, Sequence):
+    raw_grids: object = cast(object, candidate_grids)
+    if isinstance(raw_grids, (str, bytes, bytearray)) or not isinstance(raw_grids, Sequence):
         raise TypeError(f"candidate_grids must be a sequence of (grid_h, grid_w) tuples, got {type(candidate_grids).__name__}")
     if not candidate_grids:
         raise ValueError("candidate_grids must be non-empty")
@@ -283,7 +285,8 @@ def llava_next_best_grid(
     orig_area = orig_h * orig_w
 
     for idx, pair in enumerate(candidate_grids):
-        if not isinstance(pair, tuple) or len(pair) != 2:
+        raw_pair: object = cast(object, pair)
+        if not isinstance(raw_pair, tuple) or len(pair) != 2:
             raise ValueError(f"candidate_grids[{idx}] must be a 2-tuple (grid_h, grid_w), got {pair!r}")
         gh = _require_int(pair[0], f"candidate_grids[{idx}][0]", min_value=1, max_value=MAX_TILES)
         gw = _require_int(pair[1], f"candidate_grids[{idx}][1]", min_value=1, max_value=MAX_TILES)
@@ -302,12 +305,13 @@ def llava_next_best_grid(
             best_wasted = wasted
             best_grid = (gh, gw)
 
-    assert best_grid is not None
+    if best_grid is None:
+        raise RuntimeError("No candidate tiling grid was selected")
     return best_grid
 
 
 def tile_llava_next(
-    image: np.ndarray,
+    image: NDArray[Any],
     *,
     tile_size: int = DEFAULT_LLAVA_NEXT_TILE_SIZE,
     candidate_grids: Sequence[tuple[int, int]] = DEFAULT_LLAVA_NEXT_GRIDS,
@@ -368,7 +372,7 @@ def gemma3_pan_and_scan_grid(
 
 
 def tile_gemma3_pan_and_scan(
-    image: np.ndarray,
+    image: NDArray[Any],
     *,
     tile_size: int = DEFAULT_GEMMA3_TILE_SIZE,
     min_crop_size: int = 256,
@@ -399,7 +403,7 @@ def tile_gemma3_pan_and_scan(
         return TiledImage(tiles=single[None, ...], grid=(1, 1), has_global=add_global)
 
     h, w = arr.shape[:2]
-    tiles: list[np.ndarray] = []
+    tiles: list[NDArray[Any]] = []
     if add_global:
         tiles.append(bilinear_resize(arr, ts, ts))
 
@@ -454,7 +458,7 @@ def phi4_multimodal_hd_grid(
 
 
 def tile_phi4_multimodal(
-    image: np.ndarray,
+    image: NDArray[Any],
     *,
     tile_size: int = DEFAULT_PHI4_TILE_SIZE,
     dynamic_hd: int = 36,
@@ -518,13 +522,13 @@ def qwen2_vl_smart_resize(
 
 
 def smart_resize_qwen2_vl(
-    image: np.ndarray,
+    image: NDArray[Any],
     *,
     factor: int = DEFAULT_QWEN2VL_FACTOR,
     min_pixels: int = DEFAULT_QWEN2VL_MIN_PIXELS,
     max_pixels: int = DEFAULT_QWEN2VL_MAX_PIXELS,
     max_ratio: float = DEFAULT_QWEN2VL_MAX_RATIO,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Resize an RGB/RGBA image using Qwen2-VL smart resize in pure NumPy."""
     arr = _validate_image(image)
     new_h, new_w = qwen2_vl_smart_resize(
@@ -555,14 +559,15 @@ _TILING_STRATEGY_ALIASES: Final[dict[str, str]] = {
 
 
 def tile_image_for_projector(
-    image: np.ndarray,
+    image: NDArray[Any],
     strategy: str,
     *,
     tile_size: int | None = None,
     **kwargs: Any,
 ) -> TiledImage:
     """Dispatch dynamic image tiling by projector name or tiling strategy."""
-    if not isinstance(strategy, str) or not strategy.strip():
+    raw_strategy: object = cast(object, strategy)
+    if not isinstance(raw_strategy, str) or not strategy.strip():
         raise ValueError(f"strategy must be a non-empty string, got {strategy!r}")
     canonical = _TILING_STRATEGY_ALIASES.get(strategy.strip().lower())
     if canonical is None:

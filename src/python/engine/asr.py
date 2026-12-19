@@ -1,25 +1,72 @@
 """T958.1.2, T958.1.3 & T1237: Pure-NumPy offline Whisper / Moonshine Encoder-Decoder ASR engine,
 silence/noise VAD gating, >30s chunking & repetition hallucination suppression,
-timestamp token decoding, `.srt` / `.vtt` subtitle formatting, and T955 translation handoff."""
+timestamp token decoding, `.srt` / `.vtt` subtitle formatting, and T955 translation handoff.
+
+Post-processing, hallucination suppression, and SRT/VTT helpers live in ``engine.asr_postprocess``
+and are re-exported here for backwards compatibility.
+"""
 from __future__ import annotations
 
 import math
-import re
-import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from convert.families.whisper import whisper_log_mel_spectrogram
+from numpy.typing import NDArray
 
-from engine.structured_doc import TranslationResult, translate_structured
+from engine.asr_postprocess import (
+    DEFAULT_COMPRESSION_RATIO_THRESHOLD as DEFAULT_COMPRESSION_RATIO_THRESHOLD,
+)
+from engine.asr_postprocess import (
+    AsrSegment as AsrSegment,
+)
+from engine.asr_postprocess import (
+    AsrTranscript as AsrTranscript,
+)
+from engine.asr_postprocess import (
+    decode_timestamp_segments as decode_timestamp_segments,
+)
+from engine.asr_postprocess import (
+    deduplicate_overlap_segments as deduplicate_overlap_segments,
+)
+from engine.asr_postprocess import (
+    format_srt as format_srt,
+)
+from engine.asr_postprocess import (
+    format_vtt as format_vtt,
+)
+from engine.asr_postprocess import (
+    handoff_to_structured_translation as handoff_to_structured_translation,
+)
+from engine.asr_postprocess import (
+    postprocess_asr_segments as postprocess_asr_segments,
+)
+from engine.asr_postprocess import (
+    postprocess_asr_text as postprocess_asr_text,
+)
+from engine.asr_postprocess import (
+    restore_asr_punctuation as restore_asr_punctuation,
+)
+from engine.asr_postprocess import (
+    strip_asr_fillers as strip_asr_fillers,
+)
+from engine.asr_postprocess import (
+    suppress_hallucinated_text as suppress_hallucinated_text,
+)
+from engine.asr_postprocess import (
+    text_compression_ratio as text_compression_ratio,
+)
+from engine.asr_postprocess import (
+    validate_subtitles as validate_subtitles,
+)
 
 MAX_CHUNK_SECONDS: float = 30.0
 DEFAULT_CHUNK_OVERLAP_SECONDS: float = 1.0
 DEFAULT_SILENCE_RMS_THRESHOLD: float = 0.008
 DEFAULT_NOISE_FLATNESS_THRESHOLD: float = 0.50
 DEFAULT_NOISE_CV_THRESHOLD: float = 0.25
-DEFAULT_COMPRESSION_RATIO_THRESHOLD: float = 2.4
 
 
 @dataclass(frozen=True)
@@ -42,31 +89,11 @@ class AsrConfig:
     timestamp_begin_id: int = 50364
 
 
-@dataclass(frozen=True)
-class AsrSegment:
-    """Single timestamped transcription cue."""
-
-    start_sec: float
-    end_sec: float
-    text: str
-
-
-@dataclass(frozen=True)
-class AsrTranscript:
-    """Completed offline ASR output with plain text, cues, and `.srt`/`.vtt` renderings."""
-
-    text: str
-    segments: tuple[AsrSegment, ...]
-    token_ids: tuple[int, ...]
-    srt: str
-    vtt: str
-
-
-# ------------------------------------------------------------------ Silence / Noise VAD & Hallucination Guards (T1237)
+# ------------------------------------------------------------------ Silence / Noise VAD & Chunking (T1237)
 
 
 def is_silent_or_noise(
-    samples: np.ndarray,
+    samples: NDArray[Any],
     sample_rate: int,
     *,
     silence_rms_threshold: float = DEFAULT_SILENCE_RMS_THRESHOLD,
@@ -87,7 +114,7 @@ def is_silent_or_noise(
     frame_len = max(1, int(round(sample_rate * 0.02)))
     n_frames = max(1, arr.size // frame_len)
     trimmed = arr[: n_frames * frame_len].reshape(n_frames, frame_len)
-    frame_rms = np.sqrt(np.mean(trimmed * trimmed, axis=1))
+    frame_rms: NDArray[Any] = np.sqrt(np.mean(trimmed * trimmed, axis=1))
     active_ratio = float(np.mean(frame_rms >= silence_rms_threshold))
     if active_ratio < min_active_ratio:
         return True, "silence"
@@ -105,12 +132,12 @@ def is_silent_or_noise(
 
 
 def chunk_audio_samples(
-    samples: np.ndarray,
+    samples: NDArray[Any],
     sample_rate: int,
     *,
     chunk_seconds: float = MAX_CHUNK_SECONDS,
     overlap_seconds: float = DEFAULT_CHUNK_OVERLAP_SECONDS,
-) -> list[tuple[float, np.ndarray]]:
+) -> list[tuple[float, NDArray[Any]]]:
     """Split >30s audio into overlapping `(offset_sec, chunk_pcm)` windows (T1237)."""
     if sample_rate <= 0:
         raise ValueError(f"sample_rate must be positive, got {sample_rate}")
@@ -127,7 +154,7 @@ def chunk_audio_samples(
         return [(0.0, arr)]
 
     step_len = max(1, int(round((chunk_seconds - overlap_seconds) * sample_rate)))
-    chunks: list[tuple[float, np.ndarray]] = []
+    chunks: list[tuple[float, NDArray[Any]]] = []
     pos = 0
     while pos < arr.size:
         end = min(arr.size, pos + chunk_len)
@@ -165,76 +192,7 @@ def detect_token_repetition_loop(
     return None
 
 
-def text_compression_ratio(text: str) -> float:
-    """Compute Whisper-style zlib compression ratio to spot runaway repetitive hallucinations."""
-    raw = text.encode("utf-8")
-    if not raw:
-        return 1.0
-    compressed = zlib.compress(raw)
-    return len(raw) / float(max(1, len(compressed)))
-
-
-def suppress_hallucinated_text(
-    text: str,
-    *,
-    max_phrase_repeats: int = 3,
-    compression_ratio_threshold: float = DEFAULT_COMPRESSION_RATIO_THRESHOLD,
-) -> str:
-    """Trim or reject repetitive Whisper hallucination text (T1237)."""
-    cleaned = re.sub(r"\s+", " ", text).strip()
-    if not cleaned:
-        return ""
-
-    # Collapse repeated word/phrase n-grams (1..6 words) occurring >= max_phrase_repeats times in a row.
-    words = cleaned.split(" ")
-    i = 0
-    out_words: list[str] = []
-    while i < len(words):
-        collapsed = False
-        for k in range(1, min(7, (len(words) - i) // max_phrase_repeats + 1)):
-            phrase = words[i : i + k]
-            reps = 1
-            while i + (reps + 1) * k <= len(words) and words[i + reps * k : i + (reps + 1) * k] == phrase:
-                reps += 1
-            if reps >= max_phrase_repeats:
-                out_words.extend(phrase)
-                i += reps * k
-                collapsed = True
-                break
-        if not collapsed:
-            out_words.append(words[i])
-            i += 1
-    cleaned = " ".join(out_words).strip()
-
-    # If the original text was long and overwhelmingly repetitive (high zlib ratio), drop it as hallucination.
-    if len(text.encode("utf-8")) >= 40 and text_compression_ratio(text) > compression_ratio_threshold:
-        if len(cleaned) * 2 <= len(text.strip()):
-            return ""
-    return cleaned
-
-
-def deduplicate_overlap_segments(segments: Sequence[AsrSegment]) -> list[AsrSegment]:
-    """Enforce strictly monotonic timestamps and drop duplicate text at chunk overlap boundaries."""
-    out: list[AsrSegment] = []
-    last_end = 0.0
-    for seg in segments:
-        cleaned = suppress_hallucinated_text(seg.text)
-        if not cleaned:
-            continue
-        if out and out[-1].text.strip().lower() == cleaned.lower() and seg.start_sec <= out[-1].end_sec + 1.5:
-            # Overlap duplicate cue: extend end_sec slightly if needed and skip duplicate text.
-            merged_end = max(out[-1].end_sec, seg.end_sec)
-            out[-1] = AsrSegment(start_sec=out[-1].start_sec, end_sec=round(merged_end, 3), text=out[-1].text)
-            last_end = out[-1].end_sec
-            continue
-        start = max(last_end, round(seg.start_sec, 3))
-        end = max(start + 0.02, round(seg.end_sec, 3))
-        out.append(AsrSegment(start_sec=start, end_sec=end, text=cleaned))
-        last_end = end
-    return out
-
-
-def _layer_norm(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None, eps: float = 1e-5) -> np.ndarray:
+def _layer_norm(x: NDArray[Any], weight: NDArray[Any], bias: NDArray[Any] | None = None, eps: float = 1e-5) -> NDArray[Any]:
     arr = np.asarray(x, dtype=np.float32)
     mean = np.mean(arr, axis=-1, keepdims=True)
     var = np.mean((arr - mean) ** 2, axis=-1, keepdims=True)
@@ -245,20 +203,20 @@ def _layer_norm(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = Non
     return out.astype(np.float32, copy=False)
 
 
-def _gelu(x: np.ndarray) -> np.ndarray:
+def _gelu(x: NDArray[Any]) -> NDArray[Any]:
     return (0.5 * x * (1.0 + np.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * (x**3))))).astype(np.float32)
 
 
-def _linear(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None) -> np.ndarray:
+def _linear(x: NDArray[Any], weight: NDArray[Any], bias: NDArray[Any] | None = None) -> NDArray[Any]:
     out = x @ weight.T
     if bias is not None:
         out = out + bias
     return out.astype(np.float32, copy=False)
 
 
-def _conv1d(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None, *, stride: int = 1, padding: int = 1) -> np.ndarray:
+def _conv1d(x: NDArray[Any], weight: NDArray[Any], bias: NDArray[Any] | None = None, *, stride: int = 1, padding: int = 1) -> NDArray[Any]:
     """Pure-NumPy 1D convolution: x `(in_ch, T)`, weight `(out_ch, in_ch, K)` -> `(out_ch, T_out)`."""
-    in_ch, seq_len = x.shape
+    in_ch, _seq_len = x.shape
     out_ch, w_in, kernel = weight.shape
     if w_in != in_ch:
         raise ValueError(f"conv1d channel mismatch: x={in_ch} vs weight={w_in}")
@@ -277,14 +235,14 @@ def _conv1d(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None, *
 
 
 def _mha(
-    q_in: np.ndarray,
-    kv_in: np.ndarray,
-    weights: Mapping[str, np.ndarray],
+    q_in: NDArray[Any],
+    kv_in: NDArray[Any],
+    weights: Mapping[str, NDArray[Any]],
     prefix: str,
     n_heads: int,
     *,
     causal: bool = False,
-) -> np.ndarray:
+) -> NDArray[Any]:
     t_q, d_model = q_in.shape
     t_kv = kv_in.shape[0]
     head_dim = d_model // n_heads
@@ -308,7 +266,7 @@ def _mha(
     return _linear(ctx, weights[f"{prefix}.out_proj.weight"], weights.get(f"{prefix}.out_proj.bias"))
 
 
-def _sinusoidal_positions(length: int, d_model: int) -> np.ndarray:
+def _sinusoidal_positions(length: int, d_model: int) -> NDArray[Any]:
     pos = np.arange(length, dtype=np.float32)[:, None]
     half = d_model // 2
     div = np.exp(np.arange(half, dtype=np.float32) * (-math.log(10000.0) / max(half - 1, 1)))
@@ -322,11 +280,11 @@ def _sinusoidal_positions(length: int, d_model: int) -> np.ndarray:
 class AsrModel:
     """Pure-NumPy Whisper / Moonshine Encoder-Decoder ASR model (T958.1.2, T1237)."""
 
-    def __init__(self, cfg: AsrConfig, weights: Mapping[str, np.ndarray]) -> None:
+    def __init__(self, cfg: AsrConfig, weights: Mapping[str, NDArray[Any]]) -> None:
         self.cfg = cfg
         self.weights = weights
 
-    def encode(self, features: np.ndarray) -> np.ndarray:
+    def encode(self, features: NDArray[Any]) -> NDArray[Any]:
         """Run the Audio Encoder over log-Mel `(n_mels, T)` (Whisper) or `(C, T)` (Moonshine) -> `(T_enc, d_model)`."""
         if self.cfg.arch == "whisper":
             h = _gelu(
@@ -375,7 +333,7 @@ class AsrModel:
 
         return _layer_norm(x, self.weights["encoder.layer_norm.weight"], self.weights.get("encoder.layer_norm.bias"))
 
-    def decode_logits(self, token_ids: Sequence[int], encoder_hidden: np.ndarray) -> np.ndarray:
+    def decode_logits(self, token_ids: Sequence[int], encoder_hidden: NDArray[Any]) -> NDArray[Any]:
         """Run the Cross-Attention Decoder over `token_ids` and return next-token logits `(vocab_size,)`."""
         ids = np.asarray(token_ids, dtype=np.int64)
         t_dec = ids.shape[0]
@@ -409,7 +367,7 @@ class AsrModel:
 
     def _transcribe_single_chunk(
         self,
-        samples: np.ndarray,
+        samples: NDArray[Any],
         sample_rate: int,
         token_to_text: Callable[[int], str],
         *,
@@ -470,7 +428,7 @@ class AsrModel:
 
     def transcribe(
         self,
-        samples: np.ndarray,
+        samples: NDArray[Any],
         sample_rate: int,
         token_to_text: Callable[[int], str],
         *,
@@ -539,9 +497,9 @@ class AsrModel:
 
     def encode_and_project(
         self,
-        features: np.ndarray,
+        features: NDArray[Any],
         projector: object,
-    ) -> np.ndarray:
+    ) -> NDArray[Any]:
         """Run audio encoder ``features -> (T_enc, d_model)`` and project into LM embedding space."""
         from engine.audio_projectors import BaseAudioProjector, create_audio_projector
 
@@ -558,12 +516,12 @@ class AsrModel:
 
     def prepare_multimodal_embeddings(
         self,
-        features: np.ndarray,
-        text_embeds: np.ndarray,
+        features: NDArray[Any],
+        text_embeds: NDArray[Any],
         projector: object,
         *,
         insert_index: int | None = None,
-    ) -> np.ndarray:
+    ) -> NDArray[Any]:
         """Encode audio features, project via ``projector``, and concatenate with ``text_embeds``."""
         audio_embeds = self.encode_and_project(features, projector)
         return concat_audio_with_text_embeddings(
@@ -573,246 +531,12 @@ class AsrModel:
         )
 
 
-# ------------------------------------------------------------------ Timestamp decoding & SRT/VTT (T958.1.3)
-
-
-def decode_timestamp_segments(
-    token_ids: Sequence[int],
-    token_to_text: Callable[[int], str],
-    *,
-    timestamp_begin_id: int = 50364,
-    timestamp_resolution_sec: float = 0.02,
-    eos_token_id: int | None = None,
-    fallback_duration_sec: float = 2.0,
-) -> list[AsrSegment]:
-    """Decode Whisper-style timestamped token sequences into strictly monotonic `AsrSegment` cues."""
-    segments: list[AsrSegment] = []
-    cur_start: float | None = None
-    buf_parts: list[str] = []
-    last_end = 0.0
-
-    for tok in token_ids:
-        tid = int(tok)
-        if eos_token_id is not None and tid == eos_token_id:
-            break
-        if tid >= timestamp_begin_id:
-            ts = max(last_end, round((tid - timestamp_begin_id) * timestamp_resolution_sec, 3))
-            if cur_start is None:
-                cur_start = ts
-            else:
-                text = "".join(buf_parts).strip()
-                end_ts = max(ts, cur_start + timestamp_resolution_sec)
-                if text:
-                    segments.append(AsrSegment(start_sec=cur_start, end_sec=end_ts, text=text))
-                    last_end = end_ts
-                buf_parts.clear()
-                cur_start = None
-        else:
-            piece = token_to_text(tid)
-            if piece:
-                buf_parts.append(piece)
-
-    trailing = "".join(buf_parts).strip()
-    if trailing:
-        start_ts = cur_start if cur_start is not None else last_end
-        end_ts = max(start_ts + timestamp_resolution_sec, round(max(fallback_duration_sec, start_ts + 0.5), 3))
-        segments.append(AsrSegment(start_sec=start_ts, end_sec=end_ts, text=trailing))
-
-    return segments
-
-
-def _format_ts(seconds: float, *, sep: str) -> str:
-    ms_total = max(0, int(round(seconds * 1000.0)))
-    hours, rem = divmod(ms_total, 3_600_000)
-    minutes, rem = divmod(rem, 60_000)
-    secs, ms = divmod(rem, 1000)
-    return f"{hours:02d}:{minutes:02d}:{secs:02d}{sep}{ms:03d}"
-
-
-def format_srt(segments: Sequence[AsrSegment]) -> str:
-    """Render timestamped segments as standard SubRip (`.srt`)."""
-    blocks: list[str] = []
-    for idx, seg in enumerate(segments, start=1):
-        blocks.append(
-            f"{idx}\n{_format_ts(seg.start_sec, sep=',')} --> {_format_ts(seg.end_sec, sep=',')}\n{seg.text}"
-        )
-    return "\n\n".join(blocks) + ("\n" if blocks else "")
-
-
-def format_vtt(segments: Sequence[AsrSegment]) -> str:
-    """Render timestamped segments as standard WebVTT (`.vtt`)."""
-    blocks: list[str] = ["WEBVTT", *(f"{_format_ts(seg.start_sec, sep='.')} --> {_format_ts(seg.end_sec, sep='.')}\n{seg.text}" for seg in segments)]
-    return "\n\n".join(blocks) + "\n"
-
-
-_SRT_CUE_RE = re.compile(
-    r"(\d+)\r?\n(\d{2}):(\d{2}):(\d{2}),(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2}),(\d{3})\r?\n(.+?)(?=\r?\n\r?\n|\Z)",
-    re.DOTALL,
-)
-_VTT_CUE_RE = re.compile(
-    r"(\d{2}):(\d{2}):(\d{2})\.(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})\.(\d{3})\r?\n(.+?)(?=\r?\n\r?\n|\Z)",
-    re.DOTALL,
-)
-
-
-def _to_seconds(h: str, m: str, s: str, ms: str) -> float:
-    return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000.0
-
-
-def validate_subtitles(content: str, fmt: str) -> tuple[bool, list[str]]:
-    """Validate `.srt` or `.vtt` syntax and monotonic cue timestamps (T958.3.2)."""
-    errors: list[str] = []
-    kind = fmt.strip().lower().lstrip(".")
-    if kind == "vtt":
-        if not content.lstrip().startswith("WEBVTT"):
-            errors.append("WebVTT file must start with 'WEBVTT' header.")
-        matches = list(_VTT_CUE_RE.finditer(content))
-        prev_end = -1.0
-        for idx, m in enumerate(matches, start=1):
-            start = _to_seconds(m.group(1), m.group(2), m.group(3), m.group(4))
-            end = _to_seconds(m.group(5), m.group(6), m.group(7), m.group(8))
-            if end < start:
-                errors.append(f"VTT cue {idx}: end {end:.3f}s < start {start:.3f}s")
-            if start < prev_end - 1e-6:
-                errors.append(f"VTT cue {idx}: non-monotonic start {start:.3f}s < prev end {prev_end:.3f}s")
-            prev_end = end
-        if not matches:
-            errors.append("VTT contains no valid cues.")
-        return len(errors) == 0, errors
-
-    if kind == "srt":
-        matches = list(_SRT_CUE_RE.finditer(content))
-        prev_end = -1.0
-        for expected_idx, m in enumerate(matches, start=1):
-            cue_num = int(m.group(1))
-            if cue_num != expected_idx:
-                errors.append(f"SRT cue number {cue_num} != expected {expected_idx}")
-            start = _to_seconds(m.group(2), m.group(3), m.group(4), m.group(5))
-            end = _to_seconds(m.group(6), m.group(7), m.group(8), m.group(9))
-            if end < start:
-                errors.append(f"SRT cue {cue_num}: end {end:.3f}s < start {start:.3f}s")
-            if start < prev_end - 1e-6:
-                errors.append(f"SRT cue {cue_num}: non-monotonic start {start:.3f}s < prev end {prev_end:.3f}s")
-            prev_end = end
-        if not matches:
-            errors.append("SRT contains no valid cues.")
-        return len(errors) == 0, errors
-
-    return False, [f"Unsupported subtitle format: {fmt!r}"]
-
-
-def handoff_to_structured_translation(
-    transcript: AsrTranscript | Sequence[AsrSegment],
-    translate_fn: Callable[[str], str],
-    *,
-    fmt: str = "srt",
-    glossary: str | Sequence[tuple[str, str]] | None = None,
-) -> TranslationResult:
-    """Hand off generated `.srt` or `.vtt` subtitles directly to T955 structured document translation (T958.2.3)."""
-    kind = fmt.strip().lower().lstrip(".")
-    if kind not in ("srt", "vtt"):
-        raise ValueError(f"Subtitle handoff format must be 'srt' or 'vtt', got {fmt!r}")
-    if isinstance(transcript, AsrTranscript):
-        raw = transcript.srt if kind == "srt" else transcript.vtt
-    else:
-        raw = format_srt(transcript) if kind == "srt" else format_vtt(transcript)
-    return translate_structured(
-        raw,
-        translate_fn,
-        fmt=kind,
-        filename=f"transcript.{kind}",
-        glossary=glossary if glossary is not None else (),
-    )
-
-
-# ------------------------------------------------------------------ Optional ASR post-processing (T2883)
-
-_JP_CHAR_RE = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
-_TERMINAL_PUNCT_RE = re.compile(r"[。！？.!?…」』)）\"]$")
-_JP_FILLER_RE = re.compile(
-    r"(?:^|(?<=[\s、。，,！？!?]))"
-    r"(?:えーっと|えーと|えっと|えー|あのー|あのう|あの|そのー|そのう|えと|うーん|んー|まぁ|まあ)"
-    r"(?:[、，,]\s*|(?=$|[\s、。，,！？!?]))"
-)
-_EN_FILLER_RE = re.compile(
-    r"(?i)(?:^|(?<=[\s,;.!?]))"
-    r"(?:umm?|uhh?|uh-huh|erm|er|hmm+)"
-    r"(?:,\s*|(?=$|[\s,.;!?]))"
-)
-
-
-def strip_asr_fillers(text: str) -> str:
-    """Remove common Japanese/English hesitation fillers without altering surrounding content words."""
-    if not text or not text.strip():
-        return ""
-    cleaned = _JP_FILLER_RE.sub(" ", text)
-    cleaned = _EN_FILLER_RE.sub(" ", cleaned)
-    # Collapse repeated spaces and stray leading/duplicate separators left behind by filler removal.
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    cleaned = re.sub(r"^[、，,;:\-]+\s*", "", cleaned)
-    cleaned = re.sub(r"([、，,])\s*(?:[、，,])+", r"\1", cleaned)
-    cleaned = re.sub(r"\s+([、。，,.!?;:])", r"\1", cleaned)
-    cleaned = re.sub(r"([、。，,])\s+(?=[\u3040-\u30ff\u4e00-\u9fff])", r"\1", cleaned)
-    return cleaned.strip()
-
-
-def restore_asr_punctuation(text: str) -> str:
-    """Restore terminal punctuation (`。` for Japanese/CJK, `.` for Latin text) if missing."""
-    cleaned = re.sub(r"\s+", " ", text).strip()
-    if not cleaned:
-        return ""
-    cleaned = re.sub(r"\s+([、。，,.!?;:])", r"\1", cleaned)
-    if _TERMINAL_PUNCT_RE.search(cleaned):
-        return cleaned
-    if _JP_CHAR_RE.search(cleaned):
-        return f"{cleaned}。"
-    return f"{cleaned}."
-
-
-def postprocess_asr_text(
-    text: str,
-    *,
-    remove_fillers: bool = False,
-    restore_punctuation: bool = False,
-) -> str:
-    """Apply optional filler removal and punctuation restoration; returns `text` verbatim when both are False."""
-    if not remove_fillers and not restore_punctuation:
-        return text
-    out = text
-    if remove_fillers:
-        out = strip_asr_fillers(out)
-    if restore_punctuation:
-        out = restore_asr_punctuation(out)
-    return out
-
-
-def postprocess_asr_segments(
-    segments: Sequence[AsrSegment],
-    *,
-    remove_fillers: bool = False,
-    restore_punctuation: bool = False,
-) -> list[AsrSegment]:
-    """Apply optional post-processing across `AsrSegment` cues, dropping cues that become empty."""
-    if not remove_fillers and not restore_punctuation:
-        return list(segments)
-    out: list[AsrSegment] = []
-    for seg in segments:
-        processed = postprocess_asr_text(
-            seg.text,
-            remove_fillers=remove_fillers,
-            restore_punctuation=restore_punctuation,
-        )
-        if processed:
-            out.append(AsrSegment(start_sec=seg.start_sec, end_sec=seg.end_sec, text=processed))
-    return out
-
-
 def concat_audio_with_text_embeddings(
-    text_embeds: np.ndarray,
-    audio_embeds: np.ndarray,
+    text_embeds: NDArray[Any],
+    audio_embeds: NDArray[Any],
     *,
     insert_index: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Concatenate projected audio embeddings with text embeddings via ``engine.audio_projectors``."""
     from engine.audio_projectors import concat_audio_text_embeddings
 

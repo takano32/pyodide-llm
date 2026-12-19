@@ -6,6 +6,7 @@ from typing import Any, Final
 
 import numpy as np
 from engine.audio import log_mel_spectrogram, resample_mono_pcm
+from numpy.typing import NDArray
 
 from convert.families.family import Family
 from convert.families.llama import LLAMA
@@ -86,14 +87,14 @@ def classify_whisper_variant(cfg: Mapping[str, Any]) -> str:
 
 
 def whisper_log_mel_spectrogram(
-    samples: np.ndarray,
+    samples: NDArray[Any],
     sample_rate: int,
     *,
     n_mels: int = 80,
     n_fft: int = 400,
     hop_length: int = 160,
     target_frames: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Compute Whisper-normalized log-Mel spectrogram `(n_mels, frames)` from arbitrary-rate PCM.
 
     Reuses `engine.audio.resample_to_16khz` and `engine.audio.log_mel_spectrogram`, then converts
@@ -125,14 +126,14 @@ def whisper_log_mel_spectrogram(
     return np.ascontiguousarray(log10_mel, dtype=np.float32)
 
 
-def _find_tensor(tensors: Mapping[str, np.ndarray], keys: tuple[str, ...]) -> np.ndarray | None:
+def _find_tensor(tensors: Mapping[str, NDArray[Any]], keys: tuple[str, ...]) -> NDArray[Any] | None:
     for key in keys:
         if key in tensors:
             return np.asarray(tensors[key], dtype=np.float32)
     return None
 
 
-def _require_tensor(tensors: Mapping[str, np.ndarray], keys: tuple[str, ...], label: str) -> np.ndarray:
+def _require_tensor(tensors: Mapping[str, NDArray[Any]], keys: tuple[str, ...], label: str) -> NDArray[Any]:
     found = _find_tensor(tensors, keys)
     if found is None:
         raise KeyError(f"Missing required ASR tensor {label!r} (tried {keys})")
@@ -140,14 +141,14 @@ def _require_tensor(tensors: Mapping[str, np.ndarray], keys: tuple[str, ...], la
 
 
 def convert_asr_weights(
-    tensors: Mapping[str, np.ndarray],
+    tensors: Mapping[str, NDArray[Any]],
     cfg: Mapping[str, Any],
-) -> dict[str, np.ndarray]:
+) -> dict[str, NDArray[Any]]:
     """Convert Hugging Face Whisper or Moonshine tensors into canonical `engine.asr.AsrModel` keys."""
     arch = str(cfg.get("arch", "whisper"))
     enc_layers = int(cfg["encoder_layers"])
     dec_layers = int(cfg["decoder_layers"])
-    out: dict[str, np.ndarray] = {}
+    out: dict[str, NDArray[Any]] = {}
 
     # Audio frontend stem (Whisper conv1+conv2 or Moonshine linear/conv stem)
     if arch == "whisper":

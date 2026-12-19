@@ -52,3 +52,6 @@ h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
 .open:hover { color: var(--text); }
 .open:has(input:disabled) { opacity: 0.45; pointer-events: none; }
 select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; min-height: 36px; max-width: 100%; }
+/* T3163.1.1: Keep initial-paint header history trigger styled while drawer.css loads lazily */
+.history-host { display: flex; align-items: center; }
+.history-toggle { min-height: 36px; font-size: 0.8rem; padding: 0.3rem 0.65rem; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: inherit; cursor: pointer; }

@@ -11,8 +11,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA
 
@@ -139,24 +145,13 @@ GRANITE_MOE_HYBRID: Final[Family] = LLAMA._replace(
 )
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
 def _derive_layer_types(model_type: str, config: Mapping[str, Any], n_layers: int) -> list[str]:
     """Normalize per-layer block kinds into `('attention' | 'mamba' | 'parallel' | 'mlp')`."""
     explicit = config.get("layer_types")
-    if isinstance(explicit, list) and len(explicit) == n_layers:
-        return [str(kind) for kind in explicit]
+    if isinstance(explicit, list):
+        explicit_list = cast(list[Any], explicit)
+        if len(explicit_list) == n_layers:
+            return [str(kind) for kind in explicit_list]
 
     # Nemotron-H uses a compact pattern string like "M-M-M-*-M-M-M-E".
     pattern = config.get("hybrid_override_pattern")
@@ -170,7 +165,7 @@ def _derive_layer_types(model_type: str, config: Mapping[str, Any], n_layers: in
     # Jamba / Bamba / Granite hybrid periodic attention layers.
     attn_indices = config.get("attn_layer_indices")
     if isinstance(attn_indices, (list, tuple)):
-        attn_set = {int(i) for i in attn_indices}
+        attn_set = {int(i) for i in cast(list[Any] | tuple[Any, ...], attn_indices)}
         return ["attention" if i in attn_set else "mamba" for i in range(n_layers)]
 
     period = config.get("attn_layer_period")
@@ -183,7 +178,7 @@ def _derive_layer_types(model_type: str, config: Mapping[str, Any], n_layers: in
 
 def normalize_hybrid_ssm_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a hybrid SSM / Mamba2 HF `config.json` into canonical Mamba2 + attention keys."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     model_type = str(config.get("model_type", "")).strip()
     if model_type not in HYBRID_SSM_SPECS:

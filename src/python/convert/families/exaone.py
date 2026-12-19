@@ -12,7 +12,7 @@ LG AI Research's EXAONE families:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, Final, TypeGuard
+from typing import Any, Final, TypeGuard, cast
 
 from convert.families.family import Family, nothing, positive, refuse
 from convert.families.llama import check as llama_check
@@ -32,7 +32,7 @@ def _is_strict_int(value: object) -> TypeGuard[int]:
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 # ---- EXAONE 3.0 / 3.5 (`exaone`) ----
@@ -166,7 +166,7 @@ def exaone4_unturned(config: Mapping[str, Any]) -> list[int]:
     kinds = cfg.get("layer_types")
     if not isinstance(kinds, (list, tuple)):
         return []
-    return [layer for layer, kind in enumerate(kinds) if kind == FULL]
+    return [layer for layer, kind in enumerate(cast(list[Any] | tuple[Any, ...], kinds)) if kind == FULL]
 
 
 def exaone4_check(config: Mapping[str, Any]) -> None:
@@ -233,7 +233,7 @@ def exaone4_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]
     else:
         pattern = key("attention.sliding_window_pattern")
         if isinstance(pattern, (list, tuple)):
-            layer_types = [SLIDING if bool(flag) else FULL for flag in pattern]
+            layer_types = [SLIDING if bool(flag) else FULL for flag in cast(list[Any] | tuple[Any, ...], pattern)]
         else:
             layer_types = _layer_types_from_pattern(layers, DEFAULT_PATTERN if pattern is None else pattern)
     theta = config.get("rope_theta", THETA)

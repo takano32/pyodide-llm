@@ -3,7 +3,7 @@
 // in the worker contract without posting an error.
 //
 //   node tests/contracts/cancel-load-check.ts
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 import fs from "node:fs";
@@ -107,7 +107,7 @@ assert.ok(receiverSrc.includes("document.activeElement === cancelLoad"), "receiv
 for (const lazyMod of ["ModelPicker", "checkpoint-transfer", "diagnostics", "rag-panel"]) {
   assert.ok(!receiverSrc.includes(lazyMod), `receiver.ts must not eagerly import lazy UI module ${lazyMod}`);
 }
-const chatCssSrc = readCssBundle("src/styles/chat.css");
+const chatCssSrc = readProductionChatCssBundle();
 assert.ok(chatCssSrc.includes("#cancel-load:focus-visible"), "chat.css must style #cancel-load:focus-visible");
 
 // 6. T3148.1.3: Static audit of AbortSignal listener cleanup & Worker RPC error resilience across src/

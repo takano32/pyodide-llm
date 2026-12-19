@@ -1,11 +1,12 @@
 // page-parts/model.ts (T742): split from tests/page-parts-check.ts.
+import { DEFAULT_INDEX_MODEL } from "../../src/models/catalog-index.ts";
 import { assert, fresh, held, only, unassignable, first, second, third, addCase } from "./shared.ts";
 
 export async function run_model() {
 // ---- src/page/model.ts
 {
   const m = await fresh("page/model.ts");
-  assert.deepEqual(held(m), { model: first, loads: 1, ready: false, longest: 256, fromTemplate: undefined, readyLine: undefined, gpuNote: undefined, benchmarking: false, outdated: false, arriving: undefined },
+  assert.deepEqual(held(m), { model: DEFAULT_INDEX_MODEL, loads: 1, ready: false, longest: 256, fromTemplate: undefined, readyLine: undefined, gpuNote: undefined, benchmarking: false, outdated: false, arriving: undefined },
     "a visit starts with the default, its first load, nothing ready");
   assert.equal(m.takesPrompts(), false, "a model that is not ready takes no prompt");
   unassignable(m, "model.ts");

@@ -23,6 +23,7 @@ import { buildGpuModelDescriptor } from "./engine-descriptor.ts";
 import { createEngineFacade } from "./engine-facade.ts";
 import { gpuSide } from "./gpuside.ts";
 import { cpuBackend, firstTimer, gpuBackend } from "./backend.ts";
+import { formatCpuBackendLabel } from "./alone.ts";
 import { blockTables } from "./blocks.ts";
 import { pairsChosen } from "./pairs.ts";
 import { stagingReader } from "./staging.ts";
@@ -434,9 +435,14 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   });
   const active = gpu ? gpuBackend({ cpu, gpu: onGpu, direct: Boolean(direct) }) : cpu;
   // (T364.3: a model with rows of llama.cpp's blocks is said by those, the owner's words, whatever its other rows are)
-  const said = tabled ? "llama.cpp's blocks" : wo && !wo.layers && wo.kind !== "f32" ? wo.kind : "int8";
-  const backend = (plan.int8 ? `SIMD kernels, ${said}${relaxed ? ", relaxed SIMD" : ""}` : "SIMD kernels, float32") +
-    (wide ? ", 64-bit memory" : "");  // T101: the status line says so, as it says every other way the model runs
+  const backend = formatCpuBackendLabel({
+    int8: Boolean(plan.int8),
+    tabled,
+    woKind: wo?.kind,
+    woLayers: Boolean(wo?.layers),
+    relaxed: Boolean(relaxed),
+    wide,
+  });
   return createEngineFacade({
     memory, dim, vocab, direct: Boolean(direct), backend, inFrame, gpuIds, pairs,
     threads, onGpu, active, logitsView, run, through,

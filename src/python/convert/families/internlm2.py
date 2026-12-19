@@ -17,7 +17,7 @@ Shanghai AI Laboratory's InternLM families:
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, cast
 
 from convert.families.family import Family, refuse
 from convert.families.llama import LLAMA, check, gguf_config, gguf_turned
@@ -28,7 +28,7 @@ _UNFUSED_PREFIX: Final[str] = "unfused:"
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def internlm2_prefix(source: Any) -> str:
@@ -70,7 +70,8 @@ def internlm2_check(config: Mapping[str, Any]) -> None:
 def internlm2_sources(d: Any, prefix: str, rotary: Any) -> dict[str, tuple[str, Any]]:
     """InternLM2 safetensors (grouped interleaved `wqkv`) or GGUF-mapped unfused `q_proj`/`k_proj`/`v_proj`."""
     layer = "model.layers.{}."
-    unfused = isinstance(prefix, str) and prefix.startswith(_UNFUSED_PREFIX)
+    raw_prefix = cast(object, prefix)
+    unfused = isinstance(raw_prefix, str) and raw_prefix.startswith(_UNFUSED_PREFIX)
     if unfused:
         qkv_sources: dict[str, tuple[str, Any]] = {
             "wq": (layer + "attention.q_proj.weight", ("permute", d.n_heads)),

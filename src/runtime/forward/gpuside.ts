@@ -294,18 +294,25 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     if (!waitUntil(GPU_DONE, (seen) => seen === serial, GPU_BEAT)) return "stalled";
     return Atomics.load(words, GPU_FAILED) ? "failed" : "done";
   }
+  // T3157.3.2: shared prepare/commit helpers for promptOnGpu() and generateMany() (mirrors worker_load_plan.py).
+  function prepareGpuCall(pos: number, count: number, tokens: number[], embedRows: boolean): boolean {
+    if (!direct && pos + count - 1 >= cpuSide.capacity) grow(pos + count - 1);
+    views();
+    if (embedRows && !direct) embed(tokens, pos, gpuRows, D);
+    if (perLayer) layersInputs(tokens);
+    return stateUp(pos);
+  }
+  function commitGpuStaging(pos: number, count: number, nextState: number | null) {
+    if (!direct) fromStaging(pos, count);
+    stateFromStaging(nextState, !direct);
+    gpuStateAt = nextState ?? -1;
+    gpuEnd = pos + count;
+  }
   // A block of a prompt (up to GPU_BLOCK tokens at pos0, pos0 + 1, ...) through the layers on the GPU: false where it
   // must go to the CPU instead (no GPU, keys and values the GPU does not have, a failure)
   function promptOnGpu(tokens: number[], pos0: number) {
     const count = tokens.length, began = now();
-    if (!direct && pos0 + count - 1 >= cpuSide.capacity) grow(pos0 + count - 1);
-    views();
-    // the GPU reads the rows from there (T210: on the GPU alone, it embeds the tokens itself)
-    if (!direct) embed(tokens, pos0, gpuRows, D);
-    // (T334.1: and the rows of the table of every layer's inputs, which the CPU reads as for its own layers; T334.3: on
-    // the GPU alone too, whose table stays with the CPU)
-    if (perLayer) layersInputs(tokens);
-    const fresh = stateUp(pos0);
+    const fresh = prepareGpuCall(pos0, count, tokens, true);
     const answer = asked((serial) => ({ type: "prompt", serial, count, pos: pos0, fresh, ...(direct ? { tokens } : {}) }));
     if (answer !== "done") {
       stopGpu(answer === "stalled" ? REASONS.stalled(stalledMs) : REASONS.blockFailed);
@@ -317,12 +324,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       stopGpu(REASONS.keysInBlock(pos0));
       return false;
     }
-    if (!direct) fromStaging(pos0, count);
-    // (T545: the state the convolution layers left, which the next block or token goes on from; T271.2: the GPU's own is
-    // that position's too)
-    stateFromStaging(pos0 + count, !direct);
-    gpuStateAt = pos0 + count;
-    gpuEnd = pos0 + count;
+    commitGpuStaging(pos0, count, pos0 + count);
     gpuTokens += count;
     times.gpu(count, now() - began);
     if (recheck === "gpu") recheck = null;
@@ -406,12 +408,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       return undefined;
     }
     const began = now();
-    if (!direct && pos + count - 1 >= cpuSide.capacity) grow(pos + count - 1);
-    views();
-    const fresh = stateUp(pos);
-    // (T334.2: and the rows of the table of every layer's inputs of the token fed, as a block's: the GPU's worker projects
-    // its embedded row itself. T334.3: on the GPU alone too)
-    if (perLayer) layersInputs([token]);
+    const fresh = prepareGpuCall(pos, count, [token], false);
     // (T210: on the GPU alone, no cache here to go up from, nor any position the GPU does not hold)
     const answer = asked((serial) => ({ type: "tokens", serial, count, pos, fresh, from: direct ? pos : Math.min(gpuEnd, pos), token, history: list(history), length, written,
       cache: direct ? null : { places: cpuSide.places(), half: halfKV }, settings: { temperature, topp, penalty, topK, minP, presence, stops: stopList }, randoms: list(randoms) }));
@@ -448,10 +445,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     // last, the steps after it went on past the position the CPU is at, and no state of that position came back: only
     // position 0 goes on from there, as a generation that stopped does)
     const whole = sampled === count;
-    if (!direct) fromStaging(pos, sampled);
-    stateFromStaging(whole ? pos + count : null, !direct);
-    gpuStateAt = whole ? pos + count : -1;
-    gpuEnd = pos + sampled;
+    commitGpuStaging(pos, sampled, whole ? pos + count : null);
     gpuSampled += sampled;
     if (sampled === count) steps.gpu((now() - began) / count);
     if (tokenRecheck === "gpu") tokenRecheck = null;

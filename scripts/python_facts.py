@@ -43,7 +43,9 @@ import json
 import re
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "src" / "python"))
@@ -51,16 +53,24 @@ sys.path.insert(0, str(HERE / "schema" / "generated"))
 import llama2_convert
 import packings as SSOT_PACKINGS
 from convert import conduct
+from convert import superblocks as _superblocks_mod
 from convert.families import FAMILIES, titles
-from convert.superblocks import SUPERBLOCKS
 from convert.version import CONVERTER
 from engine import dtypes as D
 from engine import layout as L
 from engine import pfml
+from engine import plan as _plan_mod
+from engine import tensors as _tensors_mod
 from engine.document import AUTOMATIC
 from engine.model import KV_START, OWN
-from engine.plan import forward_plan
-from engine.tensors import rope_tables
+
+_sb_any: Any = _superblocks_mod
+_plan_any: Any = _plan_mod
+_tensors_any: Any = _tensors_mod
+_layout_any: Any = L
+SUPERBLOCKS: dict[str, tuple[int, int, Any]] = _sb_any.SUPERBLOCKS
+forward_plan: Callable[..., dict[str, Any]] = _plan_any.forward_plan
+rope_tables: Callable[..., Any] = _tensors_any.rope_tables
 
 # (a small model of each kind of the layers that keep a state, whose rows the facts are read from: an architecture of
 # such layers has no rows without them; a new kind of them is a line here too, or this fails by its name)
@@ -68,13 +78,16 @@ KINDS = {"linear": {"every": 2, "key_heads": 1, "value_heads": 1, "key_dim": 32,
          "convolution": {"layers": "ca", "taps": 3}}
 
 
-def architectures():
-    out = {}
+def architectures() -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    base_form: dict[str, Any] = _layout_any.FORM
     for arch, layout in L.LAYOUTS.items():
-        form = {**L.FORM, "arch": arch}
+        form: dict[str, Any] = {**base_form, "arch": arch}
         if layout.stateful is not None:
             form[layout.stateful.name] = KINDS[layout.stateful.name]
-        rows = {row[0] for row in layout.rows(L.Dims([64, 128, 2, 4, 4, 100, 32], form))}
+        layout_any: Any = layout
+        layout_rows: Callable[[Any], Any] = layout_any.rows
+        rows = {row[0] for row in layout_rows(L.Dims([64, 128, 2, 4, 4, 100, 32], form))}
         out[arch] = {"positions": "positions" in rows, "gate": "wg" in rows or "head_gate" in rows, "headGate": "head_gate" in rows,
                      "rope": layout.rope is not None,
                      "gatedFfn": layout.gated_ffn, "layerNorm": layout.layer_norm, "activation": layout.activation, "local": layout.local}
@@ -105,7 +118,7 @@ def tokenforms():
     }
 
 
-def facts():
+def facts() -> dict[str, Any]:
     _verify_ssot()
     return {"architectures": architectures(), "tokenizers": list(conduct.TOKENIZERS),
             "blocks": {name: [ggml, size] for name, (ggml, size, _) in SUPERBLOCKS.items()},
@@ -128,15 +141,19 @@ def translation():
 MADEUP = [2048, 8192, 2, 32, 8, 32000, 64]
 
 
-def madeup():
+def madeup() -> dict[str, Any]:
     """The plan of MADEUP as Llama(external=) makes it of an int8 file (T640.9: engine/plan.py's forward_plan(), called
     as it is): the matrices stay int8, room for KV_START positions, RoPE over the whole head by the default theta (an
     int8 file has no tables), and a final norm of ones (read(), which forward_plan() looks at for outlier channels:
     none)."""
-    form = dict(L.FORM)
-    dims = L.Dims(MADEUP, form)
+    form: dict[str, Any] = dict(_layout_any.FORM)
+    dims: Any = L.Dims(MADEUP, form)
     tables = rope_tables(dims.arch, dims.seq_len, dims.head_size, dims.head_size, "int8", OWN["rope_theta"], OWN["rope_scaling"])
-    ones = lambda offset, length: struct.pack(f"<{length // 4}f", *[1.0] * (length // 4))
+
+    def ones(offset: int, length: int) -> bytes:
+        del offset
+        return struct.pack(f"<{length // 4}f", *[1.0] * (length // 4))
+
     plan = forward_plan(dims, "int8", ones, int8=True, kv_start=KV_START, rotary=dims.head_size, tables=tables)
     plan["tensors"] = {name: tensor for name, tensor in plan["tensors"].items() if name != "wcls"}
     plan["derived"] = {name: base64.b64encode(bytes(value)).decode() for name, value in plan["derived"].items()}
@@ -147,10 +164,10 @@ def madeup():
 WEIGHTS = 1152
 
 
-def bytes_of(name):
-    dtype = D.DTYPES[name]
-    group = dtype.group(WEIGHTS) if dtype.group is not None else 0
-    return sum(dtype.stored_bytes(WEIGHTS, group))
+def bytes_of(name: str) -> int:
+    dtype: Any = D.DTYPES[name]
+    group = int(dtype.group(WEIGHTS)) if dtype.group is not None else 0
+    return int(sum(dtype.stored_bytes(WEIGHTS, group)))
 
 
 HEAD = """// src/runtime/built/facts/{name}.ts: written by scripts/python_facts.py from the site's Python (T628). Not to be edited, and
@@ -169,7 +186,7 @@ def render_fact_files() -> dict[str, bytes]:
     return rendered
 
 
-def write(folder=HERE / "src" / "runtime" / "built"):
+def write(folder: Path | str = HERE / "src" / "runtime" / "built") -> Path:
     base = Path(folder)
     if base.exists() and not base.is_dir():
         raise NotADirectoryError(f"target path is not a directory: {base}")
@@ -193,7 +210,7 @@ def write(folder=HERE / "src" / "runtime" / "built"):
     return facts_dir
 
 
-def check(folder=HERE / "src" / "runtime" / "built") -> list[str]:
+def check(folder: Path | str = HERE / "src" / "runtime" / "built") -> list[str]:
     """Verify `folder/facts/*.ts` matches rendered Python facts with zero drift."""
     facts_dir = Path(folder) / "facts"
     if not facts_dir.is_dir():

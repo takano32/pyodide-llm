@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { VIT_PATCH_EMBED, vitPatchEmbedLikeCpu, vitPatchParams } from "../../src/runtime/shaders/vit.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WGSL_PATH = path.join(ROOT, "src/runtime/shaders/wgsl/vit_patch_embed.wgsl");
@@ -37,7 +38,7 @@ function assertBalancedDelimiters(src: string): void {
 
 describe("wgsl/vit_patch_embed.wgsl", () => {
   it("matches bundled WGSL_MODULES.vit_patch_embed and VIT_PATCH_EMBED export", () => {
-    expect(WGSL_MODULES.vit_patch_embed.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.vit_patch_embed.trim()).toBe(minifyWgsl(SOURCE));
     expect(VIT_PATCH_EMBED).toBe(WGSL_MODULES.vit_patch_embed);
     expect(SOURCE).toContain("// @module vit_patch_embed");
     assertBalancedDelimiters(SOURCE);

@@ -1,12 +1,12 @@
 """checkpoint_dtype(): what a local file holds, told from its header and its size alone."""
 import struct
-import subprocess
-import sys
 
 import numpy as np
 import pytest
-from conftest import ROOT, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
+from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from llm import Llama, check_tokenizer, checkpoint_dtype, tensor_rows
+
+from scripts.quantize import main as quantize_main
 
 TOKENIZER = pack_tokenizer(tiny_vocab(320))
 CONFIGS = [{"n_kv_heads": 4}, {"n_kv_heads": 2}, {"n_kv_heads": 4, "shared": False}, {"n_kv_heads": 4, "hidden_dim": 48}]
@@ -17,7 +17,7 @@ def build(tmp_path, **config):
     checkpoint = pack_checkpoint(config, weights)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(checkpoint)
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
+    assert quantize_main([str(source), str(target)]) == 0
     return checkpoint, target.read_bytes()
 
 

@@ -12,9 +12,10 @@ import math
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal, TypeGuard
+from typing import Any, Literal, TypeGuard, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.layers import GPT_OSS_SWIGLU_ALPHA, gpt_oss_swiglu
 
@@ -42,7 +43,8 @@ def _is_positive_int(value: object) -> TypeGuard[int]:
 
 
 def _validate_routed_scaling_factor(value: float) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+    raw_val: object = cast(object, value)
+    if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float, np.integer, np.floating)):
         raise ValueError(f"routed_scaling_factor must be a positive finite float, got {value!r}")
     scale = float(value)
     if not math.isfinite(scale) or scale <= 0.0:
@@ -74,7 +76,7 @@ def _require_f32_array(
     *,
     ndim: int | None = None,
     allow_empty: bool = False,
-) -> np.ndarray:
+) -> NDArray[Any]:
     try:
         out = np.asarray(arr, dtype=np.float32)
     except (TypeError, ValueError) as exc:
@@ -97,23 +99,23 @@ def _expert_nbytes(expert: object) -> int:
     return total
 
 
-def silu(x: np.ndarray) -> np.ndarray:
+def silu(x: NDArray[Any]) -> NDArray[Any]:
     arr = _require_f32_array(x, "x", allow_empty=True)
     return arr / (np.float32(1.0) + np.exp(np.clip(-arr, np.float32(-80.0), np.float32(80.0))))
 
 
-def _sigmoid(x: np.ndarray) -> np.ndarray:
+def _sigmoid(x: NDArray[Any]) -> NDArray[Any]:
     arr = _require_f32_array(x, "x", allow_empty=True)
     return np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-arr, np.float32(-80.0), np.float32(80.0))))
 
 
 def _group_mask_scores(
-    scores: np.ndarray,
+    scores: NDArray[Any],
     n_group: int,
     topk_group: int,
     *,
     sum_top2: bool,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Mask expert selection scores to keep only experts belonging to the top-k groups."""
     n_experts = scores.shape[0]
     group_size = n_experts // n_group
@@ -130,18 +132,18 @@ def _group_mask_scores(
 
 
 def topk_route(
-    x: np.ndarray,
-    router_weight: np.ndarray,
+    x: NDArray[Any],
+    router_weight: NDArray[Any],
     top_k: int = 8,
     norm_topk_prob: bool = True,
     router_act: str = "softmax",
-    router_bias: np.ndarray | None = None,
+    router_bias: NDArray[Any] | None = None,
     *,
     routed_scaling_factor: float = 1.0,
     n_group: int | None = None,
     topk_group: int | None = None,
     selection_bias: bool = False,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Compute Top-K expert indices and routing weights for hidden vector x (D,).
 
     Supports:
@@ -154,7 +156,7 @@ def topk_route(
     """
     if not _is_positive_int(top_k):
         raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
-    if not isinstance(router_act, str) or router_act not in _VALID_ROUTER_ACTS:
+    if not isinstance(cast(object, router_act), str) or router_act not in _VALID_ROUTER_ACTS:
         raise ValueError(f"router_act must be one of {_VALID_ROUTER_ACTS}, got {router_act!r}")
     scale = _validate_routed_scaling_factor(routed_scaling_factor)
 
@@ -168,7 +170,7 @@ def topk_route(
     ng, tkg = _validate_group_params(n_experts, n_group, topk_group)
 
     logits = rw_arr @ x_arr
-    rb_arr: np.ndarray | None = None
+    rb_arr: NDArray[Any] | None = None
     if router_bias is not None:
         rb_arr = _require_f32_array(router_bias, "router_bias", ndim=1)
         if rb_arr.shape[0] != n_experts:
@@ -220,12 +222,12 @@ def topk_route(
 class SwiGLUExpert:
     """Single SwiGLU expert with optional additive biases and clipped gpt-oss SwiGLU."""
 
-    w1: np.ndarray  # (H, D) gate
-    w2: np.ndarray  # (D, H) down
-    w3: np.ndarray  # (H, D) up
-    b1: np.ndarray | None = None  # (H,) gate bias
-    b2: np.ndarray | None = None  # (D,) down bias
-    b3: np.ndarray | None = None  # (H,) up bias
+    w1: NDArray[Any]  # (H, D) gate
+    w2: NDArray[Any]  # (D, H) down
+    w3: NDArray[Any]  # (H, D) up
+    b1: NDArray[Any] | None = None  # (H,) gate bias
+    b2: NDArray[Any] | None = None  # (D,) down bias
+    b3: NDArray[Any] | None = None  # (H,) up bias
     swiglu_limit: float | None = None
     swiglu_alpha: float = GPT_OSS_SWIGLU_ALPHA
 
@@ -258,7 +260,7 @@ class SwiGLUExpert:
             raise ValueError(f"swiglu_alpha must be a positive finite float, got {self.swiglu_alpha!r}")
         self.swiglu_alpha = float(self.swiglu_alpha)
 
-    def __call__(self, x: np.ndarray) -> np.ndarray:
+    def __call__(self, x: NDArray[Any]) -> NDArray[Any]:
         x_arr = _require_f32_array(x, "x", ndim=1)
         if x_arr.shape[0] != self.w1.shape[1]:
             raise ValueError(f"x dim ({x_arr.shape[0]}) does not match expert input dim ({self.w1.shape[1]})")
@@ -343,13 +345,13 @@ class MoELayer:
 
     def __init__(
         self,
-        router_weight: np.ndarray,
+        router_weight: NDArray[Any],
         store: OnDemandExpertStore,
         top_k: int = 8,
         norm_topk_prob: bool = True,
         shared_expert: SwiGLUExpert | None = None,
-        shared_gate_weight: np.ndarray | None = None,
-        router_bias: np.ndarray | None = None,
+        shared_gate_weight: NDArray[Any] | None = None,
+        router_bias: NDArray[Any] | None = None,
         *,
         router_act: str = "softmax",
         routed_scaling_factor: float = 1.0,
@@ -358,11 +360,11 @@ class MoELayer:
         selection_bias: bool = False,
     ) -> None:
         self.router_weight = _require_f32_array(router_weight, "router_weight", ndim=2)
-        if store is None or not callable(getattr(store, "get", None)):
+        if cast(object, store) is None or not callable(getattr(store, "get", None)):
             raise TypeError("store must provide a callable 'get' method")
         if not _is_positive_int(top_k):
             raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
-        if not isinstance(router_act, str) or router_act not in _VALID_ROUTER_ACTS:
+        if not isinstance(cast(object, router_act), str) or router_act not in _VALID_ROUTER_ACTS:
             raise ValueError(f"router_act must be one of {_VALID_ROUTER_ACTS}, got {router_act!r}")
         if shared_expert is not None and not callable(shared_expert):
             raise TypeError(f"shared_expert must be callable or None, got {type(shared_expert).__name__}")
@@ -377,7 +379,7 @@ class MoELayer:
         self.norm_topk_prob = bool(norm_topk_prob)
         self.shared_expert = shared_expert
         if shared_gate_weight is None:
-            self.shared_gate_weight: np.ndarray | None = None
+            self.shared_gate_weight: NDArray[Any] | None = None
         else:
             gate_w = _require_f32_array(shared_gate_weight, "shared_gate_weight", ndim=1)
             if gate_w.shape[0] != self.router_weight.shape[1]:
@@ -386,7 +388,7 @@ class MoELayer:
                 )
             self.shared_gate_weight = gate_w
         if router_bias is None:
-            self.router_bias: np.ndarray | None = None
+            self.router_bias: NDArray[Any] | None = None
         else:
             rb = _require_f32_array(router_bias, "router_bias", ndim=1)
             if rb.shape[0] != self.router_weight.shape[0]:
@@ -395,7 +397,7 @@ class MoELayer:
                 )
             self.router_bias = rb
 
-    def __call__(self, x: np.ndarray) -> np.ndarray:
+    def __call__(self, x: NDArray[Any]) -> NDArray[Any]:
         x_arr = _require_f32_array(x, "x", ndim=1)
         indices, weights = topk_route(
             x_arr,
@@ -425,30 +427,30 @@ class MoELayer:
 
 
 def shared_routed_moe_forward(
-    x: np.ndarray,
-    router_weight: np.ndarray,
-    expert_w1: np.ndarray,
-    expert_w2: np.ndarray,
-    expert_w3: np.ndarray,
+    x: NDArray[Any],
+    router_weight: NDArray[Any],
+    expert_w1: NDArray[Any],
+    expert_w2: NDArray[Any],
+    expert_w3: NDArray[Any],
     *,
     top_k: int = 1,
-    shared_w1: np.ndarray | None = None,
-    shared_w2: np.ndarray | None = None,
-    shared_w3: np.ndarray | None = None,
-    shared_gate_weight: np.ndarray | None = None,
+    shared_w1: NDArray[Any] | None = None,
+    shared_w2: NDArray[Any] | None = None,
+    shared_w3: NDArray[Any] | None = None,
+    shared_gate_weight: NDArray[Any] | None = None,
     router_act: str = "sigmoid",
     norm_topk_prob: bool = False,
-    router_bias: np.ndarray | None = None,
+    router_bias: NDArray[Any] | None = None,
     routed_scaling_factor: float = 1.0,
     n_group: int | None = None,
     topk_group: int | None = None,
     selection_bias: bool = False,
-    expert_b1: np.ndarray | None = None,
-    expert_b2: np.ndarray | None = None,
-    expert_b3: np.ndarray | None = None,
+    expert_b1: NDArray[Any] | None = None,
+    expert_b2: NDArray[Any] | None = None,
+    expert_b3: NDArray[Any] | None = None,
     swiglu_limit: float | None = None,
     swiglu_alpha: float = GPT_OSS_SWIGLU_ALPHA,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """T960.2.3: Combine Shared Expert output and Top-K Routed MoE output (`shared(x) + sum_k w_k * expert_k(x)`)."""
     x_arr = _require_f32_array(x, "x", ndim=1)
     rw_arr = _require_f32_array(router_weight, "router_weight", ndim=2)

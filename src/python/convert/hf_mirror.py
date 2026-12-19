@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Callable, Mapping, Sequence
+from typing import cast
 from urllib.parse import urlparse
 
 DEFAULT_HF_ENDPOINT: str = "https://huggingface.co"
@@ -25,7 +26,7 @@ def validate_hf_endpoint(raw: str | None) -> str:
     """
     if raw is None:
         return DEFAULT_HF_ENDPOINT
-    if not isinstance(raw, str):
+    if not isinstance(cast(object, raw), str):
         raise TypeError(f"HF mirror endpoint must be a string or None, got {type(raw).__name__}")
     cleaned = raw.strip()
     if not cleaned:
@@ -80,7 +81,7 @@ def is_custom_mirror(endpoint: str | None) -> bool:
 
 
 def _check_segment(value: str, label: str) -> str:
-    if not isinstance(value, str):
+    if not isinstance(cast(object, value), str):
         raise TypeError(f"{label} must be a string, got {type(value).__name__}")
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
         raise ValueError(f"Invalid {label}: {value!r}")
@@ -114,10 +115,10 @@ def resolve_hf_url(
 
 
 def _parse_retry_after(headers: Mapping[str, str] | None) -> float | None:
-    if not headers or not isinstance(headers, Mapping):
+    if not headers or not isinstance(cast(object, headers), Mapping):
         return None
     for k, v in headers.items():
-        if not isinstance(k, str) or not isinstance(v, str):
+        if not isinstance(cast(object, k), str) or not isinstance(cast(object, v), str):
             continue
         if k.lower() == "retry-after":
             try:
@@ -150,16 +151,19 @@ def fetch_with_mirror_retry(
         raise TypeError("fetcher must be callable")
     if sleeper is not None and not callable(sleeper):
         raise TypeError("sleeper must be callable")
-    if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+    raw_mr = cast(object, max_retries)
+    if isinstance(raw_mr, bool) or not isinstance(raw_mr, int) or raw_mr < 0:
         raise ValueError(f"max_retries must be a non-negative integer, got {max_retries!r}")
+    raw_bd = cast(object, base_delay)
     if (
-        isinstance(base_delay, bool)
-        or not isinstance(base_delay, (int, float))
+        isinstance(raw_bd, bool)
+        or not isinstance(raw_bd, (int, float))
         or not math.isfinite(float(base_delay))
         or float(base_delay) < 0.0
     ):
         raise ValueError(f"base_delay must be a finite non-negative number, got {base_delay!r}")
-    if endpoints is not None and (isinstance(endpoints, (str, bytes)) or not isinstance(endpoints, Sequence)):
+    endpoints_obj = cast(object, endpoints)
+    if endpoints_obj is not None and (isinstance(endpoints_obj, (str, bytes)) or not isinstance(endpoints_obj, Sequence)):
         raise TypeError("endpoints must be a sequence of URL strings or None")
 
     sleep_fn: Sleeper = time.sleep if sleeper is None else sleeper
@@ -177,15 +181,16 @@ def fetch_with_mirror_retry(
     for ep, url in urls:
         for attempt in range(max_retries + 1):
             result = fetcher(url)
-            if not isinstance(result, tuple) or len(result) != 3:
+            if not isinstance(cast(object, result), tuple) or len(result) != 3:
                 raise ValueError("fetcher must return a 3-tuple of (status, body, headers)")
             status, body, headers = result
-            if isinstance(status, bool) or not isinstance(status, int):
+            raw_status = cast(object, status)
+            if isinstance(raw_status, bool) or not isinstance(raw_status, int):
                 raise ValueError(f"fetcher returned invalid HTTP status: {status!r}")
             if status in (200, 206):
                 if isinstance(body, bytearray):
                     return bytes(body), ep
-                if not isinstance(body, bytes):
+                if not isinstance(cast(object, body), bytes):
                     raise ValueError(f"fetcher returned non-bytes body of type {type(body).__name__}")
                 return body, ep
             last_status = status

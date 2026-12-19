@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""One-command local preflight verification gate (T1408).
+"""One-command local preflight verification gate (T1408, T3154.1.1).
 
-Runs the 7 core pre-push verification gates in order with per-step timing
+Runs the 9 core pre-push verification gates in order with per-step timing
 and a final summary table:
-  1. types            (`npm run types`)
-  2. silent-check     (`npm exec -- node tests/checks/silent-check.ts`)
-  3. workflows-check  (`npm exec -- node tests/checks/workflows-check.ts`)
-  4. ledger           (`python3 tests/ledger.py --check && python3 scripts/gen_changelog.py --check`)
-  5. validate_wgsl    (`python3 scripts/validate_wgsl.py`)
-  6. build            (`npm run build`)
-  7. dist-check       (`npm exec -- node tests/checks/dist-check.ts`)
+  1. types              (`npm run types`)
+  2. silent-check       (`node tests/checks/silent-check.ts`)
+  3. workflows-check    (`npm exec -- node tests/checks/workflows-check.ts`)
+  4. ledger             (`python3 tests/ledger.py --check && python3 scripts/gen_changelog.py --check`)
+  5. task-ledger-check  (`node tests/contracts/task-ledger-check.ts`)
+  6. python-ts-boundary (`python3 -m pytest tests/unit/test_python_ts_boundary.py tests/unit/test_python_ts_boundary_audit_t2697.py -q`)
+  7. validate_wgsl      (`python3 scripts/validate_wgsl.py`)
+  8. build              (`npm run build`)
+  9. dist-check         (`npm exec -- node tests/checks/dist-check.ts`)
 """
 
 from __future__ import annotations
@@ -34,13 +36,27 @@ class GateStep:
 
 DEFAULT_STEPS: tuple[GateStep, ...] = (
     GateStep("types", (("npm", "run", "types"),)),
-    GateStep("silent-check", (("npm", "exec", "--", "node", "tests/checks/silent-check.ts"),)),
+    GateStep("silent-check", (("node", "tests/checks/silent-check.ts"),)),
     GateStep("workflows-check", (("npm", "exec", "--", "node", "tests/checks/workflows-check.ts"),)),
     GateStep(
         "ledger",
         (
             (sys.executable, "tests/ledger.py", "--check"),
             (sys.executable, "scripts/gen_changelog.py", "--check"),
+        ),
+    ),
+    GateStep("task-ledger-check", (("node", "tests/contracts/task-ledger-check.ts"),)),
+    GateStep(
+        "python-ts-boundary",
+        (
+            (
+                sys.executable,
+                "-m",
+                "pytest",
+                "tests/unit/test_python_ts_boundary.py",
+                "tests/unit/test_python_ts_boundary_audit_t2697.py",
+                "-q",
+            ),
         ),
     ),
     GateStep("validate_wgsl", ((sys.executable, "scripts/validate_wgsl.py"),)),

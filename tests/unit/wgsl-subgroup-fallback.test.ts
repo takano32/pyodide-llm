@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = "src/runtime/shaders/wgsl/subgroup_fallback.wgsl";
 const RAW_WGSL = readFileSync(WGSL_PATH, "utf-8");
@@ -27,7 +28,7 @@ function assertBalancedDelimiters(code: string): void {
 
 describe("subgroup_fallback.wgsl (T1872 naga/Dawn compatibility & contracts)", () => {
   it("matches bundled WGSL_MODULES.subgroup_fallback and has balanced syntax without subgroup extensions", () => {
-    expect(RAW_WGSL.trimEnd()).toBe(WGSL_MODULES.subgroup_fallback);
+    expect(minifyWgsl(RAW_WGSL)).toBe(WGSL_MODULES.subgroup_fallback);
     expect(RAW_WGSL).toContain("// @module subgroup_fallback");
     const code = stripLineComments(RAW_WGSL);
     assertBalancedDelimiters(code);

@@ -21,7 +21,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -104,13 +104,14 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
             raise FileNotFoundError(f"Catalog file does not exist: {catalog_path}")
         if catalog_path.is_dir():
             raise IsADirectoryError(f"Catalog path is a directory: {catalog_path}")
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        if not isinstance(catalog, dict):
+        raw_catalog: Any = json.loads(catalog_path.read_text(encoding="utf-8"))
+        if not isinstance(raw_catalog, dict):
             raise ValueError(f"Catalog JSON root must be an object: {catalog_path}")
+        catalog = cast(dict[str, Any], raw_catalog)
         raw_models = catalog.get("models")
         if raw_models is not None and not isinstance(raw_models, list):
             raise ValueError(f"Catalog 'models' field must be a list: {catalog_path}")
-        entries = raw_models if isinstance(raw_models, list) else []
+        entries = [cast(dict[str, Any], m) for m in cast(list[Any], raw_models) if isinstance(m, dict)] if isinstance(raw_models, list) else []
     else:
         entries = list(models)
 
@@ -131,16 +132,18 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
             return
         by_url[url] = HfTarget(url=url, repo=repo, revision=revision, file=file, kinds=[kind], modelIds=[model_id])
 
-    for entry in entries:
-        if not isinstance(entry, dict):
+    for raw_entry in cast(list[Any], entries):
+        if not isinstance(raw_entry, dict):
             continue
-        hf = entry.get("hf")
-        if not isinstance(hf, dict):
+        entry = cast(dict[str, Any], raw_entry)
+        raw_hf = entry.get("hf")
+        if not isinstance(raw_hf, dict):
             continue
+        hf = cast(dict[str, Any], raw_hf)
         model_id = str(entry.get("id", ""))
         weights = hf.get("weights")
         if isinstance(weights, list):
-            for w in weights:
+            for w in cast(list[Any], weights):
                 add(hf.get("repo"), hf.get("revision"), w, "weights", model_id)
         elif isinstance(weights, str):
             add(hf.get("repo"), hf.get("revision"), weights, "weights", model_id)
@@ -148,14 +151,18 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
             add(hf.get("repo"), hf.get("revision"), hf.get("config"), "config", model_id)
         if isinstance(hf.get("tokenizer"), str):
             add(hf.get("repo"), hf.get("revision"), hf.get("tokenizer"), "tokenizer", model_id)
-        vocab = hf.get("vocabulary")
-        if isinstance(vocab, dict) and vocab.get("repo") and vocab.get("revision"):
-            add(vocab.get("repo"), vocab.get("revision"), vocab.get("tokenizer") or "tokenizer.json", "vocabulary", model_id)
-        mmproj = hf.get("mmproj")
-        if isinstance(mmproj, dict) and mmproj.get("repo") and mmproj.get("revision") and mmproj.get("file"):
-            add(mmproj.get("repo"), mmproj.get("revision"), mmproj.get("file"), "mmproj", model_id)
-        elif isinstance(mmproj, str):
-            add(hf.get("repo"), hf.get("revision"), mmproj, "mmproj", model_id)
+        raw_vocab = hf.get("vocabulary")
+        if isinstance(raw_vocab, dict):
+            vocab = cast(dict[str, Any], raw_vocab)
+            if vocab.get("repo") and vocab.get("revision"):
+                add(vocab.get("repo"), vocab.get("revision"), vocab.get("tokenizer") or "tokenizer.json", "vocabulary", model_id)
+        raw_mmproj = hf.get("mmproj")
+        if isinstance(raw_mmproj, dict):
+            mmproj = cast(dict[str, Any], raw_mmproj)
+            if mmproj.get("repo") and mmproj.get("revision") and mmproj.get("file"):
+                add(mmproj.get("repo"), mmproj.get("revision"), mmproj.get("file"), "mmproj", model_id)
+        elif isinstance(raw_mmproj, str):
+            add(hf.get("repo"), hf.get("revision"), raw_mmproj, "mmproj", model_id)
 
     return list(by_url.values())
 
@@ -262,8 +269,11 @@ def check_hf_targets(
     probe_fn: Callable[[str, float], ProbeResult] = _default_probe,
 ) -> list[CheckOutcome]:
     workers = max(1, min(concurrency, len(targets) or 1))
+    def _probe_one(target: HfTarget) -> CheckOutcome:
+        return probe_target(target, timeout_ms=timeout_ms, retries=retries, probe_fn=probe_fn)
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda t: probe_target(t, timeout_ms=timeout_ms, retries=retries, probe_fn=probe_fn), targets))
+        return list(pool.map(_probe_one, targets))
 
 
 def format_markdown_summary(outcomes: list[CheckOutcome]) -> str:

@@ -25,9 +25,8 @@
 import { BATCH, KIND } from "../jobs.ts";
 import { alibiAttentionCpu, clipQkvInPlace, resolveAlibiSlopes } from "./classic-ops.ts";
 import { aggregateKeyBlocksCpu, createCheckpointSparseIndexer, selectSparseBlocksCpu, sparseAttentionCpu } from "./sparse-attn.ts";
-import type { Core, Kind, Layers, Product } from "./kinds.ts";
-import type { Footprint } from "./memory.ts";
-import type { Sizes } from "./sizes.ts";
+import type { CacheForm, Core, Kind, Layers, Product, Sizes } from "./engine-types.ts";
+export type { CacheForm };
 import type { Layer } from "../contracts/plan.ts";
 
 // T641.6: where a layer keeps its keys and values in the cache (cache.ts's hold()), of what the plan says of it: the
@@ -39,7 +38,6 @@ const placeOf = ({ window, head, kv_heads, kept }: Pick<Layer, "window" | "head"
 // what the form says of a layer that attends, as the plan would (Python's engine/plan.py's layer_facts()): its window,
 // one of the local layers' (T510.1); the size of its heads, the wide ones' (T331) or the form's (T124: dim / heads where
 // it says none); whether it reads another's keys and values (T330: kept is -1 then, and any other number here)
-export type CacheForm = Pick<Footprint, "head_dim" | "local" | "wide" | "kv_shared">;
 const factOf = ({ head_dim, local, wide, kv_shared }: CacheForm, { dim, heads, kvHeads }: Sizes, l: number) => ({
   window: local?.layers.includes(l) ? local.window : 0,
   head: wide?.layers.includes(l) ? wide.head_dim : head_dim || dim / heads,

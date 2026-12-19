@@ -381,3 +381,40 @@ ${FUSED_WRITES[output].write}
 };
 
 export { FUSED_INPUTS, FUSED_OUTPUTS, mulMatVecMain, FUSED_PARAMS, FUSED_WRITES };
+
+// Shared WGSL DP4A matvec entry header, tile-load prelude, and workgroup reduction (T3162.2.2).
+export const DP4A_MAIN_HEAD = /* wgsl */ `@compute @workgroup_size(workgroup_size_x)
+fn main(@builtin(workgroup_id) wg_id: vec3<u32>, @builtin(num_workgroups) num_wg: vec3<u32>,
+        @builtin(local_invocation_index) local_idx: u32) {
+    let workgroup_idx = wg_id.y * num_wg.x + wg_id.x;
+    let num_N_tile = (params.rows + tile_size - 1u) / tile_size;
+    if (workgroup_idx >= num_N_tile) {
+        return;
+    }`;
+
+export const DP4A_TILE_LOAD = /* wgsl */ `    for (var kidx_v:u32 = 0; kidx_v < K32; kidx_v += tile_size_k_vec)
+    {
+        // Load Phase: Populate shared memory for the workgroup.
+        if (local_idx < double_tile_size_k_vec)
+        {
+        loadSHMA(kidx_v * 2, local_idx);
+        }
+        workgroupBarrier();
+        var own_a: vec4<u32> = tile_A[local_col * 2];
+        var own_a1: vec4<u32> = tile_A[local_col * 2 + 1];
+        var own_scale_a = scale_A[local_col];`;
+
+export const dp4aReduceTotals = (limitExpr: string, scaleComment = ""): string => /* wgsl */ `    if (local_idx < ${limitExpr}) {
+      // Do reduce sum to get final output.
+      var output_value = f32(0);
+      for (var b = 0u; b < tile_size_k_vec; b++) {
+        output_value += inter_results[local_idx][b];
+      }
+      totals[local_idx] = output_value;
+    }
+
+    workgroupBarrier();
+
+    let thread_id = local_idx;
+    let row_base = b_global_base;
+    let scale = 1.0;${scaleComment}`;

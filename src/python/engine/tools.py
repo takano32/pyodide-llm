@@ -14,7 +14,7 @@ import operator
 import re
 from collections.abc import Callable, Iterable, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from engine.tool_calling import (
@@ -85,9 +85,11 @@ _TAG_PY_RE = re.compile(
 
 
 def _validate_sandbox_limits(timeout_sec: float, max_output_bytes: int) -> None:
-    if isinstance(timeout_sec, bool) or not isinstance(timeout_sec, (int, float)) or not math.isfinite(timeout_sec) or timeout_sec <= 0:
+    raw_timeout = cast(object, timeout_sec)
+    if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, (int, float)) or not math.isfinite(raw_timeout) or raw_timeout <= 0:
         raise ValueError("timeout_sec must be a positive finite number.")
-    if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or max_output_bytes <= 0:
+    raw_max_out = cast(object, max_output_bytes)
+    if isinstance(raw_max_out, bool) or not isinstance(raw_max_out, int) or raw_max_out <= 0:
         raise ValueError("max_output_bytes must be a positive integer.")
 
 
@@ -132,6 +134,153 @@ def _format_decimal_result(value: Decimal) -> str:
     return text or "0"
 
 
+def _validate_decimal_calc_inputs(
+    expression: object,
+    precision: object,
+    max_exponent: object,
+    max_depth: object,
+    max_length: int,
+) -> dict[str, Any] | None:
+    if not isinstance(expression, str) or not expression.strip():
+        return _decimal_error("Expression must be a non-empty string.")
+    if len(expression) > max_length:
+        return _decimal_error(f"Expression length exceeds safe limit ({max_length} characters).")
+    if isinstance(precision, bool) or not isinstance(precision, int) or not (1 <= precision <= 200):
+        return _decimal_error("precision must be an integer between 1 and 200.")
+    if isinstance(max_exponent, bool) or not isinstance(max_exponent, int) or max_exponent <= 0:
+        return _decimal_error("max_exponent must be a positive integer.")
+    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth <= 0:
+        return _decimal_error("max_depth must be a positive integer.")
+    return None
+
+
+def _eval_decimal_binop(
+    node: ast.BinOp,
+    depth: int,
+    *,
+    precision: int,
+    max_exponent: int,
+    max_depth: int,
+) -> Decimal:
+    left = _eval_decimal_node(node.left, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+    right = _eval_decimal_node(node.right, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+    if isinstance(node.op, ast.Pow):
+        return _bounded_decimal_pow(left, right, max_exponent)
+    if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)):
+        if right == 0:
+            raise ZeroDivisionError("Division or modulo by zero is not allowed.")
+        if isinstance(node.op, ast.Div):
+            return left / right
+        if isinstance(node.op, ast.FloorDiv):
+            return left // right
+        return left % right
+    if type(node.op) in _DEC_BIN_OPS:
+        return _DEC_BIN_OPS[type(node.op)](left, right)
+    raise ValueError(f"Unsupported operator: {type(node.op).__name__}")
+
+
+def _eval_decimal_round_call(args: list[Decimal], precision: int) -> Decimal:
+    if len(args) == 1:
+        return args[0].to_integral_value(rounding=decimal.ROUND_HALF_EVEN)
+    ndigits = int(args[1])
+    if args[1] != ndigits or abs(ndigits) > precision:
+        raise ValueError("Invalid round() precision.")
+    quant = Decimal(1).scaleb(-ndigits)
+    return args[0].quantize(quant, rounding=decimal.ROUND_HALF_EVEN)
+
+
+def _eval_decimal_pow_call(args: list[Decimal], max_exponent: int) -> Decimal:
+    powered = _bounded_decimal_pow(args[0], args[1], max_exponent)
+    if len(args) == 3:
+        mod = args[2]
+        if mod == 0:
+            raise ZeroDivisionError("Modulo by zero in pow().")
+        if (
+            args[0] != args[0].to_integral_value()
+            or args[1] != args[1].to_integral_value()
+            or mod != mod.to_integral_value()
+            or args[1] < 0
+        ):
+            raise ValueError("3-argument pow() requires integer base, non-negative exponent, and integer modulus.")
+        return Decimal(pow(int(args[0]), int(args[1]), int(mod)))
+    return powered
+
+
+def _eval_decimal_call(
+    node: ast.Call,
+    depth: int,
+    *,
+    precision: int,
+    max_exponent: int,
+    max_depth: int,
+) -> Decimal:
+    if not isinstance(node.func, ast.Name) or node.keywords:
+        raise ValueError("Only simple positional function calls are allowed.")
+    fname = node.func.id
+    if fname == "Decimal":
+        if len(node.args) != 1:
+            raise ValueError("Decimal() requires exactly 1 argument.")
+        arg0 = node.args[0]
+        if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+            val = Decimal(arg0.value.strip())
+            if not val.is_finite():
+                raise ValueError("Non-finite Decimal value.")
+            return val
+        return _eval_decimal_node(arg0, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+
+    args = [
+        _eval_decimal_node(arg, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+        for arg in node.args
+    ]
+    if fname == "abs" and len(args) == 1:
+        return abs(args[0])
+    if fname == "min" and len(args) >= 1:
+        return min(args)
+    if fname == "max" and len(args) >= 1:
+        return max(args)
+    if fname == "sqrt" and len(args) == 1:
+        if args[0] < 0:
+            raise ValueError("Cannot take sqrt of a negative number.")
+        return args[0].sqrt()
+    if fname == "round" and len(args) in (1, 2):
+        return _eval_decimal_round_call(args, precision)
+    if fname == "pow" and len(args) in (2, 3):
+        return _eval_decimal_pow_call(args, max_exponent)
+    raise ValueError(f"Unsupported function call or arity: '{fname}'")
+
+
+def _eval_decimal_node(
+    node: ast.AST,
+    depth: int = 0,
+    *,
+    precision: int,
+    max_exponent: int,
+    max_depth: int,
+) -> Decimal:
+    if depth > max_depth:
+        raise ValueError(f"Expression nesting depth exceeds safe limit ({max_depth}).")
+    if isinstance(node, ast.Expression):
+        return _eval_decimal_node(node.body, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+            raise ValueError("Only numeric literals are allowed.")
+        if isinstance(node.value, float) and not math.isfinite(node.value):
+            raise ValueError("Non-finite numeric literal.")
+        return Decimal(str(node.value))
+    if isinstance(node, ast.Name):
+        if node.id in _DEC_CONSTS:
+            return _DEC_CONSTS[node.id]
+        raise ValueError(f"Unknown identifier: '{node.id}'")
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _DEC_UNARY_OPS:
+        operand = _eval_decimal_node(node.operand, depth + 1, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+        return _DEC_UNARY_OPS[type(node.op)](operand)
+    if isinstance(node, ast.BinOp):
+        return _eval_decimal_binop(node, depth, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+    if isinstance(node, ast.Call):
+        return _eval_decimal_call(node, depth, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
+    raise ValueError(f"Disallowed expression syntax: {type(node).__name__}")
+
+
 def safe_decimal_calculate(
     expression: str,
     *,
@@ -146,106 +295,16 @@ def safe_decimal_calculate(
     unhandled exceptions on division by zero, modulo by zero, huge exponents (`10**10**10`,
     `pow(10, 1000000)`), deep nesting, or invalid syntax.
     """
-    if not isinstance(expression, str) or not expression.strip():
-        return _decimal_error("Expression must be a non-empty string.")
-    if len(expression) > max_length:
-        return _decimal_error(f"Expression length exceeds safe limit ({max_length} characters).")
-    if isinstance(precision, bool) or not isinstance(precision, int) or not (1 <= precision <= 200):
-        return _decimal_error("precision must be an integer between 1 and 200.")
-    if isinstance(max_exponent, bool) or not isinstance(max_exponent, int) or max_exponent <= 0:
-        return _decimal_error("max_exponent must be a positive integer.")
-    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth <= 0:
-        return _decimal_error("max_depth must be a positive integer.")
+    err = _validate_decimal_calc_inputs(
+        cast(object, expression), cast(object, precision), cast(object, max_exponent), cast(object, max_depth), max_length
+    )
+    if err is not None:
+        return err
 
     try:
         tree = ast.parse(expression, mode="eval")
     except (SyntaxError, RecursionError) as exc:
         return _decimal_error(f"Invalid expression syntax: {exc}")
-
-    def _eval(node: ast.AST, depth: int = 0) -> Decimal:
-        if depth > max_depth:
-            raise ValueError(f"Expression nesting depth exceeds safe limit ({max_depth}).")
-        if isinstance(node, ast.Expression):
-            return _eval(node.body, depth + 1)
-        if isinstance(node, ast.Constant):
-            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
-                raise ValueError("Only numeric literals are allowed.")
-            if isinstance(node.value, float) and not math.isfinite(node.value):
-                raise ValueError("Non-finite numeric literal.")
-            return Decimal(str(node.value))
-        if isinstance(node, ast.Name):
-            if node.id in _DEC_CONSTS:
-                return _DEC_CONSTS[node.id]
-            raise ValueError(f"Unknown identifier: '{node.id}'")
-        if isinstance(node, ast.UnaryOp) and type(node.op) in _DEC_UNARY_OPS:
-            return _DEC_UNARY_OPS[type(node.op)](_eval(node.operand, depth + 1))
-        if isinstance(node, ast.BinOp):
-            left = _eval(node.left, depth + 1)
-            right = _eval(node.right, depth + 1)
-            if isinstance(node.op, ast.Pow):
-                return _bounded_decimal_pow(left, right, max_exponent)
-            if isinstance(node.op, (ast.Div, ast.FloorDiv, ast.Mod)):
-                if right == 0:
-                    raise ZeroDivisionError("Division or modulo by zero is not allowed.")
-                if isinstance(node.op, ast.Div):
-                    return left / right
-                if isinstance(node.op, ast.FloorDiv):
-                    return left // right
-                return left % right
-            if type(node.op) in _DEC_BIN_OPS:
-                return _DEC_BIN_OPS[type(node.op)](left, right)
-            raise ValueError(f"Unsupported operator: {type(node.op).__name__}")
-        if isinstance(node, ast.Call):
-            if not isinstance(node.func, ast.Name) or node.keywords:
-                raise ValueError("Only simple positional function calls are allowed.")
-            fname = node.func.id
-            if fname == "Decimal":
-                if len(node.args) != 1:
-                    raise ValueError("Decimal() requires exactly 1 argument.")
-                arg0 = node.args[0]
-                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
-                    val = Decimal(arg0.value.strip())
-                    if not val.is_finite():
-                        raise ValueError("Non-finite Decimal value.")
-                    return val
-                return _eval(arg0, depth + 1)
-
-            args = [_eval(arg, depth + 1) for arg in node.args]
-            if fname == "abs" and len(args) == 1:
-                return abs(args[0])
-            if fname == "min" and len(args) >= 1:
-                return min(args)
-            if fname == "max" and len(args) >= 1:
-                return max(args)
-            if fname == "sqrt" and len(args) == 1:
-                if args[0] < 0:
-                    raise ValueError("Cannot take sqrt of a negative number.")
-                return args[0].sqrt()
-            if fname == "round" and len(args) in (1, 2):
-                if len(args) == 1:
-                    return args[0].to_integral_value(rounding=decimal.ROUND_HALF_EVEN)
-                ndigits = int(args[1])
-                if args[1] != ndigits or abs(ndigits) > precision:
-                    raise ValueError("Invalid round() precision.")
-                quant = Decimal(1).scaleb(-ndigits)
-                return args[0].quantize(quant, rounding=decimal.ROUND_HALF_EVEN)
-            if fname == "pow" and len(args) in (2, 3):
-                powered = _bounded_decimal_pow(args[0], args[1], max_exponent)
-                if len(args) == 3:
-                    mod = args[2]
-                    if mod == 0:
-                        raise ZeroDivisionError("Modulo by zero in pow().")
-                    if (
-                        args[0] != args[0].to_integral_value()
-                        or args[1] != args[1].to_integral_value()
-                        or mod != mod.to_integral_value()
-                        or args[1] < 0
-                    ):
-                        raise ValueError("3-argument pow() requires integer base, non-negative exponent, and integer modulus.")
-                    return Decimal(pow(int(args[0]), int(args[1]), int(mod)))
-                return powered
-            raise ValueError(f"Unsupported function call or arity: '{fname}'")
-        raise ValueError(f"Disallowed expression syntax: {type(node).__name__}")
 
     try:
         with decimal.localcontext() as ctx:
@@ -253,7 +312,7 @@ def safe_decimal_calculate(
             ctx.traps[decimal.DivisionByZero] = True
             ctx.traps[decimal.InvalidOperation] = True
             ctx.traps[decimal.Overflow] = True
-            result = _eval(tree)
+            result = _eval_decimal_node(tree, 0, precision=precision, max_exponent=max_exponent, max_depth=max_depth)
             if not result.is_finite():
                 return _decimal_error("Calculation produced a non-finite result.")
             return {"ok": True, "result": _format_decimal_result(result), "error": ""}
@@ -383,7 +442,7 @@ def _coerce_utc_datetime(
             if normalized.endswith("Z"):
                 normalized = normalized[:-1] + "+00:00"
             dt_val = _dt.datetime.fromisoformat(normalized)
-        elif isinstance(fixed_now, _dt.datetime):
+        elif isinstance(cast(object, fixed_now), _dt.datetime):
             dt_val = fixed_now
         else:
             raise TypeError("fixed_now must be a datetime, ISO-8601 str, or None.")
@@ -391,7 +450,7 @@ def _coerce_utc_datetime(
         if not callable(now_fn):
             raise TypeError("now_fn must be callable.")
         dt_val = now_fn()
-        if not isinstance(dt_val, _dt.datetime):
+        if not isinstance(cast(object, dt_val), _dt.datetime):
             raise TypeError("now_fn must return a datetime instance.")
     else:
         dt_val = _dt.datetime.now(_dt.UTC)
@@ -411,13 +470,13 @@ def get_current_datetime(
 ) -> dict[str, Any]:
     """Return current date/time in the requested or user-local timezone with optional clock injection."""
     requested = tz if tz is not None else timezone
-    if requested is not None and not isinstance(requested, str):
+    if requested is not None and not isinstance(cast(object, requested), str):
         return _datetime_error("timezone must be a string.")
 
     chosen_raw = requested.strip() if isinstance(requested, str) else ""
     if not chosen_raw or chosen_raw.lower() == "local":
         if local_tz is not None:
-            if not isinstance(local_tz, str):
+            if not isinstance(cast(object, local_tz), str):
                 return _datetime_error("local_tz must be a string.")
             chosen_raw = local_tz.strip()
         else:
@@ -502,7 +561,7 @@ def extract_python_requests(
     family: str | None = None,
 ) -> list[CodeRequest]:
     """Extract Python code execution requests from model output."""
-    if not isinstance(text, str):
+    if not isinstance(cast(object, text), str):
         raise TypeError("text must be a str.")
     requests: list[CodeRequest] = []
 
@@ -617,7 +676,8 @@ def run_code_interpreter_loop(
         raise TypeError("generate_fn must be callable.")
     if approval_fn is not None and not callable(approval_fn):
         raise TypeError("approval_fn must be callable or None.")
-    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 1:
+    raw_max_iter = cast(object, max_iterations)
+    if isinstance(raw_max_iter, bool) or not isinstance(raw_max_iter, int) or raw_max_iter < 1:
         raise ValueError("max_iterations must be a positive integer.")
     _validate_sandbox_limits(timeout_sec, max_output_bytes)
     allowed_tuple = tuple(allowed_modules)

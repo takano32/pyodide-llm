@@ -27,7 +27,7 @@ Architectural highlights:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from engine.layout import moe_form
 
@@ -59,7 +59,7 @@ GLM4_MOE_GGUF_LAYER: dict[str, str] = {
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _is_non_bool_int(value: object) -> TypeGuard[int]:

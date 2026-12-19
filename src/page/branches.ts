@@ -4,6 +4,7 @@
  */
 
 import { hasActiveTextSelection, shouldSuppressTouchGesture } from "./mobile-ui.ts";
+import { getDomElement } from "./dom-registry.ts";
 
 export interface SystemPromptTemplate {
   id: string;
@@ -174,11 +175,11 @@ export class BranchSession {
 }
 
 export function mountBranchesAndTemplatesUI(): void {
-  const tplSelect = document.getElementById("template-select");
-  const tplName = document.getElementById("template-name");
-  const tplSave = document.getElementById("template-save");
-  const tplDelete = document.getElementById("template-delete");
-  const systemInput = document.getElementById("system");
+  const tplSelect = getDomElement("template-select");
+  const tplName = getDomElement("template-name");
+  const tplSave = getDomElement("template-save");
+  const tplDelete = getDomElement("template-delete");
+  const systemInput = getDomElement("system");
 
   if (
     tplSelect instanceof HTMLSelectElement &&
@@ -187,7 +188,7 @@ export function mountBranchesAndTemplatesUI(): void {
     tplDelete instanceof HTMLButtonElement
   ) {
     const refreshTemplates = (list: SystemPromptTemplate[]): void => {
-      tplSelect.innerHTML = "";
+      tplSelect.replaceChildren();
       const placeholder = document.createElement("option");
       placeholder.value = "";
       placeholder.textContent = "System prompt templates...";
@@ -239,14 +240,14 @@ export function mountBranchesAndTemplatesUI(): void {
   }
 
   const branchSession = new BranchSession();
-  const branchBar = document.getElementById("branch-bar");
-  const editBtn = document.getElementById("branch-edit-btn");
-  const regenBtn = document.getElementById("branch-regen-btn");
-  const prevBtn = document.getElementById("branch-prev-btn");
-  const nextBtn = document.getElementById("branch-next-btn");
-  const counterEl = document.getElementById("branch-counter");
-  const promptEl = document.getElementById("prompt");
-  const chatEl = document.getElementById("chat");
+  const branchBar = getDomElement("branch-bar");
+  const editBtn = getDomElement("branch-edit-btn");
+  const regenBtn = getDomElement("branch-regen-btn");
+  const prevBtn = getDomElement("branch-prev-btn");
+  const nextBtn = getDomElement("branch-next-btn");
+  const counterEl = getDomElement("branch-counter");
+  const promptEl = getDomElement("prompt");
+  const chatEl = getDomElement("chat");
 
   if (
     !(editBtn instanceof HTMLButtonElement) ||

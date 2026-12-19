@@ -14,14 +14,14 @@ Architectural highlights (`openai/gpt-oss-20b` / `unsloth/gpt-oss-20b-GGUF`):
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from engine.layout import moe_form
 
 from convert.families.family import Family, nothing, positive, refuse
 from convert.families.llama import GGUF_NAMES, LLAMA, has_bias
 from convert.families.local import FULL, SLIDING, local_agrees, local_check, local_options
-from convert.families.moe import _moe_split_prefix, _unwrap_split, moe_defaults, moe_from_config, moe_gguf_config
+from convert.families.moe import moe_defaults, moe_from_config, moe_gguf_config, moe_split_prefix, unwrap_split
 
 DEFAULT_SLIDING_WINDOW: int = 128
 DEFAULT_ROPE_THETA: float = 150000.0
@@ -33,6 +33,10 @@ MAX_LAYERS: int = 4096
 
 # Per-layer GGUF tensor name mapping for `general.architecture == "gpt-oss"`.
 # Supports both `post_attention_norm.weight` (used by unsloth/llama.cpp gpt-oss GGUFs) and `ffn_norm.weight`.
+
+def _always_attn_sinks(_config: Any) -> bool:
+    return True
+
 GPT_OSS_GGUF_LAYER: dict[str, str] = {
     "attn_norm": "input_layernorm",
     "post_attention_norm": "post_attention_layernorm",
@@ -52,7 +56,7 @@ GPT_OSS_GGUF_LAYER: dict[str, str] = {
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _is_non_bool_int(value: object) -> TypeGuard[int]:
@@ -141,12 +145,12 @@ def gpt_oss_found(source: Any) -> dict[str, bool]:
 
 
 def gpt_oss_prefix(source: Any) -> str:
-    return _moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
+    return moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
 
 
 def gpt_oss_sources(d: Any, prefix: str, rotary: int) -> dict[str, Any]:
     """Tensor source mapping for `gpt_oss`: Llama attention + `bo` + `attn_sinks` + biased MoE experts."""
-    split, base = _unwrap_split(prefix)
+    split, base = unwrap_split(prefix)
     sources = dict(LLAMA.sources(d, base, rotary))
     for unused in ("w1", "w2", "w3", "q_norm", "k_norm"):
         sources.pop(unused, None)
@@ -202,10 +206,12 @@ def gpt_oss_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> 
     config["swiglu_limit"] = float(raw_limit) if raw_limit is not None else DEFAULT_SWIGLU_LIMIT
 
     scaling = config.get("rope_scaling")
-    if isinstance(scaling, dict) and scaling.get("rope_type", scaling.get("type")) == "yarn":
-        scaling.setdefault("beta_fast", DEFAULT_BETA_FAST)
-        scaling.setdefault("beta_slow", DEFAULT_BETA_SLOW)
-        scaling["truncate"] = bool(key("rope.scaling.yarn_truncate", False))
+    if isinstance(scaling, dict):
+        scaling_dict = cast(dict[str, Any], scaling)
+        if scaling_dict.get("rope_type", scaling_dict.get("type")) == "yarn":
+            scaling_dict.setdefault("beta_fast", DEFAULT_BETA_FAST)
+            scaling_dict.setdefault("beta_slow", DEFAULT_BETA_SLOW)
+            scaling_dict["truncate"] = bool(key("rope.scaling.yarn_truncate", False))
 
     return config
 
@@ -224,7 +230,7 @@ GPT_OSS: Family = Family(
     gpt_oss_check,
     before=gpt_oss_before,
     after=gpt_oss_after,
-    form={"moe": gpt_oss_moe_from_config, "attn_sinks": lambda _config: True},
+    form={"moe": gpt_oss_moe_from_config, "attn_sinks": _always_attn_sinks},
     found=gpt_oss_found,
     options=local_options,
     prefix=gpt_oss_prefix,

@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { STEP, wgslFn, wgslStruct } from "../../src/runtime/shaders/common.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = path.resolve(process.cwd(), "src/runtime/shaders/wgsl/common.wgsl");
 const SOURCE = fs.readFileSync(WGSL_PATH, "utf8");
@@ -28,8 +29,8 @@ function parseStructFields(structBlock: string): Array<{ name: string; type: str
 
 describe("T1855: src/runtime/shaders/wgsl/common.wgsl Dawn/naga compatibility and contract audit", () => {
   it("matches the bundled WGSL_MODULES.common source and common.ts STEP export", () => {
-    expect(WGSL_MODULES.common.trim()).toBe(SOURCE.trim());
-    expect(STEP).toBe(wgslStruct(SOURCE, "Step"));
+    expect(WGSL_MODULES.common.trim()).toBe(minifyWgsl(SOURCE));
+    expect(STEP).toBe(wgslStruct(minifyWgsl(SOURCE), "Step"));
   });
 
   it("declares valid WESL metadata and exports Step, Norm, Size, and halves", () => {

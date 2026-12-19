@@ -10,7 +10,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 SCHEMA_VERSION = 1
 VALID_ROLES = frozenset({"user", "assistant", "system"})
@@ -27,9 +27,9 @@ class ChatMessage:
     def to_dict(self) -> dict[str, Any]:
         if self.role not in VALID_ROLES:
             raise ValueError(f"invalid message role: {self.role!r}")
-        if not isinstance(self.content, str):
+        if not isinstance(cast(object, self.content), str):
             raise ValueError("message content must be a string")
-        if not isinstance(self.timestamp, str) or not self.timestamp.strip():
+        if not isinstance(cast(object, self.timestamp), str) or not self.timestamp.strip():
             raise ValueError("message timestamp must be a non-empty string")
         out: dict[str, Any] = {
             "role": self.role,
@@ -43,23 +43,27 @@ class ChatMessage:
         return out
 
 
+def _empty_chat_messages() -> list[ChatMessage]:
+    return []
+
+
 @dataclass
 class ChatThread:
     id: str
     title: str
     created_at: str
     updated_at: str
-    messages: list[ChatMessage] = field(default_factory=list)
+    messages: list[ChatMessage] = field(default_factory=_empty_chat_messages)
     model_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        if not isinstance(self.id, str) or not self.id.strip():
+        if not isinstance(cast(object, self.id), str) or not self.id.strip():
             raise ValueError("thread id must be a non-empty string")
-        if not isinstance(self.title, str) or not self.title.strip():
+        if not isinstance(cast(object, self.title), str) or not self.title.strip():
             raise ValueError("thread title must be a non-empty string")
-        if not isinstance(self.created_at, str) or not self.created_at.strip():
+        if not isinstance(cast(object, self.created_at), str) or not self.created_at.strip():
             raise ValueError("thread created_at must be a non-empty string")
-        if not isinstance(self.updated_at, str) or not self.updated_at.strip():
+        if not isinstance(cast(object, self.updated_at), str) or not self.updated_at.strip():
             raise ValueError("thread updated_at must be a non-empty string")
         out: dict[str, Any] = {
             "id": self.id,
@@ -126,19 +130,20 @@ def _migrate_payload(data: dict[str, Any]) -> dict[str, Any]:
 def _parse_message(raw: Any, index: int) -> ChatMessage:
     if not isinstance(raw, dict):
         raise ValueError(f"message[{index}] must be an object")
-    role = raw.get("role")
+    raw_dict = cast(dict[str, Any], raw)
+    role = raw_dict.get("role")
     if not isinstance(role, str) or role not in VALID_ROLES:
         raise ValueError(f"message[{index}] has invalid role: {role!r}")
-    content = raw.get("content")
+    content = raw_dict.get("content")
     if not isinstance(content, str):
         raise ValueError(f"message[{index}] content must be a string")
-    timestamp = raw.get("timestamp")
+    timestamp = raw_dict.get("timestamp")
     if not isinstance(timestamp, str) or not timestamp.strip():
         raise ValueError(f"message[{index}] timestamp must be a non-empty string")
-    model_id = raw.get("model_id")
+    model_id = raw_dict.get("model_id")
     if model_id is not None and not isinstance(model_id, str):
         raise ValueError(f"message[{index}] model_id must be a string or null")
-    meta = raw.get("meta")
+    meta = raw_dict.get("meta")
     if meta is not None and not isinstance(meta, dict):
         raise ValueError(f"message[{index}] meta must be an object or null")
     return ChatMessage(
@@ -146,32 +151,33 @@ def _parse_message(raw: Any, index: int) -> ChatMessage:
         content=content,
         timestamp=timestamp,
         model_id=model_id,
-        meta=meta,
+        meta=cast(dict[str, Any], meta) if meta is not None else None,
     )
 
 
 def _parse_thread(raw: Any, index: int) -> ChatThread:
     if not isinstance(raw, dict):
         raise ValueError(f"threads[{index}] must be an object")
-    tid = raw.get("id")
+    raw_dict = cast(dict[str, Any], raw)
+    tid = raw_dict.get("id")
     if not isinstance(tid, str) or not tid.strip():
         raise ValueError(f"threads[{index}].id must be a non-empty string")
-    title = raw.get("title")
+    title = raw_dict.get("title")
     if not isinstance(title, str) or not title.strip():
         raise ValueError(f"threads[{index}].title must be a non-empty string")
-    created_at = raw.get("created_at")
+    created_at = raw_dict.get("created_at")
     if not isinstance(created_at, str) or not created_at.strip():
         raise ValueError(f"threads[{index}].created_at must be a non-empty string")
-    updated_at = raw.get("updated_at")
+    updated_at = raw_dict.get("updated_at")
     if not isinstance(updated_at, str) or not updated_at.strip():
         raise ValueError(f"threads[{index}].updated_at must be a non-empty string")
-    model_id = raw.get("model_id")
+    model_id = raw_dict.get("model_id")
     if model_id is not None and not isinstance(model_id, str):
         raise ValueError(f"threads[{index}].model_id must be a string or null")
-    raw_messages = raw.get("messages")
+    raw_messages = raw_dict.get("messages")
     if not isinstance(raw_messages, list):
         raise ValueError(f"threads[{index}].messages must be a list")
-    messages = [_parse_message(m, i) for i, m in enumerate(raw_messages)]
+    messages = [_parse_message(m, i) for i, m in enumerate(cast(list[Any], raw_messages))]
     return ChatThread(
         id=tid,
         title=title,
@@ -184,7 +190,7 @@ def _parse_thread(raw: Any, index: int) -> ChatThread:
 
 def deserialize_history(raw: str) -> HistoryBundle:
     """Validate and deserialize a schema-versioned conversation history JSON string."""
-    if not isinstance(raw, str) or not raw.strip():
+    if not isinstance(cast(object, raw), str) or not raw.strip():
         raise ValueError("history JSON must be a non-empty string")
     try:
         parsed = json.loads(raw)
@@ -193,7 +199,7 @@ def deserialize_history(raw: str) -> HistoryBundle:
     if not isinstance(parsed, dict):
         raise ValueError("history JSON root must be an object")
 
-    migrated = _migrate_payload(parsed)
+    migrated = _migrate_payload(cast(dict[str, Any], parsed))
     exported_at = migrated.get("exported_at")
     if not isinstance(exported_at, str) or not exported_at.strip():
         raise ValueError("exported_at must be a non-empty string")
@@ -204,7 +210,7 @@ def deserialize_history(raw: str) -> HistoryBundle:
 
     threads: list[ChatThread] = []
     seen_ids: set[str] = set()
-    for i, item in enumerate(raw_threads):
+    for i, item in enumerate(cast(list[Any], raw_threads)):
         thread = _parse_thread(item, i)
         if thread.id in seen_ids:
             raise ValueError(f"duplicate thread id: {thread.id!r}")

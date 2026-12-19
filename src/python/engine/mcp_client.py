@@ -14,7 +14,7 @@ import subprocess
 import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlparse
 
 from engine.mcp_server import JSONRPC_VERSION, MCP_PROTOCOL_VERSION
@@ -63,7 +63,7 @@ def redact_sensitive_fields(value: Any, *, max_str_len: int = 256) -> Any:
     """Recursively redact credential-like keys and truncate long strings for safe UI display (T1269)."""
     if isinstance(value, Mapping):
         out: dict[str, Any] = {}
-        for k, v in value.items():
+        for k, v in cast(Mapping[Any, Any], value).items():
             key_s = str(k)
             low = key_s.lower().replace("-", "_")
             if any(tok in low for tok in _SENSITIVE_KEY_TOKENS):
@@ -72,7 +72,7 @@ def redact_sensitive_fields(value: Any, *, max_str_len: int = 256) -> Any:
                 out[key_s] = redact_sensitive_fields(v, max_str_len=max_str_len)
         return out
     if isinstance(value, list):
-        return [redact_sensitive_fields(item, max_str_len=max_str_len) for item in value]
+        return [redact_sensitive_fields(item, max_str_len=max_str_len) for item in cast(list[Any], value)]
     if isinstance(value, str) and len(value) > max_str_len:
         return value[:max_str_len] + f"...(+{len(value) - max_str_len} chars)"
     return value
@@ -92,7 +92,7 @@ def validate_mcp_endpoint_url(
     allow_insecure_localhost: bool = True,
 ) -> str:
     """Validate an external HTTP/SSE MCP server URL against scheme, SSRF, credential, and origin policies (T1269)."""
-    if not isinstance(url, str) or not url.strip():
+    if not isinstance(cast(object, url), str) or not url.strip():
         raise McpOriginError("MCP endpoint URL must be a non-empty string.")
     cleaned = url.strip()
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
@@ -156,7 +156,7 @@ class McpSecurityPolicy:
     permitted to execute until explicitly listed in `allowed_tools`.
     """
 
-    allowed_tools: frozenset[str] = field(default_factory=frozenset)
+    allowed_tools: frozenset[str] = field(default_factory=lambda: frozenset())
     allow_all: bool = False
     confirm_before_call: bool = False
     confirm_callback: Callable[[str, dict[str, Any]], bool] | None = None
@@ -351,12 +351,13 @@ class McpStdioClient:
                     continue
                 if not isinstance(msg, dict):
                     continue
-                if "id" in msg:
-                    req_id = msg["id"]
+                msg_dict = cast(dict[str, Any], msg)
+                if "id" in msg_dict:
+                    req_id = msg_dict["id"]
                     with self._pending_lock:
                         q = self._pending.get(req_id)
                     if q is not None:
-                        q.put(msg)
+                        q.put(msg_dict)
         finally:
             # Unblock any waiting callers if the subprocess exited unexpectedly
             eof_sentinel = {
@@ -441,7 +442,7 @@ class McpStdioClient:
                 raise McpResponseTooLargeError(message)
             raise McpRemoteError(code, message, data=err.get("data"))
         result = resp.get("result")
-        return result if isinstance(result, dict) else {"value": result}
+        return cast(dict[str, Any], result) if isinstance(result, dict) else {"value": result}
 
     def initialize(self, *, timeout_sec: float | None = None) -> dict[str, Any]:
         result = self.request(
@@ -465,7 +466,11 @@ class McpStdioClient:
     ) -> list[dict[str, Any]]:
         result = self.request("tools/list", {}, timeout_sec=timeout_sec)
         raw_tools = result.get("tools", [])
-        tools = [t for t in raw_tools if isinstance(t, dict) and isinstance(t.get("name"), str)]
+        tools: list[dict[str, Any]] = [
+            cast(dict[str, Any], t)
+            for t in raw_tools
+            if isinstance(t, dict) and isinstance(cast(dict[str, Any], t).get("name"), str)
+        ]
         if filter_by_policy:
             return [t for t in tools if self.policy.is_allowed(str(t["name"]))]
         return tools
@@ -535,9 +540,9 @@ def _extract_mcp_result(result: dict[str, Any]) -> Any:
     content = result.get("content")
     if isinstance(content, list):
         texts = [
-            str(item.get("text", ""))
-            for item in content
-            if isinstance(item, dict) and item.get("type") == "text"
+            str(cast(dict[str, Any], item).get("text", ""))
+            for item in cast(list[Any], content)
+            if isinstance(item, dict) and cast(dict[str, Any], item).get("type") == "text"
         ]
         if len(texts) == 1:
             try:
@@ -562,8 +567,8 @@ def mcp_tool_to_tool_definition(
     local_name = f"{name_prefix}{remote_name}" if name_prefix else remote_name
     description = str(tool_spec.get("description", ""))
     input_schema = tool_spec.get("inputSchema")
-    parameters = (
-        dict(input_schema)
+    parameters: dict[str, Any] = (
+        dict(cast(dict[str, Any], input_schema))
         if isinstance(input_schema, dict)
         else {"type": "object", "properties": {}}
     )

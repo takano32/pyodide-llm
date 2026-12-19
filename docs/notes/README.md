@@ -49,20 +49,4 @@
 
 ## マイルストーン記録（`milestones/`）
 
-- [milestones/t1499-integrated-verification.md](milestones/t1499-integrated-verification.md)
-- [milestones/t1500-milestone-audit.md](milestones/t1500-milestone-audit.md)
-- [milestones/t2996-ledger-archive-integrity.md](milestones/t2996-ledger-archive-integrity.md)
-- [milestones/t2997-debt-and-perf-summary.md](milestones/t2997-debt-and-perf-summary.md)
-- [milestones/t2998-live-site-readiness.md](milestones/t2998-live-site-readiness.md)
-- [milestones/t2999-roadmap-t3001.md](milestones/t2999-roadmap-t3001.md)
-- [milestones/t3000-final-certification.md](milestones/t3000-final-certification.md)
-- [milestones/t3146-history-regression-audit.md](milestones/t3146-history-regression-audit.md)
-- [milestones/t3147-quality-gates.md](milestones/t3147-quality-gates.md)
-- [milestones/t3147-audit-summary.md](milestones/t3147-audit-summary.md)
-- [milestones/t3147-final-certification.md](milestones/t3147-final-certification.md)
-- [milestones/t3148-final-certification.md](milestones/t3148-final-certification.md)
-- [milestones/t3149-final-certification.md](milestones/t3149-final-certification.md) — T3149 継続品質保証・最終認定レポート
-- [milestones/t3150-final-certification.md](milestones/t3150-final-certification.md) — T3150 高密度 800MB マトリクス検証・最終認定レポート
-- [milestones/t3151-final-certification.md](milestones/t3151-final-certification.md) — T3151 全資産・全環境・全モデル極限高密度マトリクス検証・最終認定レポート
-- [milestones/t3152-final-certification.md](milestones/t3152-final-certification.md) — T3152 全資産・全環境・全モデル超極限高密度マトリクス検証・最終認定レポート
-- [milestones/history-compression-t3154.md](milestones/history-compression-t3154.md) — 過去履歴（T1〜T3153・累計 6,518 コミット）圧縮分析レポート
+- [milestones/README.md](milestones/README.md) — 全マイルストーン記録・最終認定レポート（`T1499`〜`T3154`）の時系列インデックス

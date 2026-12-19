@@ -234,3 +234,14 @@
 ```
 
 *(併せて `catalog.licenses` に `"LGAI-EXAONE/EXAONE-4.0-1.2B"` および `"LGAI-EXAONE/EXAONE-4.0-1.2B-GGUF": "EXAONE AI Model License Agreement"` を追加する。)*
+---
+
+## 5. `catalog/models.json` 追加実績（T3156.2.2）
+
+- **実施日**: 2026-12-19（T3156.2.2）
+- **総モデル数**: `2,121` → `2,154`（+33 件、新規アーキテクチャ 29 種を追加）
+- **Tier 別追加一覧**:
+  - **Tier 1（12 件）**: `hf-exaone-4.0-1.2b-q4` (`exaone4`), `hf-exaone-3.5-2.4b-instruct-q4` (`exaone`), `hf-olmo-2-0425-1b-instruct-q4` (`olmo2`), `hf-amd-olmo-1b-sft-dpo-q4` (`olmo`), `hf-falcon-h1-0.5b-instruct-q4` (`falcon_h1`), `hf-falcon-h1-1.5b-instruct-q4` (`falcon_h1`), `hf-ai21-jamba-reasoning-3b-q4` (`jamba`), `hf-glm-edge-1.5b-chat-q4` (`glm4`), `hf-internlm2.5-1.8b-chat-q3` (`internlm2`), `hf-tiny-aya-global-q4` (`cohere2`), `hf-mamba-130m` (`mamba`), `hf-mamba2-130m-q8` (`mamba2`)
+  - **Tier 2（11 件）**: `hf-command-r7b-12-2024-q4` (`cohere2`), `hf-aya-expanse-8b-q4` (`cohere`), `hf-glm-4-9b-0414-q4` (`glm4`), `hf-olmoe-1b-7b-0125-instruct-q4` (`olmoe`), `hf-internlm3-8b-instruct-q4` (`internlm3`), `hf-bamba-9b-v2-q4ks` (`bamba`), `hf-smolvlm2-256m-video-instruct-q4` (`smolvlm`, `vision`), `hf-smolvlm-500m-instruct-q8` (`idefics3`, `vision`), `hf-qwen2.5-vl-3b-instruct-q4` (`qwen2_5_vl`, `vision`), `hf-internvl3-1b-instruct-q8` (`internvl`, `vision`), `hf-paligemma-3b-mix-224-q4` (`paligemma`, `vision`)
+  - **Tier 3（10 件）**: `hf-bge-small-en-v1.5` (`bert`, `embedding`), `hf-nomic-embed-text-v1.5-q8` (`nomic_bert`, `embedding`), `hf-gte-modernbert-base` (`modernbert`, `embedding`), `hf-gte-modernbert-base-q8` (`modernbert`, `embedding`), `hf-bge-m3-q8` (`bge_m3`, `embedding`), `hf-bge-reranker-v2-m3-q4` (`xlm_roberta`, `reranking`), `hf-mdeberta-v3-base-mnli-xnli` (`deberta_v2`, `reranking`), `hf-flan-t5-small` (`t5`, `seq2seq`), `hf-bart-base` (`bart`, `seq2seq`), `hf-whisper-tiny` (`whisper`, `audio`)
+- **見送り（現行単一 GGUF / Safetensors 変換経路対象外または保留）**: `THUDM/chatglm3-6b`（7 分割・`tokenizer.json` なし）、`alpindale/recurrentgemma-9b-it`（4 分割 19.26 GB）、`facebook/nllb-200-distilled-600M`（`pytorch_model.bin` のみ）、`hexgrad/Kokoro-82M`（`.pth` のみ）。

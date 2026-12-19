@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from convert.families.family import Family, positive, refuse
 from convert.families.gemma3 import GEMMA3, gemma3_prefix, gemma3_sources
@@ -33,7 +33,7 @@ _GELU_TANH_ACTS: tuple[str, ...] = ("gelu_pytorch_tanh", "gelu_new", "gelu_fast"
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _is_non_bool_int(value: object) -> TypeGuard[int]:
@@ -145,7 +145,7 @@ def gemma2_options(config: Mapping[str, Any]) -> dict[str, object]:
 def gemma2_sources(d: Any, prefix: str, rotary: int) -> dict[str, Any]:
     """A Gemma 3's names (convert/families/gemma3.py: every norm's 1, q and k turned, the root of the width in the table
     and out of the last norm), without the norms of the heads."""
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         refuse("its tensor prefix is not a string")
     if not _is_non_bool_int(rotary) or rotary < 0:
         refuse("its rotary dimension is not a non-negative integer")

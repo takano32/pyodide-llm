@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import shlex
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from engine.mcp_client import McpSecurityPolicy, McpStdioClient
 
@@ -15,8 +15,10 @@ from pyodide_llm.commands import (
     emit_json as _emit_json,
 )
 
+__all__ = ["_cmd_mcp", "cmd_mcp"]
 
-def _cmd_mcp(
+
+def cmd_mcp(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
@@ -46,7 +48,7 @@ def _cmd_mcp(
     with McpStdioClient(server_cmd, timeout_sec=args.timeout, policy=policy) as client:
         if args.mcp_action == "list-tools":
             tools = client.list_tools(filter_by_policy=bool(args.allow_tool and not args.allow_all_tools))
-            payload = {
+            payload: dict[str, Any] = {
                 "ok": True,
                 "command": "mcp",
                 "action": "list-tools",
@@ -62,10 +64,10 @@ def _cmd_mcp(
 
         if not args.tool:
             raise ValueError("--tool is required when mcp_action is 'call'")
-        parsed_args = json.loads(args.args)
+        parsed_args: Any = json.loads(args.args)
         if not isinstance(parsed_args, dict):
             raise ValueError("--args must decode to a JSON object")
-        result = client.call_tool(args.tool, parsed_args, timeout_sec=args.timeout)
+        result = client.call_tool(args.tool, cast(dict[str, Any], parsed_args), timeout_sec=args.timeout)
         payload = {
             "ok": True,
             "command": "mcp",
@@ -81,3 +83,4 @@ def _cmd_mcp(
         return EXIT_OK
 
 
+_cmd_mcp = cmd_mcp

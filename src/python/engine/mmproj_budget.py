@@ -334,7 +334,8 @@ def plan_vision_batch_budget(
             return best
         candidate -= factor
 
-    assert best is not None
+    if best is None:
+        raise RuntimeError("No candidate vision resolution was evaluated")
     return best
 
 

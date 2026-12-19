@@ -357,3 +357,252 @@ export function mamba2StepParams(
   }
   return new Uint32Array([nHeads, headDim, stateDim, nGroups]);
 }
+
+// ---------------------------------------------------------------------------
+// T3160.2.2: Unified O(1) recurrent state-update descriptors & dispatch metadata
+// across Mamba-2, RWKV-7, and LFM3 matching `src/python/engine/stateful_runtime.py`.
+// ---------------------------------------------------------------------------
+
+export type RecurrentFamilyKind = "mamba2" | "rwkv7" | "lfm3";
+
+export const RECURRENT_FAMILY_KINDS: readonly RecurrentFamilyKind[] = ["mamba2", "rwkv7", "lfm3"];
+
+export interface RecurrentBindingSpec {
+  readonly binding: number;
+  readonly name: string;
+  readonly access: "read" | "read_write" | "uniform";
+}
+
+export interface RecurrentStateSpec {
+  readonly familyKind: RecurrentFamilyKind;
+  readonly shaderKey: "MAMBA2_STEP" | "WKV7_STEP" | "SHORT_CONV";
+  readonly stateShaderKey: "CONV_STATE" | null;
+  readonly entryPoint: "main";
+  readonly workgroupSize: number;
+  readonly bindingCount: number;
+  readonly stateBinding: number;
+  readonly paramsU32Len: number;
+  readonly kvCacheBytes: 0;
+  readonly stateLayout: readonly string[];
+  readonly bindings: readonly RecurrentBindingSpec[];
+}
+
+export type RecurrentStepConfig =
+  | {
+      readonly familyKind: "mamba2";
+      readonly nLayers: number;
+      readonly nHeads: number;
+      readonly headDim: number;
+      readonly stateDim: number;
+      readonly nGroups?: number;
+      readonly convKernel?: number;
+    }
+  | {
+      readonly familyKind: "rwkv7";
+      readonly nLayers: number;
+      readonly dim: number;
+      readonly nHeads: number;
+      readonly headDim: number;
+    }
+  | {
+      readonly familyKind: "lfm3";
+      readonly nLayers: number;
+      readonly dim: number;
+      readonly taps: number;
+      readonly at?: number;
+      readonly tokens?: number;
+    };
+
+export interface RecurrentDispatchPlan {
+  readonly familyKind: RecurrentFamilyKind;
+  readonly shaderKey: "MAMBA2_STEP" | "WKV7_STEP" | "SHORT_CONV";
+  readonly stateShaderKey: "CONV_STATE" | null;
+  readonly workgroups: readonly [number, number, number];
+  readonly stateWorkgroups: readonly [number, number, number] | null;
+  readonly params: Uint32Array<ArrayBuffer>;
+  readonly stateBytesPerLayer: number;
+  readonly totalStateBytes: number;
+  readonly kvCacheBytes: 0;
+}
+
+function assertPositiveSafeInt(value: number, label: string): void {
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`${label}: expected positive safe integer, got (${String(value)})`);
+  }
+}
+
+function assertNonNegativeSafeInt(value: number, label: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${label}: expected non-negative safe integer, got (${String(value)})`);
+  }
+}
+
+export function shortConvParams(dim: number, taps: number, at = 0): Uint32Array<ArrayBuffer> {
+  assertPositiveSafeInt(dim, "shortConvParams.dim");
+  assertPositiveSafeInt(taps, "shortConvParams.taps");
+  assertNonNegativeSafeInt(at, "shortConvParams.at");
+  return new Uint32Array([dim, taps, at, 0]);
+}
+
+export function rwkv7StepParams(nHeads: number, headDim: number): Uint32Array<ArrayBuffer> {
+  assertPositiveSafeInt(nHeads, "rwkv7StepParams.nHeads");
+  assertPositiveSafeInt(headDim, "rwkv7StepParams.headDim");
+  return new Uint32Array([nHeads, headDim, 0, 0]);
+}
+
+export const RECURRENT_STATE_SPECS: Readonly<Record<RecurrentFamilyKind, RecurrentStateSpec>> = {
+  mamba2: {
+    familyKind: "mamba2",
+    shaderKey: "MAMBA2_STEP",
+    stateShaderKey: null,
+    entryPoint: "main",
+    workgroupSize: 64,
+    bindingCount: 9,
+    stateBinding: 6,
+    paramsU32Len: 4,
+    kvCacheBytes: 0,
+    stateLayout: ["conv_state", "ssm_state"],
+    bindings: [
+      { binding: 0, name: "x_in", access: "read" },
+      { binding: 1, name: "b_in", access: "read" },
+      { binding: 2, name: "c_in", access: "read" },
+      { binding: 3, name: "dt_in", access: "read" },
+      { binding: 4, name: "a_log", access: "read" },
+      { binding: 5, name: "skip_d", access: "read" },
+      { binding: 6, name: "state", access: "read_write" },
+      { binding: 7, name: "out_buf", access: "read_write" },
+      { binding: 8, name: "p", access: "uniform" },
+    ],
+  },
+  rwkv7: {
+    familyKind: "rwkv7",
+    shaderKey: "WKV7_STEP",
+    stateShaderKey: null,
+    entryPoint: "main",
+    workgroupSize: 64,
+    bindingCount: 9,
+    stateBinding: 0,
+    paramsU32Len: 4,
+    kvCacheBytes: 0,
+    stateLayout: ["att_x_prev", "wkv_state", "ffn_x_prev"],
+    bindings: [
+      { binding: 0, name: "state", access: "read_write" },
+      { binding: 1, name: "w", access: "read" },
+      { binding: 2, name: "kk", access: "read" },
+      { binding: 3, name: "a_vec", access: "read" },
+      { binding: 4, name: "v", access: "read" },
+      { binding: 5, name: "k_tilde", access: "read" },
+      { binding: 6, name: "r", access: "read" },
+      { binding: 7, name: "y", access: "read_write" },
+      { binding: 8, name: "params", access: "uniform" },
+    ],
+  },
+  lfm3: {
+    familyKind: "lfm3",
+    shaderKey: "SHORT_CONV",
+    stateShaderKey: "CONV_STATE",
+    entryPoint: "main",
+    workgroupSize: 64,
+    bindingCount: 6,
+    stateBinding: 2,
+    paramsU32Len: 4,
+    kvCacheBytes: 0,
+    stateLayout: ["conv_state"],
+    bindings: [
+      { binding: 0, name: "mixed", access: "read" },
+      { binding: 1, name: "taps", access: "read" },
+      { binding: 2, name: "rows", access: "read" },
+      { binding: 3, name: "out", access: "read_write" },
+      { binding: 4, name: "conv", access: "uniform" },
+      { binding: 5, name: "step", access: "uniform" },
+    ],
+  },
+};
+
+export function getRecurrentStateSpec(familyKind: RecurrentFamilyKind): RecurrentStateSpec {
+  return RECURRENT_STATE_SPECS[familyKind];
+}
+
+export function recurrentStateBytes(cfg: RecurrentStepConfig): number {
+  assertPositiveSafeInt(cfg.nLayers, "recurrentStateBytes.nLayers");
+  if (cfg.familyKind === "mamba2") {
+    const nGroups = cfg.nGroups ?? 1;
+    const convKernel = cfg.convKernel ?? 4;
+    assertPositiveSafeInt(cfg.nHeads, "recurrentStateBytes.nHeads");
+    assertPositiveSafeInt(cfg.headDim, "recurrentStateBytes.headDim");
+    assertPositiveSafeInt(cfg.stateDim, "recurrentStateBytes.stateDim");
+    assertPositiveSafeInt(nGroups, "recurrentStateBytes.nGroups");
+    assertPositiveSafeInt(convKernel, "recurrentStateBytes.convKernel");
+    if (cfg.nHeads % nGroups !== 0) {
+      throw new Error(`recurrentStateBytes: nHeads (${cfg.nHeads}) must be divisible by nGroups (${nGroups})`);
+    }
+    const dInner = cfg.nHeads * cfg.headDim;
+    const convDim = dInner + 2 * nGroups * cfg.stateDim;
+    const convStateLen = Math.max(0, convKernel - 1);
+    const perLayer = (convStateLen * convDim + dInner * cfg.stateDim) * 4;
+    return cfg.nLayers * perLayer;
+  }
+  if (cfg.familyKind === "rwkv7") {
+    assertPositiveSafeInt(cfg.dim, "recurrentStateBytes.dim");
+    assertPositiveSafeInt(cfg.nHeads, "recurrentStateBytes.nHeads");
+    assertPositiveSafeInt(cfg.headDim, "recurrentStateBytes.headDim");
+    const perLayer = (2 * cfg.dim + cfg.nHeads * cfg.headDim * cfg.headDim) * 4;
+    return cfg.nLayers * perLayer;
+  }
+  assertPositiveSafeInt(cfg.dim, "recurrentStateBytes.dim");
+  assertPositiveSafeInt(cfg.taps, "recurrentStateBytes.taps");
+  const perLayer = Math.max(0, cfg.taps - 1) * cfg.dim * 4;
+  return cfg.nLayers * perLayer;
+}
+
+export function planRecurrentStep(cfg: RecurrentStepConfig): RecurrentDispatchPlan {
+  const spec = RECURRENT_STATE_SPECS[cfg.familyKind];
+  const totalStateBytes = recurrentStateBytes(cfg);
+  const stateBytesPerLayer = totalStateBytes / cfg.nLayers;
+  if (cfg.familyKind === "mamba2") {
+    const nGroups = cfg.nGroups ?? 1;
+    const params = mamba2StepParams(cfg.nHeads, cfg.headDim, cfg.stateDim, nGroups);
+    const totalThreads = cfg.nHeads * cfg.headDim;
+    return {
+      familyKind: "mamba2",
+      shaderKey: "MAMBA2_STEP",
+      stateShaderKey: null,
+      workgroups: [Math.ceil(totalThreads / spec.workgroupSize), 1, 1],
+      stateWorkgroups: null,
+      params,
+      stateBytesPerLayer,
+      totalStateBytes,
+      kvCacheBytes: 0,
+    };
+  }
+  if (cfg.familyKind === "rwkv7") {
+    const params = rwkv7StepParams(cfg.nHeads, cfg.headDim);
+    const totalThreads = cfg.nHeads * cfg.headDim;
+    return {
+      familyKind: "rwkv7",
+      shaderKey: "WKV7_STEP",
+      stateShaderKey: null,
+      workgroups: [Math.ceil(totalThreads / spec.workgroupSize), 1, 1],
+      stateWorkgroups: null,
+      params,
+      stateBytesPerLayer,
+      totalStateBytes,
+      kvCacheBytes: 0,
+    };
+  }
+  const tokens = cfg.tokens ?? 1;
+  assertPositiveSafeInt(tokens, "planRecurrentStep.tokens");
+  const params = shortConvParams(cfg.dim, cfg.taps, cfg.at ?? 0);
+  const xGroups = Math.ceil(cfg.dim / spec.workgroupSize);
+  return {
+    familyKind: "lfm3",
+    shaderKey: "SHORT_CONV",
+    stateShaderKey: "CONV_STATE",
+    workgroups: [xGroups, tokens, 1],
+    stateWorkgroups: [xGroups, 1, 1],
+    params,
+    stateBytesPerLayer,
+    totalStateBytes,
+    kvCacheBytes: 0,
+  };
+}

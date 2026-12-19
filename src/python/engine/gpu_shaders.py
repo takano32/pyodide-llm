@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Final, TypeGuard
+from typing import Any, Final, TypeGuard, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -43,7 +43,7 @@ def _validate_positive_int(value: object, name: str) -> int:
 
 def _as_numeric_f32(values: object, name: str) -> npt.NDArray[np.float32]:
     if values is None or isinstance(values, (bool, str, bytes, bytearray, memoryview)):
-        raise ValueError(f"{name} must be a numeric array-like, got {type(values).__name__}.")
+        raise ValueError(f"{name} must be a numeric array-like, got {type(cast(object, values)).__name__}.")
     arr = np.asarray(values)
     if arr.dtype == np.bool_ or not (
         np.issubdtype(arr.dtype, np.floating) or np.issubdtype(arr.dtype, np.integer)
@@ -52,9 +52,9 @@ def _as_numeric_f32(values: object, name: str) -> npt.NDArray[np.float32]:
     return arr.astype(np.float32, copy=False)
 
 
-def _as_int_range(values: object, name: str, lo: int, hi: int, target_dtype: npt.DTypeLike) -> np.ndarray:
+def _as_int_range(values: object, name: str, lo: int, hi: int, target_dtype: npt.DTypeLike) -> npt.NDArray[Any]:
     if values is None or isinstance(values, (bool, str, bytes, bytearray, memoryview)):
-        raise ValueError(f"{name} must be an integer array-like, got {type(values).__name__}.")
+        raise ValueError(f"{name} must be an integer array-like, got {type(cast(object, values)).__name__}.")
     arr = np.asarray(values)
     if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.integer):
         raise ValueError(f"{name} must have integer dtype, got {arr.dtype}.")
@@ -65,7 +65,8 @@ def _as_int_range(values: object, name: str, lo: int, hi: int, target_dtype: npt
 
 def load_static_wgsl_catalog(wgsl_dir: Path | str) -> list[tuple[str, str]]:
     """Load all static .wgsl files in deterministic sorted order."""
-    if not isinstance(wgsl_dir, (Path, str)):
+    raw_wgsl_dir = cast(object, wgsl_dir)
+    if not isinstance(raw_wgsl_dir, (Path, str)):
         raise TypeError(f"wgsl_dir must be a Path or str, got {type(wgsl_dir).__name__}.")
     root = Path(wgsl_dir)
     if not root.exists():
@@ -92,20 +93,24 @@ def load_static_wgsl_catalog(wgsl_dir: Path | str) -> list[tuple[str, str]]:
 
 def wgsl_catalog_digest(entries: Sequence[tuple[str, str]]) -> str:
     """Order-sensitive SHA-256 digest of (name, wgsl_source) pairs."""
-    if not isinstance(entries, Sequence) or isinstance(entries, (str, bytes, bytearray)):
+    raw_entries = cast(object, entries)
+    if not isinstance(raw_entries, Sequence) or isinstance(raw_entries, (str, bytes, bytearray)):
         raise TypeError(f"entries must be a sequence of (name, source) pairs, got {type(entries).__name__}.")
     h = hashlib.sha256()
     for item in entries:
+        raw_item = cast(object, item)
         if (
-            not isinstance(item, Sequence)
-            or isinstance(item, (str, bytes, bytearray))
+            not isinstance(raw_item, Sequence)
+            or isinstance(raw_item, (str, bytes, bytearray))
             or len(item) != 2
         ):
             raise ValueError(f"Each catalog entry must be a (name, source) pair, got {item!r}.")
         name, src = item[0], item[1]
-        if not isinstance(name, str) or not name.strip():
+        raw_name = cast(object, name)
+        if not isinstance(raw_name, str) or not raw_name.strip():
             raise ValueError(f"WGSL entry name must be a non-empty string, got {name!r}.")
-        if not isinstance(src, str):
+        raw_src = cast(object, src)
+        if not isinstance(raw_src, str):
             raise ValueError(f"WGSL entry source for {name!r} must be a string, got {type(src).__name__}.")
         if "\x00" in name or "\x00" in src:
             raise ValueError(f"WGSL entry {name!r} must not contain NUL bytes.")

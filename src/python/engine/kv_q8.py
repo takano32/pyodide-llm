@@ -1,11 +1,12 @@
 # engine/kv_q8.py (T1200 / T909.1): Q8_0 KV cache quantization, packing, and memory estimation.
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
+from numpy.typing import NDArray
 
-KvMode = Literal["fp32", "fp16", "q8_0"]
+KvMode = Literal["fp32", "fp16", "q8_0", "q4_0"]
 
 Q8_0_BLOCK_SIZE = 32
 # GGML Q8_0 packed block layout: 2-byte float16 scale (d) + 32 int8 quants (qs) = 34 bytes / 32 elements.
@@ -13,7 +14,7 @@ Q8_0_BLOCK_BYTES = 2 + Q8_0_BLOCK_SIZE
 Q8_0_BYTES_PER_ELEM = Q8_0_BLOCK_BYTES / Q8_0_BLOCK_SIZE  # 1.0625 bytes/element (46.875% smaller than FP16)
 
 
-def quantize_q8_0(x: np.ndarray, block_size: int = Q8_0_BLOCK_SIZE) -> tuple[np.ndarray, np.ndarray]:
+def quantize_q8_0(x: NDArray[Any], block_size: int = Q8_0_BLOCK_SIZE) -> tuple[NDArray[Any], NDArray[Any]]:
     """Quantize a float array along its last axis into block-wise symmetric Q8_0 (int8 quants, float16 scales).
 
     If the last dimension is not a multiple of `block_size`, zero-padding is applied on the right so
@@ -47,10 +48,10 @@ def quantize_q8_0(x: np.ndarray, block_size: int = Q8_0_BLOCK_SIZE) -> tuple[np.
 
 
 def dequantize_q8_0(
-    quants: np.ndarray,
-    scales: np.ndarray,
+    quants: NDArray[Any],
+    scales: NDArray[Any],
     out_dim: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize block-wise Q8_0 `(quants: int8, scales: float16)` back to `float32`."""
     q_arr = np.asarray(quants, dtype=np.int8)
     s_arr = np.asarray(scales, dtype=np.float16).astype(np.float32)
@@ -62,7 +63,7 @@ def dequantize_q8_0(
     return np.ascontiguousarray(restored, dtype=np.float32)
 
 
-def pack_q8_0_bytes(x: np.ndarray, block_size: int = Q8_0_BLOCK_SIZE) -> bytes:
+def pack_q8_0_bytes(x: NDArray[Any], block_size: int = Q8_0_BLOCK_SIZE) -> bytes:
     """Pack float array into contiguous GGML-style Q8_0 bytes: [f16 scale (2B) | block_size * int8] per block."""
     quants, scales = quantize_q8_0(x, block_size=block_size)
     n_total_blocks = int(scales.size)
@@ -76,7 +77,7 @@ def unpack_q8_0_bytes(
     raw: bytes | bytearray | memoryview,
     shape: tuple[int, ...],
     block_size: int = Q8_0_BLOCK_SIZE,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Unpack contiguous GGML-style Q8_0 bytes back into a `float32` array of `shape`."""
     if not shape:
         raise ValueError("shape must be non-empty")
@@ -112,6 +113,11 @@ def kv_cache_bytes_estimate(
     elif mode == "q8_0":
         n_blocks = (head_size + block_size - 1) // block_size
         per_vec = n_blocks * (2 + block_size)
+    elif mode == "q4_0":
+        if block_size <= 0 or (block_size % 2) != 0:
+            raise ValueError(f"q4_0 block_size must be a positive even integer, got {block_size}")
+        n_blocks = (head_size + block_size - 1) // block_size
+        per_vec = n_blocks * (2 + block_size // 2)
     else:
         raise ValueError(f"unsupported KV mode: {mode!r}")
     return 2 * n_layers * n_kv_heads * seq_len * per_vec
@@ -146,6 +152,11 @@ def hybrid_kv_cache_bytes_estimate(
     elif mode == "q8_0":
         n_blocks = (head_size + block_size - 1) // block_size if head_size > 0 else 0
         per_vec = n_blocks * (2 + block_size)
+    elif mode == "q4_0":
+        if block_size <= 0 or (block_size % 2) != 0:
+            raise ValueError(f"q4_0 block_size must be a positive even integer, got {block_size}")
+        n_blocks = (head_size + block_size - 1) // block_size if head_size > 0 else 0
+        per_vec = n_blocks * (2 + block_size // 2)
     else:
         raise ValueError(f"unsupported KV mode: {mode!r}")
 

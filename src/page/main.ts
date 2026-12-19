@@ -20,13 +20,14 @@ import { mountLocaleToggle, t } from "./i18n.ts";
 import { mountAudioInputUI } from "./audio.ts";
 import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mountThemeColorSync, mountViewportKeyboardUI } from "./mobile-ui.ts";
 import { select } from "./dom.ts";
+import { getDomElement } from "./dom-registry.ts";
 
 void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
 mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 void mountEphemeralStorageBanner(document.querySelector("header"));
 mountLocaleToggle(document.querySelector("header"));
-const clearBtn = document.getElementById("clear");
+const clearBtn = getDomElement("clear");
 if (clearBtn && !clearBtn.getAttribute("aria-label")) clearBtn.setAttribute("aria-label", t("chat.clear"));
 mountAttachSheetUI();
 mountLoadStatsPopover();
@@ -67,6 +68,7 @@ void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());
 void import("./context-meter.ts").then(({ mountContextMeterUI }) => mountContextMeterUI());
 void import("./shortcuts.ts").then(({ mountKeyboardShortcuts }) => mountKeyboardShortcuts());
 void import("./branches.ts").then(({ mountBranchesAndTemplatesUI }) => mountBranchesAndTemplatesUI());
+void import("./thermal-badge.ts").then(({ mountThermalBadgeUI }) => mountThermalBadgeUI());
 
 // T1014: Load settings-only management modules on first #settings open / trigger click.
 let managementPanelsLoaded = false;
@@ -91,7 +93,7 @@ const loadManagementPanels = (): void => {
       const rec = ev.detail;
       if (typeof rec.call_id !== "string" || typeof rec.name !== "string" || typeof rec.ok !== "boolean") return;
       const args = rec.arguments && typeof rec.arguments === "object" ? rec.arguments : {};
-      const host = document.getElementById("chat");
+      const host = getDomElement("chat");
       if (host) {
         host.append(
           renderToolCallCard(document, {
@@ -108,8 +110,8 @@ const loadManagementPanels = (): void => {
   });
   void import("./public-api.ts").then(({ mountMarianTranslationUI }) => mountMarianTranslationUI());
 };
-const settingsEl = document.getElementById("settings");
-const settingsOpenBtn = document.getElementById("settings-open");
+const settingsEl = getDomElement("settings");
+const settingsOpenBtn = getDomElement("settings-open");
 if (settingsEl) {
   settingsEl.addEventListener("beforetoggle", loadManagementPanels, { once: true });
 }
@@ -127,13 +129,13 @@ const loadAttachmentPanels = (): void => {
   attachmentPanelsLoaded = true;
   void import("./rag-panel.ts").then(({ mountRagPanelUI }) => mountRagPanelUI());
   void import("./asr-panel.ts").then(({ mountAsrPanelUI }) => {
-    const host = document.getElementById("attach-sheet") ?? document.getElementById("settings");
+    const host = getDomElement("attach-sheet") ?? getDomElement("settings");
     if (host) mountAsrPanelUI(host);
   });
 };
-const attachSheetEl = document.getElementById("attach-sheet");
-const attachOpenBtn = document.getElementById("attach-open");
-const ragFileEl = document.getElementById("rag-file");
+const attachSheetEl = getDomElement("attach-sheet");
+const attachOpenBtn = getDomElement("attach-open");
+const ragFileEl = getDomElement("rag-file");
 if (attachSheetEl) {
   attachSheetEl.addEventListener("beforetoggle", loadAttachmentPanels, { once: true });
 }
@@ -174,7 +176,7 @@ void import("../models/catalog-cache.ts").then(({ fetchCatalogIndexSWR, schedule
   }
 });
 void import("./chat-windowing.ts").then(({ computeChatWindow, DEFAULT_WINDOW_CONFIG, expandChatWindow }) => {
-  const transcript = document.getElementById("chat");
+  const transcript = getDomElement("chat");
   if (!transcript) return;
   let expandedCount = 0;
   let updatingWindow = false;

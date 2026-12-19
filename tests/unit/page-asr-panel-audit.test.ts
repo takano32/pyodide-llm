@@ -37,15 +37,19 @@ describe("src/page/asr-panel.ts audit (T2003)", () => {
   });
 
   it("satisfies ARIA, keyboard, mobile-375px, XSS-safety, and Blob URL cleanup invariants", () => {
-    // Accessible landmark, live status region, native label + file input, and native button controls
-    expect(SOURCE).toContain('<section class="asr-panel" aria-label="Offline speech transcription">');
-    expect(SOURCE).toContain('role="status"');
-    expect(SOURCE).toContain('<label class="asr-dropzone" id="asr-dropzone">');
-    expect(SOURCE).toContain('<input id="asr-file-input" type="file" accept="audio/*" />');
-    expect(SOURCE).toContain('<button type="button" id="asr-record-btn">');
-    expect(SOURCE).toContain('<button type="button" id="asr-download-srt" disabled>');
-    expect(SOURCE).toContain('<button type="button" id="asr-download-vtt" disabled>');
-    expect(SOURCE).toContain('<button type="button" id="asr-translate-subtitles" disabled>');
+    // Accessible landmark, live status region, native label + file input, and native button controls (pure DOM, zero innerHTML)
+    expect(SOURCE).not.toMatch(/\.innerHTML\s*=/);
+    expect(SOURCE).toContain('document.createElement("section")');
+    expect(SOURCE).toContain('section.className = "asr-panel"');
+    expect(SOURCE).toContain('section.setAttribute("aria-label", "Offline speech transcription")');
+    expect(SOURCE).toContain('statusEl.setAttribute("role", "status")');
+    expect(SOURCE).toContain('dropzone.id = "asr-dropzone"');
+    expect(SOURCE).toContain('fileInput.id = "asr-file-input"');
+    expect(SOURCE).toContain('fileInput.accept = "audio/*"');
+    expect(SOURCE).toContain('recordBtn.id = "asr-record-btn"');
+    expect(SOURCE).toContain('srtBtn.id = "asr-download-srt"');
+    expect(SOURCE).toContain('vttBtn.id = "asr-download-vtt"');
+    expect(SOURCE).toContain('translateBtn.id = "asr-translate-subtitles"');
 
     // Mobile 375px: no hardcoded wide inline pixel widths or fixed horizontal dimensions in markup
     expect(SOURCE).not.toMatch(/style\s*=\s*["'][^"']*(?:width|min-width)\s*:\s*\d+px/i);

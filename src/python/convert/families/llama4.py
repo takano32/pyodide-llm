@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from convert.families.family import refuse
 from convert.families.llama import GGUF_LAYER, GGUF_NAMES, LLAMA, check, gguf_config
@@ -118,10 +119,12 @@ def resolve_nope_layers(config: Mapping[str, Any], n_layers: int) -> list[bool]:
     - Otherwise `no_rope_layer_interval` (default 4): every interval-th layer `(i + 1) % interval == 0` is NoPE.
     """
     raw = config.get("no_rope_layers")
-    if isinstance(raw, (list, tuple)) and len(raw) > 0:
-        if len(raw) != n_layers:
-            refuse(f"Llama 4 no_rope_layers length {len(raw)} != num_hidden_layers {n_layers}")
-        return [not bool(v) for v in raw]
+    if isinstance(raw, (list, tuple)):
+        raw_seq = cast(list[Any] | tuple[Any, ...], raw)
+        if len(raw_seq) > 0:
+            if len(raw_seq) != n_layers:
+                refuse(f"Llama 4 no_rope_layers length {len(raw_seq)} != num_hidden_layers {n_layers}")
+            return [not bool(v) for v in raw_seq]
     interval = int(config.get("no_rope_layer_interval", 4))
     if interval <= 0:
         return [False] * n_layers
@@ -131,11 +134,13 @@ def resolve_nope_layers(config: Mapping[str, Any], n_layers: int) -> list[bool]:
 def resolve_moe_layers(config: Mapping[str, Any], n_layers: int) -> list[bool]:
     """Resolve per-layer MoE flags from `moe_layers` or `interleave_moe_layer_step` (default 1 = all MoE)."""
     raw = config.get("moe_layers")
-    if isinstance(raw, (list, tuple)) and len(raw) > 0:
-        if all(isinstance(v, bool) for v in raw) and len(raw) == n_layers:
-            return [bool(v) for v in raw]
-        idx_set = {int(v) for v in raw}
-        return [i in idx_set for i in range(n_layers)]
+    if isinstance(raw, (list, tuple)):
+        raw_seq = cast(list[Any] | tuple[Any, ...], raw)
+        if len(raw_seq) > 0:
+            if all(isinstance(v, bool) for v in raw_seq) and len(raw_seq) == n_layers:
+                return [bool(v) for v in raw_seq]
+            idx_set = {int(v) for v in raw_seq}
+            return [i in idx_set for i in range(n_layers)]
     step = int(config.get("interleave_moe_layer_step", 1))
     if step <= 0:
         return [False] * n_layers
@@ -204,34 +209,24 @@ def extract_llama4_config(config: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _pick_tensor(tensors: Mapping[str, np.ndarray], candidates: tuple[str, ...]) -> np.ndarray | None:
+def _pick_tensor(tensors: Mapping[str, NDArray[Any]], candidates: tuple[str, ...]) -> NDArray[Any] | None:
     for name in candidates:
         if name in tensors:
             return np.ascontiguousarray(tensors[name], dtype=np.float32)
     return None
 
 
-def convert_llama4_layer_weights(
-    tensors: Mapping[str, np.ndarray],
-    llama4_cfg: Mapping[str, Any],
+def _extract_llama4_attention_weights(
+    tensors: Mapping[str, NDArray[Any]],
     *,
-    layer_idx: int = 0,
+    dim: int,
+    n_heads: int,
+    n_kv_heads: int,
+    head_dim: int,
+    layer_idx: int,
+    hf: str,
+    gguf: str,
 ) -> dict[str, Any]:
-    """Convert one Llama 4 layer's attention (iRoPE/Chunked) and Shared+Routed MoE weights into canonical tensors."""
-    dim = int(llama4_cfg["dim"])
-    n_heads = int(llama4_cfg["n_heads"])
-    n_kv_heads = int(llama4_cfg["n_kv_heads"])
-    head_dim = int(llama4_cfg["head_dim"])
-    n_experts = int(llama4_cfg["n_experts"])
-    expert_dim = int(llama4_cfg["expert_dim"])
-    shared_dim = int(llama4_cfg["shared_dim"])
-    dense_dim = int(llama4_cfg["dense_dim"])
-    is_nope = bool(llama4_cfg["nope_layers"][layer_idx])
-    is_moe = bool(llama4_cfg["moe_layers"][layer_idx])
-
-    hf = f"model.layers.{layer_idx}."
-    gguf = f"blk.{layer_idx}."
-
     att_norm = _pick_tensor(tensors, (f"{hf}input_layernorm.weight", f"{gguf}attn_norm.weight", "input_layernorm.weight"))
     ffn_norm = _pick_tensor(
         tensors,
@@ -258,11 +253,7 @@ def convert_llama4_layer_weights(
     if wo.shape != (dim, n_heads * head_dim):
         raise ValueError(f"o_proj shape {wo.shape} != {(dim, n_heads * head_dim)}")
 
-    out: dict[str, Any] = {
-        "layer_idx": layer_idx,
-        "is_nope": is_nope,
-        "is_moe": is_moe,
-        "chunk_size": None if is_nope else int(llama4_cfg["attention_chunk_size"]),
+    return {
         "att_norm": att_norm,
         "ffn_norm": ffn_norm,
         "wq": wq,
@@ -271,157 +262,255 @@ def convert_llama4_layer_weights(
         "wo": wo,
     }
 
-    if is_moe:
-        router = _pick_tensor(
-            tensors,
-            (
-                f"{hf}feed_forward.router.weight",
-                f"{hf}mlp.gate.weight",
-                f"{gguf}ffn_gate_inp.weight",
-                "router.weight",
-            ),
-        )
-        if router is None:
-            raise KeyError(f"Missing MoE router weight for Llama 4 layer {layer_idx}")
-        if router.shape != (n_experts, dim):
-            raise ValueError(f"router shape {router.shape} != {(n_experts, dim)}")
 
-        # Routed experts: fused 3D, HF Llama 4 gate_up_proj, or split per-expert tensors
-        fused_gate_up = _pick_tensor(
-            tensors,
-            (f"{hf}feed_forward.experts.gate_up_proj", f"{hf}feed_forward.experts.gate_up_proj.weight"),
-        )
-        fused_down = _pick_tensor(
-            tensors,
-            (
-                f"{hf}feed_forward.experts.down_proj",
-                f"{hf}feed_forward.experts.down_proj.weight",
-                f"{hf}mlp.experts.down_proj.weight",
-                f"{gguf}ffn_down_exps.weight",
-            ),
-        )
-        if fused_gate_up is not None and fused_down is not None:
-            # HF Llama4TextExperts stores gate_up_proj as (n_experts, dim, 2 * expert_dim) or (n_experts, 2 * expert_dim, dim)
-            if fused_gate_up.shape == (n_experts, dim, 2 * expert_dim):
-                fused_gate_up = np.ascontiguousarray(np.swapaxes(fused_gate_up, 1, 2), dtype=np.float32)
-            if fused_gate_up.shape != (n_experts, 2 * expert_dim, dim):
-                raise ValueError(f"gate_up_proj shape {fused_gate_up.shape} != {(n_experts, 2 * expert_dim, dim)}")
-            expert_w1 = np.ascontiguousarray(fused_gate_up[:, :expert_dim, :], dtype=np.float32)
-            expert_w3 = np.ascontiguousarray(fused_gate_up[:, expert_dim:, :], dtype=np.float32)
-            if fused_down.shape == (n_experts, expert_dim, dim):
-                fused_down = np.ascontiguousarray(np.swapaxes(fused_down, 1, 2), dtype=np.float32)
-            if fused_down.shape != (n_experts, dim, expert_dim):
-                raise ValueError(f"down_proj shape {fused_down.shape} != {(n_experts, dim, expert_dim)}")
-            expert_w2 = fused_down
-        else:
-            fused_w1 = _pick_tensor(
-                tensors,
-                (f"{hf}feed_forward.experts.gate_proj.weight", f"{hf}mlp.experts.gate_proj.weight", f"{gguf}ffn_gate_exps.weight"),
-            )
-            fused_w3 = _pick_tensor(
-                tensors,
-                (f"{hf}feed_forward.experts.up_proj.weight", f"{hf}mlp.experts.up_proj.weight", f"{gguf}ffn_up_exps.weight"),
-            )
-            if fused_w1 is not None and fused_w3 is not None and fused_down is not None:
-                expert_w1 = fused_w1
-                expert_w2 = fused_down
-                expert_w3 = fused_w3
-            else:
-                w1_list: list[np.ndarray] = []
-                w2_list: list[np.ndarray] = []
-                w3_list: list[np.ndarray] = []
-                for e in range(n_experts):
-                    ew1 = _pick_tensor(
-                        tensors,
-                        (
-                            f"{hf}feed_forward.experts.{e}.gate_proj.weight",
-                            f"{hf}mlp.experts.{e}.gate_proj.weight",
-                        ),
-                    )
-                    ew2 = _pick_tensor(
-                        tensors,
-                        (
-                            f"{hf}feed_forward.experts.{e}.down_proj.weight",
-                            f"{hf}mlp.experts.{e}.down_proj.weight",
-                        ),
-                    )
-                    ew3 = _pick_tensor(
-                        tensors,
-                        (
-                            f"{hf}feed_forward.experts.{e}.up_proj.weight",
-                            f"{hf}mlp.experts.{e}.up_proj.weight",
-                        ),
-                    )
-                    if ew1 is None or ew2 is None or ew3 is None:
-                        raise KeyError(f"Missing routed expert {e} weights for Llama 4 layer {layer_idx}")
-                    w1_list.append(ew1)
-                    w2_list.append(ew2)
-                    w3_list.append(ew3)
-                expert_w1 = np.ascontiguousarray(np.stack(w1_list, axis=0), dtype=np.float32)
-                expert_w2 = np.ascontiguousarray(np.stack(w2_list, axis=0), dtype=np.float32)
-                expert_w3 = np.ascontiguousarray(np.stack(w3_list, axis=0), dtype=np.float32)
-
-        if expert_w1.shape != (n_experts, expert_dim, dim):
-            raise ValueError(f"expert_w1 shape {expert_w1.shape} != {(n_experts, expert_dim, dim)}")
-        if expert_w2.shape != (n_experts, dim, expert_dim):
-            raise ValueError(f"expert_w2 shape {expert_w2.shape} != {(n_experts, dim, expert_dim)}")
-        if expert_w3.shape != (n_experts, expert_dim, dim):
-            raise ValueError(f"expert_w3 shape {expert_w3.shape} != {(n_experts, expert_dim, dim)}")
-
-        shared_w1 = _pick_tensor(
-            tensors,
-            (
-                f"{hf}feed_forward.shared_expert.gate_proj.weight",
-                f"{hf}mlp.shared_expert.gate_proj.weight",
-                f"{gguf}ffn_gate_shexp.weight",
-            ),
-        )
-        shared_w2 = _pick_tensor(
-            tensors,
-            (
-                f"{hf}feed_forward.shared_expert.down_proj.weight",
-                f"{hf}mlp.shared_expert.down_proj.weight",
-                f"{gguf}ffn_down_shexp.weight",
-            ),
-        )
-        shared_w3 = _pick_tensor(
-            tensors,
-            (
-                f"{hf}feed_forward.shared_expert.up_proj.weight",
-                f"{hf}mlp.shared_expert.up_proj.weight",
-                f"{gguf}ffn_up_shexp.weight",
-            ),
-        )
-        if shared_w1 is None or shared_w2 is None or shared_w3 is None:
-            raise KeyError(f"Missing shared expert weights for Llama 4 layer {layer_idx}")
-        if shared_w1.shape != (shared_dim, dim) or shared_w2.shape != (dim, shared_dim) or shared_w3.shape != (shared_dim, dim):
-            raise ValueError(f"Shared expert shapes invalid at layer {layer_idx}")
-
-        out.update({
-            "router_weight": router,
-            "expert_w1": expert_w1,
-            "expert_w2": expert_w2,
-            "expert_w3": expert_w3,
-            "shared_w1": shared_w1,
-            "shared_w2": shared_w2,
-            "shared_w3": shared_w3,
-        })
+def _extract_llama4_routed_experts(
+    tensors: Mapping[str, NDArray[Any]],
+    *,
+    hf: str,
+    gguf: str,
+    layer_idx: int,
+    n_experts: int,
+    expert_dim: int,
+    dim: int,
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
+    fused_gate_up = _pick_tensor(
+        tensors,
+        (f"{hf}feed_forward.experts.gate_up_proj", f"{hf}feed_forward.experts.gate_up_proj.weight"),
+    )
+    fused_down = _pick_tensor(
+        tensors,
+        (
+            f"{hf}feed_forward.experts.down_proj",
+            f"{hf}feed_forward.experts.down_proj.weight",
+            f"{hf}mlp.experts.down_proj.weight",
+            f"{gguf}ffn_down_exps.weight",
+        ),
+    )
+    if fused_gate_up is not None and fused_down is not None:
+        # HF Llama4TextExperts stores gate_up_proj as (n_experts, dim, 2 * expert_dim) or (n_experts, 2 * expert_dim, dim)
+        if fused_gate_up.shape == (n_experts, dim, 2 * expert_dim):
+            fused_gate_up = np.ascontiguousarray(np.swapaxes(fused_gate_up, 1, 2), dtype=np.float32)
+        if fused_gate_up.shape != (n_experts, 2 * expert_dim, dim):
+            raise ValueError(f"gate_up_proj shape {fused_gate_up.shape} != {(n_experts, 2 * expert_dim, dim)}")
+        expert_w1 = np.ascontiguousarray(fused_gate_up[:, :expert_dim, :], dtype=np.float32)
+        expert_w3 = np.ascontiguousarray(fused_gate_up[:, expert_dim:, :], dtype=np.float32)
+        if fused_down.shape == (n_experts, expert_dim, dim):
+            fused_down = np.ascontiguousarray(np.swapaxes(fused_down, 1, 2), dtype=np.float32)
+        if fused_down.shape != (n_experts, dim, expert_dim):
+            raise ValueError(f"down_proj shape {fused_down.shape} != {(n_experts, dim, expert_dim)}")
+        expert_w2 = fused_down
     else:
-        w1 = _pick_tensor(tensors, (f"{hf}feed_forward.gate_proj.weight", f"{hf}mlp.gate_proj.weight", f"{gguf}ffn_gate.weight"))
-        w2 = _pick_tensor(tensors, (f"{hf}feed_forward.down_proj.weight", f"{hf}mlp.down_proj.weight", f"{gguf}ffn_down.weight"))
-        w3 = _pick_tensor(tensors, (f"{hf}feed_forward.up_proj.weight", f"{hf}mlp.up_proj.weight", f"{gguf}ffn_up.weight"))
-        if w1 is None or w2 is None or w3 is None:
-            raise KeyError(f"Missing dense FFN weights for Llama 4 layer {layer_idx}")
-        if w1.shape != (dense_dim, dim) or w2.shape != (dim, dense_dim) or w3.shape != (dense_dim, dim):
-            raise ValueError(f"Dense FFN shapes invalid at layer {layer_idx}")
-        out.update({"w1": w1, "w2": w2, "w3": w3})
+        fused_w1 = _pick_tensor(
+            tensors,
+            (f"{hf}feed_forward.experts.gate_proj.weight", f"{hf}mlp.experts.gate_proj.weight", f"{gguf}ffn_gate_exps.weight"),
+        )
+        fused_w3 = _pick_tensor(
+            tensors,
+            (f"{hf}feed_forward.experts.up_proj.weight", f"{hf}mlp.experts.up_proj.weight", f"{gguf}ffn_up_exps.weight"),
+        )
+        if fused_w1 is not None and fused_w3 is not None and fused_down is not None:
+            expert_w1, expert_w2, expert_w3 = fused_w1, fused_down, fused_w3
+        else:
+            expert_w1, expert_w2, expert_w3 = _stack_split_llama4_experts(tensors, hf, layer_idx, n_experts)
+
+    if expert_w1.shape != (n_experts, expert_dim, dim):
+        raise ValueError(f"expert_w1 shape {expert_w1.shape} != {(n_experts, expert_dim, dim)}")
+    if expert_w2.shape != (n_experts, dim, expert_dim):
+        raise ValueError(f"expert_w2 shape {expert_w2.shape} != {(n_experts, dim, expert_dim)}")
+    if expert_w3.shape != (n_experts, expert_dim, dim):
+        raise ValueError(f"expert_w3 shape {expert_w3.shape} != {(n_experts, expert_dim, dim)}")
+    return expert_w1, expert_w2, expert_w3
+
+
+def _stack_split_llama4_experts(
+    tensors: Mapping[str, NDArray[Any]],
+    hf: str,
+    layer_idx: int,
+    n_experts: int,
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
+    w1_list: list[NDArray[Any]] = []
+    w2_list: list[NDArray[Any]] = []
+    w3_list: list[NDArray[Any]] = []
+    for e in range(n_experts):
+        ew1 = _pick_tensor(
+            tensors,
+            (f"{hf}feed_forward.experts.{e}.gate_proj.weight", f"{hf}mlp.experts.{e}.gate_proj.weight"),
+        )
+        ew2 = _pick_tensor(
+            tensors,
+            (f"{hf}feed_forward.experts.{e}.down_proj.weight", f"{hf}mlp.experts.{e}.down_proj.weight"),
+        )
+        ew3 = _pick_tensor(
+            tensors,
+            (f"{hf}feed_forward.experts.{e}.up_proj.weight", f"{hf}mlp.experts.{e}.up_proj.weight"),
+        )
+        if ew1 is None or ew2 is None or ew3 is None:
+            raise KeyError(f"Missing routed expert {e} weights for Llama 4 layer {layer_idx}")
+        w1_list.append(ew1)
+        w2_list.append(ew2)
+        w3_list.append(ew3)
+    return (
+        np.ascontiguousarray(np.stack(w1_list, axis=0), dtype=np.float32),
+        np.ascontiguousarray(np.stack(w2_list, axis=0), dtype=np.float32),
+        np.ascontiguousarray(np.stack(w3_list, axis=0), dtype=np.float32),
+    )
+
+
+def _extract_llama4_moe_weights(
+    tensors: Mapping[str, NDArray[Any]],
+    *,
+    hf: str,
+    gguf: str,
+    layer_idx: int,
+    dim: int,
+    n_experts: int,
+    expert_dim: int,
+    shared_dim: int,
+) -> dict[str, Any]:
+    router = _pick_tensor(
+        tensors,
+        (
+            f"{hf}feed_forward.router.weight",
+            f"{hf}mlp.gate.weight",
+            f"{gguf}ffn_gate_inp.weight",
+            "router.weight",
+        ),
+    )
+    if router is None:
+        raise KeyError(f"Missing MoE router weight for Llama 4 layer {layer_idx}")
+    if router.shape != (n_experts, dim):
+        raise ValueError(f"router shape {router.shape} != {(n_experts, dim)}")
+
+    expert_w1, expert_w2, expert_w3 = _extract_llama4_routed_experts(
+        tensors,
+        hf=hf,
+        gguf=gguf,
+        layer_idx=layer_idx,
+        n_experts=n_experts,
+        expert_dim=expert_dim,
+        dim=dim,
+    )
+
+    shared_w1 = _pick_tensor(
+        tensors,
+        (
+            f"{hf}feed_forward.shared_expert.gate_proj.weight",
+            f"{hf}mlp.shared_expert.gate_proj.weight",
+            f"{gguf}ffn_gate_shexp.weight",
+        ),
+    )
+    shared_w2 = _pick_tensor(
+        tensors,
+        (
+            f"{hf}feed_forward.shared_expert.down_proj.weight",
+            f"{hf}mlp.shared_expert.down_proj.weight",
+            f"{gguf}ffn_down_shexp.weight",
+        ),
+    )
+    shared_w3 = _pick_tensor(
+        tensors,
+        (
+            f"{hf}feed_forward.shared_expert.up_proj.weight",
+            f"{hf}mlp.shared_expert.up_proj.weight",
+            f"{gguf}ffn_up_shexp.weight",
+        ),
+    )
+    if shared_w1 is None or shared_w2 is None or shared_w3 is None:
+        raise KeyError(f"Missing shared expert weights for Llama 4 layer {layer_idx}")
+    if shared_w1.shape != (shared_dim, dim) or shared_w2.shape != (dim, shared_dim) or shared_w3.shape != (shared_dim, dim):
+        raise ValueError(f"Shared expert shapes invalid at layer {layer_idx}")
+
+    return {
+        "router_weight": router,
+        "expert_w1": expert_w1,
+        "expert_w2": expert_w2,
+        "expert_w3": expert_w3,
+        "shared_w1": shared_w1,
+        "shared_w2": shared_w2,
+        "shared_w3": shared_w3,
+    }
+
+
+def _extract_llama4_dense_ffn_weights(
+    tensors: Mapping[str, NDArray[Any]],
+    *,
+    hf: str,
+    gguf: str,
+    layer_idx: int,
+    dim: int,
+    dense_dim: int,
+) -> dict[str, Any]:
+    w1 = _pick_tensor(tensors, (f"{hf}feed_forward.gate_proj.weight", f"{hf}mlp.gate_proj.weight", f"{gguf}ffn_gate.weight"))
+    w2 = _pick_tensor(tensors, (f"{hf}feed_forward.down_proj.weight", f"{hf}mlp.down_proj.weight", f"{gguf}ffn_down.weight"))
+    w3 = _pick_tensor(tensors, (f"{hf}feed_forward.up_proj.weight", f"{hf}mlp.up_proj.weight", f"{gguf}ffn_up.weight"))
+    if w1 is None or w2 is None or w3 is None:
+        raise KeyError(f"Missing dense FFN weights for Llama 4 layer {layer_idx}")
+    if w1.shape != (dense_dim, dim) or w2.shape != (dim, dense_dim) or w3.shape != (dense_dim, dim):
+        raise ValueError(f"Dense FFN shapes invalid at layer {layer_idx}")
+    return {"w1": w1, "w2": w2, "w3": w3}
+
+
+def convert_llama4_layer_weights(
+    tensors: Mapping[str, NDArray[Any]],
+    llama4_cfg: Mapping[str, Any],
+    *,
+    layer_idx: int = 0,
+) -> dict[str, Any]:
+    """Convert one Llama 4 layer's attention (iRoPE/Chunked) and Shared+Routed MoE weights into canonical tensors."""
+    dim = int(llama4_cfg["dim"])
+    is_nope = bool(llama4_cfg["nope_layers"][layer_idx])
+    is_moe = bool(llama4_cfg["moe_layers"][layer_idx])
+    hf = f"model.layers.{layer_idx}."
+    gguf = f"blk.{layer_idx}."
+
+    out: dict[str, Any] = {
+        "layer_idx": layer_idx,
+        "is_nope": is_nope,
+        "is_moe": is_moe,
+        "chunk_size": None if is_nope else int(llama4_cfg["attention_chunk_size"]),
+        **_extract_llama4_attention_weights(
+            tensors,
+            dim=dim,
+            n_heads=int(llama4_cfg["n_heads"]),
+            n_kv_heads=int(llama4_cfg["n_kv_heads"]),
+            head_dim=int(llama4_cfg["head_dim"]),
+            layer_idx=layer_idx,
+            hf=hf,
+            gguf=gguf,
+        ),
+    }
+
+    if is_moe:
+        out.update(
+            _extract_llama4_moe_weights(
+                tensors,
+                hf=hf,
+                gguf=gguf,
+                layer_idx=layer_idx,
+                dim=dim,
+                n_experts=int(llama4_cfg["n_experts"]),
+                expert_dim=int(llama4_cfg["expert_dim"]),
+                shared_dim=int(llama4_cfg["shared_dim"]),
+            )
+        )
+    else:
+        out.update(
+            _extract_llama4_dense_ffn_weights(
+                tensors,
+                hf=hf,
+                gguf=gguf,
+                layer_idx=layer_idx,
+                dim=dim,
+                dense_dim=int(llama4_cfg["dense_dim"]),
+            )
+        )
 
     return out
 
 
 def convert_llama4_checkpoint(
     config: Mapping[str, Any],
-    tensors: Mapping[str, np.ndarray],
+    tensors: Mapping[str, NDArray[Any]],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Convert a complete Llama 4 checkpoint (embedding, all layers, final norm, lm_head) for engine inference."""
     cfg = extract_llama4_config(config)

@@ -31,11 +31,21 @@ import { plans as plansFor } from "../lib/plans.ts";
 import { runtimeUrl } from "../tree.ts";
 import { contract, posted, told } from "./contracts.ts";
 import { root, failed, ok, wrong, sorted, held, typedAs, treesOf, folder, walk, member, taken, literalKeys, functionNamed, returned } from "./plan-keys-shared.ts";
+import {
+  CONTRACT_ACTIVATIONS,
+  CONTRACT_BLOCKS,
+  CONTRACT_EXTRA_FAMILY_SPECS,
+  CONTRACT_GATED_RESIDUAL_FORM_KEYS,
+  CONTRACT_LAYOUT_ACTIVATIONS,
+  CONTRACT_MOE_FORM_KEYS,
+  CONTRACT_NGRAM_PLE_FORM_KEYS,
+  CONTRACT_SPARSE_ATTN_FORM_KEYS,
+} from "./generated/contract-keys.ts";
 
 export async function runMore() {
 {
   const LINEAR = { every: 4, key_heads: 2, value_heads: 4, key_dim: 64, value_dim: 128, conv: 4 };
-  const BLOCKS = ["Q2_K", "Q3_K", "Q4_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS", "MXFP4"];
+  const BLOCKS = CONTRACT_BLOCKS;
   const families = [
     { name: "llama", header: [256, 768, 4, 8, 8, -2048, 320], form: {}, more: { outliers: true, unturned: [1, 3] } },
     { name: "qwen2 and qwen3", header: [256, 768, 4, 4, 2, 2048, 320], form: { bias: true, qk_norm: true, head_dim: 128 }, more: {} },
@@ -85,68 +95,13 @@ export async function runMore() {
       form: { arch: "qwen35", head_dim: 128, linear: { ...LINEAR, norm_gate: "sigmoid" },
         sparse_attn: { index_heads: 4, index_dim: 32, block_size: 4, top_blocks: 16, weights: true },
         ngram_ple: { n: 3, buckets: 32, dim: 256, embed_dim: 64, target_layer: 1, layers: [1], conv_kernel: 4, quant: "int8", weights: true } } },
-    // T3089: remaining layouts from T3079/T3080/T3081 (all 53 LAYOUTS held to Python's plans)
-    { name: "cohere", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "cohere" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 }, logit_scale: 0.0625 } },
-    { name: "glm4", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "glm4" }, more: { rotary: 16 } },
-    { name: "exaone4", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "exaone4" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 } } },
-    { name: "olmo", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "olmo" }, more: { clip_qkv: 8.0 } },
-    { name: "olmo2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "olmo2" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 } } },
-    { name: "olmoe", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "olmoe" }, more: { clip_qkv: 8.0 } },
-    { name: "cohere2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "cohere2" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 }, logit_scale: 0.0625 } },
-    { name: "glm4_moe", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "glm4_moe" }, more: { rotary: 16 } },
-    { name: "exaone", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "exaone" }, more: {} },
-    { name: "deepseek_v2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "deepseek_v2" }, more: { rotary: 16 } },
-    { name: "deepseek_v3", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "deepseek_v3" }, more: { rotary: 16 } },
-    { name: "llama4_text", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "llama4_text" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 } } },
-    { name: "rwkv7", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "rwkv7" }, more: {} },
-    { name: "internlm2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "internlm2" }, more: {} },
-    { name: "internlm3", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "internlm3" }, more: {} },
-    { name: "falcon_h1", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "falcon_h1" }, more: {} },
-    { name: "nemotron_h", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "nemotron_h" }, more: {} },
-    { name: "jamba", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "jamba" }, more: {} },
-    { name: "bamba", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "bamba" }, more: { rotary: 16 } },
-    { name: "granite_moe_hybrid", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "granite_moe_hybrid" }, more: {} },
-    { name: "moonlight", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "moonlight" }, more: { rotary: 16 } },
-    { name: "kimi_vl", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "kimi_vl" }, more: { rotary: 16 } },
-    { name: "ernie4_5", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "ernie4_5" }, more: {} },
-    { name: "ernie4_5_moe", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "ernie4_5_moe" }, more: {} },
-    { name: "seed_oss", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "seed_oss" }, more: {} },
-    { name: "hunyuan", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "hunyuan" }, more: {} },
-    { name: "minimax", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "minimax" }, more: { rotary: 16 } },
-    { name: "gemma", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "gemma" }, more: {} },
-    { name: "falcon", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "falcon" }, more: {} },
-    { name: "starcoder2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "starcoder2" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 } } },
-    { name: "baichuan", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "baichuan" }, more: {} },
-    { name: "mpt", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "mpt" }, more: {} },
-    { name: "bloom", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "bloom" }, more: {} },
-    { name: "opt", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "opt" }, more: {} },
-    { name: "arcee", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "arcee" }, more: {} },
-    { name: "apertus", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "apertus" }, more: {} },
-    { name: "dbrx", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "dbrx" }, more: {} },
-    { name: "arctic", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "arctic" }, more: {} },
-    // T3138/T3147: remaining 22 LAYOUTS so all 75 architectures are held to Python's plans
-    { name: "bailing_moe", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "bailing_moe" }, more: {} },
-    { name: "codegen", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "codegen" }, more: { rotary: 16 } },
-    { name: "cohere3", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "cohere3" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 }, logit_scale: 0.0625 } },
-    { name: "dots1", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "dots1" }, more: {} },
-    { name: "falcon_mamba", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "falcon_mamba" }, more: {} },
-    { name: "glm4_5", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "glm4_5" }, more: { rotary: 16 } },
-    { name: "granite_hybrid", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "granite_hybrid" }, more: {} },
-    { name: "grok", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "grok" }, more: {} },
-    { name: "kimi_k2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "kimi_k2" }, more: { rotary: 16 } },
-    { name: "mamba", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "mamba" }, more: {} },
-    { name: "mamba2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "mamba2" }, more: {} },
-    { name: "persimmon", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "persimmon" }, more: { rotary: 16 } },
-    { name: "phi", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "phi" }, more: { rotary: 16 } },
-    { name: "phi2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "phi2" }, more: { rotary: 16 } },
-    { name: "plamo2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "plamo2" }, more: {} },
-    { name: "qwen3_next", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "qwen3_next" }, more: { rotary: 16 } },
-    { name: "recurrent_gemma", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "recurrent_gemma" }, more: { local: { layers: [0, 2], window: 96, rope_theta: 10000 }, rotary: 16 } },
-    { name: "rwkv6", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "rwkv6" }, more: {} },
-    { name: "step3", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "step3" }, more: {} },
-    { name: "xverse", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "xverse" }, more: {} },
-    { name: "zamba", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "zamba" }, more: {} },
-    { name: "zamba2", header: [256, 768, 4, 8, 4, 2048, 320], form: { arch: "zamba2" }, more: {} },
+    // T3089/T3138/T3147/T3154.2.4: remaining 60 LAYOUTS generated by scripts/gen_schema.py from engine.layouts.LAYOUTS
+    ...CONTRACT_EXTRA_FAMILY_SPECS.map((spec) => ({
+      name: spec.name,
+      header: [256, 768, 4, 8, 4, 2048, 320],
+      form: { arch: spec.name },
+      more: spec.more,
+    })),
   ];
   // (the facts of these families a second time, below: [RoPE turns its layers, LayerNorms, a gated FFN]; a family that
   // is added without a line here is held to Python's plan alone)
@@ -217,45 +172,16 @@ export async function runMore() {
     typedAs("contracts/plan.ts's LinearWidths, to the widths of a linear-attention layer", typed.keysOf("LinearWidths") as Set<string>, inside((plan) => plan.widths.linear));
     typedAs("contracts/form.ts's Linear, to the plan's linear", form.keysOf("Linear") as Set<string>, inside((plan) => plan.linear));
     typedAs("contracts/form.ts's Convolution, to the plan's convolution", form.keysOf("Convolution") as Set<string>, inside((plan) => plan.convolution));
-    // T3148.1.1: hold contracts/plan.ts's Activation and contracts/form.ts's optional sub-forms to Python's layout_defs/layout_core
-    const pyMeta: { activations: string[]; layoutActivations: string[]; moe: string[]; sparseAttn: string[]; gatedResidual: string[]; ngramPle: string[] } = JSON.parse(
-      execFileSync(process.env.PYTHON ?? "python3", ["-c", `
-import json, sys
-sys.path.insert(0, sys.argv[1])
-from engine.layout_defs import ACTIVATIONS
-from engine.layouts import LAYOUTS
-from engine.layout_core import moe_form, sparse_attn_form, gated_residual_form, ngram_ple_form
-moe = moe_form({
-    "experts": 8, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True,
-    "router": "sigmoid", "routed_scaling_factor": 2.5, "expert_norm": True, "dense_layers": [0],
-    "router_bias": True, "expert_bias": True, "swiglu_limit": 7.0, "swiglu_alpha": 1.702,
-    "shared_gate": True, "n_group": 4, "topk_group": 2, "selection_bias": True,
-})
-sa = sparse_attn_form({"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 16, "weights": True})
-gr = gated_residual_form({"streams": 4, "rank": 128, "hyper_connections": True})
-np_form = ngram_ple_form({
-    "n": 3, "buckets": 32, "dim": 64, "target_layer": 1, "quant": "int8", "weights": True,
-    "layers": [1], "conv_kernel": 4, "embed_dim": 32, "proj_dim": 32,
-    "heads_per_ngram": 2, "head_vocab_sizes": [16, 16], "head_offsets": [0, 16], "layer_multipliers": [1],
-})
-print(json.dumps({
-    "activations": list(ACTIVATIONS),
-    "layoutActivations": sorted({lay.activation for lay in LAYOUTS.values()}),
-    "moe": sorted(moe.keys()),
-    "sparseAttn": sorted(sa.keys()),
-    "gatedResidual": sorted(gr.keys()),
-    "ngramPle": sorted(np_form.keys()),
-}))
-`, path.join(root, "src/python")], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString(),
-    );
-    typedAs("contracts/plan.ts's Activation, to Python's layout_defs.ACTIVATIONS", typed.literalsOf("Activation") as Set<string>, new Set(pyMeta.activations));
-    for (const act of pyMeta.layoutActivations) {
-      assert.ok(pyMeta.activations.includes(act), `LAYOUTS uses activation ${act}, which is missing from layout_defs.ACTIVATIONS`);
+    // T3148.1.1/T3154.2.4: hold contracts/plan.ts's Activation and contracts/form.ts's optional sub-forms to generated contract-keys.ts
+    typedAs("contracts/plan.ts's Activation, to Python's layout_defs.ACTIVATIONS", typed.literalsOf("Activation") as Set<string>, new Set<string>(CONTRACT_ACTIVATIONS));
+    const knownActivations: readonly string[] = CONTRACT_ACTIVATIONS;
+    for (const act of CONTRACT_LAYOUT_ACTIVATIONS) {
+      assert.ok(knownActivations.includes(act), `LAYOUTS uses activation ${act}, which is missing from layout_defs.ACTIVATIONS`);
     }
-    typedAs("contracts/form.ts's Moe, to Python's layout_core.moe_form()", form.keysOf("Moe") as Set<string>, new Set(pyMeta.moe));
-    typedAs("contracts/form.ts's SparseAttn, to Python's layout_core.sparse_attn_form()", form.keysOf("SparseAttn") as Set<string>, new Set(pyMeta.sparseAttn));
-    typedAs("contracts/form.ts's GatedResidual, to Python's layout_core.gated_residual_form()", form.keysOf("GatedResidual") as Set<string>, new Set(pyMeta.gatedResidual));
-    typedAs("contracts/form.ts's NgramPle, to Python's layout_core.ngram_ple_form()", form.keysOf("NgramPle") as Set<string>, new Set(pyMeta.ngramPle));
+    typedAs("contracts/form.ts's Moe, to Python's layout_core.moe_form()", form.keysOf("Moe") as Set<string>, new Set<string>(CONTRACT_MOE_FORM_KEYS));
+    typedAs("contracts/form.ts's SparseAttn, to Python's layout_core.sparse_attn_form()", form.keysOf("SparseAttn") as Set<string>, new Set<string>(CONTRACT_SPARSE_ATTN_FORM_KEYS));
+    typedAs("contracts/form.ts's GatedResidual, to Python's layout_core.gated_residual_form()", form.keysOf("GatedResidual") as Set<string>, new Set<string>(CONTRACT_GATED_RESIDUAL_FORM_KEYS));
+    typedAs("contracts/form.ts's NgramPle, to Python's layout_core.ngram_ple_form()", form.keysOf("NgramPle") as Set<string>, new Set<string>(CONTRACT_NGRAM_PLE_FORM_KEYS));
   }
 
   // what forward.js reads

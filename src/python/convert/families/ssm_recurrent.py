@@ -14,8 +14,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, refuse
 from convert.families.gpt2 import GPT2
 from convert.families.llama import LLAMA
@@ -336,23 +342,12 @@ RWKV6: Final[Family] = LLAMA._replace(
 )
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
 def _derive_layer_types(spec: SSMRecurrentSpec, config: Mapping[str, Any], n_layers: int) -> list[str]:
     explicit = config.get("layers_block_type") or config.get("layer_types") or config.get("block_types")
-    if isinstance(explicit, (list, tuple)) and len(explicit) == n_layers:
-        return [str(kind) for kind in explicit]
+    if isinstance(explicit, (list, tuple)):
+        explicit_seq = cast(list[Any] | tuple[Any, ...], explicit)
+        if len(explicit_seq) == n_layers:
+            return [str(kind) for kind in explicit_seq]
     if spec.kind == "rg_lru":
         return ["attention" if (i + 1) % 3 == 0 else "recurrent" for i in range(n_layers)]
     if spec.kind == "rwkv6":
@@ -362,7 +357,7 @@ def _derive_layer_types(spec: SSMRecurrentSpec, config: Mapping[str, Any], n_lay
 
 def normalize_ssm_recurrent_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a standalone SSM / Recurrent HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     model_type = str(config.get("model_type", "")).strip()
     if model_type not in SSM_RECURRENT_SPECS:
@@ -561,7 +556,8 @@ def ssm_recurrent_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str,
     """Return `(hf_tensors, gguf_tensors)` formatted for layer `layer_idx`."""
     if model_type not in SSM_RECURRENT_SPECS:
         refuse(f"unknown SSM/recurrent model_type {model_type!r}; expected one of {sorted(SSM_RECURRENT_SPECS)}")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     spec = SSM_RECURRENT_SPECS[model_type]
     hf = {role: tmpl.format(i=layer_idx) for role, tmpl in spec.hf_tensors.items()}

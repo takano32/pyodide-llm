@@ -1,16 +1,162 @@
 // T759: exported configuration types and constants split from forward/engine.ts.
-import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
-import type { Plan } from "../contracts/plan.ts";
-import type { Kernels } from "../jobs.ts";
-import type { Direct } from "./alone.ts";
+import type { Arch, Dtype, Form, Moe, Rotated, Stateful } from "../contracts/form.ts";
+import type { Force, FromGpu, KindNumbers, Remembered, ToGpu } from "../contracts/gpu/protocol.ts";
+import type { Alone, CpuSpeed, Usage } from "../contracts/messages.ts";
+import type { Derived, Layer, Plan, TensorName, Widths } from "../contracts/plan.ts";
+import type { Kernels, Packed, Ready } from "../jobs.ts";
 import type { AlibiConfig, ClassicOpsConfig, XieluParams } from "./classic-ops.ts";
 export type { AlibiConfig, ClassicOpsConfig, XieluParams };
-import type { ExpertLruCache } from "./expert-cache.ts";
-import type { GpuWorker } from "./gpuside.ts";
-import type { Kinds, Room } from "./kinds.ts";
 import type { NgramPleReader } from "./ngram-ple.ts";
-import type { Rows } from "./perlayer.ts";
 import type { Spawn } from "./threads.ts";
+
+// Leaf shared types for src/runtime/forward/ (consolidated here to keep the module graph acyclic).
+export type Header = number[];
+export type Local = { layers: number[]; window: number };
+export type Footprint = {
+  dtype?: Dtype;
+  arch?: Arch;
+  int8?: boolean;
+  relaxed?: boolean;
+  halfKV?: boolean;
+  shared?: boolean;
+  outliers?: number;
+  head_dim?: number;
+  gpu?: boolean;
+  direct?: boolean;
+  hidden?: boolean;
+  rotated?: Rotated | null;
+  kinds?: Form["kinds"];
+  weights?: number;
+  local?: Local | null;
+  wide?: Form["wide"];
+  double?: Form["double"];
+  kv_shared?: Form["kv_shared"];
+  per_layer?: Form["per_layer"];
+  moe?: Form["moe"];
+  sparse_attn?: Form["sparse_attn"];
+  gated_residual?: Form["gated_residual"];
+  ngram_ple?: Form["ngram_ple"];
+  rope_scaling?: Record<string, unknown> | null;
+} & Stateful;
+export type Framed = [string, number];
+export type KindFrame = { arrays: Framed[]; widest?: number };
+export type CacheForm = Pick<Footprint, "head_dim" | "local" | "wide" | "kv_shared">;
+export type Rows = (offset: number, bytes: number, to: number) => void;
+export type Direct = {
+  stored: number;
+  size: number;
+  place(offset: number): number;
+  rows?: Rows;
+  layerWeights: number;
+  cpu: CpuSpeed | undefined;
+  usage: Usage;
+  onLost?(why: string): void;
+  verdict?: Alone;
+};
+export type GpuWorker = {
+  postMessage(message: ToGpu): void;
+  onmessage: ((event: MessageEvent<FromGpu>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  terminate?(): void;
+};
+export type Sizes = {
+  dim: number;
+  hidden: number;
+  heads: number;
+  kvHeads: number;
+  seqLen: number;
+  kinds: string[];
+  widths: Widths;
+  gate: boolean;
+  headGate: boolean;
+  numbers: Stateful;
+};
+export type Formed = {
+  arch?: string;
+  head_dim?: number;
+  wide?: { layers: number[]; head_dim: number; kv_heads?: number; k_eq_v?: boolean } | null;
+  double?: number[] | null;
+  moe?: Moe | null;
+} & Stateful;
+export type Ring = { size: number; keys: number; values: number; row: number; latest: number };
+export type Cache = {
+  KV: number;
+  half: boolean;
+  hold(count: number, windows?: number[], wide?: number[]): number;
+  ring: (place: number) => Ring | null;
+  index: (place: number) => number;
+  width: (place: number) => number;
+  row: (place: number) => number;
+  offset: (index: number) => number;
+  place(): void;
+  readonly capacity: number;
+  readonly keys: number;
+  readonly values: number;
+  grow(pos: number): void;
+  put(pos: number, keyAt: number, valueAt: number, key: number, value: number, width?: number): void;
+  written(pos: number): void;
+  unfiniteBy: (pos: number) => boolean;
+  putHalves(keyAt: number, valueAt: number, key: number, value: number, width?: number): void;
+  reset(): void;
+  read(from: number, count: number): { keys: Float32Array; values: Float32Array };
+};
+export type Held = { rows: number; n: number; kind: "f32" | Packed | "layers"; group?: number; onGpu?: boolean; layer(l: number): number[]; job?: number; ready?: Ready | null; unrounded?: number; layers?: Held[] };
+export type Product = [Held | null, number, number, number];
+export type Room = { alloc(bytes: number): number; readonly F: Float32Array; readonly U: Uint8Array; readonly H: Uint16Array };
+export type CachedExpertAddrs = {
+  w1: number;
+  w1Scales: number;
+  w2: number;
+  w2Scales: number;
+  w3: number;
+  w3Scales: number;
+  b1?: number;
+  b2?: number;
+  b3?: number;
+};
+export type ExpertCacheStats = {
+  hits: number;
+  misses: number;
+  evictions: number;
+  prefetches: number;
+  hitRate: number;
+  resident: number;
+  capacity: number;
+  budgetBytes: number;
+};
+export type ExpertCacheHandle = {
+  isBackedBy(room: Room): boolean;
+  get(layer: number, expert: number): CachedExpertAddrs;
+  recordPicked(layer: number, picked: ArrayLike<number>): void;
+  hotExperts(layer: number): number[];
+  prefetchLayer(layer: number, experts: readonly number[]): number;
+  stats(): ExpertCacheStats;
+};
+export type Core = {
+  plan: Plan; sizes: Sizes; eps: number; k: Kernels; room: Room;
+  floats(name: TensorName | keyof Derived): number; matrix(name: TensorName): Held | null;
+  at: Record<string, number>; S: number;
+  matmuls(input: number, count: number, list: Product[]): void; phase(jobs: number[][]): void;
+  cache: Cache;
+  extensions?: ForwardExtensions;
+};
+export type Step = (count: number, pos0: number) => void;
+export type Staging = { bytes: number; put(to: number): void; take(from: number): void };
+export type Layers = { layer(place: number, fact: Layer): Step; clear?(): void; staging?: Staging };
+export type AloneLayers = { matrices(sizes: Sizes, form: CacheForm, l: number): Partial<Record<TensorName, number>>; held?(sizes: Sizes): number; state?(sizes: Sizes): number };
+export type OnGpu = {
+  names: string[]; matrices?: TensorName[]; vectors?(sizes: Sizes): Record<string, [TensorName, number]>; unfit?(sizes: Sizes): string | null;
+  plan?(sizes: Sizes): Partial<KindNumbers>; alone?: AloneLayers;
+};
+export type Kind = {
+  frame(sizes: Sizes): KindFrame & { apart?: Framed[] }; state?(sizes: Sizes, count: number): number[];
+  cached?(sizes: Sizes, form: CacheForm, layers: number[]): { widths: number[]; windows: number[] }; staged?(sizes: Sizes, count: number): number;
+  layers?(form: Stateful, count: number): boolean[] | null; widths?(form: Stateful): Partial<Widths>;
+  make(core: Core, count: number, facts?: Layer[]): Layers;
+  gpu?: OnGpu;
+};
+export type Kinds = Record<string, Kind>;
+export type ExtraLayerKind = "mamba2" | "lightning_attn" | "cross_attention";
 
 export type SparseAttnHook = {
   qIndex: (layer: number, xb: Float32Array) => Float32Array;
@@ -138,8 +284,8 @@ export type CrossAttentionExtensionConfig = {
 
 export type ForwardExtensions = {
   ngramPle?: NgramPleReader | null;
-  expertCache?: ExpertLruCache | null;
-  expertCacheFactory?: ((room: Room) => ExpertLruCache) | null;
+  expertCache?: ExpertCacheHandle | null;
+  expertCacheFactory?: ((room: Room) => ExpertCacheHandle) | null;
   sparseAttn?: SparseAttnHook | null;
   gatedResidual?: GatedResidualWeights | null;
   ergo?: ErgoWeights | null;

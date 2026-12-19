@@ -6,11 +6,12 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
-from typing import NamedTuple, Protocol
+from typing import Any, NamedTuple, Protocol, cast
 
 import numpy as np
 from engine.kernels import kernel_wideners
 from engine.packing import TERNARY_VALUES
+from numpy.typing import NDArray
 
 from convert.awq_gptq import SUPPORTED_BITS as AWQ_GPTQ_SUPPORTED_BITS
 from convert.awq_gptq import dequantize_awq, dequantize_gptq
@@ -19,16 +20,17 @@ from convert.grids import IQ4NL
 from convert.mxfp4 import dequantize_mxfp4_interleaved
 from convert.quant_formats import dequantize_extended_tensor, detect_extended_quantization_config
 from convert.superblocks import SUPERBLOCKS, VALUES, WIDENED
+from convert.superblocks import base3_trits as base3
 
 
-def bfloat16(raw):
+def bfloat16(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     # NumPy has no bfloat16, but a bfloat16 is exactly the upper half of a float32: widening is a shift
     wide = np.frombuffer(raw, dtype=np.uint16).astype(np.uint32)
     wide <<= 16
     return wide.view(np.float32)
 
 
-def q8_0(raw):
+def q8_0(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """GGUF's Q8_0 (T74): blocks of 32 values, each a float16 scale and 32 int8. The same groups of 32 as this
     project's int8, so quantize() gets the very same int8 back: the scale of a block is its largest value / 127."""
     blocks = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 34)
@@ -41,7 +43,7 @@ def q8_0(raw):
 PQ2_0_CODES = TERNARY_VALUES.view("<u4").reshape(256)
 
 
-def pq2_0(raw):
+def pq2_0(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """Prism ML's PQ2_0 (T235: Ternary-Bonsai's GGUFs, ggml type 142): blocks of 128 values, each a float16 scale d
     and 32 bytes of two bits a value, the first value in the lowest bits of the first byte. A value is (code - 1) * d:
     -d, 0 or +d in a ternary model, whose files leave the code 3 (+2 d) unused. The form is that of block_pq2_0 and
@@ -58,20 +60,7 @@ def pq2_0(raw):
     return (values * scales).reshape(-1)
 
 
-def base3(packed, digits):
-    """The digits (0, 1 or 2) of bytes that hold several in base 3, as PTQ1_0 packs them: (rows, bytes) -> (rows,
-    digits, bytes), the first digit of every byte, then the second... A digit is the high byte of three times the
-    byte, and what is left of the product goes on to the next one (the byte is ceil(256 v / 243) for the number v
-    whose base 3 digits they are, the first the most significant)."""
-    left, out = packed.astype(np.uint16), np.empty((packed.shape[0], digits, packed.shape[1]), dtype=np.uint8)
-    for digit in range(digits):
-        left *= 3
-        out[:, digit] = left >> 8
-        left &= 255
-    return out
-
-
-def ptq1_0(raw):
+def ptq1_0(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """Prism ML's PTQ1_0 (T230: Ternary Bonsai 2's smaller GGUF, ggml type 143): blocks of 128 ternary values in 28
     bytes, 1.75 bits a value. 24 bytes of five values each in base 3, 2 bytes of four, and a float16 scale d at the end;
     a value is (digit - 1) * d. The values are not in the order of the bytes: the first 16 bytes hold values 16 n + m
@@ -87,7 +76,7 @@ def ptq1_0(raw):
     return ((digits.view(np.int8) - np.int8(1)) * scales).reshape(-1)
 
 
-def q1_0(raw):
+def q1_0(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """ggml's Q1_0 (T286.1: the 1-bit Bonsai's GGUFs, ggml type 41): blocks of 128 values in 18 bytes, a float16 scale
     d and 16 bytes of one bit a value, value j in bit j % 8 of byte j // 8. A set bit is +d, a clear one -d: every value
     is ternary (no 0), so the engine's ternary holds the block as it is, scale and all. The form is that of block_q1_0
@@ -107,9 +96,12 @@ def q1_0(raw):
 # Copyright (c) 2023-2026 The ggml authors; no line of them is copied: the readers are NumPy's, written from the
 # forms) at the commit convert/superblocks.py names. tests/lib/fork_readers.py holds each to that C, to the bit. Every
 # product is exact in float32 (a float16 times an integer of five bits at most), so the one rounding is the sum.
-def of_32(size, read):
+def of_32(
+    size: int,
+    read: Callable[[NDArray[Any]], NDArray[Any]],
+) -> Callable[[bytes | bytearray | memoryview], NDArray[Any]]:
     """read((blocks, size) of uint8) -> (blocks, 32) float32, as a reader of the bytes of whole blocks."""
-    def whole(raw):
+    def whole(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
         raw_u8 = np.frombuffer(raw, dtype=np.uint8)
         if len(raw_u8) % size != 0:
             raise ValueError(
@@ -121,73 +113,73 @@ def of_32(size, read):
     return whole
 
 
-def half_at(blocks, at):
+def half_at(blocks: NDArray[Any], at: int) -> NDArray[Any]:
     """The little-endian float16 at byte at of every block, float32: (blocks, 1)."""
     return np.ascontiguousarray(blocks[:, at:at + 2]).view("<f2").astype(np.float32)
 
 
-def fours(held):
+def fours(held: NDArray[Any]) -> NDArray[Any]:
     """(blocks, 16) bytes -> (blocks, 32): their low four bits, then their high four."""
     return np.concatenate([held & 15, held >> 4], axis=1)
 
 
-def fifth(held):
+def fifth(held: NDArray[Any]) -> NDArray[Any]:
     """Q5's fifth bits: four bytes, a little-endian word whose bit j is weight j's -> (blocks, 32) of 0 and 16."""
     return np.unpackbits(held, axis=1, bitorder="little") << 4
 
 
-def q4_0(b):
+def q4_0(b: NDArray[Any]) -> NDArray[Any]:
     """18 bytes: d, qs[16]. A weight is d (q - 8) for its four bits q: the low halves of the bytes are the first 16
     weights, the high halves the last."""
     return half_at(b, 0) * (fours(b[:, 2:]).astype(np.int8) - np.int8(8))
 
 
-def q4_1(b):
+def q4_1(b: NDArray[Any]) -> NDArray[Any]:
     """20 bytes: d, m, qs[16]. A weight is d q + m for its four bits q, laid out as Q4_0's."""
     return half_at(b, 0) * fours(b[:, 4:]).astype(np.float32) + half_at(b, 2)
 
 
-def q5_0(b):
+def q5_0(b: NDArray[Any]) -> NDArray[Any]:
     """22 bytes: d, qh[4], qs[16]. A weight is d (q - 16) for its five bits q: four as Q4_0's, the fifth bit j of the
     word qh for weight j."""
     return half_at(b, 0) * ((fours(b[:, 6:]) | fifth(b[:, 2:6])).astype(np.int8) - np.int8(16))
 
 
-def q5_1(b):
+def q5_1(b: NDArray[Any]) -> NDArray[Any]:
     """24 bytes: d, m, qh[4], qs[16]. A weight is d q + m for its five bits q, laid out as Q5_0's."""
     return half_at(b, 0) * (fours(b[:, 8:]) | fifth(b[:, 4:8])).astype(np.float32) + half_at(b, 2)
 
 
-def iq4_nl(b):
+def iq4_nl(b: NDArray[Any]) -> NDArray[Any]:
     """18 bytes: d, qs[16]. A weight is d times IQ4NL's value (convert/grids.py's 16, IQ4_XS's) for its four bits,
     laid out as Q4_0's."""
     return half_at(b, 0) * IQ4NL[fours(b[:, 2:])]
 
 
-def q8_1(b):
+def q8_1(b: NDArray[Any]) -> NDArray[Any]:
     """36 bytes: d (float16), s (float16, d * sum(qs)), qs[32] (int8). A weight is d * qs."""
     return half_at(b, 0) * np.ascontiguousarray(b[:, 4:]).view(np.int8).astype(np.float32)
 
 
-def float32(raw):
+def float32(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     return np.frombuffer(raw, dtype=np.float32)
 
 
-def float16(raw):
+def float16(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     return np.frombuffer(raw, dtype=np.float16)
 
 
-def bytes_of(raw):
+def bytes_of(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """T283: a safetensors' U8, bytes as they are (a BitNet's packed matrices, which the plan unpacks: "planes")."""
     return np.frombuffer(raw, dtype=np.uint8)
 
 
-def int8_of(raw):
+def int8_of(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """T3137.2.3: a safetensors' I8 (e.g. bitsandbytes LLM.int8() weights)."""
     return np.frombuffer(raw, dtype=np.int8)
 
 
-def int32_of(raw):
+def int32_of(raw: bytes | bytearray | memoryview) -> NDArray[Any]:
     """T3137.2.3: a safetensors' I32 (e.g. AWQ/GPTQ packed qweight/qzeros/g_idx)."""
     return np.frombuffer(raw, dtype=np.int32)
 
@@ -202,10 +194,10 @@ class Source(NamedTuple):
     ggml: int | None
     values: int
     size: int
-    read: Callable
+    read: Callable[..., NDArray[Any]]
     kernel: str | None = None
 
-    def bytes(self, count):
+    def bytes(self, count: int) -> int:
         """The bytes count values take (whole blocks of them)."""
         return count // self.values * self.size
 
@@ -215,7 +207,7 @@ class Source(NamedTuple):
 # types, which are read and never kept (WIDENED), and the five of blocks of 32 above. A refusal names none of them
 # (T501, the owner's choice: it says the type is not read, and grows with nothing a type is added by). ggml's
 # other types are refused: docs/notes/t505-gguf-alone-2026-10-13.md says which and why)
-SOURCES = {source.name: source for source in (
+SOURCES: dict[str, Source] = {source.name: source for source in (
     Source("F32", 0, 1, 4, float32),
     Source("F16", 1, 1, 2, float16),
     Source("BF16", 30, 1, 2, bfloat16, "widen_bf16"),
@@ -241,10 +233,10 @@ SOURCES = {source.name: source for source in (
     Source("I32", None, 1, 4, int32_of),
 )}
 # a GGUF's type id -> the name
-GGUF_TENSORS = {source.ggml: name for name, source in SOURCES.items() if source.ggml is not None}
+GGUF_TENSORS: dict[int, str] = {source.ggml: name for name, source in SOURCES.items() if source.ggml is not None}
 
 
-def source_of(name, dtype):
+def source_of(name: str, dtype: str) -> Source:
     """The entry of the type a tensor called name is stored in, or the refusal that says its type is not read."""
     if dtype not in SOURCES:
         raise ValueError(f"{name} is stored as {dtype}, which is not read.")
@@ -267,48 +259,58 @@ def check_safetensors_header_size(
     max_bytes: int = MAX_SAFETENSORS_HEADER_BYTES,
 ) -> int:
     """Validate safetensors 8-byte header length against OOM/corrupt/truncated bounds (T1147)."""
-    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 2:
+    max_obj: object = cast(object, max_bytes)
+    if isinstance(max_obj, bool) or not isinstance(max_obj, int) or max_obj < 2:
         raise ValueError(f"max_bytes must be an int >= 2, got {max_bytes!r}")
-    if isinstance(header_len, bool) or not isinstance(header_len, int) or header_len < 2 or header_len > max_bytes:
+    hl_obj: object = cast(object, header_len)
+    if isinstance(hl_obj, bool) or not isinstance(hl_obj, int) or hl_obj < 2 or hl_obj > max_obj:
         raise ValueError(
             f"safetensors header length {header_len!r} is out of bounds (allowed: 2..{max_bytes} bytes)."
         )
     if file_size is not None:
-        if isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < 8 or 8 + header_len > file_size:
+        fs_obj: object = cast(object, file_size)
+        if isinstance(fs_obj, bool) or not isinstance(fs_obj, int) or fs_obj < 8 or 8 + hl_obj > fs_obj:
             raise ValueError(
                 f"safetensors header length {header_len} exceeds file size {file_size}."
             )
-    return header_len
+    return hl_obj
 
 
-def validate_safetensors_header(header_len, header, file_size=None):
+def validate_safetensors_header(
+    header_len: Any,
+    header: Any,
+    file_size: int | None = None,
+) -> dict[str, Any]:
     """Validate safetensors header length, tensor shapes, and data_offsets against overflow/OOM/negative offsets."""
     if not isinstance(header_len, int) or isinstance(header_len, bool) or header_len < 0 or header_len > MAX_SAFETENSORS_HEADER_BYTES:
         raise ValueError(f"safetensors header length {header_len!r} is out of bounds (max {MAX_SAFETENSORS_HEADER_BYTES}).")
     if not isinstance(header, dict):
         raise ValueError("safetensors header must be a JSON object.")
+    header_dict = cast(dict[str, Any], header)
     data_limit = None if file_size is None else file_size - 8 - header_len
     if data_limit is not None and data_limit < 0:
         raise ValueError(f"safetensors header length {header_len} exceeds file size {file_size}.")
-    for name, info in header.items():
+    for name, info in header_dict.items():
         if name == "__metadata__":
             continue
         if not isinstance(info, dict):
             raise ValueError(f"safetensors entry {name!r} must be an object.")
-        shape = info.get("shape")
-        if not isinstance(shape, list) or len(shape) > MAX_TENSOR_DIMS:
+        info_dict = cast(dict[str, Any], info)
+        shape = info_dict.get("shape")
+        if not isinstance(shape, list) or len(cast(list[Any], shape)) > MAX_TENSOR_DIMS:
             raise ValueError(f"safetensors tensor {name!r} has invalid shape {shape!r}.")
         elements = 1
-        for dim in shape:
+        for dim in cast(list[Any], shape):
             if not isinstance(dim, int) or isinstance(dim, bool) or dim < 0 or dim > MAX_TENSOR_DIM:
                 raise ValueError(f"safetensors tensor {name!r} has invalid dimension {dim!r}.")
             elements *= dim
             if elements > MAX_TENSOR_ELEMENTS:
                 raise ValueError(f"safetensors tensor {name!r} element count exceeds limit {MAX_TENSOR_ELEMENTS}.")
-        offsets = info.get("data_offsets")
-        if not isinstance(offsets, (list, tuple)) or len(offsets) != 2:
+        offsets = info_dict.get("data_offsets")
+        if not isinstance(offsets, (list, tuple)) or len(cast(Sequence[Any], offsets)) != 2:
             raise ValueError(f"safetensors tensor {name!r} has invalid data_offsets {offsets!r}.")
-        start, end = offsets
+        offsets_seq = cast(Sequence[Any], offsets)
+        start, end = offsets_seq[0], offsets_seq[1]
         if (
             not isinstance(start, int) or isinstance(start, bool)
             or not isinstance(end, int) or isinstance(end, bool)
@@ -317,10 +319,10 @@ def validate_safetensors_header(header_len, header, file_size=None):
             raise ValueError(f"safetensors tensor {name!r} has invalid data_offsets [{start!r}, {end!r}].")
         if data_limit is not None and end > data_limit:
             raise ValueError(f"safetensors tensor {name!r} end offset {end} exceeds payload size {data_limit}.")
-    return header
+    return header_dict
 
 
-def kernel_readers(path):
+def kernel_readers(path: Any) -> dict[str, Callable[..., NDArray[Any]]] | None:
     """The readers of SOURCES that have a kernel, on the SIMD kernels at path (simdkernel.so): {the type's name:
     read}, the same float32 several times faster, for Stream's readers. None where the kernels cannot be loaded."""
     return kernel_wideners(path, [(name, source.kernel, source.values, source.size) for name, source in SOURCES.items()
@@ -328,50 +330,53 @@ def kernel_readers(path):
 
 
 # T956.1.3 & T956.2.3: automatic quantization_config detection and dispatch hooks (FP8 / AWQ / GPTQ)
-def detect_quantization_config(config: dict) -> dict | None:
+def detect_quantization_config(config: dict[str, Any]) -> dict[str, Any] | None:
     """Detect FP8, AWQ, or GPTQ quantization settings from a Hugging Face config.json dict.
 
     Returns a normalized descriptor dict (`method` in {"fp8", "awq", "gptq"}) or None when unquantized.
     Raises ValueError for unsupported bit widths or malformed quantization_config.
     """
-    if not isinstance(config, dict):
+    cfg_obj: object = cast(object, config)
+    if not isinstance(cfg_obj, dict):
         return None
     qcfg = config.get("quantization_config")
     if not qcfg:
         return None
     if not isinstance(qcfg, dict):
         raise ValueError("quantization_config must be a JSON object.")
-    method = str(qcfg.get("quant_method", "")).strip().lower()
-    if method == "fp8" or str(qcfg.get("fmt", "")).strip().lower() == "e4m3":
-        raw_bs = qcfg.get("weight_block_size")
+    qcfg_dict = cast(dict[str, Any], qcfg)
+    method = str(qcfg_dict.get("quant_method", "")).strip().lower()
+    if method == "fp8" or str(qcfg_dict.get("fmt", "")).strip().lower() == "e4m3":
+        raw_bs = qcfg_dict.get("weight_block_size")
         if raw_bs is None:
             block_size = (128, 128)
-        elif isinstance(raw_bs, (list, tuple)) and len(raw_bs) == 2 and all(isinstance(v, int) and v > 0 for v in raw_bs):
-            block_size = (int(raw_bs[0]), int(raw_bs[1]))
+        elif isinstance(raw_bs, (list, tuple)) and len(cast(Sequence[Any], raw_bs)) == 2 and all(isinstance(v, int) and v > 0 for v in cast(Sequence[Any], raw_bs)):
+            bs_seq = cast(Sequence[int], raw_bs)
+            block_size = (int(bs_seq[0]), int(bs_seq[1]))
         else:
             raise ValueError(f"Invalid FP8 weight_block_size: {raw_bs!r}.")
         return {"method": "fp8", "fmt": "e4m3", "block_size": block_size}
     if method in ("awq", "gptq"):
-        bits = qcfg.get("bits", 4)
+        bits = qcfg_dict.get("bits", 4)
         if isinstance(bits, bool) or not isinstance(bits, int) or bits not in AWQ_GPTQ_SUPPORTED_BITS:
             raise ValueError(
                 f"Unsupported {method.upper()} bit width {bits!r}; supported bit widths are {AWQ_GPTQ_SUPPORTED_BITS}."
             )
-        group_size = qcfg.get("group_size", 128)
+        group_size = qcfg_dict.get("group_size", 128)
         if isinstance(group_size, bool) or not isinstance(group_size, int) or group_size <= 0:
             raise ValueError(f"Invalid {method.upper()} group_size: {group_size!r}.")
-        zero_point = bool(qcfg.get("zero_point", not qcfg.get("sym", False)))
+        zero_point = bool(qcfg_dict.get("zero_point", not qcfg_dict.get("sym", False)))
         return {
             "method": method,
             "bits": int(bits),
             "group_size": group_size,
-            "desc_act": bool(qcfg.get("desc_act", False)),
+            "desc_act": bool(qcfg_dict.get("desc_act", False)),
             "zero_point": zero_point,
         }
-    return detect_extended_quantization_config(qcfg)
+    return detect_extended_quantization_config(qcfg_dict)
 
 
-def dequantize_quantized_tensor(prefix: str, tensors: dict[str, np.ndarray], quant_info: dict) -> np.ndarray:
+def dequantize_quantized_tensor(prefix: str, tensors: dict[str, NDArray[Any]], quant_info: dict[str, Any]) -> NDArray[Any]:
     """Dequantize a linear layer tensor prefix from a safetensors dict using detected quant_info."""
     method = quant_info.get("method")
     if method == "fp8":
@@ -510,7 +515,7 @@ def _stream_fallback_range(
 ) -> bytes:
     """Stream an HTTP 200 response with a strict memory-cap guard to extract [start, end]."""
     expected_len = end - start + 1
-    headers = getattr(resp, "headers", {})
+    headers: Any = getattr(resp, "headers", {})
     content_length = _parse_content_length(headers.get("Content-Length"))
     if content_length is not None and content_length > max_bytes:
         msg = (
@@ -581,23 +586,26 @@ def fetch_http_range(
     chunk_size: int = 65536,
 ) -> bytes:
     """Fetch inclusive byte range [start, end] with explicit Range validation, mirror failover, and memory-cap guards (T3129)."""
-    if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+    start_obj: object = cast(object, start)
+    if isinstance(start_obj, bool) or not isinstance(start_obj, int) or start_obj < 0:
         raise ValueError(f"start must be a non-negative int, got {start!r}")
-    if isinstance(end, bool) or not isinstance(end, int) or end < start:
+    end_obj: object = cast(object, end)
+    if isinstance(end_obj, bool) or not isinstance(end_obj, int) or end_obj < start_obj:
         raise ValueError(f"end must be an int >= start ({start}), got {end!r}")
-    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 1:
+    max_obj: object = cast(object, max_bytes)
+    if isinstance(max_obj, bool) or not isinstance(max_obj, int) or max_obj < 1:
         raise ValueError(f"max_bytes must be a positive int, got {max_bytes!r}")
 
-    expected_len = end - start + 1
-    if expected_len > max_bytes:
+    expected_len = end_obj - start_obj + 1
+    if expected_len > max_obj:
         raise ValueError(f"Requested range length {expected_len} exceeds max_bytes {max_bytes}.")
 
     candidates = [url, *mirror_urls]
     for idx, current_url in enumerate(candidates):
         has_more_mirrors = idx + 1 < len(candidates)
-        req = urllib.request.Request(current_url, headers={"Range": f"bytes={start}-{end}"})
+        req = urllib.request.Request(current_url, headers={"Range": f"bytes={start_obj}-{end_obj}"})
         try:
-            resp = urllib.request.urlopen(req, timeout=timeout)
+            resp: Any = urllib.request.urlopen(req, timeout=timeout)
         except urllib.error.HTTPError as exc:
             reason = str(exc.reason or exc)
             exc.close()
@@ -610,7 +618,7 @@ def fetch_http_range(
             raise HttpRangeError(diag["message"], status=None, url=current_url, diagnosis=diag) from exc
 
         with resp:
-            status = getattr(resp, "status", None)
+            status: int | None = getattr(resp, "status", None)
             if status is None:
                 status = resp.getcode()
             headers = resp.headers
@@ -618,8 +626,8 @@ def fetch_http_range(
             if status == 206:
                 content_range = headers.get("Content-Range")
                 parsed = parse_content_range(content_range)
-                if parsed is None or parsed[0] != start or parsed[1] != end:
-                    detail = f"wrong Content-Range {content_range!r} (expected bytes {start}-{end})"
+                if parsed is None or parsed[0] != start_obj or parsed[1] != end_obj:
+                    detail = f"wrong Content-Range {content_range!r} (expected bytes {start_obj}-{end_obj})"
                     diag = diagnose_http_range_error(206, detail, url=current_url)
                     if has_more_mirrors:
                         continue
@@ -655,9 +663,9 @@ def fetch_http_range(
                 return _stream_fallback_range(
                     resp,
                     url=current_url,
-                    start=start,
-                    end=end,
-                    max_bytes=max_bytes,
+                    start=start_obj,
+                    end=end_obj,
+                    max_bytes=max_obj,
                     chunk_size=chunk_size,
                 )
 

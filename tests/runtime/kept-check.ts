@@ -5,81 +5,16 @@
 //
 //   node tests/runtime/kept-check.ts
 import assert from "node:assert/strict";
-import { cacheStorage } from "../fakes/cache.ts";
 import { runtimeUrl } from "../tree.ts";
-
-// ---- stand-ins: a directory tree of files (the Cache API is tests/fakes/cache.ts's)
-// (T329.2.2: a file has one sync access handle at most, as in a browser: a second is refused while it is open, and a
-// folder that holds an open one is not removed)
-class File {
-  bytes: Uint8Array;
-  open: boolean;
-  constructor() { this.bytes = new Uint8Array(0); this.open = false; }
-}
-class FileHandle {
-  file: File;
-  limit: { bytes: number };
-  constructor(file: File, limit: { bytes: number }) { this.file = file; this.limit = limit; }
-  async getFile() {
-    const bytes = this.file.bytes;
-    const blob = { size: bytes.length, slice: (a?: number, b?: number) => ({ arrayBuffer: async () => bytes.slice(a, b).buffer }),
-      text: async () => new TextDecoder().decode(bytes), arrayBuffer: async () => bytes.slice().buffer };
-    return blob;
-  }
-  async createSyncAccessHandle() {
-    const file = this.file, limit = this.limit;
-    if (file.open) throw new Error("NoModificationAllowedError: the file has a sync access handle open");
-    file.open = true;
-    return {
-      read(data: Uint8Array, { at }: { at: number }) {
-        if (!file.open) throw new Error("InvalidStateError: closed");
-        const got = file.bytes.subarray(at, at + data.length);
-        data.set(got);
-        return got.length;
-      },
-      getSize() { return file.bytes.length; },
-      truncate(n: number) { file.bytes = file.bytes.slice(0, n); },
-      write(data: Uint8Array, { at }: { at: number }) {
-        const end = at + data.length;
-        if (end > limit.bytes) throw new Error("QuotaExceededError");
-        if (end > file.bytes.length) { const grown = new Uint8Array(end); grown.set(file.bytes); file.bytes = grown; }
-        file.bytes.set(data, at);
-        return data.length;
-      },
-      flush() {}, close() { file.open = false; },
-    };
-  }
-}
-class DirectoryHandle {
-  children: Map<string, File | DirectoryHandle>;
-  limit: { bytes: number };
-  constructor(limit: { bytes: number }) { this.children = new Map(); this.limit = limit; }
-  async getDirectoryHandle(name: string, { create = false } = {}): Promise<DirectoryHandle> {
-    if (!this.children.has(name)) { if (!create) throw new Error("NotFoundError"); this.children.set(name, new DirectoryHandle(this.limit)); }
-    return this.children.get(name) as DirectoryHandle;
-  }
-  async getFileHandle(name: string, { create = false } = {}): Promise<FileHandle> {
-    if (!this.children.has(name)) { if (!create) throw new Error("NotFoundError"); this.children.set(name, new File()); }
-    return new FileHandle(this.children.get(name) as File, this.limit);
-  }
-  async removeEntry(name: string) {
-    const child = this.children.get(name);
-    const busy = (entry: File | DirectoryHandle | undefined): boolean => (entry instanceof DirectoryHandle ? [...entry.children.values()].some(busy) : Boolean(entry?.open));
-    if (busy(child)) throw new Error("NoModificationAllowedError: a file in it is open");
-    if (!this.children.delete(name)) throw new Error("NotFoundError");
-  }
-  async *entries(): AsyncGenerator<[string, DirectoryHandle]> { for (const [name, child] of this.children) if (child instanceof DirectoryHandle) yield [name, child]; }
-}
-function browser({ opfs = true, room = Infinity } = {}) {
-  const limit = { bytes: room };
-  const root = new DirectoryHandle(limit), { caches, map } = cacheStorage();
-  globalThis.self = { location: { origin: "https://example.test" } } as unknown as Window & typeof globalThis;
-  globalThis.caches = caches as unknown as CacheStorage;
-  Object.defineProperty(globalThis, "navigator", { value: { storage: { getDirectory: async () => root } }, configurable: true });
-  (globalThis as { FileSystemFileHandle?: unknown }).FileSystemFileHandle = opfs ? FileHandle : undefined;
-  if (!opfs) (globalThis.navigator.storage as { getDirectory: () => Promise<unknown> }).getDirectory = async () => { throw new Error("no OPFS"); };
-  return { root, cache: { map } };
-}
+import {
+  OpfsDirectoryHandle as DirectoryHandle,
+  OpfsFile as File,
+  OpfsFileHandle as FileHandle,
+  byteSlicer,
+  installOpfsBrowser as browser,
+  readKeptBytes as readBack,
+  createSparseSyncHandle,
+} from "../unit/runtime-test-fixtures.ts";
 
 const kept = await import(runtimeUrl("kept.ts")) as any;
 const { invalidateOpfsManifestCache } = await import(runtimeUrl("kept/opfs.ts"));
@@ -87,17 +22,12 @@ const model = { id: "m", name: "M", hf: { repo: "a/b", revision: "0123" }, conve
 const bytes = Uint8Array.from({ length: 20 * 1024 * 1024 + 5 }, (_, i) => (i * 7) & 255);  // three parts, the last short
 const manifest = { id: "m", name: "M", repo: "a/b", revision: "0123", bytes: bytes.length, options: { dtype: "int8" } };
 const vocabulary = Uint8Array.of(1, 2, 3);
-const readBack = async (found: any) => {
-  const out = new Uint8Array(found.manifest.bytes);
-  let at = 0;
-  for await (const part of found.parts()) { out.set(part, at); at += part.length; }
-  return out;
-};
+const sliceBytes = byteSlicer(bytes);
 
 // OPFS: kept, listed, read back the same, forgotten
 {
   const { root, cache } = browser();
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   assert.equal(cache.map.size, 0, "nothing goes to the Cache API where OPFS is");
   const list = await kept.keptModels();
   assert.deepEqual(list.map(({ where, manifest: m }: any) => [where, m.bytes]), [["opfs", bytes.length]]);
@@ -111,7 +41,7 @@ const readBack = async (found: any) => {
 // no OPFS: the Cache API, as before T99, and read back the same
 {
   const { cache } = browser({ opfs: false });
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   assert.equal(cache.map.size, 3 + 2, "three parts, the tokenizer and the manifest");
   const list = await kept.keptModels();
   assert.deepEqual(list.map(({ where }: any) => where), ["cache"]);
@@ -136,17 +66,17 @@ const readBack = async (found: any) => {
 {
   const { cache } = browser();
   (globalThis.navigator.storage as { getDirectory: () => Promise<unknown> }).getDirectory = async () => { throw new Error("SecurityError"); };
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   assert.deepEqual((await kept.keptModels()).map(({ where }: any) => where), ["cache"]);
   assert.equal(cache.map.size, 3 + 2);
   assert.equal(await kept.keeper(model), undefined, "nothing kept as it comes where OPFS will not open");
   (globalThis as { caches?: unknown }).caches = undefined;
-  assert.match(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), /neither the origin private file system nor the Cache API/);
+  assert.match(await kept.keep(model, manifest, sliceBytes, vocabulary), /neither the origin private file system nor the Cache API/);
 }
 // a model kept in the Cache API before T99 is still found where OPFS is now, and not moved
 {
   const { cache } = browser({ opfs: false });
-  await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(model, manifest, sliceBytes, vocabulary);
   const entries = [...cache.map];
   const { cache: later } = browser();
   entries.forEach(([key, value]) => later.map.set(key, value));
@@ -157,11 +87,11 @@ const readBack = async (found: any) => {
 // manifest's bytes), the Cache API's whole one is read
 {
   const { cache } = browser({ opfs: false });
-  await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(model, manifest, sliceBytes, vocabulary);
   const entries = [...cache.map];
   const { root, cache: later } = browser();
   entries.forEach(([key, value]) => later.map.set(key, value));
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   assert.deepEqual((await kept.keptModels()).map(({ where }: any) => where), ["opfs"], "a name in both places is listed once, as OPFS's");
   const folder = (await root.getDirectoryHandle("converted-v1")).children.get(kept.keptName(model)) as DirectoryHandle;
   (folder.children.get("model.bin") as File).bytes = bytes.slice(0, 100);
@@ -172,7 +102,7 @@ const readBack = async (found: any) => {
 // a write that runs out of room leaves nothing, and says why
 {
   const { root } = browser({ room: 10 * 1024 * 1024 });
-  const why = await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  const why = await kept.keep(model, manifest, sliceBytes, vocabulary);
   assert.match(why, /Quota/);
   assert.equal((await root.getDirectoryHandle("converted-v1")).children.size, 0);
   assert.equal(await kept.openKept(model), undefined);
@@ -185,7 +115,7 @@ const readBack = async (found: any) => {
     const handle = await original.call(this);
     return { ...handle, write: (data) => data.length };  // says it wrote, holds nothing
   };
-  const why = await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  const why = await kept.keep(model, manifest, sliceBytes, vocabulary);
   FileHandle.prototype.createSyncAccessHandle = original;
   assert.match(why, /holds 0 of/);
   assert.equal((await root.getDirectoryHandle("converted-v1")).children.size, 0);
@@ -198,7 +128,7 @@ const readBack = async (found: any) => {
     const handle = await original.call(this);
     return { ...handle, write: (data, at) => { handle.write(data.subarray(0, data.length - 1), at); return data.length - 1; } };
   };
-  const why = await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  const why = await kept.keep(model, manifest, sliceBytes, vocabulary);
   FileHandle.prototype.createSyncAccessHandle = original;
   assert.match(why, /only part of a write/);
   assert.equal((await root.getDirectoryHandle("converted-v1")).children.size, 0);
@@ -216,7 +146,7 @@ const readBack = async (found: any) => {
 {
   browser();
   const as = (dtype: string | undefined) => ({ ...model, conversion: dtype ? { dtype } : {} });
-  assert.equal(await kept.keep(as("int8"), manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(as("int8"), manifest, sliceBytes, vocabulary), undefined);
   const [one] = await kept.keptModels();
   assert.equal(one.manifest.converter, kept.CONVERTER, "the manifest says which converter made it");
   assert.ok(kept.serves(one, as("int8")) && kept.serves(one, as(undefined)) && !kept.serves(one, as("int6")));
@@ -224,7 +154,7 @@ const readBack = async (found: any) => {
   assert.deepEqual(await readBack(await kept.openKept(as(undefined))), bytes);
   // one the worker chose six bits for is found with no bits asked too
   await kept.forget(one);
-  await kept.keep(as("int6"), manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(as("int6"), manifest, sliceBytes, vocabulary);
   assert.deepEqual(await readBack(await kept.openKept(as(undefined))), bytes);
   assert.equal(await kept.openKept(as("int8")), undefined);
   // T230: a ternary model is converted to the ternary dtype (the page asks for it by name: src/models.ts's
@@ -232,7 +162,7 @@ const readBack = async (found: any) => {
   const [six] = await kept.keptModels();
   assert.ok(!kept.serves(six, as("ternary")));
   assert.equal(await kept.openKept(as("ternary")), undefined);
-  await kept.keep(as("ternary"), manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(as("ternary"), manifest, sliceBytes, vocabulary);
   assert.deepEqual(await readBack(await kept.openKept(as("ternary"))), bytes);
   const ternary = (await kept.keptModels()).find((one: any) => one.name === kept.keptName(as("ternary")));
   assert.ok(ternary && kept.serves(ternary, as("ternary")) && !kept.serves(ternary, as(undefined)) && !kept.serves(ternary, as("int8")));
@@ -242,14 +172,14 @@ const readBack = async (found: any) => {
 {
   const { root } = browser();
   const manifestOf = async () => (await (await root.getDirectoryHandle("converted-v1")).getDirectoryHandle(kept.keptName(model))).children.get("manifest.json");
-  await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(model, manifest, sliceBytes, vocabulary);
   ((await manifestOf()) as File).bytes = new TextEncoder().encode(JSON.stringify(manifest));  // as before T116: no converter
   invalidateOpfsManifestCache();
   const [old] = await kept.keptModels();
   assert.ok(kept.outdated(old) && !kept.serves(old, model));
   assert.equal(await kept.openKept(model), undefined);
   assert.equal((await kept.keptModels()).length, 0, "the older one is deleted");
-  await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep(model, manifest, sliceBytes, vocabulary);
   ((await manifestOf()) as File).bytes = new TextEncoder().encode(JSON.stringify({ ...manifest, converter: kept.CONVERTER + 1 }));
   invalidateOpfsManifestCache();
   const [newer] = await kept.keptModels();
@@ -294,7 +224,7 @@ const readBack = async (found: any) => {
   browser();
   const moved = { ...model, hf: { repo: "a/b-GGUF", revision: "89ab", vocabulary: { repo: "a/b", revision: "0123" } } };
   const keepAs = (entry: any, dtype: string, id = entry.id) =>
-    kept.keep({ ...entry, conversion: { dtype } }, { ...manifest, id }, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+    kept.keep({ ...entry, conversion: { dtype } }, { ...manifest, id }, sliceBytes, vocabulary);
   await keepAs(model, "int8");
   await keepAs(model, "int6");
   await keepAs({ ...model, hf: { repo: "x/y", revision: "1" } }, "int8", "other");
@@ -317,7 +247,7 @@ const readBack = async (found: any) => {
   const dtypes = Object.keys(PACKED).filter((name) => PACKED[name].tabled === undefined && name !== "MXFP4");
   for (const dtype of dtypes) await keepAs(moved, dtype);
   // (and the same source with its blocks kept: its own too, whichever is asked for)
-  await kept.keep({ ...moved, conversion: { dtype: "int8", blocks: true } }, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep({ ...moved, conversion: { dtype: "int8", blocks: true } }, manifest, sliceBytes, vocabulary);
   for (const blocks of [true, false]) {
     assert.deepEqual(names(await kept.replaced({ ...moved, conversion: { dtype: "int8", blocks } })), ["a/b@0123:int6", "a/b@0123:int8"],
       `asking for the blocks ${blocks ? "kept" : "widened"} replaces neither of the two`);
@@ -335,8 +265,8 @@ const readBack = async (found: any) => {
   const pair = ["q-thinking", "q"];
   const before = { ...model, id: "q-thinking", hf: { repo: "a/q", revision: "1" } };
   const after = { ...model, id: "q", shares: pair, hf: { repo: "a/q-GGUF", revision: "2", vocabulary: { repo: "a/q", revision: "1" } } };
-  await kept.keep({ ...before, conversion: { dtype: "int8" } }, { ...manifest, id: "q-thinking" }, (a: number, b: number) => bytes.slice(a, b), vocabulary);
-  await kept.keep({ ...model, id: "r", conversion: { dtype: "int8" } }, { ...manifest, id: "r" }, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep({ ...before, conversion: { dtype: "int8" } }, { ...manifest, id: "q-thinking" }, sliceBytes, vocabulary);
+  await kept.keep({ ...model, id: "r", conversion: { dtype: "int8" } }, { ...manifest, id: "r" }, sliceBytes, vocabulary);
   const names = (list: any[]) => list.map((one: any) => decodeURIComponent(one.name));
   assert.deepEqual(names(await kept.replaced(after)), ["a/q@1:int8"], "the other form's conversion is replaced");
   assert.deepEqual(names(await kept.replaced({ ...after, id: "q-thinking" })), ["a/q@1:int8"]);
@@ -353,7 +283,7 @@ const readBack = async (found: any) => {
   const [first, second] = pair.map((id) => ({ ...source, id, name: id }));
   assert.equal(kept.keptName(first), kept.keptName(second), "both forms name one conversion");
   assert.deepEqual(kept.keptNames(first), kept.keptNames(second));
-  await kept.keep({ ...first, conversion: { dtype: "int8" } }, { ...manifest, id: first.id, name: first.name }, (a: number, b: number) => bytes.slice(a, b), vocabulary);
+  await kept.keep({ ...first, conversion: { dtype: "int8" } }, { ...manifest, id: first.id, name: first.name }, sliceBytes, vocabulary);
   const [one] = await kept.keptModels();
   assert.ok(kept.serves(one, first) && kept.serves(one, second), "what the first form kept serves the second (the list says kept for both)");
   assert.deepEqual(await kept.replaced(second), [], "the second form replaces nothing of the first's");
@@ -450,7 +380,7 @@ const readBack = async (found: any) => {
   assert.deepEqual(kept.keptNames(at(undefined, "float32")).map(decodeURIComponent), ["a/b@0123:float32:4096"]);
   assert.equal(kept.contextOf(model), 4096, "the page's most where the entry asks none");
   // kept before T326: moved to its old name, as a visitor has it
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   const folders = (await root.getDirectoryHandle("converted-v1")).children, before = encodeURIComponent("a/b@0123:int8:4096");
   folders.set(before, folders.get(kept.keptName(model))!);
   folders.delete(kept.keptName(model));
@@ -461,7 +391,7 @@ const readBack = async (found: any) => {
     assert.ok(kept.serves(found, asked), "and the page says it is kept");
     assert.deepEqual(await kept.replaced(asked), [], "and it is not replaced");
   }
-  assert.equal(await kept.keep(model, manifest, (a: number, b: number) => bytes.slice(a, b), vocabulary), undefined);
+  assert.equal(await kept.keep(model, manifest, sliceBytes, vocabulary), undefined);
   assert.deepEqual((await kept.keptModels()).map(({ name }: any) => decodeURIComponent(name)).sort(), ["a/b@0123:int8", "a/b@0123:int8:4096"]);
   assert.equal((await kept.openKept(model)).name, kept.keptName(model), "a new conversion is kept under the new name, and read first");
   // the header's seq_len set to the context asked for, no longer than the file may be read at
@@ -616,25 +546,9 @@ console.log("ok");
   assert.equal(opfsMod.validatePartialProgress({ ...baseProgress, done: over4GiB + 10 }, over4GiB), false, "done > total rejected");
 
   // 2. Sparse >4 GiB offset round-trip (verifies no 32-bit offset wraparound at 0x1_0000_0000)
-  const sparsePages = new Map<number, Uint8Array>();
   const highOffset = 0x1_0000_0000 + 4096; // 4 GiB + 4 KiB
   const marker = new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x42, 0x99, 0x01, 0xfe]);
-  const sparseHandle = {
-    write(data: Uint8Array, opts: { at: number }) {
-      sparsePages.set(opts.at, data.slice());
-      return data.length;
-    },
-    read(out: Uint8Array, opts: { at: number }) {
-      const saved = sparsePages.get(opts.at);
-      if (!saved) return 0;
-      out.set(saved.subarray(0, out.length));
-      return Math.min(out.length, saved.length);
-    },
-    truncate() {},
-    flush() {},
-    close() {},
-    getSize() { return highOffset + marker.length; },
-  };
+  const { pages: sparsePages, handle: sparseHandle } = createSparseSyncHandle(highOffset + marker.length);
   assert.equal(sparseHandle.write(marker, { at: highOffset }), marker.length);
   assert.equal(sparsePages.has(4096), false, "4 GiB + 4 KiB did not wrap to 4 KiB");
   const readOut = new Uint8Array(marker.length);

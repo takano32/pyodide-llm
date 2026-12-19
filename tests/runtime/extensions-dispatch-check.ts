@@ -21,178 +21,28 @@ import {
   sparseAttnPasses,
 } from "../../src/runtime/gpu/extensions.ts";
 import { built } from "../tree.ts";
-import type { Plan, Tensor } from "../../src/runtime/contracts/plan.ts";
+import {
+  buildSyntheticPlan,
+  createFakeCacheRoom,
+  createMockGpuBuffer,
+  createMockGpuDevice,
+  detRand,
+  maxDiff,
+  runForwardTokens,
+} from "../unit/runtime-test-fixtures.ts";
+import type { Plan } from "../../src/runtime/contracts/plan.ts";
 import type { Model } from "../../src/runtime/gpu/device.ts";
 
 const plainMod = new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm")));
 const relaxedMod = new WebAssembly.Module(fs.readFileSync(built("simdkernel_relaxed_plain.wasm")));
-
-function detRand(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return ((s / 0x100000000) - 0.5) * 0.4;
-  };
-}
-
-function buildSyntheticPlan(opts: {
-  moe?: Plan["moe"];
-  sparse_attn?: Plan["sparse_attn"];
-  gated_residual?: Plan["gated_residual"];
-  ngram_ple?: Plan["ngram_ple"];
-} = {}) {
-  const dim = 32;
-  const hidden = 64;
-  const nLayers = 2;
-  const nHeads = 4;
-  const nKvHeads = 2;
-  const headSize = dim / nHeads;
-  const kvDim = nKvHeads * headSize;
-  const vocab = 64;
-  const seqLen = 16;
-  const rand = detRand(12345);
-
-  const chunks: Float32Array[] = [];
-  const tensors: Record<string, Tensor> = {};
-  let offset = 0;
-
-  const addF32 = (name: string, shape: number[], fill?: (i: number) => number) => {
-    const count = shape.reduce((a, b) => a * b, 1);
-    const arr = new Float32Array(count);
-    for (let i = 0; i < count; i++) arr[i] = fill ? fill(i) : rand();
-    tensors[name] = { kind: "f32", offset, shape, group: 0, scales: 0 };
-    chunks.push(arr);
-    offset += arr.byteLength;
-  };
-
-  addF32("token_embedding_table", [vocab, dim]);
-  addF32("rms_att_weight", [nLayers, dim], () => 1.0);
-  addF32("wq", [nLayers, dim, dim]);
-  addF32("wk", [nLayers, kvDim, dim]);
-  addF32("wv", [nLayers, kvDim, dim]);
-  addF32("wo", [nLayers, dim, dim]);
-  addF32("rms_ffn_weight", [nLayers, dim], () => 1.0);
-  addF32("w1", [nLayers, hidden, dim]);
-  addF32("w2", [nLayers, dim, hidden]);
-  addF32("w3", [nLayers, hidden, dim]);
-  addF32("rms_final_weight", [dim], () => 1.0);
-  addF32("freq_cis_real", [seqLen, headSize / 2], () => 1.0);
-  addF32("freq_cis_imag", [seqLen, headSize / 2], () => 0.0);
-  tensors["wcls"] = { ...tensors["token_embedding_table"] };
-
-  if (opts.moe) {
-    const { experts, expert_dim } = opts.moe;
-    addF32("moe_router", [nLayers, experts, dim]);
-    addF32("moe_w1", [nLayers * experts, expert_dim, dim]);
-    addF32("moe_w2", [nLayers * experts, dim, expert_dim]);
-    addF32("moe_w3", [nLayers * experts, expert_dim, dim]);
-  }
-
-  const ckpt = new Uint8Array(offset);
-  let pos = 0;
-  for (const c of chunks) {
-    ckpt.set(new Uint8Array(c.buffer), pos);
-    pos += c.byteLength;
-  }
-
-  const plan: Plan = {
-    arch: "llama",
-    dim,
-    hidden_dim: hidden,
-    n_layers: nLayers,
-    n_heads: nHeads,
-    n_kv_heads: nKvHeads,
-    head_size: headSize,
-    vocab_size: vocab,
-    seq_len: seqLen,
-    rotary: headSize,
-    rms_norm_eps: 1e-5,
-    layer_norm: false,
-    gated_ffn: true,
-    activation: "silu",
-    parallel: false,
-    half_kv: false,
-    int8: false,
-    relaxed: false,
-    kv_start: 16,
-    shared_classifier: true,
-    outliers: [],
-    rotated: 0,
-    unturned: [],
-    value_norm: false,
-    softcap: 0,
-    score_softcap: 0,
-    per_layer: 0,
-    own_kinds: false,
-    linear: null,
-    convolution: null,
-    tiled: null,
-    moe: opts.moe ?? null,
-    sparse_attn: opts.sparse_attn ?? null,
-    gated_residual: opts.gated_residual ?? null,
-    ngram_ple: opts.ngram_ple ?? null,
-    widths: { q: dim, kv: kvDim, rotated: [], linear: null },
-    layers: [0, 1].map((l) => ({
-      kind: "attention" as const,
-      place: l,
-      rope: true,
-      window: 0,
-      local: false,
-      head: headSize,
-      kv_heads: nKvHeads,
-      rotary: headSize,
-      wide: false,
-      stack: l,
-      kept: l,
-      reads: l,
-      double: false,
-      ffn: l,
-    })),
-    tensors: tensors as Plan["tensors"],
-    derived: {},
-  };
-
-  return { ckpt, plan, dim, vocab, nLayers };
-}
-
-function runTokens(
+const kernels = { plain: plainMod, relaxed: relaxedMod };
+const runTokens = (
   ckpt: Uint8Array,
   plan: Plan,
   tokens: number[],
   batched: boolean,
   extensions?: Parameters<typeof createForward>[0]["extensions"],
-) {
-  const base = 16384;
-  const pages = Math.ceil((base + ckpt.length + 2 * 1024 * 1024) / 65536);
-  const memory = new WebAssembly.Memory({ initial: pages, maximum: pages + 32 });
-  new Uint8Array(memory.buffer).set(ckpt, base);
-  const engine = createForward({
-    memory,
-    base,
-    size: ckpt.length,
-    kernels: { plain: plainMod, relaxed: relaxedMod },
-    plan,
-    oneThread: true,
-    extensions,
-  });
-  const out = new Float32Array(plan.vocab_size);
-  engine.bind(out);
-  if (batched) {
-    engine.forwardMany(tokens.slice(0, -1), 0);
-    engine.forward(tokens[tokens.length - 1], tokens.length - 1, true);
-    return Array.from(out);
-  }
-  for (let i = 0; i < tokens.length; i++) {
-    engine.forward(tokens[i], i, i === tokens.length - 1);
-  }
-  return Array.from(out);
-}
-
-const maxDiff = (a: number[], b: number[]) => {
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
-  return d;
-};
+) => runForwardTokens(ckpt, plan, tokens, batched, kernels, extensions);
 
 const TOKENS = [1, 4, 7, 4, 7];
 
@@ -294,18 +144,7 @@ const TOKENS = [1, 4, 7, 4, 7];
   const { ckpt, plan, dim, nLayers } = buildSyntheticPlan({ moe });
 
   // Build an in-memory ExpertLruCache for layer 1 experts
-  const cacheMem = new WebAssembly.Memory({ initial: 4 });
-  let nextAddr = 1024;
-  const cacheRoom = {
-    alloc: (bytes: number) => {
-      const a = nextAddr;
-      nextAddr += Math.ceil(bytes / 64) * 64;
-      return a;
-    },
-    get F() { return new Float32Array(cacheMem.buffer); },
-    get U() { return new Uint8Array(cacheMem.buffer); },
-    get H() { return new Uint16Array(cacheMem.buffer); },
-  };
+  const { memory: cacheMem, room: cacheRoom } = createFakeCacheRoom(4, 1024);
   const entries = [0, 1, 2, 3].map((eid) => ({
     layer: 1,
     expert: eid,
@@ -340,33 +179,10 @@ const TOKENS = [1, 4, 7, 4, 7];
 
 // 5. WebGPU extension pipelines & pass builders (T873.3.2)
 {
-  const createdShaders: string[] = [];
-  const createdBuffers: number[] = [];
-  const mockBuf = () => ({ destroy() {} }) as unknown as GPUBuffer;
-  const mockPipe = () => ({ getBindGroupLayout: () => ({}) }) as unknown as GPUComputePipeline;
+  const { device: mockDevice, createdShaders } = createMockGpuDevice();
+  const mockBuf = () => createMockGpuBuffer() as unknown as GPUBuffer;
   const mockModel = {
-    device: {
-      createBuffer: ({ size }: { size: number }) => {
-        createdBuffers.push(size);
-        return mockBuf();
-      },
-      createShaderModule: ({ code }: { code: string }) => {
-        createdShaders.push(code);
-        return {};
-      },
-      createComputePipelineAsync: async () => mockPipe(),
-      createBindGroup: () => ({}),
-      createCommandEncoder: () => ({
-        beginComputePass: () => ({
-          setPipeline() {},
-          setBindGroup() {},
-          dispatchWorkgroups() {},
-          end() {},
-        }),
-        finish: () => ({}),
-      }),
-      queue: { writeBuffer() {}, submit() {} },
-    },
+    device: mockDevice,
     owned: [] as GPUBuffer[],
     plan: {
       dim: 64,
@@ -465,34 +281,10 @@ const TOKENS = [1, 4, 7, 4, 7];
   const aboveThreshold = shouldUseSparseAttnGpu({ pos: 2047, numSelected: 32, blockSize: 4, measuredGpuToCpuRatio: 1.5 });
   assert.equal(aboveThreshold.useGpu, true, "large ctx + blocks + >=1.0x ratio must route to GPU");
 
-  let encoderCount = 0;
-  let computePassCount = 0;
-  let submitCount = 0;
-  const mockBuf2 = () => ({ destroy() {} }) as unknown as GPUBuffer;
-  const mockPipe2 = () => ({ getBindGroupLayout: () => ({}) }) as unknown as GPUComputePipeline;
+  const { device: routeDevice, stats: routeStats } = createMockGpuDevice();
+  const mockBuf2 = () => createMockGpuBuffer() as unknown as GPUBuffer;
   const routeModel = {
-    device: {
-      createBuffer: () => mockBuf2(),
-      createShaderModule: () => ({}),
-      createComputePipelineAsync: async () => mockPipe2(),
-      createBindGroup: () => ({}),
-      createCommandEncoder: () => {
-        encoderCount += 1;
-        return {
-          beginComputePass: () => {
-            computePassCount += 1;
-            return { setPipeline() {}, setBindGroup() {}, dispatchWorkgroups() {}, end() {} };
-          },
-          finish: () => ({}),
-        };
-      },
-      queue: {
-        writeBuffer() {},
-        submit() {
-          submitCount += 1;
-        },
-      },
-    },
+    device: routeDevice,
     owned: [] as GPUBuffer[],
     plan: {
       dim: 64,
@@ -562,9 +354,9 @@ const TOKENS = [1, 4, 7, 4, 7];
   });
   assert.equal(gpuSubmitted.submitted, true);
   assert.equal(gpuSubmitted.passes, 2);
-  assert.equal(encoderCount, 1, "Sparse Attention indexer + flash attn must share 1 command encoder");
-  assert.equal(computePassCount, 2, "each dependent step must run in its own compute pass for barrier safety");
-  assert.equal(submitCount, 1, "Sparse Attention must submit in 1 queue.submit()");
+  assert.equal(routeStats().encoderCount, 1, "Sparse Attention indexer + flash attn must share 1 command encoder");
+  assert.equal(routeStats().computePassCount, 2, "each dependent step must run in its own compute pass for barrier safety");
+  assert.equal(routeStats().submitCount, 1, "Sparse Attention must submit in 1 queue.submit()");
 
   // Slow ratio with autoRoute=true -> skipped (0 extra submits)
   const slowSkip = encodeSparseAttnSingleSubmit(routeModel, spState, {
@@ -580,7 +372,7 @@ const TOKENS = [1, 4, 7, 4, 7];
     measuredGpuToCpuRatio: 0.10,
   });
   assert.equal(slowSkip.submitted, false);
-  assert.equal(submitCount, 1);
+  assert.equal(routeStats().submitCount, 1);
 }
 
 console.log("extensions-dispatch-check: ok (CPU N-gram PLE, Sparse Attn + Policy-9 routing & 1-submit, Gated Residuals, Ergo MoE+LRU, and WebGPU extension passes verified)");

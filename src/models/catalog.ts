@@ -4,6 +4,18 @@
 import rawIndex from "../../catalog/generated/index.json" with { type: "json" };
 import rawRecipes from "../../catalog/generated/recipes.json" with { type: "json" };
 import type { Entry } from "./builders.ts";
+export {
+  DEFAULT_INDEX_MODEL,
+  indexEntryOf,
+  loadCatalogEntriesAsync,
+  loadLicensesAsync,
+  loadModelEntryAsync,
+  loadRecipes,
+  loadSourcesAsync,
+  resolveCatalogId,
+  type CatalogRecipesData,
+  type CatalogSource,
+} from "./catalog-index.ts";
 
 export type CatalogIndexEntry = {
   readonly id: string;

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const DEQUANT_PATH = path.resolve(import.meta.dirname, "../../src/runtime/shaders/wgsl/dequant.wgsl");
 const SOURCE = fs.readFileSync(DEQUANT_PATH, "utf8");
@@ -58,7 +59,7 @@ function refIqSigns(bits: number): [number, number, number, number] {
 
 describe("wgsl/dequant.wgsl structure and Dawn/naga compatibility (T1856)", () => {
   it("matches WGSL_MODULES.dequant bundle and declares all exported WGSL functions", () => {
-    expect(SOURCE.trim()).toBe(WGSL_MODULES.dequant.trim());
+    expect(minifyWgsl(SOURCE)).toBe(WGSL_MODULES.dequant.trim());
     expect(SOURCE).toContain("// @module dequant");
     expect(SOURCE).toContain("// @exports get_byte_i32, ternary_packed, iq_seven, iq_signs");
 

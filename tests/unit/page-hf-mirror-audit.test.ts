@@ -144,6 +144,133 @@ describe("Page module audit: src/page/hf-mirror.ts (T2031)", () => {
     ).rejects.toThrow(/non-retryable HTTP 404/);
   });
 
+  it("retries network errors with backoff and fails over to backup mirror (T3158.1.1)", async () => {
+    const delays: number[] = [];
+    const seenUrls: string[] = [];
+    const payload = new Uint8Array([9, 8, 7]).buffer;
+
+    const result = await fetchHfWithMirrorRetry("org/model", "config.json", {
+      endpoints: ["https://mirror-a.example", "https://mirror-b.example"],
+      maxRetries: 2,
+      baseDelayMs: 10,
+      sleepFn: async (ms) => {
+        delays.push(ms);
+      },
+      fetchFn: async (url) => {
+        seenUrls.push(url);
+        if (url.startsWith("https://mirror-a.example")) {
+          throw new TypeError("Failed to fetch");
+        }
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => payload,
+        };
+      },
+    });
+
+    expect(result.endpoint).toBe("https://mirror-b.example");
+    expect(Array.from(result.data)).toEqual([9, 8, 7]);
+    expect(delays).toEqual([10, 20]);
+    expect(seenUrls).toHaveLength(4);
+
+    // Exhausting all mirrors with network errors includes the last error message.
+    await expect(
+      fetchHfWithMirrorRetry("org/model", "config.json", {
+        endpoints: ["https://mirror-a.example", "https://mirror-b.example"],
+        maxRetries: 0,
+        fetchFn: async () => {
+          throw new TypeError("network down");
+        },
+        sleepFn: async () => {},
+      }),
+    ).rejects.toThrow(/exhausting mirrors.*last error: network down/);
+  });
+
+  it("triggers retry and mirror failover when timeoutMs elapses (T3158.1.1)", async () => {
+    const delays: number[] = [];
+    const seenUrls: string[] = [];
+    const payload = new Uint8Array([42]).buffer;
+
+    const result = await fetchHfWithMirrorRetry("org/model", "weights.bin", {
+      endpoints: ["https://slow-mirror.example", "https://fast-mirror.example"],
+      maxRetries: 1,
+      baseDelayMs: 5,
+      timeoutMs: 15,
+      sleepFn: async (ms) => {
+        delays.push(ms);
+      },
+      fetchFn: async (url, init) => {
+        seenUrls.push(url);
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+        if (url.startsWith("https://slow-mirror.example")) {
+          return await new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener(
+              "abort",
+              () => reject(init.signal?.reason ?? new DOMException("Timed out", "TimeoutError")),
+              { once: true },
+            );
+          });
+        }
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => payload,
+        };
+      },
+    });
+
+    expect(result.endpoint).toBe("https://fast-mirror.example");
+    expect(Array.from(result.data)).toEqual([42]);
+    expect(delays).toEqual([5]);
+    expect(seenUrls).toHaveLength(3);
+  });
+
+  it("cancels immediately without retrying or failing over when caller AbortSignal aborts (T3158.1.1)", async () => {
+    const preAborted = new AbortController();
+    preAborted.abort(new DOMException("User cancelled", "AbortError"));
+
+    let fetchCalls = 0;
+    await expect(
+      fetchHfWithMirrorRetry("org/model", "config.json", {
+        endpoints: ["https://mirror-a.example", "https://mirror-b.example"],
+        maxRetries: 2,
+        signal: preAborted.signal,
+        fetchFn: async () => {
+          fetchCalls++;
+          return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(0) };
+        },
+        sleepFn: async () => {
+          throw new Error("sleepFn should not be called when pre-aborted");
+        },
+      }),
+    ).rejects.toThrow(/User cancelled/);
+    expect(fetchCalls).toBe(0);
+
+    // Mid-flight cancellation via caller signal must not retry or failover.
+    const inflight = new AbortController();
+    const seenUrls: string[] = [];
+    await expect(
+      fetchHfWithMirrorRetry("org/model", "config.json", {
+        endpoints: ["https://mirror-a.example", "https://mirror-b.example"],
+        maxRetries: 2,
+        timeoutMs: 5000,
+        signal: inflight.signal,
+        fetchFn: async (url, init) => {
+          seenUrls.push(url);
+          expect(init?.signal).toBeInstanceOf(AbortSignal);
+          inflight.abort(new DOMException("Cancelled mid-flight", "AbortError"));
+          throw init?.signal?.reason ?? new DOMException("Cancelled mid-flight", "AbortError");
+        },
+        sleepFn: async () => {
+          throw new Error("sleepFn should not be called on caller abort");
+        },
+      }),
+    ).rejects.toThrow(/Cancelled mid-flight/);
+    expect(seenUrls).toHaveLength(1);
+    expect(seenUrls[0]).toMatch(/^https:\/\/mirror-a\.example\//);
+  });
+
   it("stays behind the lazy-load boundary in main.ts and uses compact mobile-safe badge CSS", () => {
     // Lazy-loaded via dynamic import() in main.ts
     expect(MAIN_TS).toContain('import("./hf-mirror.ts")');

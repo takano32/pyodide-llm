@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = resolve(process.cwd(), "src/runtime/shaders/wgsl/ergo_moe.wgsl");
 const SOURCE = readFileSync(WGSL_PATH, "utf8");
@@ -35,7 +36,7 @@ function checkBalancedDelimiters(src: string): { ok: boolean; reason?: string } 
 describe("ergo_moe.wgsl module integrity and syntax", () => {
   it("declares @module ergo_moe, stays synced with wgsl-bundle.ts, and has balanced delimiters", () => {
     expect(SOURCE.startsWith("// @module ergo_moe")).toBe(true);
-    expect(WGSL_MODULES.ergo_moe.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.ergo_moe.trim()).toBe(minifyWgsl(SOURCE));
     expect(checkBalancedDelimiters(SOURCE)).toEqual({ ok: true });
     // Should not require optional WebGPU extensions (f16, subgroups)
     expect(SOURCE).not.toMatch(/^\s*enable\s+/m);

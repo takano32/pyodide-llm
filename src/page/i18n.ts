@@ -3,6 +3,7 @@
  * automatic locale detection, manual toggle with localStorage persistence, and placeholder interpolation.
  */
 import { en, type MessageKey } from "./locales/en.ts";
+import { getDomElement } from "./dom-registry.ts";
 
 export type { MessageKey };
 export type Locale = "ja" | "en";
@@ -150,7 +151,7 @@ export function mountLocaleToggle(header?: Element | null): void {
   const host = header ?? document.querySelector("header");
   if (!host) return;
 
-  const existing = document.getElementById("lang-toggle");
+  const existing = getDomElement("lang-toggle");
   let btn: HTMLButtonElement;
   if (existing instanceof HTMLButtonElement) {
     btn = existing;

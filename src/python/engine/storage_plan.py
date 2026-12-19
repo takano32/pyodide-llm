@@ -13,7 +13,7 @@ import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from typing import Any, Literal, TypeGuard
+from typing import Any, Literal, TypeGuard, cast
 from urllib.parse import urlparse
 
 __all__ = [
@@ -154,17 +154,19 @@ class KeptPlacement:
     evict_keys: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        if not isinstance(self.backend, str) or self.backend not in _VALID_BACKENDS:
+        raw_backend = cast(object, self.backend)
+        if not isinstance(raw_backend, str) or raw_backend not in _VALID_BACKENDS:
             raise ValueError(f"backend must be one of {_VALID_BACKENDS}, got {self.backend!r}")
-        if not isinstance(self.reason, str):
+        if not isinstance(cast(object, self.reason), str):
             raise TypeError(f"reason must be a str, got {type(self.reason).__name__}")
-        if not isinstance(self.evict_keys, tuple) or not all(isinstance(k, str) for k in self.evict_keys):
+        raw_evict = cast(object, self.evict_keys)
+        if not isinstance(raw_evict, tuple) or not all(isinstance(cast(object, k), str) for k in self.evict_keys):
             raise TypeError("evict_keys must be a tuple of strings")
 
 
 def is_of_this_build(address: str, origin: str) -> bool:
     """Return True if `address` is a hashed _astro/ build asset on `origin`."""
-    if not isinstance(address, str) or not isinstance(origin, str) or not address or not origin:
+    if not isinstance(cast(object, address), str) or not isinstance(cast(object, origin), str) or not address or not origin:
         return False
     try:
         parsed = urlparse(address)
@@ -188,7 +190,8 @@ def classify_failure(
     aborted: bool = False,
 ) -> dict[str, Any]:
     """Classify worker/network/OOM errors into canonical Failure kinds."""
-    msg = message if isinstance(message, str) else ("" if message is None else str(message))
+    raw_msg = cast(object, message)
+    msg = raw_msg if isinstance(raw_msg, str) else ("" if raw_msg is None else str(raw_msg))
     if isinstance(kind, str) and kind in FAILURE_KINDS:
         return {"kind": kind, "message": msg, "retryable": kind in ("cut-short", "late")}
     if aborted:
@@ -219,7 +222,8 @@ def plan_kept_placement(
     parsed_quota = _parse_finite_int(quota_remaining)
     if parsed_quota is None:
         raise ValueError(f"quota_remaining must be a finite integer, got {quota_remaining!r}")
-    if isinstance(existing_entries, (str, bytes, bytearray)) or not isinstance(existing_entries, Sequence):
+    raw_existing = cast(object, existing_entries)
+    if isinstance(raw_existing, (str, bytes, bytearray)) or not isinstance(raw_existing, Sequence):
         raise TypeError(f"existing_entries must be a sequence of mappings, got {type(existing_entries).__name__}")
     if len(existing_entries) > MAX_LRU_ENTRIES:
         raise ValueError(f"existing_entries length ({len(existing_entries)}) exceeds limit ({MAX_LRU_ENTRIES})")
@@ -231,7 +235,7 @@ def plan_kept_placement(
         return KeptPlacement(target, "fits_quota")
 
     # LRU eviction plan (oldest last_used_ms first), ignoring malformed entries
-    valid_entries = [e for e in existing_entries if isinstance(e, Mapping) and "key" in e and e["key"] is not None]
+    valid_entries = [e for e in existing_entries if isinstance(cast(object, e), Mapping) and "key" in e and e["key"] is not None]
     ordered = sorted(valid_entries, key=lambda e: _parse_non_negative_int(e.get("last_used_ms", 0)))
     freed = 0
     evict: list[str] = []
@@ -251,7 +255,8 @@ def find_expired_partials(
     ttl_ms: int = DEFAULT_PARTIAL_TTL_MS,
 ) -> list[str]:
     """Return keys of incomplete OPFS conversion partials older than ttl_ms."""
-    if isinstance(partials, (str, bytes, bytearray)) or not isinstance(partials, Sequence):
+    raw_partials = cast(object, partials)
+    if isinstance(raw_partials, (str, bytes, bytearray)) or not isinstance(raw_partials, Sequence):
         raise TypeError(f"partials must be a sequence of mappings, got {type(partials).__name__}")
     if len(partials) > MAX_LRU_ENTRIES:
         raise ValueError(f"partials length ({len(partials)}) exceeds limit ({MAX_LRU_ENTRIES})")
@@ -264,7 +269,7 @@ def find_expired_partials(
 
     expired: list[str] = []
     for p in partials:
-        if not isinstance(p, Mapping) or "key" not in p or p["key"] is None:
+        if not isinstance(cast(object, p), Mapping) or "key" not in p or p["key"] is None:
             continue
         updated_ms = _parse_non_negative_int(p.get("updated_ms", 0))
         if parsed_now - updated_ms > parsed_ttl:
@@ -274,13 +279,18 @@ def find_expired_partials(
 
 def classify_model_source_kind(model: Mapping[str, Any]) -> str:
     """Classify a catalog/user model record into its canonical loader source kind."""
-    if not isinstance(model, Mapping):
+    if not isinstance(cast(object, model), Mapping):
         raise TypeError(f"model must be a mapping, got {type(model).__name__}")
     if model.get("translation"):
         return "translation"
     if model.get("hf"):
         hf = model["hf"]
-        if isinstance(hf, Mapping) and hf.get("files") and not hf.get("repo"):
+        if isinstance(hf, Mapping):
+            hf_map = cast(Mapping[str, Any], hf)
+            if hf_map.get("files") and not hf_map.get("repo"):
+                return "local-folder"
+            return "huggingface"
+        if False:
             return "local-folder"
         return "huggingface"
     if model.get("files"):

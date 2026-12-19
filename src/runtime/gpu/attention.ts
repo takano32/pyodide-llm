@@ -9,9 +9,7 @@ import { COPY_DST, STORAGE, within, buffer, uniform, normShape, copyIn, validate
 import { attentionPasses } from "./tokenattention.ts";
 import { FLASH_Q_TILE, flashParams } from "../shaders/attention.ts";
 import { ENGINE } from "../shaders/engine.ts";
-import type { GpuKind, Added } from "./kinds.ts";
-import type { Entry } from "./tokens.ts";
-import type { Pass } from "./device.ts";
+import type { Added, Entry, GpuKind, Pass } from "./device.ts";
 import type { Started, Vectors } from "../contracts/gpu/protocol.ts";
 
 // (the norm of every head of q or of k, HEAD_NORM's bind group and the heads)

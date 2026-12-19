@@ -2,6 +2,8 @@
 # WordLevel) and sentencepiece models to tokenizer.bin and the options the engine needs.
 import json
 import struct
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from typing import Any, cast
 
 from engine.tokenizer import CHARSMAP, UNMATCHABLE_WRITE_SCORE, normalize_piece_spaces
 
@@ -27,19 +29,24 @@ class Only(ValueError):
     conversation's marks as text, and the model would write on past its answer."""
 
 
-def marks_past(tokenizer, vocab_size):
+def marks_past(tokenizer: Mapping[str, Any], vocab_size: int) -> list[str]:
     """T659: the added tokens of a tokenizer.json that its model's own vocabulary has not and the model has a row for:
     the marks a chat template writes (Phi-3 mini's 32000 to 32010, past the 32000 pieces of its tokenizer.model), which
     the model's other tokenizers lack. An added token past the model's last row is none of its (with_a_row())."""
     vocab = tokenizer["model"]["vocab"]
     if not isinstance(vocab, dict):  # (a Unigram's is a list of [piece, score]: its pieces have no ids to lack)
         return []
-    own = set(vocab.values())
+    own = set(cast(dict[str, Any], vocab).values())
     return [token["content"] for token in tokenizer.get("added_tokens", [])
             if token.get("id") not in own and isinstance(token.get("id"), int) and token["id"] < vocab_size]
 
 
-def tokenizer_bin(pieces, vocab_size, spaces=True, charsmap=b""):
+def tokenizer_bin(
+    pieces: Iterable[tuple[str, float, bool]],
+    vocab_size: int,
+    spaces: bool = True,
+    charsmap: bytes | bytearray | memoryview = b"",
+) -> bytes:
     """llama2.c's tokenizer.bin from (text, score, matchable) pieces. spaces: a sentencepiece vocabulary writes a space
     as U+2581, which the engine's pieces spell " ". A byte-level one writes it as its byte's character (Ġ), and a
     U+2581 there is an added token's own (DeepSeek's <｜begin▁of▁sentence｜>), kept as it is (T143). charsmap: a
@@ -62,40 +69,43 @@ def tokenizer_bin(pieces, vocab_size, spaces=True, charsmap=b""):
     return b"".join(out)
 
 
-def tokenizer_kind_of(tokenizer):
+def tokenizer_kind_of(tokenizer: Mapping[str, Any]) -> str:
     """What kind of model this tokenizer.json holds. The oldest ones (GPT-2's own, version 1.0) have no "type",
     and are told apart by what they carry: merges for a BPE, a list of (piece, score) for a Unigram."""
     model = tokenizer["model"]
     if "type" in model:
-        return model["type"]
+        return str(model["type"])
     return "BPE" if "merges" in model else "Unigram"
 
 
-def _validate_dict_vocab(tokenizer, kind):
+def _validate_dict_vocab(tokenizer: Mapping[str, Any], kind: str) -> tuple[dict[int, str], str | None, int | None]:
     """Validate a dict-backed tokenizer.json vocabulary (WordPiece / WordLevel) and return (texts, unk_token, unk_id)."""
     model = tokenizer["model"]
     vocab = model.get("vocab")
     if not isinstance(vocab, dict) or not vocab:
         raise ValueError(f"This {kind} tokenizer.json has a missing or empty vocab.")
-    texts = {}
-    for token_text, token_id in vocab.items():
+    vocab_dict = cast(dict[Any, Any], vocab)
+    texts: dict[int, str] = {}
+    for token_text, token_id in vocab_dict.items():
         if not isinstance(token_text, str) or isinstance(token_id, bool) or not isinstance(token_id, int) or token_id < 0:
             raise ValueError(f"This {kind} tokenizer.json has an invalid vocab entry: {token_text!r}: {token_id!r}.")
         if token_id in texts:
             raise ValueError(f"This {kind} tokenizer.json maps duplicate id {token_id} to both {texts[token_id]!r} and {token_text!r}.")
         texts[token_id] = token_text
-    added_ids = {}
+    added_ids: dict[str, int] = {}
     for token in tokenizer.get("added_tokens", []):
-        if isinstance(token.get("id"), int) and not isinstance(token.get("id"), bool) and isinstance(token.get("content"), str):
-            texts.setdefault(token["id"], token["content"])
-            added_ids.setdefault(token["content"], token["id"])
+        tid = token.get("id")
+        content = token.get("content")
+        if isinstance(tid, int) and not isinstance(tid, bool) and isinstance(content, str):
+            texts.setdefault(tid, content)
+            added_ids.setdefault(content, tid)
     unk_token = model.get("unk_token")
-    unk_id = None
+    unk_id: int | None = None
     if unk_token is not None:
         if not isinstance(unk_token, str) or not unk_token:
             raise ValueError(f"This {kind} tokenizer.json has an invalid unk_token: {unk_token!r}.")
-        if unk_token in vocab:
-            unk_id = vocab[unk_token]
+        if unk_token in vocab_dict:
+            unk_id = int(vocab_dict[unk_token])
         elif unk_token in added_ids:
             unk_id = added_ids[unk_token]
         else:
@@ -103,7 +113,7 @@ def _validate_dict_vocab(tokenizer, kind):
     return texts, unk_token, unk_id
 
 
-def _validate_wordpiece_params(model):
+def _validate_wordpiece_params(model: Mapping[str, Any]) -> tuple[str, int]:
     """Validate optional WordPiece parameters and return (continuing_subword_prefix, max_input_chars_per_word)."""
     prefix = model.get("continuing_subword_prefix", "##")
     if not isinstance(prefix, str):
@@ -114,29 +124,29 @@ def _validate_wordpiece_params(model):
     return prefix, max_chars
 
 
-def _dict_vocab_pieces(tokenizer, kind):
+def _dict_vocab_pieces(tokenizer: Mapping[str, Any], kind: str) -> Iterator[tuple[str, float, bool]]:
     texts, unk_token, _ = _validate_dict_vocab(tokenizer, kind)
     special = {token["content"] for token in tokenizer.get("added_tokens", []) if token.get("special")}
-    for id in range(max(texts) + 1):
-        text = texts.get(id)
+    for tid in range(max(texts) + 1):
+        text = texts.get(tid)
         if text is None:
-            raise ValueError(f"This tokenizer.json has no piece with id {id}.")
+            raise ValueError(f"This tokenizer.json has no piece with id {tid}.")
         matchable = text not in special and text != unk_token
         yield text, 0.0 if matchable else UNMATCHABLE, matchable
 
 
-def tokenizer_json_wordpiece_pieces(tokenizer):
+def tokenizer_json_wordpiece_pieces(tokenizer: Mapping[str, Any]) -> Iterator[tuple[str, float, bool]]:
     """T3117: WordPiece (BERT, E5, MPNet) vocabulary pieces from tokenizer.json."""
     _validate_wordpiece_params(tokenizer["model"])
     yield from _dict_vocab_pieces(tokenizer, "WordPiece")
 
 
-def tokenizer_json_wordlevel_pieces(tokenizer):
+def tokenizer_json_wordlevel_pieces(tokenizer: Mapping[str, Any]) -> Iterator[tuple[str, float, bool]]:
     """T3117: WordLevel vocabulary pieces from tokenizer.json."""
     yield from _dict_vocab_pieces(tokenizer, "WordLevel")
 
 
-def tokenizer_json_pieces(tokenizer):
+def tokenizer_json_pieces(tokenizer: Mapping[str, Any]) -> Iterator[tuple[str, float, bool]]:
     kind = tokenizer_kind_of(tokenizer)
     if kind == "BPE":
         yield from tokenizer_json_bpe_pieces(tokenizer)
@@ -151,22 +161,26 @@ def tokenizer_json_pieces(tokenizer):
         raise ValueError(f"This tokenizer.json is a {kind} model: only Unigram, byte-level BPE, WordPiece, and "
                          f"WordLevel ones are supported (or a sentencepiece tokenizer.model).")
     special = {token["content"] for token in tokenizer["added_tokens"] if token["special"]}
-    for id, (text, score) in enumerate(tokenizer["model"]["vocab"]):
+    for tid, (text, score) in enumerate(tokenizer["model"]["vocab"]):
         is_byte = len(text) == 6 and text.startswith("<0x") and text.endswith(">")
-        yield text, score, not (is_byte or text in special or id == tokenizer["model"].get("unk_id"))
+        yield text, float(score), not (is_byte or text in special or tid == tokenizer["model"].get("unk_id"))
 
 
-def with_a_row(pieces, tokenizer, vocab_size):
+def with_a_row(
+    pieces: list[tuple[str, float, bool]],
+    tokenizer: Mapping[str, Any],
+    vocab_size: int,
+) -> list[tuple[str, float, bool]]:
     """T257: the pieces of a tokenizer.json (tokenizer_json_pieces()'s) that the model has a row for. An added token
     past the model's last row is no token of this model: a text-only Gemma 3 names <image_soft_token> one past its
     vocabulary of 262,144, the token of the models that see. Only where the tokenizer's own vocabulary fits: a model
     with fewer rows than that is another's (tokenizer_bin() refuses it)."""
     own = tokenizer["model"]["vocab"]
-    fits = isinstance(own, dict) and max(own.values(), default=0) < vocab_size
+    fits = isinstance(own, dict) and max(cast(dict[str, int], own).values(), default=0) < vocab_size
     return pieces[:vocab_size] if fits else pieces
 
 
-def tokenizer_json_bpe_pieces(tokenizer):
+def tokenizer_json_bpe_pieces(tokenizer: Mapping[str, Any]) -> Iterator[tuple[str, float, bool]]:
     """Hugging Face's byte-level BPE (GPT-2, SmolLM2, Qwen). The pieces are written in the byte <-> character
     table, and the score is minus the rank of the merge that makes the piece: the engine merges the best-scoring
     pair, which is then the same as applying the merge with the lowest rank. A piece no merge makes (a single
@@ -174,47 +188,49 @@ def tokenizer_json_bpe_pieces(tokenizer):
     T257: and a sentencepiece BPE model written out (written_out()), whose pieces are sentencepiece's own text and
     get the same scores, once its merges are known to be ones the engine follows (merged_by_text())."""
     model = tokenizer["model"]
-    ranks, merges = {}, [merge if isinstance(merge, list) else merge.split(" ") for merge in model["merges"]]
+    ranks: dict[str, float] = {}
+    merges: list[list[str]] = [merge if isinstance(merge, list) else merge.split(" ") for merge in model["merges"]]
     for rank, (left, right) in enumerate(merges):
         ranks.setdefault(left + right, -float(rank))
-    texts = {id: text for text, id in model["vocab"].items()}
+    texts: dict[int, str] = {int(tid): str(text) for text, tid in model["vocab"].items()}
     for token in tokenizer["added_tokens"]:
-        texts.setdefault(token["id"], token["content"])
+        texts.setdefault(int(token["id"]), str(token["content"]))
     if written_out(tokenizer):
         merged_by_text(set(texts.values()), merges)
     special = {token["content"] for token in tokenizer["added_tokens"] if token["special"]}
-    for id in range(max(texts) + 1):
-        text = texts.get(id)
+    for tid in range(max(texts) + 1):
+        text = texts.get(tid)
         if text is None:
-            raise ValueError(f"This tokenizer.json has no piece with id {id}.")
+            raise ValueError(f"This tokenizer.json has no piece with id {tid}.")
         yield text, ranks.get(text, UNMATCHABLE), text in ranks and text not in special
 
 
-def _is_lowercased(normalizer):
+def _is_lowercased(normalizer: Any) -> bool:
     """Return True if the normalizer applies Lowercase or BertNormalizer(lowercase=True)."""
-    steps = [normalizer or {}]
+    steps: list[Any] = [normalizer or {}]
     while steps:
         step = steps.pop()
         if not isinstance(step, dict):
             continue
-        steps += step.get("normalizers") or []
-        if step.get("type") == "Lowercase":
+        step_dict = cast(dict[str, Any], step)
+        steps += step_dict.get("normalizers") or []
+        if step_dict.get("type") == "Lowercase":
             return True
-        if step.get("type") == "BertNormalizer" and step.get("lowercase") is True:
+        if step_dict.get("type") == "BertNormalizer" and step_dict.get("lowercase") is True:
             return True
     return False
 
 
-def tokenizer_json_options(tokenizer):
+def tokenizer_json_options(tokenizer: Mapping[str, Any]) -> dict[str, Any]:
     """What the engine has to know about this tokenizer: Llama(tokenizer_kind=, nfkc=, nfc=, pretokenizer=). A
     "Precompiled" normalizer is sentencepiece's own map, which goes into tokenizer.bin (tokenizer_json_charsmap)."""
-    normalizer = tokenizer.get("normalizer") or {}
+    normalizer: dict[str, Any] = tokenizer.get("normalizer") or {}
     normalizers = json.dumps(normalizer)
     nfkc = '"NFKC"' in normalizers
     nfc = '"NFC"' in normalizers
     # T400: a Lowercase normalizer lowers the text before the model reads it (the engine lowers it before anything
     # else, as T265's do_lower_case of a sentencepiece model). T3117: also honor BertNormalizer(lowercase=True).
-    lowered = {"lowercase": True} if _is_lowercased(normalizer) else {}
+    lowered: dict[str, Any] = {"lowercase": True} if _is_lowercased(normalizer) else {}
     kind = tokenizer_kind_of(tokenizer)
     if kind == "WordPiece":
         _, _, unk_id = _validate_dict_vocab(tokenizer, "WordPiece")
@@ -243,7 +259,7 @@ def tokenizer_json_options(tokenizer):
         # T635: where the spaces are written as "▁" and nothing puts one before the first text either (a Metaspace
         # that never prepends, a normalizer that only writes the spaces as "▁"), the engine puts it nowhere: "never"
         spaced = metaspaced(tokenizer)
-        prefixed = prefixed_texts(tokenizer) or ("never" if not spaced and spaces_written(tokenizer) else False)
+        prefixed: str | bool = prefixed_texts(tokenizer) or ("never" if not spaced and spaces_written(tokenizer) else False)
         return {"tokenizer_kind": "unigram", "nfkc": nfkc, **({"prefixed": prefixed} if prefixed else {}), **lowered,
                 **({"spaced": True} if spaced else {})}
     if written_out(tokenizer):
@@ -260,23 +276,23 @@ def tokenizer_json_options(tokenizer):
 # whose pieces are sentencepiece's, with U+2581 for the space, and whose merges are every way to join two pieces into a
 # third, in the order of the model's scores. Nothing splits the text: the normalizer makes each space a U+2581 and the
 # merges run over the whole of it, as sentencepiece's do.
-SPACE_WRITTEN = {"type": "Replace", "pattern": {"String": " "}, "content": "\u2581"}  # the normalizer's step
-PREPENDED = {"type": "Prepend", "prepend": "\u2581"}  # and the dummy prefix, where the model has one
+SPACE_WRITTEN: dict[str, Any] = {"type": "Replace", "pattern": {"String": " "}, "content": "\u2581"}  # the normalizer's step
+PREPENDED: dict[str, Any] = {"type": "Prepend", "prepend": "\u2581"}  # and the dummy prefix, where the model has one
 # a Gemma's pre_tokenizer: it would cut the text after each space, of which the normalizer has left none
-SPLIT_AT_SPACES = {"type": "Split", "pattern": {"String": " "}, "behavior": "MergedWithPrevious", "invert": False}
+SPLIT_AT_SPACES: dict[str, Any] = {"type": "Split", "pattern": {"String": " "}, "behavior": "MergedWithPrevious", "invert": False}
 
 
-def written_out(tokenizer):
+def written_out(tokenizer: Mapping[str, Any]) -> bool:
     """Whether a BPE tokenizer.json is a sentencepiece model written out, by how it reads a text: a normalizer of the
     two steps above and nothing else (the space one of them), and no pre_tokenizer or a Gemma's. Any other is a
     byte-level BPE or one the engine does not know (pretokenizer_name() says which)."""
-    normalizer = tokenizer.get("normalizer") or {}
-    steps = normalizer.get("normalizers", [normalizer]) if normalizer.get("type") == "Sequence" else [normalizer]
-    return SPACE_WRITTEN in steps and all(step in (SPACE_WRITTEN, PREPENDED) for step in steps) \
-        and (tokenizer.get("pre_tokenizer") or SPLIT_AT_SPACES) == SPLIT_AT_SPACES
+    normalizer: dict[str, Any] = tokenizer.get("normalizer") or {}
+    steps: list[Any] = normalizer.get("normalizers", [normalizer]) if normalizer.get("type") == "Sequence" else [normalizer]
+    return bool(SPACE_WRITTEN in steps and all(step in (SPACE_WRITTEN, PREPENDED) for step in steps)
+                and (tokenizer.get("pre_tokenizer") or SPLIT_AT_SPACES) == SPLIT_AT_SPACES)
 
 
-def written_out_options(tokenizer):
+def written_out_options(tokenizer: Mapping[str, Any]) -> dict[str, Any]:
     """The engine's options for a sentencepiece BPE model written out: llama2.c's BPE ("bpe": the pieces' scores are
     minus the ranks of their merges, tokenizer_json_bpe_pieces()), with the dummy prefix before every stretch of text
     where the normalizer prepends it (a Llama tokenizer's file: CAT-Translate 7B's) and before none where it does not
@@ -295,7 +311,7 @@ def written_out_options(tokenizer):
     return {"tokenizer_kind": "bpe", "prefixed": prefixed_texts(tokenizer) or "never"}
 
 
-def merged_by_text(pieces, merges):
+def merged_by_text(pieces: set[str], merges: Sequence[Sequence[str]]) -> None:
     """T257: refuses the merges that the engine's BPE would not follow. The engine joins two pieces wherever what they
     spell together is a piece, the one with the best score first (llama2.c's, which is sentencepiece's); a
     tokenizer.json joins the pairs its merges name, the first-named first. The two are one where every way to spell
@@ -311,7 +327,7 @@ def merged_by_text(pieces, merges):
         raise ValueError("This tokenizer.json merges its pieces in a way the engine does not know.")
 
 
-def read_otherwise(merges):
+def read_otherwise(merges: Sequence[Sequence[str]]) -> str | None:
     """T509: a text the engine's BPE reads otherwise than the merges do, or None. The engine joins the pair whose piece
     has the best score, minus the rank of the first merge that makes the piece (tokenizer_json_bpe_pieces()); the
     merges join the pair of the lowest rank. The two choose one pair wherever the merges of a piece are next to each
@@ -323,23 +339,26 @@ def read_otherwise(merges):
     made-up vocabulary of four neighbouring scores made one is not (tests/unit/test_spelled_bpe.py). Only those three
     pieces, so a vocabulary that reads a text of four pieces or more otherwise, and every text of three alike, can get
     through (the review of T509: 8 of 150 random vocabularies of a, b and c, none of the real ones)."""
-    first, starts = {}, [False] * len(merges)
+    first: dict[str, int] = {}
+    starts = [False] * len(merges)
     for rank, (left, right) in enumerate(merges):
         if left + right not in first:
             first[left + right], starts[rank] = rank, True
-    before, count = [], 0  # before[rank]: how many pieces' first merges come before it
+    before: list[int] = []
+    count = 0  # before[rank]: how many pieces' first merges come before it
     for start in starts:
         before.append(count)
         count += start
     # the merges m (u, v) that come after another piece's first merge, by u and by v
-    by_left, by_right = {}, {}
+    by_left: dict[str, list[int]] = {}
+    by_right: dict[str, list[int]] = {}
     for rank, (left, right) in enumerate(merges):
         if before[rank] > before[first[left + right]] + 1:
             by_left.setdefault(left, []).append(rank)
             by_right.setdefault(right, []).append(rank)
     if not by_left:
         return None
-    texts = set()
+    texts: set[str] = set()
     for rank, (left, right) in enumerate(merges):  # n
         for late in by_left.get(right, ()):  # n is (x, u): the text x u v
             if rank < late and first[left + right] > first[merges[late][0] + merges[late][1]]:
@@ -348,24 +367,29 @@ def read_otherwise(merges):
             if rank < late and first[left + right] > first[merges[late][0] + merges[late][1]]:
                 texts.add(merges[late][0] + left + right)
     ranks = {(left, right): rank for rank, (left, right) in reversed(list(enumerate(merges)))}
-    engines = lambda left, right: first[left + right] if (left, right) in ranks else None
-    merges_own = lambda left, right: ranks.get((left, right))
+
+    def engines(left: str, right: str) -> int | None:
+        return first[left + right] if (left, right) in ranks else None
+
+    def merges_own(left: str, right: str) -> int | None:
+        return ranks.get((left, right))
+
     return next((text for text in sorted(texts) if joined(text, engines) != joined(text, merges_own)), None)
 
 
-def joined(text, rank):
+def joined(text: str, rank: Callable[[str, str], int | None]) -> list[str]:
     """text's characters joined by BPE: the pair of the lowest rank(left, right) first (None: no merge), the first of
     equal ones"""
     pieces = list(text)
     while True:
-        best = min(((rank(left, right), at) for at, (left, right) in enumerate(zip(pieces, pieces[1:], strict=False))
-                    if rank(left, right) is not None), default=None)
+        best = min(((r, at) for at, (left, right) in enumerate(zip(pieces, pieces[1:], strict=False))
+                    if (r := rank(left, right)) is not None), default=None)
         if best is None:
             return pieces
         pieces[best[1]:best[1] + 2] = [pieces[best[1]] + pieces[best[1] + 1]]
 
 
-def prefixed_texts(tokenizer):
+def prefixed_texts(tokenizer: Mapping[str, Any]) -> str | bool:
     """T308: which stretches of text this tokenizer.json puts sentencepiece's "▁" before, besides the first: the text
     after a special token too (the tokenizers library normalizes and pre-tokenizes each stretch between two added
     tokens on its own). "every": a normalizer that prepends it (Prepend) or replaces the start of the text with it (a
@@ -374,11 +398,13 @@ def prefixed_texts(tokenizer):
     Llama(prefixed=), only where it is one of the two (each as the tokenizers library does it: tests/unit/test_prefixed.py);
     where it is neither, no Metaspace puts "▁" before the first text (metaspaced()) and the spaces are written as "▁"
     (spaces_written()), the converter says "never" (T635: tokenizer_json_options())."""
-    steps, found = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}], set()
+    steps: list[dict[str, Any]] = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}]
+    found: set[str] = set()
     while steps:
         step = steps.pop()
         steps += [*(step.get("normalizers") or []), *(step.get("pretokenizers") or [])]
-        kind, pattern = step.get("type"), step.get("pattern") or {}
+        kind = step.get("type")
+        pattern: dict[str, Any] = step.get("pattern") or {}
         if (kind == "Prepend" and step.get("prepend") == "▁") or \
                 (kind == "Replace" and step.get("content") == "▁" and str(pattern.get("Regex", "")).endswith("^")):
             found.add("every")
@@ -388,11 +414,11 @@ def prefixed_texts(tokenizer):
     return "every" if "every" in found else "wanting" if found else False
 
 
-def metaspaced(tokenizer):
+def metaspaced(tokenizer: Mapping[str, Any]) -> bool:
     """T400 (3): whether this tokenizer.json puts its dummy prefix with a Metaspace pre-tokenizer (prepend_scheme
     "always" or "first"), which leaves a text that begins with a space as it is, the first text too (Llama(spaced=)).
     sentencepiece's own model puts "▁" before the first text whatever it begins with, as the engine does unless told."""
-    steps = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}]
+    steps: list[dict[str, Any]] = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}]
     while steps:
         step = steps.pop()
         steps += [*(step.get("normalizers") or []), *(step.get("pretokenizers") or [])]
@@ -402,23 +428,23 @@ def metaspaced(tokenizer):
     return False
 
 
-def spaces_written(tokenizer):
+def spaces_written(tokenizer: Mapping[str, Any]) -> bool:
     """T635: whether this tokenizer.json writes the spaces of a text as sentencepiece's "▁" (a Metaspace pre-tokenizer,
     whatever its prepend_scheme, or a normalizer that replaces " " with it). One that does not ({}: the made-up ones of
     the tests) is not read as the tokenizers library reads it anyway (the engine's pieces spell "▁" as a space), and
     keeps the dummy prefix before the first text it always had."""
-    steps = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}]
+    steps: list[dict[str, Any]] = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}]
     while steps:
         step = steps.pop()
         steps += [*(step.get("normalizers") or []), *(step.get("pretokenizers") or [])]
-        pattern = step.get("pattern") or {}
+        pattern: dict[str, Any] = step.get("pattern") or {}
         if step.get("type") == "Metaspace" or (step.get("type") == "Replace" and step.get("content") == "\u2581"
                                                and " " in (pattern.get("String"), pattern.get("Regex"))):
             return True
     return False
 
 
-def described_options(config):
+def described_options(config: Mapping[str, Any]) -> dict[str, Any]:
     """What a sentencepiece model's tokenizer_config.json says of how its text is read, which the model's own file does
     not (config: read, a dict), as Llama()'s options and only where it is so.
     lowercase (T265): do_lower_case, which transformers' slow tokenizers apply before sentencepiece sees the text
@@ -431,21 +457,22 @@ def described_options(config):
     return {**({"lowercase": True} if config.get("do_lower_case") is True else {}), **({"prefixed": "wanting"} if legacy else {})}
 
 
-def piece_ids(tokenizer, vocab_size):
+def piece_ids(tokenizer: bytes | bytearray | memoryview, vocab_size: int) -> dict[bytes, int]:
     """{a piece's text as the engine has it (bytes): its id, the first of equal pieces} of a tokenizer.bin: what
     Tokenizer.encode() looks a special token up in."""
-    ids, offset = {}, 4
-    for id in range(vocab_size):
+    ids: dict[bytes, int] = {}
+    offset = 4
+    for tid in range(vocab_size):
         (length,) = struct.unpack_from("<i", tokenizer, offset + 4)
-        ids.setdefault(bytes(tokenizer[offset + 8:offset + 8 + length]), id)
+        ids.setdefault(bytes(tokenizer[offset + 8:offset + 8 + length]), tid)
         offset += 8 + length
     return ids
 
 
-def tokenizer_json_charsmap(tokenizer):
+def tokenizer_json_charsmap(tokenizer: Mapping[str, Any]) -> bytes:
     """The precompiled_charsmap of a tokenizer.json's "Precompiled" normalizer (sentencepiece's, T216), or b""."""
     import base64
-    steps = [tokenizer.get("normalizer") or {}]
+    steps: list[dict[str, Any]] = [tokenizer.get("normalizer") or {}]
     while steps:
         step = steps.pop()
         steps += step.get("normalizers") or []
@@ -455,7 +482,7 @@ def tokenizer_json_charsmap(tokenizer):
 
 
 # The engine writes these out by hand (llm.pretokenize), so only the patterns it knows are accepted.
-PRETOKENIZERS = {
+PRETOKENIZERS: dict[str, str] = {
     r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+": "llama3",
     r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+": "qwen",
     # T229: Qwen3.5's takes the combining marks into the word
@@ -469,7 +496,7 @@ PRETOKENIZERS = {
 # T340: Spark-X2.5's three (XHToken/Spark-X2.5-1.7B's tokenizer.json): the numbers three at a time, the ideographs and
 # the kana, and a pattern of letters, punctuation and symbols; then Digits(individual_digits) and the ByteLevel.
 # llm.pretokenize's "spark2_5". Each with the steps that follow its Splits, by their types
-STAGED_PRETOKENIZERS = {
+STAGED_PRETOKENIZERS: dict[tuple[str, ...], tuple[str, tuple[str, ...]]] = {
     (r"\p{N}{1,3}",
      r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}+| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"):
         ("minicpm5", ("ByteLevel",)),
@@ -498,17 +525,17 @@ STAGED_PRETOKENIZERS = {
 WHOLE = ("gpt4o",)
 
 
-def isolating(step, name):
+def isolating(step: Mapping[str, Any], name: str) -> bool:
     """Whether a Split keeps every match of its pattern as a piece of its own, and what lies between two as well: an
     Isolated one that matches what its pattern says (no invert), or, for a name of WHOLE, a Removed one with invert."""
     return (step.get("behavior"), bool(step.get("invert"))) in (("Isolated", False),) + ((("Removed", True),) if name in WHOLE else ())
 
 
-def word_pretokenizer_name(spec, default="bert"):
+def word_pretokenizer_name(spec: Mapping[str, Any] | None, default: str = "bert") -> str:
     """T3117: map WordPiece / WordLevel pre_tokenizer configs to engine pretokenizer names."""
     if not spec:
         return default
-    steps = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
+    steps: list[Mapping[str, Any]] = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
     kinds = [step.get("type") for step in steps]
     allowed = {"BertPreTokenizer", "Whitespace", "WhitespaceSplit", "Punctuation"}
     if not kinds or not all(kind in allowed for kind in kinds):
@@ -518,18 +545,18 @@ def word_pretokenizer_name(spec, default="bert"):
     return "whitespace"
 
 
-def bytelevel_add_prefix_space(spec):
+def bytelevel_add_prefix_space(spec: Mapping[str, Any] | None) -> bool:
     """T3117: return True if a standalone ByteLevel pre_tokenizer enables add_prefix_space."""
     if not spec:
         return False
-    steps = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
+    steps: list[Mapping[str, Any]] = spec.get("pretokenizers", [spec]) if spec.get("type") == "Sequence" else [spec]
     if any(step.get("type") == "Split" for step in steps):
         return False
     return any(step.get("type") == "ByteLevel" and bool(step.get("add_prefix_space")) for step in steps)
 
 
-def pretokenizer_name(spec):
-    steps = spec.get("pretokenizers", [spec]) if spec else []
+def pretokenizer_name(spec: Mapping[str, Any] | None) -> str:
+    steps: list[Mapping[str, Any]] = spec.get("pretokenizers", [spec]) if spec else []
     kinds = [step["type"] for step in steps]
     patterns = [step["pattern"].get("Regex") for step in steps if step["type"] == "Split"]
     if tuple(patterns) in STAGED_PRETOKENIZERS:
@@ -564,10 +591,18 @@ def pretokenizer_name(spec):
 
 
 
-from convert.tokenizer_sp import (  # noqa: F401
-    protobuf_fields,
-    sentencepiece_charsmap,
-    sentencepiece_options,
-    sentencepiece_pieces,
-    sentencepiece_specials,
+from convert.tokenizer_sp import (
+    protobuf_fields as protobuf_fields,
+)
+from convert.tokenizer_sp import (
+    sentencepiece_charsmap as sentencepiece_charsmap,
+)
+from convert.tokenizer_sp import (
+    sentencepiece_options as sentencepiece_options,
+)
+from convert.tokenizer_sp import (
+    sentencepiece_pieces as sentencepiece_pieces,
+)
+from convert.tokenizer_sp import (
+    sentencepiece_specials as sentencepiece_specials,
 )

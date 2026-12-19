@@ -12,11 +12,11 @@ import math
 import os
 import tempfile
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final, Literal, cast
 
 HF_PART_BYTES: Final[int] = 16 * 1024 * 1024
 HF_SMALL_PART_BYTES: Final[int] = 8 * 1024 * 1024
@@ -70,10 +70,12 @@ def _require_non_empty_str(value: object, name: str) -> str:
 
 
 def _validate_tmp_dir(tmp_dir: str | os.PathLike[str]) -> Path:
-    if isinstance(tmp_dir, bytes) or not isinstance(tmp_dir, (str, os.PathLike)):
+    raw_tmp_dir = cast(object, tmp_dir)
+    if isinstance(raw_tmp_dir, bytes) or not isinstance(raw_tmp_dir, (str, os.PathLike)):
         raise ValueError(f"tmp_dir must be a path string or PathLike, got {type(tmp_dir).__name__}")
     raw = os.fspath(tmp_dir)
-    if not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+    raw_obj = cast(object, raw)
+    if not isinstance(raw_obj, str) or not raw_obj.strip() or "\x00" in raw_obj:
         raise ValueError(f"tmp_dir must be a non-empty path without NUL bytes, got {raw!r}")
     path = Path(raw)
     resolved = path.resolve(strict=False)
@@ -83,11 +85,13 @@ def _validate_tmp_dir(tmp_dir: str | os.PathLike[str]) -> Path:
 
 
 def _validate_affix_list(values: Sequence[str], name: str) -> tuple[str, ...]:
-    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+    raw_values = cast(object, values)
+    if isinstance(raw_values, (str, bytes)) or not isinstance(raw_values, Sequence):
         raise ValueError(f"{name} must be a sequence of non-empty strings, got {type(values).__name__}")
     validated: list[str] = []
     for item in values:
-        if not isinstance(item, str) or not item or "\x00" in item or "/" in item or "\\" in item:
+        raw_item = cast(object, item)
+        if not isinstance(raw_item, str) or not raw_item or "\x00" in raw_item or "/" in raw_item or "\\" in raw_item:
             raise ValueError(f"{name} entries must be non-empty filename tokens, got {item!r}")
         if item in (".", ".."):
             raise ValueError(f"{name} entries must not be relative path tokens, got {item!r}")
@@ -136,17 +140,19 @@ class LoadLifecycle:
     epoch: int = 0
     state: LifecycleState = "idle"
     active_model_id: str | None = None
-    timings_ms: dict[str, float] = field(default_factory=dict)
+    timings_ms: dict[str, float] = field(default_factory=dict[str, float])
 
     def __post_init__(self) -> None:
         self.epoch = _require_int(self.epoch, "epoch", min_value=0)
-        if not isinstance(self.state, str) or self.state not in _VALID_LIFECYCLE_STATES:
+        raw_state = cast(object, self.state)
+        if not isinstance(raw_state, str) or raw_state not in _VALID_LIFECYCLE_STATES:
             raise ValueError(
                 f"state must be one of {sorted(_VALID_LIFECYCLE_STATES)}, got {self.state!r}"
             )
         if self.active_model_id is not None:
             _require_non_empty_str(self.active_model_id, "active_model_id")
-        if not isinstance(self.timings_ms, dict):
+        raw_timings = cast(object, self.timings_ms)
+        if not isinstance(raw_timings, dict):
             raise ValueError(f"timings_ms must be a dict, got {type(self.timings_ms).__name__}")
         for phase, ms in list(self.timings_ms.items()):
             _require_non_empty_str(phase, "phase")
@@ -198,11 +204,12 @@ class KvSnapshotBudget:
     """LRU budget controller for KV-cache snapshots (worker/kv-snapshot.ts)."""
 
     max_bytes: int
-    entries: dict[str, int] = field(default_factory=dict)
+    entries: dict[str, int] = field(default_factory=dict[str, int])
 
     def __post_init__(self) -> None:
         self.max_bytes = _require_int(self.max_bytes, "max_bytes", min_value=0)
-        if not isinstance(self.entries, dict):
+        raw_entries = cast(object, self.entries)
+        if not isinstance(raw_entries, dict):
             raise ValueError(f"entries must be a dict, got {type(self.entries).__name__}")
         running_total = 0
         for key, size in self.entries.items():
@@ -426,7 +433,7 @@ def memfs_temp_scope(
     tmp_dir: str | os.PathLike[str],
     *,
     prefix: str = "pyodide-llm-",
-) -> Iterator[Path]:
+) -> Generator[Path, None, None]:
     """Create a per-operation MEMFS scratch directory under `tmp_dir` and always clean it up on exit."""
     target = _validate_tmp_dir(tmp_dir)
     (valid_prefix,) = _validate_affix_list((prefix,), "prefix")

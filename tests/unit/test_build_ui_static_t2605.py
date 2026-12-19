@@ -2,17 +2,35 @@
 deterministic output, and idempotency."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
-import subprocess
-import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scripts import build_ui_static
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_PATH = REPO_ROOT / "scripts/build_ui_static.py"
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = build_ui_static.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def _make_fake_repo(base: Path, modules: tuple[str, ...]) -> Path:
@@ -24,18 +42,8 @@ def _make_fake_repo(base: Path, modules: tuple[str, ...]) -> Path:
 
 
 def test_deterministic_stdout_and_schema_on_real_repo() -> None:
-    run1 = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    run2 = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run1 = _run_cli()
+    run2 = _run_cli()
     assert run1.returncode == 0, run1.stderr
     assert run2.returncode == 0, run2.stderr
     assert run1.stderr == ""
@@ -126,20 +134,10 @@ def test_cli_error_handling_for_missing_and_invalid_inputs(
 
 
 def test_cli_rejects_unknown_flags_and_check_without_output() -> None:
-    unknown = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--bogus-flag"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    unknown = _run_cli("--bogus-flag")
     assert unknown.returncode == 2
     assert "unrecognized arguments" in unknown.stderr
 
-    bad_check = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    bad_check = _run_cli("--check")
     assert bad_check.returncode == 2
     assert "--check requires --output" in bad_check.stderr

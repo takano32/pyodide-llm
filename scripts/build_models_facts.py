@@ -13,7 +13,7 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -30,22 +30,26 @@ def build_models_facts(catalog_path: Path = CATALOG_PATH) -> dict[str, Any]:
 
     if not isinstance(catalog, dict):
         raise ValueError(f"Catalog root must be a JSON object: {path}")
+    catalog_dict = cast(dict[str, Any], catalog)
 
-    models = catalog.get("models", [])
-    if not isinstance(models, list):
+    raw_models = catalog_dict.get("models", [])
+    if not isinstance(raw_models, list):
         raise ValueError(f"Catalog 'models' must be a JSON array: {path}")
+    models = cast(list[Any], raw_models)
 
-    licenses = catalog.get("licenses", {})
-    if not isinstance(licenses, dict):
+    raw_licenses = catalog_dict.get("licenses", {})
+    if not isinstance(raw_licenses, dict):
         raise ValueError(f"Catalog 'licenses' must be a JSON object: {path}")
+    licenses = cast(dict[Any, Any], raw_licenses)
 
     by_group: dict[str, int] = {}
     japanese_count = 0
     thinking_count = 0
     vision_count = 0
-    for idx, m in enumerate(models):
-        if not isinstance(m, dict):
+    for idx, raw_m in enumerate(models):
+        if not isinstance(raw_m, dict):
             raise ValueError(f"Catalog model entry at index {idx} must be a JSON object: {path}")
+        m = cast(dict[str, Any], raw_m)
         grp = m.get("group") or "site"
         if not isinstance(grp, str):
             raise ValueError(f"Catalog model group at index {idx} must be a string: {path}")
@@ -54,13 +58,13 @@ def build_models_facts(catalog_path: Path = CATALOG_PATH) -> dict[str, Any]:
             japanese_count += 1
         if m.get("thinks"):
             thinking_count += 1
-        hf = m.get("hf")
-        if isinstance(hf, dict) and hf.get("mmproj"):
+        raw_hf = m.get("hf")
+        if isinstance(raw_hf, dict) and cast(dict[str, Any], raw_hf).get("mmproj"):
             vision_count += 1
 
     return {
-        "version": catalog.get("version", 1),
-        "defaultModel": catalog.get("defaultModel"),
+        "version": catalog_dict.get("version", 1),
+        "defaultModel": catalog_dict.get("defaultModel"),
         "totalModels": len(models),
         "byGroup": dict(sorted(by_group.items())),
         "japaneseCount": japanese_count,

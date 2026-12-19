@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -41,26 +41,28 @@ def _extract_triggers(data: dict[Any, Any]) -> list[str]:
     if isinstance(raw_on, str):
         return [raw_on]
     if isinstance(raw_on, list):
-        return sorted(str(item) for item in raw_on)
+        return sorted(str(item) for item in cast(list[Any], raw_on))
     if isinstance(raw_on, dict):
-        return sorted(str(k) for k in raw_on)
+        return sorted(str(k) for k in cast(dict[Any, Any], raw_on))
     return []
 
 
 def _collect_retention_days(jobs: dict[str, Any]) -> list[int]:
     values: list[int] = []
-    for job in jobs.values():
-        if not isinstance(job, dict):
+    for raw_job in jobs.values():
+        if not isinstance(raw_job, dict):
             continue
-        steps = job.get("steps")
-        if not isinstance(steps, list):
+        job_dict = cast(dict[str, Any], raw_job)
+        raw_steps = job_dict.get("steps")
+        if not isinstance(raw_steps, list):
             continue
-        for step in steps:
-            if not isinstance(step, dict):
+        for raw_step in cast(list[Any], raw_steps):
+            if not isinstance(raw_step, dict):
                 continue
-            with_cfg = step.get("with")
-            if isinstance(with_cfg, dict) and "retention-days" in with_cfg:
-                raw_val = with_cfg["retention-days"]
+            step_dict = cast(dict[str, Any], raw_step)
+            raw_with = step_dict.get("with")
+            if isinstance(raw_with, dict) and "retention-days" in raw_with:
+                raw_val = cast(dict[str, Any], raw_with)["retention-days"]
                 if isinstance(raw_val, int) and not isinstance(raw_val, bool):
                     values.append(raw_val)
     return values
@@ -72,9 +74,10 @@ def inspect_workflow(path: Path) -> WorkflowHealth:
     if "\t" in text:
         issues.append("contains tab indentation")
 
-    parsed = yaml.safe_load(text)
-    if not isinstance(parsed, dict):
+    raw_parsed: Any = yaml.safe_load(text)
+    if not isinstance(raw_parsed, dict):
         raise ValueError(f"{path.name}: workflow YAML root must be a mapping")
+    parsed = cast(dict[Any, Any], raw_parsed)
 
     wf_name = str(parsed.get("name") or path.stem)
     triggers = _extract_triggers(parsed)
@@ -82,7 +85,7 @@ def inspect_workflow(path: Path) -> WorkflowHealth:
         issues.append("missing triggers ('on:')")
 
     raw_jobs = parsed.get("jobs")
-    jobs: dict[str, Any] = raw_jobs if isinstance(raw_jobs, dict) else {}
+    jobs: dict[str, Any] = cast(dict[str, Any], raw_jobs) if isinstance(raw_jobs, dict) else {}
     if not jobs:
         issues.append("missing or empty 'jobs:'")
 
@@ -92,10 +95,11 @@ def inspect_workflow(path: Path) -> WorkflowHealth:
 
     jobs_with_timeout = 0
     jobs_with_perms = 0
-    for job_id, job in sorted(jobs.items()):
-        if not isinstance(job, dict):
+    for job_id, raw_job in sorted(jobs.items()):
+        if not isinstance(raw_job, dict):
             issues.append(f"job '{job_id}' is not a mapping")
             continue
+        job = cast(dict[str, Any], raw_job)
         timeout_val = job.get("timeout-minutes")
         has_int_timeout = isinstance(timeout_val, int) and not isinstance(timeout_val, bool) and timeout_val > 0
         has_expr_timeout = isinstance(timeout_val, str) and "${{" in timeout_val and "}}" in timeout_val

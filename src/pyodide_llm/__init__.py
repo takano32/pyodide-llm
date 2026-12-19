@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, cast
 
 from pyodide_llm.api import (
     JsonSchemaGrammar,
@@ -53,6 +53,7 @@ def __dir__() -> list[str]:
 
 
 def __getattr__(name: str) -> object:
-    if not isinstance(name, str):
-        raise TypeError(f"module attribute name must be str, got {type(name).__name__}")
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    raw_name: object = cast(object, name)
+    if not isinstance(raw_name, str):
+        raise TypeError(f"module attribute name must be str, got {type(raw_name).__name__}")
+    raise AttributeError(f"module {__name__!r} has no attribute {raw_name!r}")

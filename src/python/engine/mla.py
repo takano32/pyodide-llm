@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 CacheDType = Literal["float32", "float16"]
+_einsum: Callable[..., NDArray[Any]] = cast(Any, np).einsum
 
 
 def _require_int(value: object, name: str, *, min_value: int | None = None) -> int:
@@ -284,18 +285,18 @@ def mla_forward_step(
 
     if absorbed:
         # Absorb W_UK into q_nope: q_abs[h] = q_nope[h] @ W_UK[h] -> (H, d_c)
-        q_abs = np.einsum("hd,hdc->hc", q_nope, w_uk, optimize=True)
+        q_abs = _einsum("hd,hdc->hc", q_nope, w_uk, optimize=True)
         nope_scores = q_abs @ c_kv_all.T  # (H, T)
         attn_weights = _softmax((nope_scores + rope_scores) * scale)  # (H, T)
         latent_ctx = attn_weights @ c_kv_all  # (H, d_c)
-        head_out = np.einsum("hc,hvc->hv", latent_ctx, w_uv, optimize=True)  # (H, d_v)
+        head_out = _einsum("hc,hvc->hv", latent_ctx, w_uv, optimize=True)  # (H, d_v)
     else:
         # Explicit expansion of compressed latent c_kv -> (H, T, d_nope) and (H, T, d_v)
-        k_nope_all = np.einsum("tc,hdc->htd", c_kv_all, w_uk, optimize=True)
-        v_all = np.einsum("tc,hvc->htv", c_kv_all, w_uv, optimize=True)
-        nope_scores = np.einsum("hd,htd->ht", q_nope, k_nope_all, optimize=True)
+        k_nope_all = _einsum("tc,hdc->htd", c_kv_all, w_uk, optimize=True)
+        v_all = _einsum("tc,hvc->htv", c_kv_all, w_uv, optimize=True)
+        nope_scores = _einsum("hd,htd->ht", q_nope, k_nope_all, optimize=True)
         attn_weights = _softmax((nope_scores + rope_scores) * scale)  # (H, T)
-        head_out = np.einsum("ht,htv->hv", attn_weights, v_all, optimize=True)  # (H, d_v)
+        head_out = _einsum("ht,htv->hv", attn_weights, v_all, optimize=True)  # (H, d_v)
 
     concat = head_out.reshape(cfg.n_heads * cfg.v_head_dim)
     return (w_o @ concat).astype(np.float32)

@@ -2,7 +2,7 @@
 // Verifies local .gguf/HF folder classification, OPFS chunk streaming progress,
 // FSA/webkitdirectory fallback, custom HF mirror URL validation, and DOM hooks.
 
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
   ]) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`);
   }
-  const css = readCssBundle("src/styles/chat.css");
+  const css = readProductionChatCssBundle();
   assert.ok(css.includes(".hf-mirror-badge"), "chat.css missing .hf-mirror-badge");
   assert.ok(css.includes(".open-folder-btn"), "chat.css missing .open-folder-btn");
 

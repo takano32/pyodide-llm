@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -85,7 +85,7 @@ __all__ = [
 def _require_mapping(value: Any, label: str) -> Mapping[Any, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{label} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[Any, Any], value)
 
 
 def _strict_int(value: Any, label: str, *, min_value: int | None = None, max_value: int | None = None) -> int:
@@ -428,14 +428,15 @@ def reset_seq2seq_caches(caches: Any) -> None:
     if caches is None:
         return
     if isinstance(caches, Mapping):
+        cache_map = cast(Mapping[str, Any], caches)
         for key in ("cross_cache", "self_cache"):
-            obj = caches.get(key)
+            obj: Any = cache_map.get(key)
             if obj is not None and callable(getattr(obj, "reset", None)):
                 obj.reset()
         for key in ("cross_k", "cross_v"):
-            arr = caches.get(key)
+            arr: Any = cache_map.get(key)
             if isinstance(arr, np.ndarray):
-                arr.fill(0.0)
+                cast(NDArray[Any], arr).fill(0.0)
         return
     reset_fn = getattr(caches, "reset", None)
     if callable(reset_fn):
@@ -459,7 +460,7 @@ def seq2seq_forced_bos_token_id(
     """
     if forced_bos_token_id is not None:
         return _strict_int(forced_bos_token_id, "forced_bos_token_id", min_value=0)
-    if lang is not None and (not isinstance(lang, str) or not lang.strip()):
+    if lang is not None and (not isinstance(cast(object, lang), str) or not lang.strip()):
         raise ValueError(f"lang must be a non-empty string, got {lang!r}")
 
     from engine.seq2seq import Seq2SeqConfig, resolve_forced_bos_token_id
@@ -468,13 +469,14 @@ def seq2seq_forced_bos_token_id(
         return resolve_forced_bos_token_id(config, lang=lang)
 
     if isinstance(config, Mapping):
-        lang_map = config.get("lang_code_to_id") or {}
+        cfg_map = cast(Mapping[str, Any], config)
+        lang_map: Any = cfg_map.get("lang_code_to_id") or {}
         if lang is not None:
             if not isinstance(lang_map, Mapping) or lang not in lang_map:
-                known = ", ".join(sorted(lang_map)) if isinstance(lang_map, Mapping) else ""
+                known = ", ".join(sorted(str(k) for k in cast(Mapping[Any, Any], lang_map))) if isinstance(lang_map, Mapping) else ""
                 raise ValueError(f"Unknown target language code {lang!r} (known: {known}).")
-            return _strict_int(lang_map[lang], f"lang_code_to_id[{lang!r}]", min_value=0)
-        cfg_bos = config.get("forced_bos_token_id")
+            return _strict_int(cast(Mapping[Any, Any], lang_map)[lang], f"lang_code_to_id[{lang!r}]", min_value=0)
+        cfg_bos: Any = cfg_map.get("forced_bos_token_id")
         if cfg_bos is not None:
             return _strict_int(cfg_bos, "config['forced_bos_token_id']", min_value=0)
         return None
@@ -482,9 +484,9 @@ def seq2seq_forced_bos_token_id(
     lang_map = getattr(config, "lang_code_to_id", None)
     if lang is not None:
         if not isinstance(lang_map, Mapping) or lang not in lang_map:
-            known = ", ".join(sorted(lang_map)) if isinstance(lang_map, Mapping) else ""
+            known = ", ".join(sorted(str(k) for k in cast(Mapping[Any, Any], lang_map))) if isinstance(lang_map, Mapping) else ""
             raise ValueError(f"Unknown target language code {lang!r} (known: {known}).")
-        return _strict_int(lang_map[lang], f"lang_code_to_id[{lang!r}]", min_value=0)
+        return _strict_int(cast(Mapping[Any, Any], lang_map)[lang], f"lang_code_to_id[{lang!r}]", min_value=0)
 
     cfg_bos = getattr(config, "forced_bos_token_id", None)
     if cfg_bos is not None:
@@ -499,18 +501,18 @@ STATEFUL_LAYERS: Final[dict[str, tuple[str, Callable[[Mapping[str, Any], int, in
 
 
 def turned_heads(
-    v: np.ndarray,
-    cos: np.ndarray | None,
-    sin: np.ndarray | None,
+    v: NDArray[Any],
+    cos: NDArray[Any] | None,
+    sin: NDArray[Any] | None,
     facts: Mapping[str, Any],
     partly: bool,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """q or k of an attending layer as its heads, turned by RoPE as the layer's facts say (layer_facts()): not at all
     (T255: a layer RoPE leaves alone, or a model without RoPE), the first "rotary" values of every head (partly: a
     GPT-NeoX's, T331 a Gemma 4's full-attention layers', T342 a Spark's) or the whole of every head (T261: a local
     layer always)."""
     _require_mapping(facts, "facts")
-    if not isinstance(v, np.ndarray):
+    if not isinstance(cast(object, v), np.ndarray):
         raise TypeError(f"v must be numpy.ndarray, got {type(v).__name__}")
     if v.size == 0:
         raise ValueError("v must be non-empty")
@@ -536,7 +538,8 @@ def turned_heads(
 def switches(disable: Iterable[str]) -> tuple[str, ...]:
     """The optimizations to leave out (T52: SWITCHES' names) as a tuple of str: a ValueError for any other name, so
     that a typo never quietly measures the wrong thing."""
-    if isinstance(disable, (str, bytes, bytearray)) or not isinstance(disable, Iterable):
+    raw_disable = cast(object, disable)
+    if isinstance(raw_disable, (str, bytes, bytearray)) or not isinstance(raw_disable, Iterable):
         raise TypeError(f"disable must be an iterable of switch names, got {type(disable).__name__}")
     names = tuple(str(name) for name in disable)
     unnamed = [name for name in names if name not in SWITCHES]
@@ -561,7 +564,7 @@ def suited(dims: Any, quantized: bool) -> bool:
     )
 
 
-def turned_by(rotated: Mapping[str, Any] | None) -> Callable[[np.ndarray], np.ndarray]:
+def turned_by(rotated: Mapping[str, Any] | None) -> Callable[[NDArray[Any]], NDArray[Any]]:
     """What a model's matrices read their input as (T237): the input itself, or, in a rotated basis (rotated_form()'s),
     the input turned by the signs of its width and the block. Of the signs and the block themselves, not of a model: a
     function that held the model would be a cycle of references, and the weights would then stay until a collection."""
@@ -573,7 +576,7 @@ def turned_by(rotated: Mapping[str, Any] | None) -> Callable[[np.ndarray], np.nd
     signs = _require_mapping(rotated["signs"], "rotated['signs']")
     block = _strict_int(rotated["block"], "rotated['block']", min_value=1)
 
-    def _apply(v: np.ndarray) -> np.ndarray:
+    def _apply(v: NDArray[Any]) -> NDArray[Any]:
         if v.size not in signs:
             raise KeyError(f"no rotation signs registered for width {v.size}")
         return rotate(v, signs[v.size], block)
@@ -592,7 +595,8 @@ def numpy_caches(
     another's (None for those)."""
     start = _strict_int(kv_start, "kv_start", min_value=1)
     seq_len = _strict_int(dims.seq_len, "dims.seq_len", min_value=1)
-    if isinstance(layers, (str, bytes, bytearray)) or not isinstance(layers, Iterable):
+    raw_layers = cast(object, layers)
+    if isinstance(raw_layers, (str, bytes, bytearray)) or not isinstance(raw_layers, Iterable):
         raise TypeError(f"layers must be an iterable of layer-fact mappings, got {type(layers).__name__}")
     layer_list = [_require_mapping(facts, f"layers[{idx}]") for idx, facts in enumerate(layers)]
     attending = [facts for facts in layer_list if facts.get("kind") == ATTENTION]
@@ -634,7 +638,8 @@ def numpy_states(dims: Any, layers: Sequence[Mapping[str, Any]]) -> tuple[str | 
         return None, {}
     if kind not in STATEFUL_LAYERS:
         raise ValueError(f"Unknown stateful layer kind {kind!r}; expected one of {sorted(STATEFUL_LAYERS)}")
-    if isinstance(layers, (str, bytes, bytearray)) or not isinstance(layers, Iterable):
+    raw_layers = cast(object, layers)
+    if isinstance(raw_layers, (str, bytes, bytearray)) or not isinstance(raw_layers, Iterable):
         raise TypeError(f"layers must be an iterable of layer-fact mappings, got {type(layers).__name__}")
     layer_list = [_require_mapping(facts, f"layers[{idx}]") for idx, facts in enumerate(layers)]
     n_layers = _strict_int(dims.n_layers, "dims.n_layers", min_value=0, max_value=MAX_LAYERS)
@@ -650,9 +655,10 @@ def backend_text(backend: str, disable: Iterable[str], kernels: Any) -> str:
     """What the line under an answer says ran it: the forward pass's backend, then the sampling where it is NumPy's
     though there are kernels (or forward.ts) to sample on, then what was left out (disable: switches()'), since the
     line has to say what the numbers are the numbers of."""
-    if not isinstance(backend, str):
+    if not isinstance(cast(object, backend), str):
         raise TypeError(f"backend must be str, got {type(backend).__name__}")
-    if isinstance(disable, (str, bytes, bytearray)) or not isinstance(disable, Iterable):
+    raw_disable = cast(object, disable)
+    if isinstance(raw_disable, (str, bytes, bytearray)) or not isinstance(raw_disable, Iterable):
         raise TypeError(f"disable must be an iterable of switch names, got {type(disable).__name__}")
     disabled = tuple(disable)
     text = backend
@@ -708,10 +714,10 @@ def build_stateful_runtime(
         ("convolution", "lfm3_short_conv"),
     )
     for key, canonical in section_map:
-        sub = config.get(key)
+        sub: Any = config.get(key)
         if sub is None or canonical in runtime:
             continue
-        sub_layers = sub.get("n_layers") if isinstance(sub, Mapping) else getattr(sub, "n_layers", None)
+        sub_layers = cast(Mapping[str, Any], sub).get("n_layers") if isinstance(sub, Mapping) else getattr(sub, "n_layers", None)
         resolved_layers = n_layers if n_layers is not None else (sub_layers if sub_layers is not None else 1)
         layer = create_stateful_layer(canonical, sub, n_layers=resolved_layers, dim=dim, registry=registry)
         runtime.add(canonical, layer)

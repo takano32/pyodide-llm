@@ -1,7 +1,9 @@
 import { errorMessage } from "../runtime/failure.ts";
 import { buildCacheClearConfirmation, inspectStorage } from "./persistence.ts";
 // src/page/list.ts (T355): the list of models in the select, and what this browser kept of them.
-import { GROUPS, MODELS, asksBefore, type Remote } from "../models.ts";
+import { asksBefore } from "../models/memory.ts";
+import { CATALOG_GROUPS, CATALOG_INDEX, loadCatalogEntriesAsync } from "../models/catalog-index.ts";
+import type { Remote } from "../models/builders.ts";
 import { $, select } from "./dom.ts";
 import { fromUrl, weighed } from "./address.ts";
 import { remember } from "./remembered.ts";
@@ -50,11 +52,12 @@ export async function showKept() {
   for (const one of models.filter((one) => outdated(one))) await forgotten(one);
   models = models.filter((one) => !outdated(one));
   // kept as it would be loaded now: under its bits (?bits=, or either the worker may choose), by this converter
-  keptEntries = keptOf(models, MODELS.filter((entry): entry is Remote => !!entry.hf).map((entry) => weighed(entry)));
+  const catalogModels = models.length > 0 ? await loadCatalogEntriesAsync() : [];
+  keptEntries = models.length > 0 ? keptOf(models, catalogModels.filter((entry): entry is Remote => !!entry.hf).map((entry) => weighed(entry))) : new Set();
   keptModelIds.value = keptEntries;
   for (const option of select.querySelectorAll("option")) {
-    const entry = MODELS.find(({ id }) => id === option.value);
-    if (entry?.hf) option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
+    const entry = CATALOG_INDEX.models.find(({ id }) => id === option.value);
+    if (entry?.group === "hf") option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
   }
   const partials = await listPartials().catch((error): Awaited<ReturnType<typeof listPartials>> => {
     console.warn(`kept: partial conversions could not be listed (${String(error)}): shown as none`);
@@ -227,10 +230,10 @@ export async function keptAsBlocks(entry: Unlisted) {
 }
 
 // three groups: what the site was built with, the unquantized originals, and what comes from Hugging Face
-for (const [group, label] of Object.entries(GROUPS)) {
+for (const [group, label] of Object.entries(CATALOG_GROUPS)) {
   const options = document.createElement("optgroup");
   options.label = label;
-  for (const { id, name, note } of MODELS.filter((entry) => (entry.group ?? "site") === group)) {
+  for (const { id, name, note } of CATALOG_INDEX.models.filter((entry) => entry.group === group)) {
     options.append(new Option(`${name} — ${note}`, id));
   }
   if (group === "hf") {

@@ -6,9 +6,8 @@
 // Supports full Python-parity CPU execution via `extensions.lightningAttn` (Q/K/V/O projections, GQA,
 // per-layer decay slopes, and 1/sqrt(d_k) scaling) plus a room-backed fallback when omitted.
 // A kind of layer of forward/kinds.ts's table; a module of src/runtime/forward.ts.
-import type { LightningAttnExtensionConfig, LightningAttnLayerWeights } from "./engine-types.ts";
-import type { Kind, Layers } from "./kinds.ts";
-import type { Sizes } from "./sizes.ts";
+import { checkedProduct, matvecAdd, requireAlignedOffset, requireMemoryRange, requireNonNegativeInt, requirePositiveInt, withRoomStateSnapshot } from "./classic-ops.ts";
+import type { Kind, Layers, LightningAttnExtensionConfig, LightningAttnLayerWeights, Sizes } from "./engine-types.ts";
 
 export type { LightningAttnExtensionConfig, LightningAttnLayerWeights };
 
@@ -29,62 +28,6 @@ export type LightningAttnState = {
   readonly slopes: Float32Array;
   position: number;
 };
-
-const requirePositiveInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${label} must be a positive safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireNonNegativeInt = (value: number, label: string): number => {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${label} must be a non-negative safe integer, got ${String(value)}.`);
-  }
-  return value;
-};
-
-const requireAlignedOffset = (value: number, label: string): number => {
-  const offset = requireNonNegativeInt(value, label);
-  if (offset % 4 !== 0) {
-    throw new Error(`${label} must be 4-byte aligned, got ${offset}.`);
-  }
-  return offset;
-};
-
-const checkedProduct = (a: number, b: number, label: string): number => {
-  const product = a * b;
-  if (!Number.isSafeInteger(product)) {
-    throw new Error(`${label} overflows safe integer bounds.`);
-  }
-  return product;
-};
-
-const requireMemoryRange = (byteLength: number, offset: number, bytes: number, label: string): void => {
-  const end = offset + bytes;
-  if (offset < 0 || bytes < 0 || !Number.isSafeInteger(end) || end > byteLength) {
-    throw new Error(`${label} range [${offset}, ${end}) exceeds room memory (${byteLength} bytes).`);
-  }
-};
-
-function matvecAdd(
-  weight: Float32Array,
-  input: Float32Array,
-  rows: number,
-  cols: number,
-  out: Float32Array,
-  bias?: Float32Array | null,
-): void {
-  for (let r = 0; r < rows; r++) {
-    const rowBase = r * cols;
-    let acc = 0;
-    for (let c = 0; c < cols; c++) {
-      acc += weight[rowBase + c] * input[c];
-    }
-    if (bias) acc += bias[r];
-    out[r] = Math.fround(acc);
-  }
-}
 
 /**
  * Compute per-head decay slopes following the MiniMax-01 / Lightning Attention-2 schedule
@@ -356,11 +299,7 @@ export const lightningAttn: Kind = {
           const tokens = requireNonNegativeInt(tokensCount, "token count");
           if (tokens === 0) return;
           const baseByte = stateOffset + layerIndex * layerBytes;
-          requireMemoryRange(room.U.byteLength, baseByte, layerBytes, "lightning_attn layer state");
-          const start = baseByte / 4;
-          const end = start + layerFloats;
-          const snapshot = room.F.slice(start, end);
-          try {
+          withRoomStateSnapshot(room, baseByte, layerBytes, "lightning_attn layer state", (start) => {
             const { F } = room;
             for (let t = 0; t < tokens; t++) {
               const stepOffset = checkedProduct(t, frameStride, "token frame offset");
@@ -386,12 +325,7 @@ export const lightningAttn: Kind = {
                 }
               }
             }
-          } catch (err) {
-            if (baseByte + layerBytes <= room.U.byteLength) {
-              room.F.set(snapshot, start);
-            }
-            throw err;
-          }
+          });
         };
       },
     };

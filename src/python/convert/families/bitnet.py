@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from convert.families.family import Family, refuse
 from convert.families.llama import GGUF_LAYER, GGUF_NAMES, gguf_turned, llama_sources
@@ -70,14 +71,14 @@ def bitnet_check(config: Mapping[str, Any]) -> None:
     other than a file of transformers' AutoBitLinear holds packed with their scales (quantization_mode "online", the
     bfloat16 weights the model rounds as it runs, is no such file; BitLinear divides by its scale where AutoBitLinear
     multiplies; a norm inside every matrix, use_rms_norm, is none of the published model's)."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         refuse("its config is not a mapping")
     if config.get("hidden_act") != "relu2":
         refuse(f"its activation is {config.get('hidden_act')}, not relu2")
     if config.get("attention_bias") or config.get("mlp_bias"):
         refuse("its layers have biases")
     said = config.get("quantization_config")
-    said_map: Mapping[str, Any] = said if isinstance(said, Mapping) else {}
+    said_map: Mapping[str, Any] = cast(Mapping[str, Any], said) if isinstance(said, Mapping) else {}
     if (
         said_map.get("quant_method") == "bitnet"
         and said_map.get("linear_class", "bitlinear") == "autobitlinear"
@@ -146,7 +147,7 @@ def _packed_layer_transform(at: int, *, name: str, then: TransformStep | None) -
 def bitnet_sources(d: Any, prefix: str, rotary: int) -> dict[str, SourceSpec]:
     """T283: a Llama's (without the biases and the norms of the heads, which a BitNet has not), the two norms more,
     and every matrix unpacked and multiplied by its scale, then (q and k) interleaved as a Llama's are."""
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"BitNet prefix must be a str, got {type(prefix).__name__}.")
     if not _is_non_negative_int(rotary):
         raise ValueError(f"BitNet rotary dimension must be a non-negative integer, got {rotary!r}.")
@@ -182,7 +183,7 @@ def validate_packed_weights(
     expected_shape: tuple[int, int] | None = None,
     *,
     name: str = "weight",
-) -> np.ndarray:
+) -> NDArray[np.uint8]:
     """Validate a 2-bit packed BitNet ternary matrix (4 rows per uint8 byte, codes in {0, 1, 2})."""
     if packed is None:
         raise ValueError(f"BitNet tensor {name} is missing.")
@@ -201,7 +202,7 @@ def validate_packed_weights(
 
     if expected_shape is not None:
         if (
-            not isinstance(expected_shape, tuple)
+            not isinstance(cast(object, expected_shape), tuple)
             or len(expected_shape) != 2
             or not _is_positive_int(expected_shape[0])
             or not _is_positive_int(expected_shape[1])
@@ -242,7 +243,7 @@ def unpack_ternary_weights(
     *,
     expected_shape: tuple[int, int] | None = None,
     name: str = "weight",
-) -> np.ndarray:
+) -> NDArray[np.float32]:
     """Validate and unpack a 2-bit packed BitNet matrix into float32 values in {-scale, 0, +scale}."""
     arr = validate_packed_weights(packed, expected_shape=expected_shape, name=name)
     scale_value = validate_weight_scale(scale, name=f"{name}_scale")
@@ -259,7 +260,7 @@ def validate_bitnet_layer_tensors(
     expected_shapes: Mapping[str, tuple[int, int]] | None = None,
 ) -> None:
     """Validate presence, shapes, dtypes, ternary codes, and scales for all tensors in a BitNet layer."""
-    if not isinstance(tensors, Mapping):
+    if not isinstance(cast(object, tensors), Mapping):
         raise TypeError(f"BitNet tensors must be a mapping, got {type(tensors).__name__}.")
     if not _is_non_negative_int(layer):
         raise ValueError(f"BitNet layer index must be a non-negative integer, got {layer!r}.")

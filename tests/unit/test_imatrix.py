@@ -4,11 +4,10 @@ from __future__ import annotations
 import json
 import math
 import struct
-import subprocess
-import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 from convert.imatrix import (
     ImatrixCollector,
     ImatrixData,
@@ -41,7 +40,7 @@ from engine.packing import (
 from eval.quant_quality import DEFAULT_DATASET, compute_chrf, compute_perplexity
 from llm import dtype_of, file_size, placed, tensor_rows
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+from scripts import calc_imatrix, quantize
 
 
 def _salient_weights_and_importance(
@@ -66,7 +65,9 @@ def _salient_weights_and_importance(
 # ------------------------------------------------------------------ T962.3.1: Collection, .imatrix I/O & fallback
 
 
-def test_imatrix_collector_binary_roundtrip_and_cli(tmp_path: Path) -> None:
+def test_imatrix_collector_binary_roundtrip_and_cli(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     rng = np.random.default_rng(7)
     act_q = rng.normal(0.0, 1.5, size=(12, 64)).astype(np.float32)
     act_down = rng.normal(0.0, 0.8, size=(12, 128)).astype(np.float32)
@@ -96,21 +97,18 @@ def test_imatrix_collector_binary_roundtrip_and_cli(tmp_path: Path) -> None:
     npz_path = tmp_path / "acts.npz"
     np.savez(npz_path, **{"blk.0.attn_q.weight": act_q, "blk.0.ffn_down.weight": act_down})
     cli_out_path = tmp_path / "cli.imatrix"
-    proc = subprocess.run(
+    rc = calc_imatrix.main(
         [
-            sys.executable,
-            str(REPO_ROOT / "scripts" / "calc_imatrix.py"),
             "--activations-npz",
             str(npz_path),
             "--output",
             str(cli_out_path),
             "--json",
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
+        ]
     )
-    summary = json.loads(proc.stdout)
+    captured = capsys.readouterr()
+    assert rc == 0, captured.err
+    summary = json.loads(captured.out)
     assert summary["entry_count"] == 2
     assert cli_out_path.is_file()
     cli_loaded = read_imatrix(cli_out_path)
@@ -249,22 +247,10 @@ def test_scripts_quantize_py_with_imatrix_cli(tmp_path: Path) -> None:
     out_unif = tmp_path / "tiny_int6_unif.bin"
     out_im = tmp_path / "tiny_int6_im.bin"
 
-    subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "quantize.py"), str(in_ckpt), str(out_unif), "int6"],
-        check=True,
-    )
-    subprocess.run(
-        [
-            sys.executable,
-            str(REPO_ROOT / "scripts" / "quantize.py"),
-            str(in_ckpt),
-            str(out_im),
-            "int6",
-            "--imatrix",
-            str(im_path),
-        ],
-        check=True,
-    )
+    rc_unif = quantize.main([str(in_ckpt), str(out_unif), "int6"])
+    assert rc_unif == 0
+    rc_im = quantize.main([str(in_ckpt), str(out_im), "int6", "--imatrix", str(im_path)])
+    assert rc_im == 0
 
     assert out_unif.stat().st_size == out_im.stat().st_size == file_size(rows, dtype_of("int6"))
     # Output bytes differ because imatrix optimized scales for matched layers

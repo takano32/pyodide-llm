@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Container, Mapping
-from typing import Any
+from typing import Any, cast
 
 from convert.families.family import f32, positive, refuse
 
@@ -29,7 +29,7 @@ def _is_positive_int(value: Any) -> bool:
 def _require_mapping(value: Any, label: str = "config.json") -> ConfigMapping:
     if not isinstance(value, Mapping):
         refuse(f"its {label} is not a JSON object (got {type(value).__name__})")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _in_allowed(value: Any, allowed: Container[Any]) -> bool:
@@ -49,18 +49,18 @@ def by_kind(
     read it as one model's, and find no theta there): a function of the kind, {} for a kind it says nothing of.
     unsaid: what to take where the config.json has neither a rope_parameters nor a rope_theta."""
     cfg = _require_mapping(config)
-    if unsaid is not None and not isinstance(unsaid, Mapping):
+    if unsaid is not None and not isinstance(cast(object, unsaid), Mapping):
         refuse(f"its default rope_parameters is not a mapping (got {type(unsaid).__name__})")
     raw_rope = cfg.get("rope_parameters")
-    rope: Mapping[str, Any] = raw_rope if isinstance(raw_rope, Mapping) else {}
+    rope: Mapping[str, Any] = cast(Mapping[str, Any], raw_rope) if isinstance(raw_rope, Mapping) else {}
     if not rope and unsaid and "rope_theta" not in cfg:
         rope = unsaid
 
     def lookup(kind: str) -> dict[str, Any]:
-        if not isinstance(kind, str):
+        if not isinstance(cast(object, kind), str):
             return {}
         entry = rope.get(kind)
-        return dict(entry) if isinstance(entry, Mapping) else {}
+        return dict(cast(Mapping[str, Any], entry)) if isinstance(entry, Mapping) else {}
 
     return lookup
 
@@ -82,14 +82,14 @@ def scaling_of(
     cfg = _require_mapping(config)
     if not callable(of):
         refuse("its RoPE parameter accessor is not callable")
-    if plain is not None and not isinstance(plain, Mapping):
+    if plain is not None and not isinstance(cast(object, plain), Mapping):
         refuse(f"its plain RoPE kinds map is not a mapping (got {type(plain).__name__})")
     plain_map: Mapping[str, Container[Any]] = plain or {}
     for kind in (FULL, SLIDING):
         raw_entry = of(kind)
-        entry: Mapping[str, Any] = raw_entry if isinstance(raw_entry, Mapping) else {}
+        entry: Mapping[str, Any] = raw_entry if isinstance(cast(object, raw_entry), Mapping) else {}
         allowed = plain_map.get(kind, ("default",))
-        if not isinstance(allowed, Container):
+        if not isinstance(cast(object, allowed), Container):
             allowed = ("default",)
         if not _in_allowed(rope_type(entry), allowed):
             return {**entry}
@@ -109,7 +109,7 @@ def local(config: ConfigMapping) -> LocalSpec | None:
     raw_types = cfg.get("layer_types")
     if not isinstance(raw_types, (list, tuple)):
         refuse("its config.json has no usable layer_types")
-    layers = [layer for layer, kind in enumerate(raw_types) if kind == SLIDING]
+    layers = [layer for layer, kind in enumerate(cast(list[Any] | tuple[Any, ...], raw_types)) if kind == SLIDING]
     if not layers:
         return None
     window = cfg.get("sliding_window")
@@ -141,8 +141,8 @@ def local_check(
     if (
         not _is_positive_int(n_layers)
         or not isinstance(kinds, list)
-        or len(kinds) != n_layers
-        or any(kind not in (SLIDING, FULL) for kind in kinds)
+        or len(cast(list[Any], kinds)) != n_layers
+        or any(kind not in (SLIDING, FULL) for kind in cast(list[Any], kinds))
     ):
         refuse("its layers are not sliding-attention layers and full-attention layers, one kind for every layer")
     window = cfg.get("sliding_window")

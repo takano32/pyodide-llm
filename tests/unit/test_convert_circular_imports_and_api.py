@@ -63,7 +63,7 @@ def _discover_disk_top_submodules() -> set[str]:
     """Return immediate module stems and subpackage names on disk under src/python/convert/."""
     found: set[str] = set()
     for entry in CONVERT_DIR.iterdir():
-        if entry.is_file() and entry.suffix == ".py" and entry.name != "__init__.py":
+        if entry.is_file() and entry.suffix == ".py" and entry.name != "__init__.py" and not entry.name.startswith("_"):
             found.add(entry.stem)
         elif entry.is_dir() and (entry / "__init__.py").is_file():
             found.add(entry.name)

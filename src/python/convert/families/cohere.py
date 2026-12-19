@@ -14,7 +14,7 @@ Architectural highlights:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from convert.families.family import Family, f32, nothing, positive, refuse
 from convert.families.gpt2 import layer_norm_agrees
@@ -51,7 +51,7 @@ COHERE_GGUF_LAYER: dict[str, str] = {
 def _require_mapping(config: Any, label: str = "config.json") -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         refuse(f"its {label} is not a mapping")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _is_non_bool_int(value: object) -> TypeGuard[int]:
@@ -202,7 +202,7 @@ def cohere2_unturned(config: Mapping[str, Any]) -> list[int]:
     raw_types = cfg.get("layer_types")
     if not isinstance(raw_types, (list, tuple)):
         return []
-    return [idx for idx, kind in enumerate(raw_types) if kind == FULL]
+    return [idx for idx, kind in enumerate(cast(list[Any] | tuple[Any, ...], raw_types)) if kind == FULL]
 
 
 def cohere2_before(config: Mapping[str, Any]) -> dict[str, Any]:

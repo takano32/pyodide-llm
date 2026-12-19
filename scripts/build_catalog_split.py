@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -41,12 +41,13 @@ def derive_tags(entry: dict[str, Any]) -> list[str]:
         tags.append("japanese")
     if entry.get("thinks"):
         tags.append("thinking")
-    hf = entry.get("hf")
-    if isinstance(hf, dict) and hf.get("mmproj"):
+    raw_hf = entry.get("hf")
+    hf: dict[str, Any] | None = cast(dict[str, Any], raw_hf) if isinstance(raw_hf, dict) else None
+    if hf is not None and hf.get("mmproj"):
         tags.append("vision")
     if entry.get("translation") or entry.get("pfml"):
         tags.append("translation")
-    if isinstance(hf, dict) and isinstance(hf.get("weights"), str) and hf["weights"].lower().endswith(".gguf"):
+    if hf is not None and isinstance(hf.get("weights"), str) and str(hf["weights"]).lower().endswith(".gguf"):
         tags.append("gguf")
     if entry.get("weights") in ("ternary", "binary"):
         tags.append(entry["weights"])
@@ -60,8 +61,9 @@ def split_catalog(catalog: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
     for entry in catalog["models"]:
         group = entry.get("group") or "site"
         thinking = bool(entry.get("thinks"))
-        hf = entry.get("hf")
-        vision = bool(isinstance(hf, dict) and hf.get("mmproj"))
+        raw_hf = entry.get("hf")
+        hf: dict[str, Any] | None = cast(dict[str, Any], raw_hf) if isinstance(raw_hf, dict) else None
+        vision = bool(hf is not None and hf.get("mmproj"))
         dl = entry.get("download")
         download = dl if isinstance(dl, (int, float)) and not isinstance(dl, bool) else int(entry.get("bytes", 0))
 

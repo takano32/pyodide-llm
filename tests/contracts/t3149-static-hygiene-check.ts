@@ -281,12 +281,10 @@ assert.ok(
   "src/benchmark/section.ts rendered() must HTML-escape all text",
 );
 const asrPanelSrc = fs.readFileSync(path.join(root, "src/page/asr-panel.ts"), "utf8");
-const asrTemplateMatch = /root\.innerHTML\s*=\s*\[([\s\S]*?)\]\.join\("\\n"\)/.exec(asrPanelSrc);
-assert.ok(asrTemplateMatch, "src/page/asr-panel.ts static template block not found");
 assert.equal(
-  asrTemplateMatch[1].includes("${"),
+  /\.innerHTML\s*=/.test(asrPanelSrc),
   false,
-  "src/page/asr-panel.ts root.innerHTML template must contain zero string interpolation",
+  "src/page/asr-panel.ts must use pure DOM APIs with zero innerHTML assignments",
 );
 
 assert.deepEqual(innerHtmlViolations, [], `innerHTML security violations:\n${innerHtmlViolations.join("\n")}`);

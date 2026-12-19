@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MOE_ROUTER_TOPK, moeRouterParams } from "../../src/runtime/shaders/moe.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const WGSL_PATH = path.join(ROOT, "src/runtime/shaders/wgsl/moe.wgsl");
@@ -37,7 +38,7 @@ function assertBalancedDelimiters(src: string): void {
 
 describe("wgsl/moe.wgsl", () => {
   it("matches bundled WGSL_MODULES.moe and MOE_ROUTER_TOPK export", () => {
-    expect(WGSL_MODULES.moe.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.moe.trim()).toBe(minifyWgsl(SOURCE));
     expect(MOE_ROUTER_TOPK).toBe(WGSL_MODULES.moe);
     expect(SOURCE).toContain("// @module moe");
     assertBalancedDelimiters(SOURCE);

@@ -1,9 +1,10 @@
 // src/page/receiver.ts (T355): the worker, once the page is isolated or will not be, and what the page does with each
 import { createChatWakeGuard } from "./wake-guard.ts";
 import { requestStoragePersistence } from "./persistence.ts";
+import { getDomElement } from "./dom-registry.ts";
 // of its reports. This module waits at its top level: whatever imports it runs after that wait, and the parts that
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
-import { memoryFailure } from "../models.ts";
+import { memoryFailure } from "../models/memory.ts";
 import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { t } from "./i18n.ts";
 import { addressWith } from "./parameters.ts";
@@ -341,7 +342,7 @@ cancelLoad.onclick = () => {
   run.disabled = !takesPrompts();
   statusText.textContent = t("status.cancelling");
   if (hadFocus && typeof document !== "undefined") {
-    const fallbackFocus = document.getElementById("model-picker-trigger") ?? select;
+    const fallbackFocus = getDomElement("model-picker-trigger") ?? select;
     if (fallbackFocus instanceof HTMLElement) fallbackFocus.focus();
   }
   worker.postMessage({ type: "cancel" } satisfies ToWorker);

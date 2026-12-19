@@ -1,6 +1,7 @@
 // src/page/choosing.ts (T643.10): what choosing a model decides, apart from the elements that are chosen with. It reads
 // no element, no address and no storage, so Node imports it (tests/contracts/page-parts-check.ts); choose.ts asks it and draws.
-import { DEFAULT_MODEL, MODELS, asksBefore, memoryWarning } from "../models.ts";
+import { CATALOG_DEFAULT_ID, indexEntryOf, loadModelEntryAsync } from "../models/catalog-index.ts";
+import { asksBefore, memoryWarning } from "../models/memory.ts";
 import { REPOSITORY, REVISION } from "./repository.ts";
 import type { Model } from "./model.ts";
 import { type Converted, type Kept, serves } from "../runtime/kept.ts";
@@ -9,10 +10,16 @@ import { type Converted, type Kept, serves } from "../runtime/kept.ts";
 export const OTHER = "hf-other";
 /** what the select shows again as the sheet opens: the model the page has, or the default where that was one of the
  * disk whose entry is gone */
-export const shownForOther = (current: Model, localListed: boolean) => (current.id === "local" && !localListed ? DEFAULT_MODEL.id : current.id);
+export const shownForOther = (current: Model, localListed: boolean) => (current.id === "local" && !localListed ? CATALOG_DEFAULT_ID : current.id);
 /** the model an entry of the select names: "local" is the one of the disk or of a repository, the others the list's */
 export const chosenOf = (value: string, local: Model | undefined): Model => {
-  const found = value === "local" ? local : MODELS.find(({ id }) => id === value);
+  const found = value === "local" ? local : indexEntryOf(value);
+  if (!found) throw new Error(`Unknown model: ${value}`);
+  return found;
+};
+/** T3155.2.1: async counterpart of chosenOf() that hydrates the full catalog recipe from lazy recipes.json. */
+export const chosenOfAsync = async (value: string, local: Model | undefined): Promise<Model> => {
+  const found = value === "local" ? local : await loadModelEntryAsync(value);
   if (!found) throw new Error(`Unknown model: ${value}`);
   return found;
 };

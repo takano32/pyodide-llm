@@ -14,9 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.embeddings import cosine_similarity, l2_normalize, mean_pool
 
@@ -57,12 +58,12 @@ __all__ = [
 ]
 
 
-def _require_finite(arr: np.ndarray, label: str) -> None:
+def _require_finite(arr: NDArray[Any], label: str) -> None:
     if arr.size > 0 and not np.all(np.isfinite(arr)):
         raise ValueError(f"{label} contains non-finite values (NaN/Inf).")
 
 
-def gelu(x: np.ndarray) -> np.ndarray:
+def gelu(x: NDArray[Any]) -> NDArray[Any]:
     """Approximate GELU activation (tanh formulation) in float32."""
     x64 = np.asarray(x, dtype=np.float64)
     c = np.sqrt(2.0 / np.pi)
@@ -70,14 +71,14 @@ def gelu(x: np.ndarray) -> np.ndarray:
     return out.astype(np.float32)
 
 
-def silu(x: np.ndarray) -> np.ndarray:
+def silu(x: NDArray[Any]) -> NDArray[Any]:
     """SiLU / Swish activation in float32."""
     x64 = np.asarray(x, dtype=np.float64)
     clipped = np.clip(x64, -80.0, 80.0)
     return (x64 / (1.0 + np.exp(-clipped))).astype(np.float32)
 
 
-def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
+def softmax(x: NDArray[Any], axis: int = -1) -> NDArray[Any]:
     """Numerically stable softmax along ``axis`` in float32."""
     x64 = np.asarray(x, dtype=np.float64)
     shifted = x64 - np.max(x64, axis=axis, keepdims=True)
@@ -87,12 +88,12 @@ def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
 
 
 def layer_norm(
-    x: np.ndarray,
-    weight: np.ndarray | None = None,
-    bias: np.ndarray | None = None,
+    x: NDArray[Any],
+    weight: NDArray[Any] | None = None,
+    bias: NDArray[Any] | None = None,
     *,
     eps: float = 1e-5,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Layer normalization over the last dimension."""
     x64 = np.asarray(x, dtype=np.float64)
     mean = x64.mean(axis=-1, keepdims=True)
@@ -106,11 +107,11 @@ def layer_norm(
 
 
 def rms_norm(
-    x: np.ndarray,
-    weight: np.ndarray | None = None,
+    x: NDArray[Any],
+    weight: NDArray[Any] | None = None,
     *,
     eps: float = 1e-5,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """RMS normalization over the last dimension."""
     x64 = np.asarray(x, dtype=np.float64)
     rms = np.sqrt((x64 * x64).mean(axis=-1, keepdims=True) + float(eps))
@@ -121,11 +122,11 @@ def rms_norm(
 
 
 def apply_rope(
-    x: np.ndarray,
+    x: NDArray[Any],
     *,
     rope_theta: float = 10_000.0,
-    positions: np.ndarray | None = None,
-) -> np.ndarray:
+    positions: NDArray[Any] | None = None,
+) -> NDArray[Any]:
     """Apply Rotary Position Embeddings (RoPE) to ``x`` of shape ``(B, H, S, D)``.
 
     ``D`` must be even.
@@ -160,13 +161,13 @@ def apply_rope(
 
 
 def build_bidirectional_attention_mask(
-    attention_mask: np.ndarray | None,
+    attention_mask: NDArray[Any] | None,
     seq_len: int,
     *,
     batch_size: int = 1,
     is_causal: bool = False,
     sliding_window: int | None = None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Build additive attention bias of shape ``(batch, 1, seq_len, seq_len)``.
 
     Allowed positions receive ``0.0`` and masked positions receive ``-1e9``.
@@ -213,24 +214,24 @@ def build_bidirectional_attention_mask(
 
 
 def multi_head_attention(
-    hidden_states: np.ndarray,
-    w_q: np.ndarray,
-    w_k: np.ndarray,
-    w_v: np.ndarray,
-    w_o: np.ndarray,
+    hidden_states: NDArray[Any],
+    w_q: NDArray[Any],
+    w_k: NDArray[Any],
+    w_v: NDArray[Any],
+    w_o: NDArray[Any],
     *,
     num_heads: int,
-    b_q: np.ndarray | None = None,
-    b_k: np.ndarray | None = None,
-    b_v: np.ndarray | None = None,
-    b_o: np.ndarray | None = None,
-    attention_mask: np.ndarray | None = None,
+    b_q: NDArray[Any] | None = None,
+    b_k: NDArray[Any] | None = None,
+    b_v: NDArray[Any] | None = None,
+    b_o: NDArray[Any] | None = None,
+    attention_mask: NDArray[Any] | None = None,
     is_causal: bool = False,
     use_rope: bool = False,
     rope_theta: float = 10_000.0,
     sliding_window: int | None = None,
-    positions: np.ndarray | None = None,
-) -> tuple[np.ndarray, np.ndarray]:
+    positions: NDArray[Any] | None = None,
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Multi-head self-attention returning ``(output, attn_weights)``.
 
     Uses non-causal bidirectional attention when ``is_causal=False`` (default).
@@ -285,9 +286,9 @@ def multi_head_attention(
 
 
 def cls_pool(
-    hidden_states: np.ndarray,
-    attention_mask: np.ndarray | None = None,
-) -> np.ndarray:
+    hidden_states: NDArray[Any],
+    attention_mask: NDArray[Any] | None = None,
+) -> NDArray[Any]:
     """Extract the first token (``[CLS]`` / ``<s>``) hidden state."""
     hs = np.asarray(hidden_states, dtype=np.float32)
     _require_finite(hs, "hidden_states")
@@ -315,9 +316,9 @@ def cls_pool(
 
 
 def last_token_pool(
-    hidden_states: np.ndarray,
-    attention_mask: np.ndarray | None = None,
-) -> np.ndarray:
+    hidden_states: NDArray[Any],
+    attention_mask: NDArray[Any] | None = None,
+) -> NDArray[Any]:
     """Extract the last non-padding token hidden state (supports right- and left-padding)."""
     hs = np.asarray(hidden_states, dtype=np.float32)
     _require_finite(hs, "hidden_states")
@@ -352,12 +353,12 @@ def last_token_pool(
 
 
 def pool_hidden_states(
-    hidden_states: np.ndarray,
+    hidden_states: NDArray[Any],
     *,
     pooling: PoolingMode = "mean",
-    attention_mask: np.ndarray | None = None,
+    attention_mask: NDArray[Any] | None = None,
     normalize: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Pool token hidden states using ``cls``, ``mean``, or ``last_token`` and optionally L2-normalize."""
     if pooling == "cls":
         pooled = cls_pool(hidden_states, attention_mask=attention_mask)
@@ -423,37 +424,37 @@ class EncoderConfig:
 class EncoderLayerWeights:
     """Weights for a single bidirectional transformer encoder layer."""
 
-    w_q: np.ndarray
-    w_k: np.ndarray
-    w_v: np.ndarray
-    w_o: np.ndarray
-    w_up: np.ndarray
-    w_down: np.ndarray
-    norm1_weight: np.ndarray
-    norm2_weight: np.ndarray
-    b_q: np.ndarray | None = None
-    b_k: np.ndarray | None = None
-    b_v: np.ndarray | None = None
-    b_o: np.ndarray | None = None
-    w_gate: np.ndarray | None = None
-    b_up: np.ndarray | None = None
-    b_down: np.ndarray | None = None
-    norm1_bias: np.ndarray | None = None
-    norm2_bias: np.ndarray | None = None
+    w_q: NDArray[Any]
+    w_k: NDArray[Any]
+    w_v: NDArray[Any]
+    w_o: NDArray[Any]
+    w_up: NDArray[Any]
+    w_down: NDArray[Any]
+    norm1_weight: NDArray[Any]
+    norm2_weight: NDArray[Any]
+    b_q: NDArray[Any] | None = None
+    b_k: NDArray[Any] | None = None
+    b_v: NDArray[Any] | None = None
+    b_o: NDArray[Any] | None = None
+    w_gate: NDArray[Any] | None = None
+    b_up: NDArray[Any] | None = None
+    b_down: NDArray[Any] | None = None
+    norm1_bias: NDArray[Any] | None = None
+    norm2_bias: NDArray[Any] | None = None
 
 
 @dataclass
 class EncoderWeights:
     """Full parameter container for ``BidirectionalEncoder``."""
 
-    word_embeddings: np.ndarray
+    word_embeddings: NDArray[Any]
     layers: list[EncoderLayerWeights]
-    position_embeddings: np.ndarray | None = None
-    token_type_embeddings: np.ndarray | None = None
-    emb_norm_weight: np.ndarray | None = None
-    emb_norm_bias: np.ndarray | None = None
-    final_norm_weight: np.ndarray | None = None
-    final_norm_bias: np.ndarray | None = None
+    position_embeddings: NDArray[Any] | None = None
+    token_type_embeddings: NDArray[Any] | None = None
+    emb_norm_weight: NDArray[Any] | None = None
+    emb_norm_bias: NDArray[Any] | None = None
+    final_norm_weight: NDArray[Any] | None = None
+    final_norm_bias: NDArray[Any] | None = None
 
 
 class BidirectionalEncoder:
@@ -474,8 +475,8 @@ class BidirectionalEncoder:
         scale = 0.02
 
         word_emb = rng.normal(0.0, scale, size=(config.vocab_size, d)).astype(np.float32)
-        pos_emb: np.ndarray | None = None
-        type_emb: np.ndarray | None = None
+        pos_emb: NDArray[Any] | None = None
+        type_emb: NDArray[Any] | None = None
         if config.arch in ("bert", "xlm-roberta"):
             pos_emb = rng.normal(0.0, scale, size=(config.max_position_embeddings, d)).astype(np.float32)
         if config.arch == "bert":
@@ -524,16 +525,16 @@ class BidirectionalEncoder:
         )
         return cls(config, weights)
 
-    def _norm(self, x: np.ndarray, weight: np.ndarray | None, bias: np.ndarray | None) -> np.ndarray:
+    def _norm(self, x: NDArray[Any], weight: NDArray[Any] | None, bias: NDArray[Any] | None) -> NDArray[Any]:
         if self.config.arch == "modernbert":
             return rms_norm(x, weight, eps=self.config.layer_norm_eps)
         return layer_norm(x, weight, bias, eps=self.config.layer_norm_eps)
 
     def _embed(
         self,
-        input_ids: np.ndarray,
-        token_type_ids: np.ndarray | None,
-    ) -> np.ndarray:
+        input_ids: NDArray[Any],
+        token_type_ids: NDArray[Any] | None,
+    ) -> NDArray[Any]:
         batch, seq_len = input_ids.shape
         if np.any(input_ids < 0) or np.any(input_ids >= self.weights.word_embeddings.shape[0]):
             raise ValueError("input_ids contain out-of-range token IDs.")
@@ -565,7 +566,7 @@ class BidirectionalEncoder:
             x = self._norm(x, self.weights.emb_norm_weight, self.weights.emb_norm_bias)
         return x
 
-    def _ffn(self, x: np.ndarray, lw: EncoderLayerWeights) -> np.ndarray:
+    def _ffn(self, x: NDArray[Any], lw: EncoderLayerWeights) -> NDArray[Any]:
         up = x @ lw.w_up.T
         if lw.b_up is not None:
             up = up + lw.b_up
@@ -588,11 +589,11 @@ class BidirectionalEncoder:
 
     def forward(
         self,
-        input_ids: Sequence[int] | Sequence[Sequence[int]] | np.ndarray,
+        input_ids: Sequence[int] | Sequence[Sequence[int]] | NDArray[Any],
         *,
-        attention_mask: np.ndarray | None = None,
-        token_type_ids: np.ndarray | None = None,
-    ) -> np.ndarray:
+        attention_mask: NDArray[Any] | None = None,
+        token_type_ids: NDArray[Any] | None = None,
+    ) -> NDArray[Any]:
         """Run bidirectional encoder forward pass and return token hidden states.
 
         Returns ``(seq_len, hidden_size)`` for 1D input or ``(batch, seq_len, hidden_size)`` for 2D input.
@@ -665,13 +666,13 @@ class BidirectionalEncoder:
 
     def encode(
         self,
-        input_ids: Sequence[int] | Sequence[Sequence[int]] | np.ndarray,
+        input_ids: Sequence[int] | Sequence[Sequence[int]] | NDArray[Any],
         *,
-        attention_mask: np.ndarray | None = None,
-        token_type_ids: np.ndarray | None = None,
+        attention_mask: NDArray[Any] | None = None,
+        token_type_ids: NDArray[Any] | None = None,
         pooling: PoolingMode | None = None,
         normalize: bool | None = None,
-    ) -> np.ndarray:
+    ) -> NDArray[Any]:
         """Encode token IDs into pooled (and optionally L2-normalized) embedding vector(s)."""
         hidden = self.forward(input_ids, attention_mask=attention_mask, token_type_ids=token_type_ids)
         return pool_hidden_states(
@@ -683,8 +684,8 @@ class BidirectionalEncoder:
 
 
 def rank_by_cosine(
-    query_embedding: np.ndarray,
-    doc_embeddings: np.ndarray,
+    query_embedding: NDArray[Any],
+    doc_embeddings: NDArray[Any],
     *,
     top_k: int | None = None,
 ) -> list[tuple[int, float]]:

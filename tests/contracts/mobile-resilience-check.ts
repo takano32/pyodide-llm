@@ -1,7 +1,7 @@
 // tests/contracts/mobile-resilience-check.ts (T953.3):
 // Regression tests for OPFS storage persistence, chat Screen Wake Lock guard (with visibilitychange
 // re-acquisition and leak-free release), and WebGPU device.lost bounded recovery + CPU fallback.
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { computePromptHeight, postSubmitKeyboardAction, resetPromptAfterSubmit } from "../../src/page/mobile-ui.ts";
@@ -251,7 +251,7 @@ assert.deepEqual(computePromptHeight(36, 68), { heightPx: 36, scrollable: false 
 assert.deepEqual(computePromptHeight(120, Number.NaN), { heightPx: 120, scrollable: false });
 const domSrc = readFileSync("src/page/dom.ts", "utf8");
 assert.ok(domSrc.includes("computePromptHeight"), "dom.ts fit() must clamp height via computePromptHeight");
-const chatCss = readCssBundle("src/styles/chat.css");
+const chatCss = readProductionChatCssBundle();
 assert.ok(chatCss.includes("overscroll-behavior: contain;"), "#prompt must contain internal scroll without rubber-banding page");
 assert.ok(chatCss.includes("max-height: 68px;") && chatCss.includes("max-height: 52px;"), "chat.css must cap #prompt on narrow mobile and keyboard-open");
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any, Protocol, TypeGuard
+from typing import Any, Protocol, TypeGuard, cast
 
 from convert.families.family import Family, refuse
 from convert.families.llama import check, gguf_config
@@ -21,7 +21,7 @@ def _is_int(value: Any) -> TypeGuard[int]:
 def _require_mapping(value: Any, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _parse_attending_indices(attending: Any, layers: int) -> set[int]:
@@ -30,7 +30,7 @@ def _parse_attending_indices(attending: Any, layers: int) -> set[int]:
     if isinstance(attending, (str, bytes, bytearray)) or not isinstance(attending, Iterable):
         raise ValueError(f"Invalid full_attn_idxs: expected an iterable of layer indices, got {type(attending).__name__}")
     indices: set[int] = set()
-    for item in attending:
+    for item in cast(Iterable[Any], attending):
         if not _is_int(item):
             raise ValueError(f"Invalid full_attn_idxs entry: expected int, got {type(item).__name__}")
         if item < 0 or item >= layers:
@@ -74,7 +74,7 @@ def lfm2_config(config: Mapping[str, Any]) -> dict[str, Any]:
             hidden = multiple * ((hidden + multiple - 1) // multiple)
 
     rope_raw = cfg.get("rope_parameters")
-    rope: Mapping[str, Any] = rope_raw if isinstance(rope_raw, Mapping) else {}
+    rope: Mapping[str, Any] = cast(Mapping[str, Any], rope_raw) if isinstance(rope_raw, Mapping) else {}
     rest = {key: value for key, value in cfg.items() if key not in ("block_ff_dim", "full_attn_idxs")}
     return {
         **rest,
@@ -98,8 +98,8 @@ def convolution(config: Mapping[str, Any]) -> dict[str, Any]:
         not _is_int(layers_count)
         or layers_count <= 0
         or not isinstance(kinds, list)
-        or len(kinds) != layers_count
-        or any(not isinstance(kind, str) or kind not in ("conv", "full_attention") for kind in kinds)
+        or len(cast(list[Any], kinds)) != layers_count
+        or any(not isinstance(kind, str) or kind not in ("conv", "full_attention") for kind in cast(list[Any], kinds))
     ):
         raise ValueError(
             "This model cannot be converted: its layers are not convolution layers and attention layers, "
@@ -108,7 +108,7 @@ def convolution(config: Mapping[str, Any]) -> dict[str, Any]:
     taps = cfg.get("conv_L_cache", 3)
     if not _is_int(taps) or taps < 2:
         raise ValueError("This model cannot be converted: its config.json has no usable conv_L_cache.")
-    return {"layers": "".join("c" if kind == "conv" else "a" for kind in kinds), "taps": taps}
+    return {"layers": "".join("c" if kind == "conv" else "a" for kind in cast(list[str], kinds)), "taps": taps}
 
 
 def lfm2_check(config: Mapping[str, Any]) -> None:
@@ -173,7 +173,7 @@ def lfm2_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dic
     raw_groups = key("attention.head_count_kv")
     block_count = key("block_count")
     if isinstance(raw_groups, list):
-        groups: list[Any] = raw_groups
+        groups: list[Any] = cast(list[Any], raw_groups)
         if _is_int(block_count) and block_count > 0 and len(groups) != block_count:
             raise ValueError(
                 f"This GGUF holds an LFM2 with {len(groups)} attention.head_count_kv entries "

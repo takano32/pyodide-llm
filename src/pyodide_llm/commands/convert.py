@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, Any, cast
 
 from pyodide_llm.commands import (
     EXIT_OK,
@@ -14,8 +15,17 @@ from pyodide_llm.commands import (
     emit_json as _emit_json,
 )
 
+__all__ = ["_cmd_convert", "cmd_convert"]
 
-def _cmd_convert(
+
+def _make_slice_reader(buf: Any) -> Callable[[int, int], Any]:
+    def _read(off: int, n: int) -> Any:
+        return buf[off : off + n]
+
+    return _read
+
+
+def cmd_convert(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
     *,
@@ -42,7 +52,7 @@ def _cmd_convert(
             "metadata_keys": sorted(metadata.keys()),
         }
         summary_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        result = {
+        result: dict[str, Any] = {
             "ok": True,
             "command": "convert",
             "format": "gguf",
@@ -68,13 +78,17 @@ def _cmd_convert(
     out_prefix.parent.mkdir(parents=True, exist_ok=True)
 
     import numpy as np
+    from convert import plan as _convert_plan
+    from convert import stream as _convert_stream
+    from convert import vocabulary as _convert_vocabulary
     from convert.checkpoint import checkpoint_size
     from convert.conduct import TOKENIZERS
     from convert.config import checkpoint_header, normalize
-    from convert.plan import checkpoint_form
     from convert.sources import Safetensors, Shards
-    from convert.stream import convert_weights
-    from convert.vocabulary import vocabulary_of
+
+    checkpoint_form = cast(Callable[..., dict[str, Any]], cast(Any, _convert_plan).checkpoint_form)
+    convert_weights = cast(Callable[..., Any], cast(Any, _convert_stream).convert_weights)
+    vocabulary_of = cast(Callable[..., Any], cast(Any, _convert_vocabulary).vocabulary_of)
 
     raw_config = json.loads(cfg_path.read_text(encoding="utf-8"))
     norm_config = normalize(raw_config)
@@ -84,16 +98,20 @@ def _cmd_convert(
     index = in_path / "model.safetensors.index.json"
     if single.is_file():
         mapped = np.memmap(single, dtype=np.uint8, mode="r")
-        source = Safetensors(lambda off, n: mapped[off : off + n])
+        source: Any = Safetensors(_make_slice_reader(mapped))
     elif index.is_file():
         files = sorted(set(json.loads(index.read_text(encoding="utf-8"))["weight_map"].values()))
         maps = [np.memmap(in_path / name, dtype=np.uint8, mode="r") for name in files]
-        source = Shards([Safetensors(lambda off, n, data=m: data[off : off + n]) for m in maps])
+        source = Shards([Safetensors(_make_slice_reader(m)) for m in maps])
     else:
         raise FileNotFoundError(f"No model.safetensors or model.safetensors.index.json found in {in_path}")
 
     bin_path = out_prefix.with_suffix(".bin")
-    size = checkpoint_size(checkpoint_header(norm_config, source, max_seq_len), str(dtype), checkpoint_form(raw_config, source))
+    size = checkpoint_size(
+        checkpoint_header(norm_config, source, max_seq_len),
+        str(dtype),
+        checkpoint_form(raw_config, source),
+    )
     out_buf = np.memmap(bin_path, dtype=np.uint8, mode="w+", shape=(size,))
     convert_weights(source, raw_config, dtype, max_seq_len, out_buf)
     out_buf.flush()
@@ -125,3 +143,6 @@ def _cmd_convert(
     else:
         stdout.write(f"Converted {in_path} -> {', '.join(written_files)} ({result['bytes']} bytes)\n")
     return EXIT_OK
+
+
+_cmd_convert = cmd_convert

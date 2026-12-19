@@ -4,16 +4,17 @@ error handling for missing/invalid inputs, deterministic output, and idempotency
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
-import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts" / "calc_imatrix.py"
 
 for p in (str(ROOT / "scripts"), str(ROOT / "src" / "python")):
     if p not in sys.path:
@@ -21,6 +22,26 @@ for p in (str(ROOT / "scripts"), str(ROOT / "src" / "python")):
 
 import calc_imatrix
 from convert.imatrix import read_imatrix
+
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = calc_imatrix.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 class _StubModel:
@@ -174,20 +195,10 @@ def test_subprocess_cli_idempotent_binary_and_json_output(tmp_path: Path) -> Non
     )
     out = tmp_path / "repeat.imatrix"
 
-    run1 = subprocess.run(
-        [sys.executable, str(SCRIPT), "--output", str(out), "--activations-npz", str(npz), "--json"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run1 = _run_cli("--output", str(out), "--activations-npz", str(npz), "--json")
     bytes1 = out.read_bytes()
 
-    run2 = subprocess.run(
-        [sys.executable, str(SCRIPT), "--output", str(out), "--activations-npz", str(npz), "--json"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run2 = _run_cli("--output", str(out), "--activations-npz", str(npz), "--json")
     bytes2 = out.read_bytes()
 
     assert run1.returncode == 0

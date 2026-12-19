@@ -1,5 +1,4 @@
 /* T978.1: Compact 2-row mobile header (<= 640px) */
-.settings-repo-link { margin: 10px 0 0; font-size: 0.75rem; }
 @media (max-width: 640px) {
   .github-corner,
   .ribbon {
@@ -62,7 +61,7 @@
     display: none;
   }
 }
-/* T978.2: Unified "+" attachment button, popover sheet, and mobile footer progressive disclosure */
+/* T978.2: Unified "+" attachment button and mobile footer progressive disclosure */
 #attach-open {
   position: relative;
   display: grid;
@@ -89,70 +88,8 @@
   border-radius: 50%;
   background: var(--accent);
 }
-/* T982: Fallback display for browsers without native Popover API */
+/* T982: Keep closed popover fallback hidden on initial paint; open/sheet rules live in deferred panels.css */
 .sheet[data-popover-fallback="true"]:not([data-open="true"]) {
-  display: none;
-}
-.sheet[data-popover-fallback="true"][data-open="true"] {
-  display: block;
-  z-index: 60;
-}
-.attach-sheet-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 10px;
-}
-.attach-sheet-body {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.attach-action-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  text-align: left;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-}
-.attach-action-btn[hidden] {
-  display: none;
-}
-.attach-action-btn[aria-pressed="true"] {
-  border-color: var(--bad);
-  color: var(--bad);
-}
-.attach-action-label {
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-.attach-action-hint {
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-.attach-mode-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin: 0;
-}
-.attach-mode-row select {
-  width: 100%;
-  min-height: 36px;
-}
-.branch-bar[data-multi-branch="false"] #branch-prev-btn,
-.branch-bar[data-multi-branch="false"] #branch-counter,
-.branch-bar[data-multi-branch="false"] #branch-next-btn {
   display: none;
 }
 @media (max-width: 640px) {
@@ -194,28 +131,6 @@
   #load[open] > #status-text {
     white-space: normal;
   }
-  /* T989: Accessible floating detail popover for #load-stats on narrow screens */
-  #load[open] > #load-stats {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(100% + 6px);
-    z-index: 30;
-    background: var(--panel);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 12px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
-    max-height: 45dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    font-size: 0.76rem;
-    line-height: 1.45;
-  }
-  #load[open] > #load-stats > div {
-    padding-left: 0;
-  }
   /* T992: Compact Markdown table cells on narrow screens */
   .markdown table {
     font-size: 0.84em;
@@ -231,41 +146,6 @@
   .branch-bar[data-has-response="false"] {
     display: none;
   }
-  /* T996: Touch-friendly >=36px branch-bar buttons & single-row scroll on narrow screens */
-  .branch-bar {
-    gap: 6px;
-    margin: 0 4px 4px;
-    font-size: 0.74rem;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
-    touch-action: pan-x;
-  }
-  .branch-bar button {
-    font: inherit;
-    font-size: 0.74rem;
-    padding: 4px 10px;
-    min-width: 36px;
-    min-height: 36px;
-    flex: none;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--text);
-    touch-action: manipulation;
-    transition: border-color 120ms ease, transform 80ms ease;
-  }
-  .branch-bar button:active:not(:disabled) {
-    transform: scale(0.94);
-    border-color: var(--accent);
-  }
-  #branch-prev-btn,
-  #branch-next-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-  }
   #rag-bar .rag-attach-btn,
   #rag-bar #rag-search-mode,
   #audio-attach-bar #audio-pick-btn,
@@ -277,40 +157,6 @@
   #audio-attach-bar[data-has-items="false"],
   #vision[data-has-items="false"] {
     display: none;
-  }
-  /* T995: Horizontal scrolling attachment chip rows & >=36px remove targets on mobile */
-  #rag-bar[data-has-items="true"],
-  #audio-attach-bar[data-has-items="true"],
-  #vision[data-has-items="true"] {
-    padding: 0 4px 4px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    max-width: 100%;
-  }
-  .rag-doc-list,
-  .image-previews {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    max-width: 100%;
-  }
-  .rag-doc-chip,
-  .image-thumb-card,
-  #audio-preview {
-    flex: none;
-  }
-  .rag-chip-remove,
-  .audio-remove-btn,
-  #image-clear,
-  .image-thumb-actions button {
-    min-width: 36px;
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
   }
   .context-meter {
     margin: 0 4px 4px;
@@ -467,9 +313,6 @@ body.landscape-compact #prompt {
 body.landscape-compact #chat {
   padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
 }
-body.landscape-compact .history-drawer {
-  padding-left: env(safe-area-inset-left, 0px);
-}
 @media (orientation: landscape) and (max-height: 500px) {
   header {
     padding: calc(4px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 4px calc(12px + env(safe-area-inset-left, 0px));
@@ -479,12 +322,6 @@ body.landscape-compact .history-drawer {
   }
   footer {
     padding: 4px calc(12px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
-  }
-  .history-drawer {
-    padding-left: env(safe-area-inset-left, 0px);
-  }
-  .scroll-to-bottom-btn {
-    right: calc(16px + env(safe-area-inset-right, 0px));
   }
   #prompt {
     min-height: 32px;

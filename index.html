@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://huggingface.co" crossorigin />
@@ -121,7 +122,7 @@
             <input id="seed" type="text" inputmode="numeric" autocomplete="off" placeholder="random" />
             <button id="seed-clear" type="button" aria-label="Random seed" title="Random seed">×</button>
           </span></label>
-        <label id="reasoning-row">Reasoning effort
+        <label>Reasoning effort
           <select id="reasoning-effort" aria-label="Reasoning effort">
             <option value="">Auto (model default)</option>
             <option value="off">Off</option>
@@ -152,7 +153,7 @@
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
             <input id="stop-strings" type="text" autocomplete="off" placeholder="e.g. END, ###" /></label>
-          <div id="json-schema-section">
+          <div>
             <label>JSON Schema preset
               <select id="json-schema-preset" aria-label="JSON Schema preset">
                 <option value="none">None (free-form)</option>
@@ -164,7 +165,7 @@
               <textarea id="json-schema-input" rows="4" spellcheck="false" placeholder='{"type":"object","properties":{...}}' aria-describedby="json-schema-error"></textarea></label>
             <p id="json-schema-error" class="json-schema-error" role="alert" hidden></p>
           </div>
-          <div id="system-template-bar" class="preset-transfer-box">
+          <div class="preset-transfer-box">
             <label>System prompt template
               <select id="template-select"><option value="">System prompt templates...</option></select>
             </label>
@@ -295,7 +296,7 @@
         <button id="branch-next-btn" type="button" disabled aria-label="Next branch">&gt;</button>
       </div>
       <div id="vision" data-has-items="false" hidden>
-        <label id="image-attach" class="image-btn" for="image-file"><span data-i18n="chat.attachMedia">Attach image / video (paste or drop supported)</span><input id="image-file" class="transfer-file-input" type="file" accept="image/*,video/mp4,video/webm" multiple /></label>
+        <label class="image-btn" for="image-file"><span data-i18n="chat.attachMedia">Attach image / video (paste or drop supported)</span><input id="image-file" class="transfer-file-input" type="file" accept="image/*,video/mp4,video/webm" multiple /></label>
         <input id="image-camera-file" class="transfer-file-input" type="file" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
         <span id="image-name" aria-live="polite"></span>
         <span id="image-budget" class="image-budget" hidden aria-live="polite"></span>

@@ -49,6 +49,7 @@ import {
 } from "../../src/runtime/shaders/subgroup-matrix.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
 import { findUnusedWgslSymbols } from "../contracts/wgsl-validator-bridge.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_DIR = path.resolve(process.cwd(), "src/runtime/shaders/wgsl");
 
@@ -148,7 +149,7 @@ describe("T3139.3.3: strict WGSL audit across all src/runtime/shaders/wgsl/*.wgs
       const src = fs.readFileSync(path.join(WGSL_DIR, file), "utf8");
       expect(src, `${file} @module header`).toMatch(new RegExp(`^// @module ${key}$`, "m"));
       const bundled = WGSL_MODULES[key as keyof typeof WGSL_MODULES];
-      expect(bundled.trim(), `${file} bundle sync`).toBe(src.trim());
+      expect(bundled.trim(), `${file} bundle sync`).toBe(minifyWgsl(src));
     }
   });
 

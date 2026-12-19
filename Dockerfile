@@ -27,6 +27,6 @@ ENV HOST=0.0.0.0 PORT=8080 DIST_ROOT=/app/dist
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["python3", "-c", "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3); assert r.status==200 and r.headers.get('Cross-Origin-Opener-Policy')=='same-origin' and r.headers.get('Cross-Origin-Embedder-Policy')=='require-corp'"]
+    CMD ["python3", "-c", "import os, urllib.request; port=os.environ.get('PORT','8080'); r=urllib.request.urlopen(f'http://127.0.0.1:{port}/', timeout=3); assert r.status==200 and r.headers.get('Cross-Origin-Opener-Policy')=='same-origin' and r.headers.get('Cross-Origin-Embedder-Policy')=='require-corp'"]
 
 CMD ["python3", "/app/scripts/serve_dist.py"]

@@ -73,3 +73,33 @@ export function floatOfHalf(bits: number): number {
   if (exponent === 31) return fraction ? Number.NaN : sign * Number.POSITIVE_INFINITY;
   return sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
 }
+
+/** Convert a single float32 number to IEEE-754 float16 bits (round-to-nearest-even), matching KV quantizers. */
+export function f32ToF16Bits(v: number): number {
+  floatWord[0] = v;
+  const bits = floatBits[0] ?? 0;
+  const sign = (bits >>> 16) & 0x8000;
+  const exp = ((bits >>> 23) & 0xff) - 112;
+  let mant = bits & 0x7fffff;
+  if (exp >= 31) return sign | 0x7c00;
+  if (exp <= 0) {
+    if (exp < -10) return sign;
+    mant |= 0x800000;
+    const shift = 14 - exp;
+    const rest = mant & ((1 << shift) - 1);
+    const mid = 1 << (shift - 1);
+    let val = mant >>> shift;
+    if (rest > mid || (rest === mid && (val & 1) !== 0)) val += 1;
+    return sign | val;
+  }
+  const rest = mant & 0x1fff;
+  let val = (exp << 10) | (mant >>> 13);
+  if (rest > 0x1000 || (rest === 0x1000 && (val & 1) !== 0)) val += 1;
+  return sign | val;
+}
+
+/** Read the idx-th float16 value from a Uint32Array of 2x packed float16 words. */
+export function readPackedHalf(words: Uint32Array, idx: number): number {
+  const word = words[idx >>> 1] ?? 0;
+  return floatOfHalf((idx & 1) === 0 ? word & 0xffff : (word >>> 16) & 0xffff);
+}

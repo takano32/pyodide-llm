@@ -127,9 +127,13 @@ export type ToBenchGpu = { step: "info" } | { step: "check" } | { step: "bandwid
   | { step: "token"; model: GpuModel; kind?: "widen" | "packed"; sample?: boolean } | { step: "layer" } | { step: "layer steps" } | { step: "generate" }
   | { step: "overhead" } | { step: "prompt"; counts?: number[] } | { step: "ceilings" } | { step: "ternary" } | { step: "nan" } | { step: "bridge"; memory: SharedArrayBuffer; rounds: number };
 
+/** Timing clock source reported by GPU profiling (`"timestamp-query"` native GPU timestamps vs `"wall-clock"` fallback). */
+export type GpuTimingSource = "timestamp-query" | "wall-clock";
+
 /** WebGPU adapter identity, buffer/workgroup limits, subgroup size range, enabled features, and packed-int8 capability. */
 export type GpuAbout = { adapter: string; fallback: boolean | null; maxStorageBufferBindingSize: number; maxBufferSize: number; maxComputeWorkgroupsPerDimension: number;
-  maxComputeWorkgroupStorageSize: number; maxComputeInvocationsPerWorkgroup: number; subgroupSizes: [number, number] | null; features: string[]; wgsl: string[]; packed: boolean };
+  maxComputeWorkgroupStorageSize: number; maxComputeInvocationsPerWorkgroup: number; subgroupSizes: [number, number] | null; features: string[]; wgsl: string[]; packed: boolean;
+  timingSource?: GpuTimingSource };
 
 /** Result of the GPU `"info"` step indicating whether the worker exposes WebGPU plus partial `GpuAbout` details. */
 export type GpuInfo = { worker: boolean } & Partial<GpuAbout>;
@@ -207,7 +211,7 @@ export type StepsForm = Timing & { form: string; check: string; normApart: boole
 export type StepTimed = Timing & { step: string; kind: string; matrix?: string };
 
 /** Hardware GPU timestamp-query measurements for whole layer forms (or `none`/`error` when unsupported). */
-export type Timestamps = { none?: string; error?: string; layers?: number; rounds?: number; forms?: { form: string; ms: number; span: number }[] };
+export type Timestamps = { timingSource?: GpuTimingSource; disjoint?: boolean; none?: string; error?: string; layers?: number; rounds?: number; forms?: { form: string; ms: number; span: number }[] };
 
 /** Single attention kernel timing row across increasing KV-cache sequence lengths. */
 export type AttentionRow = { attention: string; tiles?: boolean; times: Timing[] };

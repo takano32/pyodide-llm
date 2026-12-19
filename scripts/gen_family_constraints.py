@@ -14,7 +14,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 FAMILIES_JSON = ROOT / "schema" / "families.json"
@@ -27,10 +27,14 @@ END_MARKER = "<!-- END:FAMILY_CONSTRAINTS -->"
 def load_families(schema_path: Path = FAMILIES_JSON) -> list[dict[str, Any]]:
     if not schema_path.is_file():
         raise FileNotFoundError(f"missing schema file: {schema_path}")
-    doc = json.loads(schema_path.read_text(encoding="utf-8"))
-    if not isinstance(doc, dict) or not isinstance(doc.get("families"), list) or not doc["families"]:
+    raw_doc: Any = json.loads(schema_path.read_text(encoding="utf-8"))
+    if not isinstance(raw_doc, dict):
         raise ValueError(f"invalid families schema in {schema_path}")
-    return doc["families"]
+    doc = cast(dict[str, Any], raw_doc)
+    families = doc.get("families")
+    if not isinstance(families, list) or not families:
+        raise ValueError(f"invalid families schema in {schema_path}")
+    return cast(list[dict[str, Any]], families)
 
 
 def context_policy(entry: dict[str, Any]) -> str:
@@ -43,7 +47,8 @@ def context_policy(entry: dict[str, Any]) -> str:
         return "iRoPE / Chunked Attention 可変"
     if entry.get("local_attention"):
         return "Sliding Window + 大域層（メモリ上限内可変）"
-    scalings = entry.get("rope_scalings") or []
+    raw_scalings = entry.get("rope_scalings")
+    scalings: list[Any] = cast(list[Any], raw_scalings) if isinstance(raw_scalings, list) else []
     if entry.get("scaled_rope") and scalings:
         joined = "/".join(str(s) for s in scalings)
         return f"RoPE スケーリング可変（{joined}）"

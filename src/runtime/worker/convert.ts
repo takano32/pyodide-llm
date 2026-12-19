@@ -8,7 +8,8 @@ import { pyodide, llm, pythonKernels, blockKernels } from "./runtime.ts";
 import { switchesNow, activationsNow } from "./request.ts";
 import { adopted } from "./loaded.ts";
 import { since, took } from "./clock.ts";
-import { pythonBuffer, automaticBits, weightsBuffer, checkpointSink, contextFitted, ownStops, runsPacked, tableInMemoryFromNow, blocksWidenedNow } from "./weights.ts";
+import { pythonBuffer, automaticBits, weightsBuffer, checkpointSink, contextFitted, ownStops, runsPacked, tableInMemoryFromNow, blocksWidenedNow,
+  destroyProxies, isSignalAbortError, runCleanup, shouldEmitProgress, stripTemplateOption } from "./weights.ts";
 import { gpuOnlyPossible, gpuOnlyGone, waitGpuOnlyEnding, weightsRoom, weightsDrained } from "./alone.ts";
 import { conductOf, answered, fromHub, fromFolder } from "./conduct.ts";
 import { HEADER_BYTES, headerInts } from "./sources.ts";
@@ -515,7 +516,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     let spent = 0, toldAt = 0, toldDone = false, size: number, arrived = 0, converted = 0, firstAt = 0, firstBytes = 0;
     const tell = (now = performance.now()) => {
       const doneEdge = converted >= 1 && !toldDone;
-      if (!doneEdge && now - toldAt < 250) {
+      if (!shouldEmitProgress(now, toldAt, 250, doneEdge)) {
         return;
       }
       if (doneEdge) {
@@ -563,9 +564,9 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       const options = proxies[0].toJs({ dict_converter: Object.fromEntries });
       widened = proxies[2].toJs({ dict_converter: Object.fromEntries });
       // template is for the page (the format of one turn), not for the engine
-      template = options.template;
-      const engineOptions = { ...options };
-      delete engineOptions.template;
+      const stripped = stripTemplateOption(options);
+      template = stripped.template;
+      const engineOptions = stripped.engineOptions;
       await weightsDrained();  // (T156)
       signal.throwIfAborted();
       // (T476: what the conversion's sink placed the weights in, which a conversion that came this far has: taken once)
@@ -588,22 +589,12 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       }
       innerOk = true;
     } finally {
-      let proxyWrong;
-      for (const proxy of proxies) {
-        try {
-          proxy.destroy();
-        } catch (error) {
-          proxyWrong ??= { error };
-        }
-      }
-      if (proxyWrong && innerOk) {
-        throw proxyWrong.error;
-      }
+      destroyProxies(proxies, innerOk);
     }
     return { fromCache: false, notKept: kept, keptMiss, template, widened };
   } catch (error) {
     failed = { error };
-    const aborted = signal.aborted || (error instanceof Error && error.name === "AbortError");
+    const aborted = isSignalAbortError(signal, error);
     if (!aborted && keep && latestState && latestState.done > 0 && latestState.done < latestState.total) {
       await persistPartial();
       try {
@@ -621,18 +612,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // closed (it holds the conversion it was making), then its proxy; the conversion; the kernels' two). What the
     // conversion itself failed with is what is thrown, and never what letting go failed with after it (a cancelled
     // load stays one); after a conversion that ended well, the first of those failures is
-    let wrong;
-    for (const release of [() => (keptAsItCame || pausedPartial ? undefined : keep?.drop()), () => into.release(), () => steps?.return(), () => steps?.destroy(),
-      () => conversion?.destroy(), () => quantizeRows?.destroy(), () => readers?.destroy(), () => resumeProxy?.destroy()]) {
-      try {
-        await release();
-      } catch (error) {
-        wrong ??= { error };
-      }
-    }
-    if (wrong && !failed) {
-      throw wrong.error;
-    }
+    await runCleanup([() => (keptAsItCame || pausedPartial ? undefined : keep?.drop()), () => into.release(), () => steps?.return(), () => steps?.destroy(),
+      () => conversion?.destroy(), () => quantizeRows?.destroy(), () => readers?.destroy(), () => resumeProxy?.destroy()], !failed);
   }
 }
 import { fetchHead } from "./head.ts";

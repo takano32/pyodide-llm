@@ -1,19 +1,9 @@
 // forward/ergo.ts (T845.1.3): CPU implementation of Amazon Ergo MoE extensions
 // (Sigmoid routing with selection-only bias, routed_scaling_factor, per-expert RMSNorm, and dense_layers dispatch).
 
+import { assertAllFinite, assertNonNegativeInt, assertPositiveInt } from "./classic-ops.ts";
+
 const sigmoid = (x: number): number => 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, x))));
-
-function assertPositiveInt(value: number, name: string): void {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a positive integer, got ${value}.`);
-  }
-}
-
-function assertNonNegativeInt(value: number, name: string): void {
-  if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${name} must be a non-negative integer, got ${value}.`);
-  }
-}
 
 function assertFiniteNonNegative(value: number, name: string): void {
   if (!Number.isFinite(value) || value < 0) {
@@ -30,14 +20,6 @@ function assertFiniteNumber(value: number, name: string): void {
 function assertMinLength(buf: Float32Array, minLen: number, name: string): void {
   if (buf.length < minLen) {
     throw new Error(`${name} length (${buf.length}) is smaller than required (${minLen}).`);
-  }
-}
-
-function assertAllFinite(buf: Float32Array, len: number, name: string): void {
-  for (let i = 0; i < len; i++) {
-    if (!Number.isFinite(buf[i])) {
-      throw new Error(`${name}[${i}] must be finite, got ${buf[i]}.`);
-    }
   }
 }
 

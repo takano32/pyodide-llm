@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import importlib.util
-import subprocess
-import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "gen_schema.py"
@@ -67,13 +67,9 @@ def test_check_generated_drift_detects_crlf_missing_and_content_diff(tmp_path: P
     assert "missing generated file" in missing_errors[0]
 
 
-def test_gen_schema_cli_check_passes_live_repo() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT), "--check"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr or proc.stdout
-    assert "0 drift" in proc.stdout
+def test_gen_schema_cli_check_passes_live_repo(capsys: pytest.CaptureFixture[str]) -> None:
+    mod = _load_gen_schema()
+    rc = mod.main(["--check"])
+    captured = capsys.readouterr()
+    assert rc == 0, captured.err or captured.out
+    assert "0 drift" in captured.out

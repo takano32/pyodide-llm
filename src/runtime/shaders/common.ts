@@ -52,14 +52,28 @@ const STEP =
   /struct Step\s*\{[^}]+\}/.exec(WGSL_MODULES.common)?.[0] ??
   /* wgsl */ `struct Step { tokens: u32, pos: u32, unused0: u32, unused1: u32 }`;
 
-/** Slice one or more named WGSL `fn` declarations from a bundled `.wgsl` module (T1049). */
+/** Slice one or more named WGSL `fn` declarations from a bundled `.wgsl` module (T1049, T3155.2.3). */
 function wgslFn(mod: string, ...names: string[]): string {
   const out: string[] = [];
   for (const name of names) {
     const start = mod.indexOf(`fn ${name}(`);
     if (start < 0) continue;
-    const end = mod.indexOf("\n}", start);
-    if (end >= 0) out.push(mod.slice(start, end + 2));
+    const open = mod.indexOf("{", start);
+    if (open < 0) continue;
+    let depth = 0;
+    let end = -1;
+    for (let i = open; i < mod.length; i++) {
+      const ch = mod[i];
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end >= 0) out.push(mod.slice(start, end + 1));
   }
   return out.length ? `\n${out.join("\n")}` : "";
 }

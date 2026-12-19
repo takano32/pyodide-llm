@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""scripts/build_wgsl.py (T968.1, T1899, T2606): Python SSOT port of scripts/build_wgsl.ts.
+"""scripts/build_wgsl.py (T968.1, T1899, T2606, T3155.2.3): Python SSOT port of scripts/build_wgsl.ts.
 
 Compiles `src/runtime/shaders/wgsl/*.wgsl` into `src/runtime/shaders/wgsl-bundle.ts`
-byte-identically, supports `--check` for zero-drift verification, and provides
-fast bundle-size measurement, diffing, and freshness/budget check helpers.
+deterministically with a safe WGSL comment & whitespace minification pass, supports
+`--check` for zero-drift verification, and provides fast bundle-size measurement,
+diffing, and freshness/budget check helpers.
 """
 
 from __future__ import annotations
@@ -22,6 +23,56 @@ BUNDLE_PATH = ROOT / "src" / "runtime" / "shaders" / "wgsl-bundle.ts"
 DEFAULT_MAX_WGSL_BUNDLE_BYTES = 128 * 1024
 
 _IMPORT_RE = re.compile(r"^//\s*#import\s+([a-z0-9_]+)\s*$", re.MULTILINE)
+_HORIZONTAL_WS_RE = re.compile(r"[ \t]+")
+
+
+def minify_wgsl(source: str) -> str:
+    """Safely strip WGSL comments, trim line indentation/blank lines, and collapse internal spaces.
+
+    Preserves newlines between non-empty lines and avoids merging adjacent tokens across
+    stripped block comments or collapsed whitespace.
+    """
+    text = source.replace("\r\n", "\n").replace("\r", "\n")
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "/" and i + 1 < n:
+            nxt = text[i + 1]
+            if nxt == "/":
+                # Line comment: advance to newline while preserving the newline itself.
+                i += 2
+                while i < n and text[i] != "\n":
+                    i += 1
+                continue
+            if nxt == "*":
+                # WGSL block comments may be nested (WGSL §2.3).
+                depth = 1
+                has_newline = False
+                i += 2
+                while i < n and depth > 0:
+                    if text[i] == "/" and i + 1 < n and text[i + 1] == "*":
+                        depth += 1
+                        i += 2
+                    elif text[i] == "*" and i + 1 < n and text[i + 1] == "/":
+                        depth -= 1
+                        i += 2
+                    else:
+                        if text[i] == "\n":
+                            has_newline = True
+                        i += 1
+                out.append("\n" if has_newline else " ")
+                continue
+        out.append(ch)
+        i += 1
+
+    lines: list[str] = []
+    for raw_line in "".join(out).split("\n"):
+        collapsed = _HORIZONTAL_WS_RE.sub(" ", raw_line).strip()
+        if collapsed:
+            lines.append(collapsed)
+    return "\n".join(lines)
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,14 +123,15 @@ def compose_wgsl(modules: dict[str, str], include: list[str] | tuple[str, ...], 
 
 
 def render_wgsl_bundle(wgsl_dir: Path = WGSL_DIR) -> tuple[list[tuple[str, str]], str]:
-    """Read sorted `*.wgsl` modules from `wgsl_dir` and render `wgsl-bundle.ts` deterministically."""
+    """Read sorted `*.wgsl` modules from `wgsl_dir`, minify them, and render `wgsl-bundle.ts`."""
     if not wgsl_dir.is_dir():
         raise FileNotFoundError(f"WGSL source directory does not exist: {wgsl_dir}")
     files = sorted(f.name for f in wgsl_dir.iterdir() if f.is_file() and f.name.endswith(".wgsl"))
     entries: list[tuple[str, str]] = []
     for fname in files:
         name = fname[: -len(".wgsl")]
-        content = (wgsl_dir / fname).read_text(encoding="utf-8").rstrip()
+        raw_content = (wgsl_dir / fname).read_text(encoding="utf-8")
+        content = minify_wgsl(raw_content)
         entries.append((name, content))
 
     lines = [
@@ -180,7 +232,7 @@ def build_wgsl_bundle(
     wgsl_dir: Path | None = None,
     bundle_path: Path | None = None,
 ) -> tuple[list[str], int]:
-    """Generate or verify `src/runtime/shaders/wgsl-bundle.ts` byte-identically."""
+    """Generate or verify `src/runtime/shaders/wgsl-bundle.ts` deterministically."""
     target_wgsl_dir = WGSL_DIR if wgsl_dir is None else wgsl_dir
     target_bundle = BUNDLE_PATH if bundle_path is None else bundle_path
     entries, output = render_wgsl_bundle(target_wgsl_dir)

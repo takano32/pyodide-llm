@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Container, Mapping
-from typing import Any, TypeGuard
+from typing import Any, TypeGuard, cast
 
 from convert.families.family import Family, f32, refuse, rotary_dim
 
@@ -29,13 +29,13 @@ def _is_finite_number(value: object) -> TypeGuard[int | float]:
 def _require_mapping(value: object, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _require_container(value: object, name: str) -> Container[Any]:
     if isinstance(value, (str, bytes, bytearray)) or not isinstance(value, Container):
         raise TypeError(f"{name} must be a non-string container, got {type(value).__name__}")
-    return value
+    return cast(Container[Any], value)
 
 
 def _layer_norm_eps(config: Mapping[str, Any]) -> float:
@@ -79,7 +79,7 @@ def gpt2_prefix(source: Container[str]) -> str:
 
 
 def gpt2_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, tuple[Any, ...] | None]]:
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"prefix must be a str, got {type(prefix).__name__}")
 
     def of(name: str, transform: tuple[Any, ...] | None = None) -> tuple[str, tuple[Any, ...] | None]:
@@ -112,7 +112,7 @@ def gpt2_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, tuple
 
 
 def neox_sources(d: Any, prefix: str, rotary: int) -> dict[str, tuple[str, tuple[Any, ...] | None]]:
-    if not isinstance(prefix, str):
+    if not isinstance(cast(object, prefix), str):
         raise TypeError(f"prefix must be a str, got {type(prefix).__name__}")
     n_heads = getattr(d, "n_heads", None)
     if not _is_positive_int(n_heads):

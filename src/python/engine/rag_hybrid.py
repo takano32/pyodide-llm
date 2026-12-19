@@ -2,16 +2,16 @@
 Reciprocal Rank Fusion weight evaluation, proper-noun boost, and lightweight Cross-Encoder Reranker)."""
 from __future__ import annotations
 
-import hashlib
 import math
-import re
 import time
-import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from engine.encoder import BidirectionalEncoder
 
 from engine.rag import (
     DEFAULT_MAX_CHUNKS,
@@ -20,163 +20,89 @@ from engine.rag import (
     SearchHit,
     VectorIndex,
 )
-
-if TYPE_CHECKING:
-    from engine.encoder import BidirectionalEncoder, PoolingMode
+from engine.rag_hybrid_post import (
+    _FOLLOWUP_EN_RE,
+    _FOLLOWUP_JP_RE,
+    _JP_KEYWORD_RE,
+    _JP_STOPWORDS,
+    _chunk_similarity,
+    _cosine_counter,
+    _cosine_dense,
+    _extract_salient_terms,
+    _hash_token_id,
+    _needs_followup_expansion,
+    deduplicate_near_duplicate_hits,
+    default_encoder_tokenize,
+    default_pair_tokenize,
+    evaluate_mmr_diversity,
+    expand_followup_query,
+    make_encoder_embed_fn,
+    pad_token_id_batch,
+    select_mmr_hits,
+)
+from engine.rag_hybrid_text import (
+    _CAMEL_SOURCE_RE,
+    _CAMEL_SPLIT_RE,
+    _EN_STOPWORDS,
+    _EN_TOKEN_RE,
+    _JP_PARTICLES,
+    _JP_SEGMENT_RE,
+    _PROPER_TERM_RE,
+    _SYMBOL_DEF_PATTERNS,
+    _chunk_key,
+    extract_code_symbols,
+    extract_proper_terms,
+    extract_query_symbol_candidates,
+    normalize_rag_text,
+    split_identifier_parts,
+    tokenize_hybrid,
+)
 
 RagSearchMode = Literal["vector", "hybrid", "hybrid_rerank"]
 
-_EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
-_CAMEL_SOURCE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_CAMEL_SPLIT_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z]|[0-9]|$)|[A-Z]?[a-z]+|[0-9]+")
-_JP_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+")
-_PROPER_TERM_RE = re.compile(
-    r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ffー]{3,}|[\u4e00-\u9fff]{3,})"
-)
-_JP_PARTICLES = frozenset({"の", "は", "が", "を", "に", "で", "と", "も", "へ", "や", "か", "ね", "よ"})
-
-# T2828: Symbolic index patterns for Python, JS/TS, and Rust definitions
-_SYMBOL_DEF_PATTERNS: tuple[re.Pattern[str], ...] = (
-    # Python: def / async def / class
-    re.compile(r"^\s*(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.MULTILINE),
-    re.compile(r"^\s*class\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(|:)", re.MULTILINE),
-    # JS/TS: function / class / interface / type / enum / arrow-const
-    re.compile(
-        r"^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*[<(]",
-        re.MULTILINE,
-    ),
-    re.compile(
-        r"^\s*(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+([A-Za-z_$][A-Za-z0-9_$]*)\b",
-        re.MULTILINE,
-    ),
-    re.compile(
-        r"^\s*(?:export\s+)?(?:interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b",
-        re.MULTILINE,
-    ),
-    re.compile(
-        r"^\s*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)",
-        re.MULTILINE,
-    ),
-    # Rust: fn / struct / enum / trait / mod / type / impl
-    re.compile(
-        r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*[<(]",
-        re.MULTILINE,
-    ),
-    re.compile(
-        r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:struct|enum|trait|mod|type)\s+([A-Za-z_][A-Za-z0-9_]*)\b",
-        re.MULTILINE,
-    ),
-    re.compile(
-        r"^\s*impl(?:<[^>]*>)?\s+(?:[A-Za-z_][A-Za-z0-9_:]*\s+for\s+)?([A-Za-z_][A-Za-z0-9_]*)\b",
-        re.MULTILINE,
-    ),
-)
-
-
-def normalize_rag_text(text: str) -> str:
-    """Apply NFKC normalization so full-width ASCII and half-width katakana match canonical forms."""
-    if not text:
-        return ""
-    return unicodedata.normalize("NFKC", text)
-
-
-def tokenize_hybrid(text: str) -> list[str]:
-    """T963.1.1 / T1262: Tokenize mixed English/code and Japanese text using NFKC normalization,
-    script-boundary segmentation (Kanji/Katakana/Hiragana), compound terms, and CJK N-grams."""
-    if not text:
-        return []
-    norm = normalize_rag_text(text)
-    lower = norm.lower()
-    tokens: list[str] = []
-    for m in _EN_TOKEN_RE.finditer(lower):
-        tok = m.group(0).strip("._-")
-        if tok:
-            tokens.append(tok)
-            # Also split hyphen/dot/underscore compounds so both exact IDs and parts match
-            if "-" in tok or "." in tok or "_" in tok:
-                tokens.extend(sub for sub in re.split(r"[-._]", tok) if sub and sub != tok)
-    # Emit camelCase / PascalCase sub-tokens for code identifier recall
-    for m in _CAMEL_SOURCE_RE.finditer(norm):
-        raw_ident = m.group(0).strip("_")
-        if not raw_ident:
-            continue
-        parts = [p.lower() for p in _CAMEL_SPLIT_RE.findall(raw_ident) if p]
-        if len(parts) > 1:
-            tokens.extend(p for p in parts if p != raw_ident.lower())
-    for m in _JP_SEGMENT_RE.finditer(lower):
-        seg = m.group(0)
-        if len(seg) == 1:
-            if seg not in _JP_PARTICLES:
-                tokens.append(seg)
-            continue
-        is_hiragana = "\u3040" <= seg[0] <= "\u309f"
-        # Whole compound token for Kanji / Katakana runs (2..16 chars)
-        if not is_hiragana and 2 <= len(seg) <= 16:
-            tokens.append(seg)
-        # Bigrams for Japanese compound precision
-        tokens.extend(seg[i : i + 2] for i in range(len(seg) - 1))
-        # Unigrams for Kanji/Katakana recall (skip Hiragana unigram noise)
-        if not is_hiragana:
-            tokens.extend(seg)
-    return tokens
-
-
-def extract_proper_terms(text: str) -> set[str]:
-    """Extract proper-noun / model-ID / Japanese compound candidates for exact-match boost."""
-    if not text:
-        return set()
-    norm = normalize_rag_text(text)
-    return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(norm) if len(m.group(0)) >= 2}
-
-
-def split_identifier_parts(identifier: str) -> list[str]:
-    """T2828: Split camelCase, PascalCase, and snake_case identifiers into lowercase sub-tokens."""
-    norm = normalize_rag_text(identifier).strip()
-    if not norm:
-        return []
-    parts: list[str] = []
-    for seg in re.split(r"[_.\-]+", norm):
-        if not seg:
-            continue
-        for p in _CAMEL_SPLIT_RE.findall(seg):
-            low = p.lower()
-            if low:
-                parts.append(low)
-    return parts
-
-
-def extract_code_symbols(text: str) -> set[str]:
-    """T2828: Extract declared function, class, type, and struct symbol names from source code."""
-    if not text:
-        return set()
-    norm = normalize_rag_text(text)
-    symbols: set[str] = set()
-    for pat in _SYMBOL_DEF_PATTERNS:
-        for match in pat.finditer(norm):
-            sym = match.group(1).strip().lower()
-            if len(sym) >= 2:
-                symbols.add(sym)
-    return symbols
-
-
-def extract_query_symbol_candidates(query: str) -> set[str]:
-    """T2828: Extract candidate code symbol identifiers from a user search query."""
-    if not query:
-        return set()
-    norm = normalize_rag_text(query)
-    candidates: set[str] = set()
-    for match in _CAMEL_SOURCE_RE.finditer(norm):
-        ident = match.group(0).strip("_")
-        low = ident.lower()
-        if len(low) < 2 or low.isdigit() or low in _EN_STOPWORDS:
-            continue
-        candidates.add(low)
-    return candidates
-
-
-def _chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
-    return (chunk.doc_id, chunk.chunk_index)
-
+__all__ = [
+    "BM25Index",
+    "CrossEncoderReranker",
+    "HybridRagRetriever",
+    "RagSearchMode",
+    "_CAMEL_SOURCE_RE",
+    "_CAMEL_SPLIT_RE",
+    "_EN_STOPWORDS",
+    "_EN_TOKEN_RE",
+    "_FOLLOWUP_EN_RE",
+    "_FOLLOWUP_JP_RE",
+    "_JP_KEYWORD_RE",
+    "_JP_PARTICLES",
+    "_JP_SEGMENT_RE",
+    "_JP_STOPWORDS",
+    "_PROPER_TERM_RE",
+    "_SYMBOL_DEF_PATTERNS",
+    "_chunk_key",
+    "_chunk_similarity",
+    "_cosine_counter",
+    "_cosine_dense",
+    "_default_cross_encoder_logit",
+    "_extract_salient_terms",
+    "_hash_token_id",
+    "_needs_followup_expansion",
+    "deduplicate_near_duplicate_hits",
+    "default_encoder_tokenize",
+    "default_pair_tokenize",
+    "evaluate_mmr_diversity",
+    "evaluate_rrf_weights",
+    "expand_followup_query",
+    "extract_code_symbols",
+    "extract_proper_terms",
+    "extract_query_symbol_candidates",
+    "make_encoder_embed_fn",
+    "make_neural_reranker",
+    "normalize_rag_text",
+    "pad_token_id_batch",
+    "reciprocal_rank_fusion",
+    "select_mmr_hits",
+    "split_identifier_parts",
+    "tokenize_hybrid",
+]
 
 class BM25Index:
     """T963.1.1: Pure-Python Okapi BM25 retriever with Japanese N-gram & proper-noun boost."""
@@ -230,8 +156,8 @@ class BM25Index:
         q_tokens = tokenize_hybrid(query)
         if not q_tokens:
             return []
-        proper_terms = extract_proper_terms(query) if proper_noun_boost > 1.0 else set()
-        query_symbols = extract_query_symbol_candidates(query) if symbol_boost > 1.0 else set()
+        proper_terms: set[str] = extract_proper_terms(query) if proper_noun_boost > 1.0 else set()
+        query_symbols: set[str] = extract_query_symbol_candidates(query) if symbol_boost > 1.0 else set()
         query_sym_parts: set[str] = set()
         for qs in query_symbols:
             query_sym_parts.update(split_identifier_parts(qs))
@@ -557,389 +483,6 @@ def evaluate_rrf_weights(
             "ndcg_at_k": round(ndcg_sum / n, 4),
         }
     return report
-def _cosine_counter(a: Counter[str], b: Counter[str]) -> float:
-    if not a or not b:
-        return 0.0
-    common = a.keys() & b.keys()
-    if not common:
-        return 0.0
-    dot_val = sum(a[k] * b[k] for k in common)
-    norm_a = math.sqrt(sum(v * v for v in a.values()))
-    norm_b = math.sqrt(sum(v * v for v in b.values()))
-    denom = norm_a * norm_b
-    return float(dot_val / denom) if denom > 1e-12 else 0.0
-
-
-def _cosine_dense(a: Sequence[float], b: Sequence[float]) -> float:
-    n = min(len(a), len(b))
-    if n == 0:
-        return 0.0
-    dot_val = 0.0
-    norm_a = 0.0
-    norm_b = 0.0
-    for i in range(n):
-        va = float(a[i])
-        vb = float(b[i])
-        dot_val += va * vb
-        norm_a += va * va
-        norm_b += vb * vb
-    denom = math.sqrt(norm_a) * math.sqrt(norm_b)
-    return float(dot_val / denom) if denom > 1e-12 else 0.0
-
-
-def _chunk_similarity(
-    a: DocumentChunk,
-    b: DocumentChunk,
-    *,
-    tf_cache: dict[tuple[str, int], Counter[str]],
-    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
-) -> float:
-    if normalize_rag_text(a.text).strip().lower() == normalize_rag_text(b.text).strip().lower():
-        return 1.0
-    if vector_lookup is not None:
-        va = vector_lookup(a)
-        vb = vector_lookup(b)
-        if va is not None and vb is not None:
-            return max(0.0, min(1.0, _cosine_dense(va, vb)))
-    ka = _chunk_key(a)
-    kb = _chunk_key(b)
-    if ka not in tf_cache:
-        tf_cache[ka] = Counter(tokenize_hybrid(a.text))
-    if kb not in tf_cache:
-        tf_cache[kb] = Counter(tokenize_hybrid(b.text))
-    return _cosine_counter(tf_cache[ka], tf_cache[kb])
-
-
-def deduplicate_near_duplicate_hits(
-    hits: Sequence[SearchHit],
-    *,
-    similarity_threshold: float = 0.92,
-    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
-) -> list[SearchHit]:
-    """T1284: Remove exact and high-cosine near-duplicate chunks while keeping top-ranked representatives."""
-    if not (0.0 < similarity_threshold <= 1.0):
-        raise ValueError("similarity_threshold must be in (0.0, 1.0].")
-    if not hits:
-        return []
-    tf_cache: dict[tuple[str, int], Counter[str]] = {}
-    kept: list[SearchHit] = []
-    for cand in sorted(hits, key=lambda h: h.score, reverse=True):
-        is_dup = any(
-            _chunk_similarity(cand.chunk, prev.chunk, tf_cache=tf_cache, vector_lookup=vector_lookup)
-            >= similarity_threshold
-            for prev in kept
-        )
-        if not is_dup:
-            kept.append(cand)
-    return kept
-
-
-def select_mmr_hits(
-    hits: Sequence[SearchHit],
-    *,
-    top_k: int = 5,
-    lambda_mult: float = 0.7,
-    dedup_threshold: float = 0.92,
-    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
-) -> list[SearchHit]:
-    """T1284: Maximal Marginal Relevance (MMR) selection with near-duplicate suppression."""
-    if not (0.0 <= lambda_mult <= 1.0):
-        raise ValueError("lambda_mult must be in [0.0, 1.0].")
-    if top_k <= 0 or not hits:
-        return []
-    deduped = deduplicate_near_duplicate_hits(
-        hits,
-        similarity_threshold=dedup_threshold,
-        vector_lookup=vector_lookup,
-    )
-    if len(deduped) <= 1 or top_k == 1:
-        return deduped[:top_k]
-
-    scores = [h.score for h in deduped]
-    s_min = min(scores)
-    s_max = max(scores)
-    span = s_max - s_min
-    norm_rel = [1.0 if span <= 1e-12 else (s - s_min) / span for s in scores]
-
-    tf_cache: dict[tuple[str, int], Counter[str]] = {}
-    selected_idx: list[int] = [0]
-    remaining = set(range(1, len(deduped)))
-
-    while remaining and len(selected_idx) < top_k:
-        best_idx = -1
-        best_mmr = -1e18
-        for idx in sorted(remaining):
-            max_sim = max(
-                _chunk_similarity(
-                    deduped[idx].chunk,
-                    deduped[sel].chunk,
-                    tf_cache=tf_cache,
-                    vector_lookup=vector_lookup,
-                )
-                for sel in selected_idx
-            )
-            mmr_score = lambda_mult * norm_rel[idx] - (1.0 - lambda_mult) * max_sim
-            if mmr_score > best_mmr:
-                best_mmr = mmr_score
-                best_idx = idx
-        selected_idx.append(best_idx)
-        remaining.remove(best_idx)
-
-    return [deduped[i] for i in selected_idx]
-
-
-def evaluate_mmr_diversity(
-    hits: Sequence[SearchHit],
-    *,
-    top_k: int = 5,
-    lambda_mult: float = 0.7,
-    dedup_threshold: float = 0.92,
-    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
-) -> dict[str, float | int]:
-    """T1284: Quantitatively compare baseline top-k vs MMR redundancy and unique document coverage."""
-    baseline = sorted(hits, key=lambda h: h.score, reverse=True)[:top_k]
-    mmr_sel = select_mmr_hits(
-        hits,
-        top_k=top_k,
-        lambda_mult=lambda_mult,
-        dedup_threshold=dedup_threshold,
-        vector_lookup=vector_lookup,
-    )
-    tf_cache: dict[tuple[str, int], Counter[str]] = {}
-
-    def _mean_pairwise_sim(items: Sequence[SearchHit]) -> float:
-        if len(items) < 2:
-            return 0.0
-        total = 0.0
-        pairs = 0
-        for i in range(len(items)):
-            for j in range(i + 1, len(items)):
-                total += _chunk_similarity(
-                    items[i].chunk,
-                    items[j].chunk,
-                    tf_cache=tf_cache,
-                    vector_lookup=vector_lookup,
-                )
-                pairs += 1
-        return round(total / pairs, 4) if pairs else 0.0
-
-    base_red = _mean_pairwise_sim(baseline)
-    mmr_red = _mean_pairwise_sim(mmr_sel)
-    return {
-        "baseline_count": len(baseline),
-        "mmr_count": len(mmr_sel),
-        "baseline_redundancy": base_red,
-        "mmr_redundancy": mmr_red,
-        "redundancy_reduction": round(base_red - mmr_red, 4),
-        "unique_docs_baseline": len({h.chunk.doc_id for h in baseline}),
-        "unique_docs_mmr": len({h.chunk.doc_id for h in mmr_sel}),
-    }
-
-
-_FOLLOWUP_EN_RE = re.compile(
-    r"\b(?:it|its|it's|that|those|this|these|they|them|their|theirs|such|former|latter|same)\b",
-    re.IGNORECASE,
-)
-_FOLLOWUP_JP_RE = re.compile(
-    r"(?:それら|これら|あれら|それ|これ|あれ|その|この|あの|そこ|ここ|あそこ|さっき|先ほど|前述|上記)"
-)
-_EN_STOPWORDS = frozenset(
-    {
-        "a", "an", "and", "are", "as", "at", "be", "been", "being", "but", "by",
-        "can", "could", "did", "do", "does", "for", "from", "had", "has", "have",
-        "he", "her", "here", "him", "his", "how", "i", "if", "in", "into", "is",
-        "it", "its", "just", "me", "more", "my", "no", "not", "of", "on", "or",
-        "our", "out", "please", "same", "she", "so", "some", "such", "tell",
-        "than", "that", "the", "their", "them", "then", "there", "these", "they",
-        "this", "those", "to", "too", "up", "us", "very", "was", "we", "were",
-        "what", "when", "where", "which", "who", "why", "will", "with", "would",
-        "you", "your", "about", "above", "detail", "details", "explain",
-    }
-)
-_JP_KEYWORD_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]{2,16}|[\u30a0-\u30ffー]{2,16}")
-_JP_STOPWORDS = frozenset(
-    {
-        "それ", "これ", "あれ", "どれ", "その", "この", "あの", "そこ", "ここ", "あそこ",
-        "それら", "これら", "あれら", "さっき", "先ほど", "前述", "上記", "同じ",
-        "詳しく", "教えて", "ください", "お願い", "について", "とは", "ですか", "ます",
-    }
-)
-
-
-def _needs_followup_expansion(query: str) -> bool:
-    return bool(_FOLLOWUP_EN_RE.search(query) or _FOLLOWUP_JP_RE.search(query))
-
-
-def _extract_salient_terms(text: str) -> list[str]:
-    norm = normalize_rag_text(text)
-    terms: list[str] = []
-    # Preserve original casing for proper IDs while filtering stopwords case-insensitively.
-    for m in re.finditer(r"[A-Za-z0-9][A-Za-z0-9_.\-]*", norm):
-        tok = m.group(0).strip("._-")
-        if len(tok) < 2 or tok.isdigit():
-            continue
-        if tok.lower() in _EN_STOPWORDS:
-            continue
-        terms.append(tok)
-    for m in _JP_KEYWORD_RE.finditer(norm):
-        seg = m.group(0)
-        if seg in _JP_STOPWORDS:
-            continue
-        terms.append(seg)
-    return terms
-
-
-def expand_followup_query(
-    query: str,
-    history: Sequence[str] | None = None,
-    *,
-    max_terms: int = 6,
-) -> str:
-    """T2824: Expand conversational follow-up queries containing pronouns/demonstratives
-    using deterministic keyword extraction from recent history (no LLM/network calls)."""
-    clean_query = normalize_rag_text(query).strip()
-    if not clean_query or not history or max_terms <= 0:
-        return clean_query
-    if not _needs_followup_expansion(clean_query):
-        return clean_query
-
-    q_lower = clean_query.lower()
-    seen: set[str] = {tok.lower() for tok in _extract_salient_terms(clean_query)}
-    selected: list[str] = []
-
-    # Walk recent history turns newest-first so immediate context takes priority.
-    recent_turns = [t for t in history[-6:] if t and t.strip()]
-    for turn in reversed(recent_turns):
-        for term in _extract_salient_terms(turn):
-            low = term.lower()
-            if low in seen or low in q_lower:
-                continue
-            seen.add(low)
-            selected.append(term)
-            if len(selected) >= max_terms:
-                return f"{clean_query} {' '.join(selected)}"
-
-    if not selected:
-        return clean_query
-    return f"{clean_query} {' '.join(selected)}"
-
-
-def _hash_token_id(token: str, vocab_size: int, *, reserve_low: int = 4) -> int:
-    """Deterministically map a string token into ``[low, vocab_size - 1]``."""
-    if vocab_size <= 1:
-        return 0
-    low = min(reserve_low, vocab_size - 1)
-    span = max(1, vocab_size - low)
-    digest = hashlib.blake2b(token.encode("utf-8"), digest_size=4).digest()
-    return low + (int.from_bytes(digest, "little") % span)
-
-
-def default_encoder_tokenize(
-    text: str,
-    *,
-    vocab_size: int,
-    max_length: int = 512,
-    cls_token_id: int = 1,
-    sep_token_id: int = 2,
-) -> list[int]:
-    """Deterministic fallback tokenizer mapping text into valid encoder token IDs."""
-    if vocab_size <= 0:
-        raise ValueError("vocab_size must be positive")
-    if max_length <= 0:
-        raise ValueError("max_length must be positive")
-    cls_id = min(cls_token_id, vocab_size - 1)
-    sep_id = min(sep_token_id, vocab_size - 1)
-    tokens = tokenize_hybrid(text)
-    if not tokens:
-        return [cls_id]
-    reserve = 4 if vocab_size > 4 else 0
-    body_limit = max(1, max_length - 2) if max_length >= 3 else max_length
-    body = [_hash_token_id(tok, vocab_size, reserve_low=reserve) for tok in tokens[:body_limit]]
-    if max_length >= 3:
-        return [cls_id, *body, sep_id]
-    return body[:max_length]
-
-
-def default_pair_tokenize(
-    query: str,
-    document: str,
-    *,
-    vocab_size: int,
-    max_length: int = 512,
-    cls_token_id: int = 1,
-    sep_token_id: int = 2,
-) -> list[int]:
-    """Deterministic fallback pair tokenizer ``[CLS] query [SEP] document [SEP]``."""
-    if vocab_size <= 0:
-        raise ValueError("vocab_size must be positive")
-    if max_length <= 0:
-        raise ValueError("max_length must be positive")
-    cls_id = min(cls_token_id, vocab_size - 1)
-    sep_id = min(sep_token_id, vocab_size - 1)
-    reserve = 4 if vocab_size > 4 else 0
-    q_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(query)]
-    d_toks = [_hash_token_id(t, vocab_size, reserve_low=reserve) for t in tokenize_hybrid(document)]
-    if max_length < 4:
-        combined = (q_toks + d_toks)[:max_length]
-        return combined if combined else [cls_id]
-    budget = max_length - 3
-    q_budget = min(len(q_toks), max(1, budget // 3))
-    d_budget = max(0, budget - q_budget)
-    return [cls_id, *q_toks[:q_budget], sep_id, *d_toks[:d_budget], sep_id]
-
-
-def pad_token_id_batch(
-    sequences: Sequence[Sequence[int]],
-    *,
-    pad_token_id: int = 0,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Pad variable-length token ID sequences into ``(input_ids, attention_mask)`` int64 matrices."""
-    if not sequences:
-        return np.zeros((0, 0), dtype=np.int64), np.zeros((0, 0), dtype=np.int64)
-    max_len = max(len(seq) for seq in sequences)
-    if max_len == 0:
-        raise ValueError("Token ID sequences must be non-empty.")
-    batch = len(sequences)
-    ids = np.full((batch, max_len), int(pad_token_id), dtype=np.int64)
-    mask = np.zeros((batch, max_len), dtype=np.int64)
-    for i, seq in enumerate(sequences):
-        if len(seq) == 0:
-            raise ValueError(f"Token ID sequence at index {i} is empty.")
-        n = len(seq)
-        ids[i, :n] = np.asarray(seq, dtype=np.int64)
-        mask[i, :n] = 1
-    return ids, mask
-
-
-def make_encoder_embed_fn(
-    encoder: BidirectionalEncoder,
-    *,
-    tokenize_fn: Callable[[str], Sequence[int]] | None = None,
-    pooling: PoolingMode | None = None,
-    normalize: bool | None = None,
-) -> Callable[[str], np.ndarray]:
-    """T3092: Adapt ``engine.encoder.BidirectionalEncoder`` into a ``VectorIndex`` embed_fn."""
-    cfg = encoder.config
-    # XLM-RoBERTa shifts positions past padding_idx, so keep max_length within safe bounds.
-    safe_max_len = max(
-        1,
-        cfg.max_position_embeddings - (cfg.padding_idx + 1 if cfg.arch == "xlm-roberta" else 0),
-    )
-
-    def _embed(text: str) -> np.ndarray:
-        if tokenize_fn is not None:
-            raw_ids = list(tokenize_fn(text))
-            ids = raw_ids[:safe_max_len] if raw_ids else [0]
-        else:
-            ids = default_encoder_tokenize(
-                text,
-                vocab_size=cfg.vocab_size,
-                max_length=safe_max_len,
-            )
-        vec = encoder.encode(ids, pooling=pooling, normalize=normalize)
-        return np.asarray(vec, dtype=np.float32).reshape(-1)
-
-    return _embed
 
 
 def make_neural_reranker(

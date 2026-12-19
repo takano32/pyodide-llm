@@ -18,7 +18,7 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
@@ -123,14 +123,18 @@ def _is_valid_number(value: Any) -> bool:
 
 
 def _is_hub_sibling(value: Any) -> bool:
-    if not isinstance(value, dict) or not isinstance(value.get("rfilename"), str):
+    if not isinstance(value, dict):
         return False
-    if "size" in value and value["size"] is not None and not _is_valid_number(value["size"]):
+    item = cast(dict[str, Any], value)
+    if not isinstance(item.get("rfilename"), str):
         return False
-    if "lfs" in value and value["lfs"] is not None:
-        lfs = value["lfs"]
-        if not isinstance(lfs, dict):
+    if "size" in item and item["size"] is not None and not _is_valid_number(item["size"]):
+        return False
+    if "lfs" in item and item["lfs"] is not None:
+        raw_lfs = item["lfs"]
+        if not isinstance(raw_lfs, dict):
             return False
+        lfs = cast(dict[str, Any], raw_lfs)
         if "size" in lfs and lfs["size"] is not None and not _is_valid_number(lfs["size"]):
             return False
     return True
@@ -162,16 +166,18 @@ def fetch_hub_model_info(
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"HF API returned HTTP {exc.code} for {repo}@{revision}") from exc
 
-    data = json.loads(raw)
-    if not isinstance(data, dict):
+    raw_data: Any = json.loads(raw)
+    if not isinstance(raw_data, dict):
         raise ValueError(f"HF API returned non-object JSON payload for {repo}@{revision}")
+    data = cast(dict[str, Any], raw_data)
 
     sha = data.get("sha")
     if not isinstance(sha, str) or not _SHA_RE.match(sha):
         raise ValueError(f"HF API returned invalid commit sha for {repo}@{revision}: {sha!r}")
 
     raw_siblings = data.get("siblings")
-    siblings = [s for s in (raw_siblings if isinstance(raw_siblings, list) else []) if _is_hub_sibling(s)]
+    sibling_list: list[Any] = cast(list[Any], raw_siblings) if isinstance(raw_siblings, list) else []
+    siblings = [s for s in sibling_list if _is_hub_sibling(s)]
     return {"sha": sha, "siblings": siblings}
 
 
@@ -180,30 +186,37 @@ def apply_catalog_entry_update(
     info: dict[str, Any],
 ) -> tuple[dict[str, Any], list[str], int | None]:
     """Apply commit SHA pinning and download byte-size recalculation to a catalog entry."""
-    hf = entry.get("hf")
-    if not isinstance(hf, dict) or not hf.get("repo"):
+    raw_hf = entry.get("hf")
+    if not isinstance(raw_hf, dict):
+        raise ValueError(f"Catalog entry '{entry.get('id')}' has no hf.repo")
+    hf = cast(dict[str, Any], raw_hf)
+    if not hf.get("repo"):
         raise ValueError(f"Catalog entry '{entry.get('id')}' has no hf.repo")
     sha = info.get("sha")
     if not isinstance(sha, str) or not _SHA_RE.match(sha):
         raise ValueError(f"Invalid commit sha '{sha}' for '{entry.get('id')}'")
 
     size_map: dict[str, int] = {}
-    for sibling in info.get("siblings", []):
-        if not isinstance(sibling, dict) or not isinstance(sibling.get("rfilename"), str):
+    for raw_sibling in info.get("siblings", []):
+        if not isinstance(raw_sibling, dict):
             continue
-        lfs = sibling.get("lfs")
+        sibling = cast(dict[str, Any], raw_sibling)
+        rfilename = sibling.get("rfilename")
+        if not isinstance(rfilename, str):
+            continue
+        raw_lfs = sibling.get("lfs")
         sz: Any = None
-        if isinstance(lfs, dict) and _is_valid_number(lfs.get("size")):
-            sz = lfs["size"]
+        if isinstance(raw_lfs, dict) and _is_valid_number(cast(dict[str, Any], raw_lfs).get("size")):
+            sz = cast(dict[str, Any], raw_lfs)["size"]
         elif _is_valid_number(sibling.get("size")):
             sz = sibling["size"]
         if sz is not None and sz >= 0:
-            size_map[sibling["rfilename"]] = int(sz)
+            size_map[rfilename] = int(sz)
 
     files: list[str] = []
     weights = hf.get("weights")
     if isinstance(weights, list):
-        files.extend(w for w in weights if isinstance(w, str))
+        files.extend(w for w in cast(list[Any], weights) if isinstance(w, str))
     elif isinstance(weights, str):
         files.append(weights)
     for extra_key in ("config", "tokenizer", "mmproj"):
@@ -248,20 +261,25 @@ def update_catalog_entry(
     except json.JSONDecodeError as exc:
         raise ValueError(f"Failed to parse catalog JSON at {cpath}: {exc}") from exc
 
-    if (
-        not isinstance(catalog, dict)
-        or not isinstance(catalog.get("models"), list)
-        or not all(isinstance(m, dict) and isinstance(m.get("id"), str) for m in catalog["models"])
+    if not isinstance(catalog, dict):
+        raise ValueError(f"Invalid catalog document schema in {cpath}: expected top-level models array")
+    catalog_dict = cast(dict[str, Any], catalog)
+    raw_models = catalog_dict.get("models")
+    if not isinstance(raw_models, list) or not all(
+        isinstance(m, dict) and isinstance(cast(dict[str, Any], m).get("id"), str) for m in cast(list[Any], raw_models)
     ):
         raise ValueError(f"Invalid catalog document schema in {cpath}: expected top-level models array")
 
-    models: list[dict[str, Any]] = catalog["models"]
+    models: list[dict[str, Any]] = cast(list[dict[str, Any]], raw_models)
     idx = next((i for i, m in enumerate(models) if m.get("id") == model_id), -1)
     if idx < 0:
         raise KeyError(f"Model '{model_id}' not found in {cpath}")
     entry = models[idx]
-    hf = entry.get("hf")
-    if not isinstance(hf, dict) or not hf.get("repo"):
+    raw_hf = entry.get("hf")
+    if not isinstance(raw_hf, dict):
+        raise ValueError(f"Model '{model_id}' has no hf.repo")
+    hf = cast(dict[str, Any], raw_hf)
+    if not hf.get("repo"):
         raise ValueError(f"Model '{model_id}' has no hf.repo")
     repo = str(hf["repo"])
 
@@ -269,7 +287,7 @@ def update_catalog_entry(
     updated, matched_files, next_download = apply_catalog_entry_update(entry, info)
     next_models = list(models)
     next_models[idx] = updated
-    next_catalog = {**catalog, "models": next_models}
+    next_catalog: dict[str, Any] = {**catalog_dict, "models": next_models}
 
     if not dry_run:
         cpath.write_text(json.dumps(next_catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -69,6 +69,8 @@ const EXPECTED_PUBLIC_FILES = [
   "public/coi-test/sw.js",
   "public/coi-test/worker.js",
   "public/coi.js",
+  "public/icon-192.png",
+  "public/icon-512.png",
   "public/icon.svg",
   "public/manifest.webmanifest",
 ] as const;
@@ -223,7 +225,7 @@ describe("T3141.3.3: Audit all 6 assets under public/*", () => {
 
   it("accounts for all 6 public assets", () => {
     expect(actualPublicFiles).toEqual([...EXPECTED_PUBLIC_FILES]);
-    expect(actualPublicFiles).toHaveLength(6);
+    expect(actualPublicFiles).toHaveLength(8);
   });
 
   it("validates public/manifest.webmanifest icons, shortcuts (/decide/, /benchmark/), start_url, scope, and display", () => {
@@ -263,8 +265,12 @@ describe("T3141.3.3: Audit all 6 assets under public/*", () => {
     for (const icon of manifest.icons) {
       const relAsset = path.join("public", icon.src.replace(/^\.\//, ""));
       expect(fs.existsSync(path.join(ROOT, relAsset)), `icon ${icon.src} must exist`).toBe(true);
-      expect(icon.type).toBe("image/svg+xml");
-      expect(icon.sizes).toBe("any");
+      if (icon.type === "image/svg+xml") {
+        expect(icon.sizes).toBe("any");
+      } else {
+        expect(icon.type).toBe("image/png");
+        expect(icon.sizes).toMatch(/^\d+x\d+$/);
+      }
     }
 
     // Shortcuts must include /decide/ and /benchmark/

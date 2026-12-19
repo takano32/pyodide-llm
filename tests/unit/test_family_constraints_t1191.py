@@ -1,36 +1,49 @@
 """T1191: Verify auto-generation and drift detection for docs/notes/adding/family.md."""
 from __future__ import annotations
 
-import subprocess
-import sys
+import contextlib
+import io
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from scripts import gen_family_constraints
+
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "scripts" / "gen_family_constraints.py"
 SCHEMA = ROOT / "schema" / "families.json"
 FAMILY_MD = ROOT / "docs" / "notes" / "adding" / "family.md"
 
 
-def test_family_constraints_doc_is_up_to_date() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT), "--check"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr or proc.stdout
-    import json
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = gen_family_constraints.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
+
+def test_family_constraints_doc_is_up_to_date() -> None:
+    proc = _run_cli("--check")
+    assert proc.returncode == 0, proc.stderr or proc.stdout
     expected_count = len(json.loads(SCHEMA.read_text(encoding="utf-8"))["families"])
     assert f"{expected_count} families" in proc.stdout
 
 
 def test_family_constraints_contains_all_schema_families_and_columns() -> None:
-    import json
-
     families = json.loads(SCHEMA.read_text(encoding="utf-8"))["families"]
     md = FAMILY_MD.read_text(encoding="utf-8")
     assert "<!-- BEGIN:FAMILY_CONSTRAINTS -->" in md
@@ -48,47 +61,22 @@ def test_family_constraints_detects_drift_and_regenerates(tmp_path: Path) -> Non
         FAMILY_MD.read_text(encoding="utf-8").replace("O(1) 定数状態", "STALE_TEXT"),
         encoding="utf-8",
     )
-    bad = subprocess.run(
-        [sys.executable, str(SCRIPT), "--check", "--doc", str(drifted)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    bad = _run_cli("--check", "--doc", str(drifted))
     assert bad.returncode == 1
     assert "out of date" in bad.stderr
 
-    regen = subprocess.run(
-        [sys.executable, str(SCRIPT), "--doc", str(drifted)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    regen = _run_cli("--doc", str(drifted))
     assert regen.returncode == 0, regen.stderr
 
-    ok = subprocess.run(
-        [sys.executable, str(SCRIPT), "--check", "--doc", str(drifted)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    ok = _run_cli("--check", "--doc", str(drifted))
     assert ok.returncode == 0, ok.stderr
 
 
 def test_family_constraints_rejects_missing_markers(tmp_path: Path) -> None:
     broken = tmp_path / "broken.md"
     broken.write_text("# No markers here\n", encoding="utf-8")
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT), "--check", "--doc", str(broken)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode != 0
-    assert "ValueError" in proc.stderr or "could not locate" in proc.stderr
+    with pytest.raises(ValueError, match="could not locate"):
+        gen_family_constraints.main(["--check", "--doc", str(broken)])
 
 
 @pytest.mark.parametrize("family_title,expected_snippet", [

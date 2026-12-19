@@ -5,11 +5,12 @@ import json
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Self, cast
 
 import numpy as np
 from engine.dtypes import QUANTIZED, dtype_of
 from engine.proxy import plain
+from numpy.typing import NDArray
 
 from convert.beginning import beginning_and_stops, options_of
 from convert.config import check_config, normalize, yarn_attention
@@ -51,8 +52,8 @@ class QuickSelfCheckResult:
 
 
 def run_quick_self_check(
-    checkpoint: bytes | bytearray | memoryview | None,
-    tokenizer: bytes | bytearray | memoryview,
+    checkpoint: bytes | bytearray | memoryview[Any] | None,
+    tokenizer: bytes | bytearray | memoryview[Any],
     options: Mapping[str, Any] | None = None,
     *,
     token_id: int | None = None,
@@ -62,7 +63,7 @@ def run_quick_self_check(
 
     Returns a structured `QuickSelfCheckResult` reporting NaN/Inf counts, logit range, and timing.
     """
-    if token_id is not None and (isinstance(token_id, bool) or not isinstance(token_id, int) or token_id < 0):
+    if token_id is not None and (isinstance(cast(object, token_id), bool) or not isinstance(cast(object, token_id), int) or token_id < 0):
         raise ValueError(f"token_id must be a non-negative integer or None, got {token_id!r}")
     if clock is not None and not callable(clock):
         raise TypeError(f"clock must be callable, got {type(clock).__name__}")
@@ -84,17 +85,18 @@ def run_quick_self_check(
             skipped_reason="checkpoint buffer unavailable (external sink mode)",
         )
 
-    opts = dict(options) if options is not None else {}
+    opts: dict[str, Any] = dict(options) if options is not None else {}
     bos_candidate = opts.get("bos")
-    llama_options = {key: value for key, value in opts.items() if key != "template"}
+    llama_options: dict[str, Any] = {key: value for key, value in opts.items() if key != "template"}
     llama_options.setdefault("kernels", None)
 
     effective_token = 0 if token_id is None else token_id
     vocab_size = 0
     try:
-        from engine.model import Llama
+        import engine.model as _model_mod
 
-        model = Llama(bytes(checkpoint), bytes(tokenizer), **llama_options)
+        _model_m: Any = _model_mod
+        model: Any = _model_m.Llama(bytes(checkpoint), bytes(tokenizer), **llama_options)
         vocab_size = int(getattr(model, "vocab_size", 0))
         if token_id is None:
             if (
@@ -126,10 +128,12 @@ def run_quick_self_check(
             nan_count = 0
             inf_count = 0
             emb_table = getattr(model, "token_embedding_table", None)
-            if isinstance(emb_table, np.ndarray) and emb_table.ndim >= 1 and 0 <= effective_token < emb_table.shape[0]:
-                emb_row = np.asarray(emb_table[effective_token], dtype=np.float64).reshape(-1)
-                nan_count = int(np.isnan(emb_row).sum())
-                inf_count = int(np.isinf(emb_row).sum())
+            if isinstance(emb_table, np.ndarray):
+                emb_arr = cast(NDArray[Any], emb_table)
+                if emb_arr.ndim >= 1 and 0 <= effective_token < emb_arr.shape[0]:
+                    emb_row = np.asarray(emb_arr[effective_token], dtype=np.float64).reshape(-1)
+                    nan_count = int(np.isnan(emb_row).sum())
+                    inf_count = int(np.isinf(emb_row).sum())
             if nan_count == 0 and inf_count == 0:
                 if "inf" in str(forward_exc).lower() and "nan" not in str(forward_exc).lower():
                     inf_count = 1
@@ -203,36 +207,36 @@ class Conversion:
     check verifying zero NaN/Inf logits (zero overhead when disabled).
     """
 
-    def __init__(self, header, base, config, tokenizer, tokenizer_name, dtype="int8", max_seq_len=4096, start=0,
-                 tokenizer_config=None, sink=None, quantize_rows=None, chat_template=None, readers=None, blocks=False,
-                 last=True, piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None,
-                 self_check=False, self_check_token_id=None, self_check_strict=False):
+    def __init__(self, header: str, base: int, config: str, tokenizer: Any, tokenizer_name: str, dtype: Any = "int8", max_seq_len: int = 4096, start: int = 0,
+                 tokenizer_config: Any = None, sink: Any = None, quantize_rows: Any = None, chat_template: str | None = None, readers: Mapping[str, Any] | None = None, blocks: bool = False,
+                 last: bool = True, piece: int = PIECE, resume: Mapping[str, Any] | None = None, profile: bool | ConversionProfiler = False, profile_out: Any = None, profile_clock: Callable[[], float] | None = None,
+                 self_check: bool = False, self_check_token_id: int | None = None, self_check_strict: bool = False) -> None:
         try:
-            self.config = json.loads(config)
+            loaded_cfg = json.loads(config)
         except ValueError:
             raise ValueError("config.json is not JSON.") from None
-        if not isinstance(self.config, dict):
+        if not isinstance(loaded_cfg, dict):
             raise ValueError("config.json is not the configuration of a model.")
         # GPT-2 spells its config differently: from here on it has the names the rest of the file uses
-        self.config = normalize(self.config)
+        self.config: dict[str, Any] = normalize(cast(dict[str, Any], loaded_cfg))
         check_config(self.config)
         if not callable(dtype):
             dtype_of(dtype)
         try:
-            header = json.loads(header)
+            parsed_header: dict[str, Any] = json.loads(header)
         except ValueError:
             raise ValueError("This is not a safetensors file.") from None
-        tokenizer = bytes(plain(tokenizer))
-        vocabulary = vocabulary_of(tokenizer, tokenizer_name, self.config["vocab_size"], tokenizer_config, last)
-        self.start(header, base, vocabulary, dtype, max_seq_len, start, sink, quantize_rows, chat_template, readers,
+        tok_bytes = bytes(plain(tokenizer))
+        vocabulary = vocabulary_of(tok_bytes, tokenizer_name, self.config["vocab_size"], tokenizer_config, last)
+        self.start(parsed_header, base, vocabulary, dtype, max_seq_len, start, sink, quantize_rows, chat_template, readers,
                    blocks, piece=piece, resume=resume, profile=profile, profile_out=profile_out,
                    profile_clock=profile_clock, self_check=self_check, self_check_token_id=self_check_token_id,
                    self_check_strict=self_check_strict)
 
     @classmethod
-    def from_gguf(cls, head, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None, readers=None, blocks=False,
-                  piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None,
-                  self_check=False, self_check_token_id=None, self_check_strict=False):
+    def from_gguf(cls, head: Any, dtype: Any = "int8", max_seq_len: int = 4096, sink: Any = None, quantize_rows: Any = None, readers: Mapping[str, Any] | None = None, blocks: bool = False,
+                  piece: int = PIECE, resume: Mapping[str, Any] | None = None, profile: bool | ConversionProfiler = False, profile_out: Any = None, profile_clock: Callable[[], float] | None = None,
+                  self_check: bool = False, self_check_token_id: int | None = None, self_check_strict: bool = False) -> Self:
         """The same from a GGUF file (T74): head is its beginning, as far as the tensors' data (Incomplete when it
         is not). Then feed() the file from self.base on. No config.json and no tokenizer: the GGUF has both."""
         metadata, tensors, base = gguf_read(head)
@@ -244,10 +248,10 @@ class Conversion:
                                    self_check_token_id=self_check_token_id, self_check_strict=self_check_strict)
 
     @classmethod
-    def from_gguf_parts(cls, metadata, tensors, base, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None,
-                        readers=None, blocks=False, piece=PIECE, resume=None, table=None, profile=False,
-                        profile_out=None, profile_clock=None, self_check=False, self_check_token_id=None,
-                        self_check_strict=False):
+    def from_gguf_parts(cls, metadata: Mapping[str, Any], tensors: Mapping[str, Any], base: int, dtype: Any = "int8", max_seq_len: int = 4096, sink: Any = None, quantize_rows: Any = None,
+                        readers: Mapping[str, Any] | None = None, blocks: bool = False, piece: int = PIECE, resume: Mapping[str, Any] | None = None, table: Any = None, profile: bool | ConversionProfiler = False,
+                        profile_out: Any = None, profile_clock: Callable[[], float] | None = None, self_check: bool = False, self_check_token_id: int | None = None,
+                        self_check_strict: bool = False) -> Self:
         """T841.2: construct a GGUF Conversion from parsed (metadata, tensors, base), supporting split GGUF shards."""
         header, config = gguf_model(metadata, tensors, base, table=table)
         # T259: a yarn's attn_factor (llama.cpp's rope.scaling.attn_factor) made the attention_factor the engine reads:
@@ -282,23 +286,23 @@ class Conversion:
                    self_check_token_id=self_check_token_id, self_check_strict=self_check_strict)
         return self
 
-    def start(self, header, base, vocabulary, dtype, max_seq_len, start, sink=None, quantize_rows=None,
-              chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE, resume=None,
-              profile=False, profile_out=None, profile_clock=None, self_check=False, self_check_token_id=None,
-              self_check_strict=False):
+    def start(self, header: Mapping[str, Any], base: int, vocabulary: Any, dtype: Any, max_seq_len: int, start: int, sink: Any = None, quantize_rows: Any = None,
+              chat_template: str | None = None, readers: Mapping[str, Any] | None = None, blocks: bool = False, headless: str | None = None, piece: int = PIECE, resume: Mapping[str, Any] | None = None,
+              profile: bool | ConversionProfiler = False, profile_out: Any = None, profile_clock: Callable[[], float] | None = None, self_check: bool = False, self_check_token_id: int | None = None,
+              self_check_strict: bool = False) -> None:
         """vocabulary: convert/vocabulary.py's Vocabulary. sink and quantize_rows: see Writer, readers: see Stream.
         checkpoint is None with a sink: the bytes went there. chat_template: the text of chat_template.jinja, where
         there is one (T127). headless (T505.2): what to refuse a model with whose template begins with no token of
         its own (a GGUF that names no BOS: nothing else says what its texts begin with)."""
-        self.tokenizer = vocabulary.tokenizer
+        self.tokenizer: bytes = vocabulary.tokenizer
         # how a text begins and where an answer stops, before the weights' memory is asked for: what is refused there
         # is refused before the sink is opened (T505.2, T509)
         beginning = beginning_and_stops(self.config, vocabulary, chat_template, headless)
         # a context longer than max_seq_len is cut: the RoPE tables and the scratch of the attention grow with it
-        self.stream = (Kept if blocks else Stream)(header, int(base), self.config, dtype, int(max_seq_len),
+        self.stream: Stream = (Kept if blocks else Stream)(header, int(base), self.config, dtype, int(max_seq_len),
                                                    start=int(start), sink=sink, quantize_rows=quantize_rows,
                                                    readers=readers, piece=piece, stops=beginning.stop_tokens)
-        self.profiler = None
+        self.profiler: ConversionProfiler | None = None
         self._profile_out = profile_out
         if profile or profile_out is not None:
             self.profiler = (
@@ -319,16 +323,16 @@ class Conversion:
                 total=resume.get("total"),
                 bytes=resume.get("bytes"),
             )
-        self.options = options_of(self.stream.form, self.stream.dtype, self.config, vocabulary, beginning)
-        self.checkpoint = self.stream.out
+        self.options: dict[str, Any] = options_of(self.stream.form, self.stream.dtype, self.config, vocabulary, beginning)
+        self.checkpoint: Any = self.stream.out
 
-    def profile_summary(self, *, top_k=None):
+    def profile_summary(self, *, top_k: int | None = None) -> dict[str, Any] | None:
         """T1585: per-tensor conversion profiling summary dict, or None when profiling is disabled."""
         if self.profiler is None:
             return None
         return self.profiler.summary(top_k=top_k, model_dtype=str(self.stream.dtype))
 
-    def profile_json(self, *, indent=2, top_k=None):
+    def profile_json(self, *, indent: int = 2, top_k: int | None = None) -> str | None:
         """T1585: per-tensor conversion profiling summary as formatted JSON, or None when disabled."""
         if self.profiler is None:
             return None
@@ -352,7 +356,7 @@ class Conversion:
         return result
 
     @property
-    def longest(self):
+    def longest(self) -> int:
         """T326: the longest context the checkpoint may be read at with nothing of it changed but its header's seq_len
         (the worker keeps this beside the file it keeps, src/runtime/kept.ts, and sets the header to the context a load
         asks for): the model's own (max_position_embeddings, as the converter cuts it), where no row of the file is as
@@ -360,23 +364,23 @@ class Conversion:
         learned positions (a quantized file leaves the RoPE tables out, the engine makes them of the header)."""
         if self.stream.dtype not in QUANTIZED or family_of(self.stream.config).fixed_context:
             return self.stream.header[6]
-        return self.stream.config["max_position_embeddings"]
+        return int(self.stream.config["max_position_embeddings"])
 
     @property
-    def widened(self):
+    def widened(self) -> dict[str, str]:
         """T385: the stored types that have a kernel's reader, each as it was read so far ("kernel" or "NumPy")"""
         return dict(self.stream.widened)
 
     @property
-    def state(self):
+    def state(self) -> dict[str, int]:
         """T137: last completed tensor boundary for conversion resume."""
         return self.stream.state
 
-    def feed(self, data):
+    def feed(self, data: Any) -> float:
         done, total = self.stream.feed(data)
         return done / total
 
-    def finish(self):
+    def finish(self) -> None:
         self.stream.finish()
         if self.profiler is not None and self._profile_out is not None:
             self.profiler.write_json(self._profile_out, model_dtype=str(self.stream.dtype))

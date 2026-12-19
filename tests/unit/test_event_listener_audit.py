@@ -15,7 +15,6 @@ CLEANUP_RE = re.compile(r"\b(?:removeEventListener|AbortController)\b|\bsignal\s
 ALLOWED_PAGE_LIFETIME_LISTENERS: frozenset[str] = frozenset(
     {
         "src/benchmark/wake.ts",
-        "src/page/audio.ts",
         "src/page/image.ts",
     }
 )

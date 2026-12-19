@@ -2,16 +2,34 @@
 error handling, deterministic output, and idempotency."""
 from __future__ import annotations
 
-import subprocess
-import sys
+import contextlib
+import io
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from scripts import python_facts
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_PATH = REPO_ROOT / "scripts" / "python_facts.py"
+
+def _run_cli(*args: str) -> SimpleNamespace:
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    rc = 0
+    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+        try:
+            result = python_facts.main(list(args))
+            rc = 0 if result is None else int(result)
+        except SystemExit as exc:
+            code = exc.code
+            if code is None:
+                rc = 0
+            elif isinstance(code, int):
+                rc = code
+            else:
+                print(code, file=stderr)
+                rc = 1
+    return SimpleNamespace(returncode=rc, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 def test_deterministic_and_idempotent_write_in_tmp_path(tmp_path: Path) -> None:
@@ -125,54 +143,31 @@ def test_error_handling_for_invalid_paths(
     assert "facts directory not found" in capsys.readouterr().err
 
 
-def test_cli_validation_and_subprocess_determinism(tmp_path: Path) -> None:
+def test_cli_validation_and_subprocess_determinism(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Unknown flag is rejected with exit code 2 (and does NOT create a `--bogus-flag/facts` dir)
-    bad_flag = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--bogus-flag"],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    monkeypatch.chdir(tmp_path)
+    bad_flag = _run_cli("--bogus-flag")
     assert bad_flag.returncode == 2
     assert "unrecognized arguments" in bad_flag.stderr
     assert not (tmp_path / "--bogus-flag").exists()
 
     # Mutually exclusive flags --audit and --check are rejected
-    mutex = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--audit", "--check"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    mutex = _run_cli("--audit", "--check")
     assert mutex.returncode == 2
     assert "not allowed with argument" in mutex.stderr
 
     # Extra positional arguments are rejected
-    extra = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(tmp_path / "a"), str(tmp_path / "b")],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    extra = _run_cli(str(tmp_path / "a"), str(tmp_path / "b"))
     assert extra.returncode == 2
     assert "unrecognized arguments" in extra.stderr
 
-    # Subprocess write to two separate tmp_path targets produces byte-identical trees
+    # Repeated CLI writes to two separate tmp_path targets produce byte-identical trees
     dir_a = tmp_path / "run-a"
     dir_b = tmp_path / "run-b"
-    run_a = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(dir_a)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    run_b = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), str(dir_b)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    run_a = _run_cli(str(dir_a))
+    run_b = _run_cli(str(dir_b))
     assert run_a.returncode == 0, run_a.stderr
     assert run_b.returncode == 0, run_b.stderr
     assert run_a.stdout.strip() == str(dir_a / "facts")

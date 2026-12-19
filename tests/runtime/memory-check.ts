@@ -523,9 +523,10 @@ function halfToFloat(h: number) {
   console.log("ok: T1325 10 consecutive model switches maintain pool reuse, strict release ordering, and zero leaks");
 }
 
-// ---- T1725: forward/memory.ts boundary guards, IEEE-754 halfToFloat, KV policy & leak-tracker contracts
+// ---- T1725: forward/memory.ts boundary guards, KV policy & leak-tracker contracts
+// (Pure IEEE-754 halfToFloat & kvBytesForMode math contracts live in tests/unit/test_models_and_memory_contracts_t3157.py.)
 {
-  const { growMemory, weightsMemory, planAllocation, kvBytesForMode, shouldUseKvQ8_0, halfToFloat, createMemoryLeakTracker } =
+  const { growMemory, weightsMemory, planAllocation, kvBytesForMode, shouldUseKvQ8_0, createMemoryLeakTracker } =
     await import(runtimeUrl("forward/memory.js"));
   const mem = new WebAssembly.Memory({ initial: 1 });
   for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
@@ -543,13 +544,6 @@ function halfToFloat(h: number) {
   const q8Low = shouldUseKvQ8_0({ nLayers: 2, nKvHeads: 2, headSize: 64, seqLen: 512, maxBufferSize: 512 * 1024 * 1024 });
   assert.equal(q8Low.useQ8, true);
 
-  assert.equal(halfToFloat(0x0000), 0);
-  assert.ok(Object.is(halfToFloat(0x8000), -0));
-  assert.equal(halfToFloat(0x3c00), 1);
-  assert.equal(halfToFloat(0x7c00), Number.POSITIVE_INFINITY);
-  assert.equal(halfToFloat(0xfc00), Number.NEGATIVE_INFINITY);
-  assert.ok(Number.isNaN(halfToFloat(0x7e00)));
-
   const tr = createMemoryLeakTracker();
   tr.allocate("a", "wasm", 1024);
   tr.allocate("a", "wasm", 2048); // overwrite without prior release
@@ -557,5 +551,5 @@ function halfToFloat(h: number) {
   assert.equal(tr.release("missing"), false);
   assert.equal(tr.release("a"), true);
   assert.equal(tr.snapshot().liveCount, 0);
-  console.log("ok: T1725 forward/memory.ts boundary guards, halfToFloat, KV Q8 policy, and leak-tracker verified");
+  console.log("ok: T1725 forward/memory.ts boundary guards, KV Q8 policy, and leak-tracker verified");
 }

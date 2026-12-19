@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { floatOfHalf } from "../../src/runtime/shaders/halves.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 import {
   KV_Q8_0_ATTN,
   kvQ8_0AttnLikeCpu,
@@ -116,7 +117,7 @@ function runKvQ8OnlineSoftmaxCpu(opts: {
 
 describe("kv_q8_0_attn.wgsl source & bundle parity (T1861)", () => {
   it("matches WGSL_MODULES.kv_q8_0_attn (KV_Q8_0_ATTN), has balanced delimiters, and no unexpanded templates", () => {
-    expect(WGSL_SOURCE.trim()).toBe(KV_Q8_0_ATTN.trim());
+    expect(minifyWgsl(WGSL_SOURCE)).toBe(KV_Q8_0_ATTN.trim());
     expect(WGSL_SOURCE).toContain("// @module kv_q8_0_attn");
     expect(WGSL_SOURCE).not.toMatch(/\$\{|\{\{/);
     assertBalancedDelimiters(WGSL_SOURCE);

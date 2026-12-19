@@ -27,9 +27,10 @@ import os
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
 from engine.marian import read_marian, read_shortlist
 from engine.proxy import plain
@@ -101,13 +102,15 @@ def _require_bytes(
 def _require_buffer(value: object, name: str) -> Any:
     unwrapped = plain(value)
     if isinstance(unwrapped, (bytes, bytearray, memoryview)):
-        if len(unwrapped) == 0:
+        raw_view = cast(bytes | bytearray | memoryview[Any], unwrapped)
+        if len(raw_view) == 0:
             raise ValueError(f"{name} must not be empty")
-        return unwrapped
+        return raw_view
     if isinstance(unwrapped, np.ndarray):
-        if unwrapped.nbytes == 0:
+        arr = cast(NDArray[Any], unwrapped)
+        if arr.nbytes == 0:
             raise ValueError(f"{name} must not be empty")
-        return unwrapped
+        return arr
     raise TypeError(
         f"{name} must be a byte buffer (bytes, bytearray, memoryview, ndarray), got {type(unwrapped).__name__}"
     )
@@ -140,7 +143,7 @@ def vocabulary_cache_info() -> VocabCacheInfo:
 
 def vocabulary(spm: bytes | bytearray | memoryview) -> Tokenizer:
     """The engine's Tokenizer of a sentencepiece model's bytes, cached by content digest (T1379)."""
-    from convert.tokenizer import sentencepiece_charsmap, sentencepiece_options, sentencepiece_pieces, tokenizer_bin
+    import convert.tokenizer as _conv_tok
 
     raw = _require_bytes(spm, "spm", max_bytes=MAX_SPM_BYTES, allow_empty=False)
     key = (len(raw), hashlib.sha256(raw).hexdigest())
@@ -151,14 +154,15 @@ def vocabulary(spm: bytes | bytearray | memoryview) -> Tokenizer:
         return cached
 
     _VOCAB_CACHE_STATS["misses"] += 1
-    pieces = list(sentencepiece_pieces(raw))
+    conv_tok: Any = _conv_tok
+    pieces = list(conv_tok.sentencepiece_pieces(raw))
     if not pieces:
         raise ValueError("SentencePiece vocabulary contains no pieces")
-    options: dict[str, Any] = dict(sentencepiece_options(raw))
+    options: dict[str, Any] = dict(conv_tok.sentencepiece_options(raw))
     kind = options.pop("tokenizer_kind", None)
     if not isinstance(kind, str) or not kind:
         raise ValueError("SentencePiece vocabulary is missing tokenizer_kind")
-    data = tokenizer_bin(pieces, len(pieces), charsmap=sentencepiece_charsmap(raw))
+    data = conv_tok.tokenizer_bin(pieces, len(pieces), charsmap=conv_tok.sentencepiece_charsmap(raw))
     tok = Tokenizer(data, len(pieces), kind=kind, **options)
     if MAX_VOCAB_CACHE > 0:
         _VOCAB_CACHE[key] = tok
@@ -173,14 +177,14 @@ def whole(text: str) -> list[str]:
 
 
 def translation(
-    model: bytes | bytearray | memoryview | np.ndarray,
+    model: bytes | bytearray | memoryview | NDArray[Any],
     source: bytes | bytearray | memoryview,
     target: bytes | bytearray | memoryview,
     language: str,
     kernels: str | os.PathLike[str] | None = None,
     disable: Iterable[str] | None = (),
     sentences: SentenceSplitter | None = None,
-    shortlist: bytes | bytearray | memoryview | np.ndarray | None = None,
+    shortlist: bytes | bytearray | memoryview | NDArray[Any] | None = None,
 ) -> Translation:
     """The Translation of a model's bytes and its vocabularies' (the worker's way in: the head of this file), into
     language (its BCP 47 code: SPACES says what sets its sentences apart).
@@ -189,13 +193,13 @@ def translation(
     shortlist, or none (T650)."""
     from engine.kernels import load_kernels
 
-    if not isinstance(language, str):
+    if not isinstance(cast(object, language), str):
         raise TypeError(f"language must be a str, got {type(language).__name__}")
     if language not in SPACES:
         raise ValueError(f"No translation into {language!r} is known here (the page knows {', '.join(SPACES)}).")
     if sentences is not None and not callable(sentences):
         raise TypeError(f"sentences must be callable or None, got {type(sentences).__name__}")
-    if kernels is not None and not isinstance(kernels, (str, os.PathLike)):
+    if kernels is not None and not isinstance(cast(object, kernels), (str, os.PathLike)):
         raise TypeError(f"kernels must be a path or None, got {type(kernels).__name__}")
 
     raw_disable = plain(disable)
@@ -205,7 +209,7 @@ def translation(
         raise TypeError(f"disable must be an iterable of strings, got {type(raw_disable).__name__}")
     else:
         disable_list = []
-        for idx, item in enumerate(raw_disable):
+        for idx, item in enumerate(cast(Iterable[Any], raw_disable)):
             if not isinstance(item, str):
                 raise TypeError(f"disable[{idx}] must be a str, got {type(item).__name__}")
             disable_list.append(item)
@@ -215,7 +219,7 @@ def translation(
     target_bytes = _require_bytes(target, "target", max_bytes=MAX_SPM_BYTES, allow_empty=False)
     shortlist_buf = _require_buffer(shortlist, "shortlist") if shortlist is not None else None
 
-    found = load_kernels(kernels) if kernels and "kernels" not in disable_list else None
+    found = load_kernels(os.fspath(kernels)) if kernels and "kernels" not in disable_list else None
     source_vocabulary = vocabulary(source_bytes)
     target_vocabulary = source_vocabulary if target_bytes == source_bytes else vocabulary(target_bytes)
     lex = read_shortlist(shortlist_buf) if shortlist_buf is not None else None
@@ -235,18 +239,18 @@ class Translation:
         sentences: SentenceSplitter | None = None,
         space: str = " ",
     ) -> None:
-        if translator is None:
+        if cast(object, translator) is None:
             raise TypeError("translator must not be None")
         for attr in ("source", "eos", "context", "steps", "piece"):
             if not hasattr(translator, attr):
                 raise TypeError(f"translator is missing required attribute {attr!r}")
-        if not isinstance(backend, str):
+        if not isinstance(cast(object, backend), str):
             raise TypeError(f"backend must be a str, got {type(backend).__name__}")
         if not backend.strip():
             raise ValueError("backend must be a non-empty string")
         if sentences is not None and not callable(sentences):
             raise TypeError(f"sentences must be callable or None, got {type(sentences).__name__}")
-        if not isinstance(space, str):
+        if not isinstance(cast(object, space), str):
             raise TypeError(f"space must be a str, got {type(space).__name__}")
 
         self.translator: Translator = translator
@@ -260,7 +264,9 @@ class Translation:
     def stretches(self, text: str) -> list[list[int]]:
         """The source's ids of a sentence: each stretch of at most PIECES pieces, with its </s>."""
         validated = _require_prompt(text, "text")
-        pieces, eos = self.translator.source.encode(validated), int(self.translator.eos[0])
+        tr: Any = self.translator
+        pieces: list[int] = [int(x) for x in tr.source.encode(validated)]
+        eos = int(tr.eos[0])
         return [[*pieces[at : at + PIECES], eos] for at in range(0, len(pieces), PIECES)]
 
     def generate(self, prompt: str, **settings: Any) -> Iterator[str]:
@@ -271,7 +277,8 @@ class Translation:
 
     def _generate_iter(self, prompt: str) -> Iterator[str]:
         run = self._run = object()
-        translator, eos = self.translator, int(self.translator.eos[1])
+        translator: Any = self.translator
+        eos = int(translator.eos[1])
         start = time.perf_counter()
         source_tokens = written = steps = 0
         encoding = 0.0
@@ -285,7 +292,7 @@ class Translation:
                     f"sentences(prompt) must return an iterable of strings, got {type(raw_sentences).__name__}"
                 )
             sentence_count = 0
-            for sentence in raw_sentences:
+            for sentence in cast(Iterable[Any], raw_sentences):
                 sentence_count += 1
                 if sentence_count > MAX_SENTENCES:
                     raise ValueError(f"sentences(prompt) exceeded MAX_SENTENCES ({MAX_SENTENCES})")

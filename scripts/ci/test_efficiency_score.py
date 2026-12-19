@@ -9,6 +9,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any, cast
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TESTS_DIR = REPO_ROOT / "tests"
@@ -178,9 +179,11 @@ def format_markdown_report(report: dict[str, object]) -> str:
         "| Suite | Files (Py/TS) | Cases | Assertions | Lines | Density / 100L | Score |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
-    for row in [*suites, overall]:
-        if not isinstance(row, dict):
-            continue
+    raw_rows: list[Any] = [*cast(list[Any], suites), overall]
+    rows: list[dict[str, Any]] = [
+        cast(dict[str, Any], item) for item in raw_rows if isinstance(item, dict)
+    ]
+    for row in rows:
         label = "**total**" if row.get("suite") == "total" else str(row.get("suite"))
         files_col = f"{row.get('fileCount')} ({row.get('pyFileCount')}/{row.get('tsFileCount')})"
         lines.append(

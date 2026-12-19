@@ -1,4 +1,4 @@
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { computeAttachSheetPosition, computeViewportKeyboardState, shouldSubmitOnPromptKeydown, shouldSwipeDismiss, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
@@ -73,7 +73,7 @@ assert.equal(supportsPopoverApi({ showPopover() {}, hidePopover() {} }), true);
 assert.equal(supportsPopoverApi({ showPopover() {} }), false);
 assert.equal(supportsPopoverApi({}), false);
 
-const chatCss = readCssBundle("src/styles/chat.css");
+const chatCss = readProductionChatCssBundle();
 assert.match(chatCss, /data-popover-fallback="true"/, "chat.css must style popover fallback state");
 assert.match(chatCss, /data-open="true"/, "chat.css must style data-open fallback state");
 

@@ -1,7 +1,7 @@
 // src/page/sources-list.ts (T1019):
 // Hydrate the model & license attribution list inside #settings on first open,
 // keeping dist/index.html slim (~27 kB instead of ~120 kB) for fast mobile FCP.
-import { LICENSE_TEXTS, sources } from "../models.ts";
+import { loadLicensesAsync, loadSourcesAsync } from "../models/catalog-index.ts";
 
 const LOCAL_LICENSE: Record<string, string> = {
   "sbintuitions/tiny-lm": "models/tiny-lm.LICENSE.txt",
@@ -12,14 +12,20 @@ const ELSEWHERE: Record<string, string> = {
   "mozilla/translations": "https://github.com/mozilla/translations",
 };
 
-export function mountSourcesListUI(): void {
+export async function mountSourcesListUI(): Promise<void> {
   if (typeof document === "undefined") return;
   const list = document.querySelector("ul.sources");
   if (!(list instanceof HTMLElement)) return;
   if (list.dataset.hydrated === "true") return;
 
+  const [allSources, { licenseTexts: LICENSE_TEXTS }] = await Promise.all([
+    loadSourcesAsync(),
+    loadLicensesAsync(),
+  ]);
+  if (list.dataset.hydrated === "true") return;
+
   const fragment = document.createDocumentFragment();
-  for (const { repo, license, notice, names } of sources()) {
+  for (const { repo, license, notice, names } of allSources) {
     const repoHref = ELSEWHERE[repo] ?? `https://huggingface.co/${repo}`;
     const licHref = LOCAL_LICENSE[repo] ?? LICENSE_TEXTS[repo] ?? repoHref;
 

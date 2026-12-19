@@ -51,7 +51,7 @@ const ORIGIN = "https://site.test", BASE = "/pyodide-llm/";
 /** what dist's root may hold: the pages, the bundler's folder, and what is served as it is */
 /** the chunks that are fetched only when they are used (dist-check's rule 6) */
 export const LAZY = ["forward", "kept", "key", "gpu", "shaders"];
-export const ROOT = ["_astro", "index.html", "benchmark", "decide", "coi.js", "coi-test", "manifest.webmanifest", "icon.svg", "models"];
+export const ROOT = ["_astro", "index.html", "benchmark", "decide", "coi.js", "coi-test", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "models"];
 /** 10: what dist/ may weigh, in bytes */
 export const SITE_BYTES = 1024 ** 3;
 
@@ -344,7 +344,7 @@ export async function keysSaid(dist: string, tree = treeOf()) {
   const worker = async (url: string | URL) => {
     const text = fs.readFileSync(url, "utf8"), region = /\/\/#region [^\n]*\/shaders\/key\.[jt]s\n([\s\S]*?)\n\/\/#endregion/.exec(text)?.[1];
     const name = /^function (deviceKey(?:\$\d+)?)\(/m.exec(region ?? "")?.[1];
-    if (!name || /^\s*(import|export)\b/m.test(text)) return {};  // (no key.js in it, or a file that is not whole by itself)
+    if (!name || /^\s*import\b/m.test(text)) return {};  // (no key.js in it, or static imports; lazy-chunk exports allowed)
     return import(`data:text/javascript;base64,${Buffer.from(`${text}\nexport { ${name} as deviceKey };\n`).toString("base64")}`);
   };
   // (T448: the stand-in goes whatever happens: a module that throws as it loads leaves no global behind)

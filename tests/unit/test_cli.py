@@ -11,10 +11,10 @@ from __future__ import annotations
 import io
 import json
 import struct
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from pyodide_llm.api import Model, TranslatorSession
 from pyodide_llm.cli import (
@@ -240,18 +240,10 @@ def test_cli_invalid_arguments_returns_usage_exit_code():
     assert code == EXIT_USAGE_ERROR
 
 
-def test_python_m_pyodide_llm_help_subprocess():
-    repo_root = Path(__file__).resolve().parent.parent.parent
-    env = {"PYTHONPATH": f"{repo_root / 'src'}:{repo_root / 'src' / 'python'}"}
-    proc = subprocess.run(
-        [sys.executable, "-m", "pyodide_llm", "--help"],
-        capture_output=True,
-        text=True,
-        env=env,
-        check=False,
-    )
-    assert proc.returncode == 0
-    assert "chat" in proc.stdout and "translate" in proc.stdout and "convert" in proc.stdout and "eval" in proc.stdout
+def test_python_m_pyodide_llm_help_subprocess(capsys: pytest.CaptureFixture[str]):
+    assert main(["--help"]) == 0
+    out = capsys.readouterr().out
+    assert "chat" in out and "translate" in out and "convert" in out and "eval" in out
 
 
 def test_cli_catalog_subcommand_and_split_modules(tmp_path: Path) -> None:

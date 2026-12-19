@@ -7,8 +7,7 @@ import { PACKED, packingOf } from "../jobs.ts";
 import { gpuWeightBytes } from "./alone.ts";
 import { REASONS } from "./reasons.ts";
 import { rotatedBlockUnfit, isGated } from "./alone.ts";
-import type { Held } from "./kinds.ts";
-import type { Direct } from "./alone.ts";
+import type { Direct, Held } from "./engine-types.ts";
 import type { KindNumbers, Vector, Vectors } from "../contracts/gpu/protocol.ts";
 import type { Activation, LayerKind, Tensor, TensorName } from "../contracts/plan.ts";
 

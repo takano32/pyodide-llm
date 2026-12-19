@@ -2,16 +2,26 @@
 // Unit & contract tests for src/runtime/gpu/timing.ts.
 import { describe, expect, it } from "vitest";
 import {
+  MAX_TIMESTAMP_DELTA_NS,
   MOST_PASSES,
   PAIRS,
   ROUNDS,
   TIMED_MS,
   type RoundsModel,
+  type TimestampQueryBufferLike,
+  type TimestampQueryDeviceLike,
+  type TimestampResolveEncoderLike,
   type TimingModel,
+  convertTimestampDeltaNsToMs,
+  createTimestampQueryCollector,
   pairedMs,
+  resolveTimingSource,
   roundsMs,
   summarizeCoarseSamples,
+  supportsTimestampQuery,
+  withTimestampQueryCollector,
 } from "../../src/runtime/gpu/timing.ts";
+import { gpuMarkdown, layerStepsTable } from "../../src/bench.ts";
 
 type FakeCmd = { readonly label: string };
 
@@ -189,5 +199,327 @@ describe("roundsMs", () => {
         throw new Error("shader dispatch failed");
       }),
     ).rejects.toThrow("shader dispatch failed");
+  });
+});
+
+describe("T3160.1.3: WebGPU timestamp-query native timing & wall-clock fallback", () => {
+  it("converts nanosecond timestamp deltas to ms and guards against disjoint/overflow values", () => {
+    expect(convertTimestampDeltaNsToMs(1_000_000n, 2_500_000n)).toEqual({
+      durationNs: 1_500_000,
+      durationMs: 1.5,
+      disjoint: false,
+    });
+    expect(convertTimestampDeltaNsToMs(500n, 500n)).toEqual({
+      durationNs: 0,
+      durationMs: 0,
+      disjoint: false,
+    });
+    // Disjoint / inverted clock (end < start)
+    expect(convertTimestampDeltaNsToMs(5_000_000n, 4_000_000n)).toEqual({
+      durationNs: 0,
+      durationMs: 0,
+      disjoint: true,
+    });
+    // Overflow / wraparound exceeding MAX_TIMESTAMP_DELTA_NS
+    expect(convertTimestampDeltaNsToMs(0n, MAX_TIMESTAMP_DELTA_NS + 1n)).toEqual({
+      durationNs: 0,
+      durationMs: 0,
+      disjoint: true,
+    });
+    expect(convertTimestampDeltaNsToMs(0n, 0xffff_ffff_ffff_ffffn)).toEqual({
+      durationNs: 0,
+      durationMs: 0,
+      disjoint: true,
+    });
+  });
+
+  it("resolves timingSource cleanly for supported and unsupported devices", () => {
+    expect(supportsTimestampQuery(null)).toBe(false);
+    expect(resolveTimingSource(null)).toBe("wall-clock");
+    expect(resolveTimingSource({ features: { has: () => false } })).toBe("wall-clock");
+    expect(
+      resolveTimingSource({
+        features: { has: (name: string) => name === "timestamp-query" },
+      }),
+    ).toBe("wall-clock");
+
+    const supportedDevice: TimestampQueryDeviceLike = {
+      features: { has: (name: string) => name === "timestamp-query" },
+      createQuerySet: () => ({ destroy: () => {} }),
+      createBuffer: () => ({
+        mapAsync: async () => {},
+        getMappedRange: () => new ArrayBuffer(16),
+        unmap: () => {},
+        destroy: () => {},
+      }),
+    };
+    expect(supportsTimestampQuery(supportedDevice)).toBe(true);
+    expect(resolveTimingSource(supportedDevice)).toBe("timestamp-query");
+  });
+
+  it("collects native GPU timestamps, computes spanMs, guards disjoint samples, and destroys resources in finally", async () => {
+    const raw = new ArrayBuffer(32);
+    const dv = new DataView(raw);
+    // Pass 0: 1.0 ms (1_000_000 -> 2_000_000 ns)
+    dv.setBigUint64(0, 1_000_000n, true);
+    dv.setBigUint64(8, 2_000_000n, true);
+    // Pass 1: 0.75 ms (2_250_000 -> 3_000_000 ns), overall span = 2.0 ms
+    dv.setBigUint64(16, 2_250_000n, true);
+    dv.setBigUint64(24, 3_000_000n, true);
+
+    let destroyed = 0;
+    let unmapped = 0;
+    let resolvedQueryCount = 0;
+    let copiedBytes = 0;
+
+    const makeBuffer = (): TimestampQueryBufferLike => ({
+      async mapAsync() {},
+      getMappedRange(offset = 0, size = raw.byteLength) {
+        return raw.slice(offset, offset + size);
+      },
+      unmap() {
+        unmapped += 1;
+      },
+      destroy() {
+        destroyed += 1;
+      },
+    });
+
+    const device: TimestampQueryDeviceLike = {
+      features: { has: (name: string) => name === "timestamp-query" },
+      createQuerySet() {
+        return {
+          destroy() {
+            destroyed += 1;
+          },
+        };
+      },
+      createBuffer() {
+        return makeBuffer();
+      },
+    };
+
+    const encoder: TimestampResolveEncoderLike = {
+      resolveQuerySet(_qs, _first, count) {
+        resolvedQueryCount = count;
+      },
+      copyBufferToBuffer(_src, _srcOff, _dst, _dstOff, size) {
+        copiedBytes = size;
+      },
+    };
+
+    const report = await withTimestampQueryCollector(
+      device,
+      async (collector) => {
+        expect(collector.supported).toBe(true);
+        expect(collector.timingSource).toBe("timestamp-query");
+        expect(collector.timestampWritesFor("layer0")).toBeDefined();
+        expect(collector.timestampWritesFor("layer1")).toBeDefined();
+        collector.resolve(encoder);
+        return collector.readResults();
+      },
+      4,
+    );
+
+    expect(resolvedQueryCount).toBe(4);
+    expect(copiedBytes).toBe(32);
+    expect(report.timingSource).toBe("timestamp-query");
+    expect(report.disjoint).toBe(false);
+    expect(report.totalMs).toBeCloseTo(1.75, 6);
+    expect(report.spanMs).toBeCloseTo(2.0, 6);
+    expect(unmapped).toBe(1);
+    expect(destroyed).toBe(3);
+
+    // Disjoint / inverted sample marks report.disjoint = true and clamps pass duration to 0
+    dv.setBigUint64(0, 9_000_000n, true);
+    dv.setBigUint64(8, 1_000_000n, true);
+    const disjointReport = await withTimestampQueryCollector(
+      device,
+      async (collector) => {
+        collector.timestampWritesFor("inverted");
+        collector.resolve(encoder);
+        return collector.readResults();
+      },
+      2,
+    );
+    expect(disjointReport.disjoint).toBe(true);
+    expect(disjointReport.passes[0]?.disjoint).toBe(true);
+    expect(disjointReport.passes[0]?.durationMs).toBe(0);
+    expect(disjointReport.totalMs).toBe(0);
+
+    // Resource cleanup in finally even when callback throws
+    destroyed = 0;
+    await expect(
+      withTimestampQueryCollector(
+        device,
+        async () => {
+          throw new Error("pass failed");
+        },
+        2,
+      ),
+    ).rejects.toThrow("pass failed");
+    expect(destroyed).toBe(3);
+  });
+
+  it("falls back cleanly to wall-clock when timestamp-query is unsupported or createQuerySet/createBuffer throws", async () => {
+    let querySetDestroyed = 0;
+    const throwingCreateQuerySetDevice: TimestampQueryDeviceLike = {
+      features: { has: (name: string) => name === "timestamp-query" },
+      createQuerySet() {
+        throw new Error("timestamp query disabled by driver policy");
+      },
+      createBuffer() {
+        return {
+          mapAsync: async () => {},
+          getMappedRange: () => new ArrayBuffer(16),
+          unmap: () => {},
+          destroy: () => {},
+        };
+      },
+    };
+
+    const collector1 = createTimestampQueryCollector(throwingCreateQuerySetDevice, 4);
+    expect(collector1.supported).toBe(false);
+    expect(collector1.mode).toBe("fallback");
+    expect(collector1.timingSource).toBe("wall-clock");
+    expect(collector1.timestampWritesFor("pass")).toBeUndefined();
+    collector1.recordFallbackPass("pass", 3.25);
+    const report1 = await collector1.readResults();
+    expect(report1.timingSource).toBe("wall-clock");
+    expect(report1.totalMs).toBeCloseTo(3.25, 6);
+    expect(report1.spanMs).toBeCloseTo(3.25, 6);
+    expect(report1.disjoint).toBe(false);
+    collector1.destroy();
+
+    // If createBuffer throws after createQuerySet succeeded, querySet is destroyed cleanly
+    const throwingCreateBufferDevice: TimestampQueryDeviceLike = {
+      features: { has: (name: string) => name === "timestamp-query" },
+      createQuerySet() {
+        return {
+          destroy() {
+            querySetDestroyed += 1;
+          },
+        };
+      },
+      createBuffer() {
+        throw new Error("OOM allocating timestamp resolve buffer");
+      },
+    };
+    const collector2 = createTimestampQueryCollector(throwingCreateBufferDevice, 4);
+    expect(collector2.supported).toBe(false);
+    expect(collector2.timingSource).toBe("wall-clock");
+    expect(querySetDestroyed).toBe(1);
+    collector2.destroy();
+  });
+
+  it("surfaces timingSource and disjoint notes cleanly in /benchmark/ Markdown tables", () => {
+    const mdNative = gpuMarkdown(
+      {
+        info: {
+          name: "the adapter",
+          result: {
+            worker: true,
+            adapter: "mock · gpu",
+            fallback: false,
+            maxStorageBufferBindingSize: 2 ** 30,
+            maxBufferSize: 2 ** 31,
+            maxComputeWorkgroupStorageSize: 32768,
+            maxComputeInvocationsPerWorkgroup: 256,
+            subgroupSizes: [32, 32],
+            features: ["shader-f16", "subgroups", "timestamp-query"],
+            wgsl: [],
+            packed: true,
+            timingSource: "timestamp-query",
+          },
+        },
+        bandwidth: [],
+        token: [],
+      },
+      { microseconds: 10 },
+      undefined,
+      undefined,
+    ).markdown;
+    expect(mdNative.split("\n")[0]).toContain("timing timestamp-query");
+
+    const mdFallback = gpuMarkdown(
+      {
+        info: {
+          name: "the adapter",
+          result: {
+            worker: true,
+            adapter: "mock · gpu",
+            fallback: false,
+            maxStorageBufferBindingSize: 2 ** 30,
+            maxBufferSize: 2 ** 31,
+            maxComputeWorkgroupStorageSize: 32768,
+            maxComputeInvocationsPerWorkgroup: 256,
+            subgroupSizes: null,
+            features: [],
+            wgsl: [],
+            packed: false,
+            timingSource: "wall-clock",
+          },
+        },
+        bandwidth: [],
+        token: [],
+      },
+      { microseconds: 10 },
+      undefined,
+      undefined,
+    ).markdown;
+    expect(mdFallback.split("\n")[0]).toContain("timing wall-clock");
+
+    const fallbackSteps = layerStepsTable(
+      {
+        name: "the steps of a layer",
+        result: {
+          model: "Llama 3.2 1B",
+          pos: 127,
+          layers: 16,
+          copies: 2,
+          GB: 0.0684,
+          dp4a: false,
+          chosen: { by: "packed" },
+          forms: [],
+          steps: [],
+          lengths: {},
+          timestamps: {
+            timingSource: "wall-clock",
+            none: "this device gives no timestamp-query (the GPU's own clock) to this page",
+          },
+        },
+      },
+      undefined,
+      undefined,
+    ).join("\n");
+    expect(fallbackSteps).toContain("(timing source: wall-clock)");
+
+    const disjointSteps = layerStepsTable(
+      {
+        name: "the steps of a layer",
+        result: {
+          model: "Llama 3.2 1B",
+          pos: 127,
+          layers: 16,
+          copies: 2,
+          GB: 0.0684,
+          dp4a: false,
+          chosen: { by: "packed" },
+          forms: [{ form: "llama.cpp, fused (T150)", check: "a", normApart: false, dispatches: 5, ms: 2.0 }],
+          steps: [],
+          lengths: {},
+          timestamps: {
+            timingSource: "timestamp-query",
+            disjoint: true,
+            layers: 32,
+            rounds: 5,
+            forms: [{ form: "llama.cpp, fused (T150)", ms: 1.9, span: 1.95 }],
+          },
+        },
+      },
+      undefined,
+      undefined,
+    ).join("\n");
+    expect(disjointSteps).toContain("disjoint/overflow GPU timestamp samples were discarded");
   });
 });

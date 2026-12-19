@@ -9,6 +9,7 @@ import {
   importCheckpointArchive,
 } from "./checkpoint-transfer-io.ts";
 import { t } from "./i18n.ts";
+import { getDomElement } from "./dom-registry.ts";
 
 export function formatTransferStatus(p: TransferProgress): string {
   const pct = p.totalBytes > 0 ? Math.round((p.completedBytes / p.totalBytes) * 100) : 100;
@@ -17,12 +18,12 @@ export function formatTransferStatus(p: TransferProgress): string {
 }
 
 export function mountCheckpointTransferUI(): void {
-  const exportBtn = document.getElementById("opfs-export-btn");
-  const importInput = document.getElementById("opfs-import-file");
-  const progressEl = document.getElementById("opfs-transfer-progress");
-  const cancelBtn = document.getElementById("opfs-transfer-cancel");
-  const statusEl = document.getElementById("opfs-transfer-status");
-  const modelSelect = document.getElementById("model");
+  const exportBtn = getDomElement("opfs-export-btn");
+  const importInput = getDomElement("opfs-import-file");
+  const progressEl = getDomElement("opfs-transfer-progress");
+  const cancelBtn = getDomElement("opfs-transfer-cancel");
+  const statusEl = getDomElement("opfs-transfer-status");
+  const modelSelect = getDomElement("model");
 
   if (
     !(exportBtn instanceof HTMLButtonElement) ||

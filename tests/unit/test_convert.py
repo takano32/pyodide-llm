@@ -1,13 +1,11 @@
 """llama2_convert.py: a Hugging Face checkpoint, read piece by piece, becomes exactly the checkpoint of the build."""
 import json
 import struct
-import subprocess
-import sys
 
 import llama2_convert
 import numpy as np
 import pytest
-from conftest import ROOT, pack_checkpoint, synthetic_weights
+from conftest import pack_checkpoint, synthetic_weights
 from llama2_convert import (
     Arrays,
     Safetensors,
@@ -23,6 +21,8 @@ from llama2_convert import (
 )
 from llm import Llama, Tokenizer, check_tokenizer, checkpoint_dtype
 from made_up import hugging_face, safetensors_file
+
+from scripts.quantize import main as quantize_main
 
 
 def reader(file, log=None):
@@ -61,7 +61,7 @@ def test_int8_is_what_quantize_makes_of_float32(tmp_path, config):
     tensors, published = hugging_face(config, weights, shared)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(pack_checkpoint(config, weights))
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
+    assert quantize_main([str(source), str(target)]) == 0
     int8 = converted(Safetensors(reader(safetensors_file(tensors))), published, "int8", piece=700)
     assert int8 == target.read_bytes()
     assert checkpoint_dtype(struct.unpack_from("<7i", int8, 0), len(int8)) == "int8"

@@ -1,7 +1,8 @@
 // src/page/choose.ts (T355, T1478): choosing a model: the select, the files of the visitor's own disk, the sheet that asks
+import { getDomElement } from "./dom-registry.ts";
 // for a repository of Hugging Face, the buttons of the intro. Each sets the select and ends in chooseSelected(), which
 // asks what is to be asked and tells the worker (T643.10: what is decided is choosing.ts's, which Node imports).
-import { asksBefore } from "../models.ts";
+import { asksBefore } from "../models/memory.ts";
 import { $el, $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { FILE, fromUrl, hfEntry, weighed } from "./address.ts";
 import { looked, unlisted, unnamed } from "./repository.ts";
@@ -13,7 +14,7 @@ import { show } from "./settings.ts";
 import { message, showStatus } from "./draw.ts";
 import { loadingAwake, root, worker } from "./receiver.ts";
 import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
-import { OTHER, type NetworkConnectionLike, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
+import { OTHER, type NetworkConnectionLike, askedFirst, chosenOf, chosenOfAsync, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { offlineUncachedMessage } from "./offline.ts";
@@ -105,8 +106,8 @@ export function renderIntroPromptChips(modelId: string, container: ParentNode = 
     button.className = "intro-chip";
     button.textContent = sample;
     button.addEventListener("click", () => {
-      const promptEl = document.getElementById("prompt");
-      if (promptEl instanceof HTMLTextAreaElement || promptEl instanceof HTMLInputElement) {
+      const promptEl = getDomElement("prompt");
+      if (promptEl) {
         promptEl.value = sample;
         promptEl.dispatchEvent(new Event("input", { bubbles: true }));
         promptEl.focus();
@@ -212,7 +213,7 @@ repositorySheet.addEventListener("beforetoggle", (event) => {
   if ("newState" in event && event.newState !== "open") {
     return;
   }
-  const anchor = (document.getElementById("model-picker-trigger") ?? select).getBoundingClientRect();
+  const anchor = (getDomElement("model-picker-trigger") ?? select).getBoundingClientRect();
   repositorySheet.style.left = `${Math.max(16, Math.min(anchor.left, innerWidth - 336))}px`;
   repositorySheet.style.top = `${anchor.bottom + 8}px`;
   repositorySheet.style.maxHeight = `${innerHeight - anchor.bottom - 24}px`;
@@ -292,13 +293,16 @@ export async function urlLooked() {
 
 /** The select's entry, chosen: the sheet for the last one of the Hugging Face group, the model for any other. Each way
  * of choosing (the select, the intro's buttons, the disk's files, the sheet) sets the select and calls this. */
-function chooseSelected() {
+async function chooseSelected() {
   if (select.value === OTHER) {
     select.value = shownForOther(model, !!select.querySelector('option[value="local"]'));
     repositorySheet.showPopover();
     return;
   }
-  chooseModel(chosenOf(select.value, local), keptEntries.has(select.value));
+  const targetId = select.value;
+  const chosen = await chosenOfAsync(targetId, local);
+  if (select.value !== targetId) return;
+  chooseModel(chosen, keptEntries.has(select.value));
 }
 /** A model chosen (`kept`: the browser kept it, and nothing is fetched): asked for first where choosing.ts says so,
  * then the page's model, its address, its settings, and the worker's load. */
@@ -340,4 +344,4 @@ function chooseModel(chosen: Model, kept: boolean): boolean {
   worker.postMessage({ type: "load", root, search: location.search, model: weighed(model), load, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
   return true;
 }
-select.onchange = chooseSelected;
+select.onchange = () => { void chooseSelected(); };

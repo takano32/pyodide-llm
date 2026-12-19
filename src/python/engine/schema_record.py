@@ -7,7 +7,7 @@ import json
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -58,27 +58,30 @@ def validate_record_schema(record: Any) -> None:
     """Validate a decision record structure and raise SchemaValidationError with JSONPath on errors."""
     if not isinstance(record, Mapping):
         raise SchemaValidationError("$", "record must be an object")
-    if "state" not in record:
+    rec_map = cast(Mapping[str, Any], record)
+    if "state" not in rec_map:
         raise SchemaValidationError("$.state", "missing required field 'state'")
-    questions = record.get("questions")
+    questions = rec_map.get("questions")
     if not isinstance(questions, Mapping) or not questions:
         raise SchemaValidationError("$.questions", "'questions' must be a non-empty object")
+    questions_map = cast(Mapping[Any, Any], questions)
 
-    for qid, question in questions.items():
+    for qid, question in questions_map.items():
         q_seg = str(qid)
         q_path = format_jsonpath(("questions", q_seg))
         if not isinstance(question, Mapping):
             raise SchemaValidationError(q_path, "question entry must be an object")
-        if "type" not in question:
+        q_map = cast(Mapping[str, Any], question)
+        if "type" not in q_map:
             raise SchemaValidationError(format_jsonpath(("questions", q_seg, "type")), "missing required field 'type'")
-        qtype = question["type"]
+        qtype = q_map["type"]
         if not isinstance(qtype, str) or qtype not in QUESTION_TYPES:
             raise SchemaValidationError(
                 format_jsonpath(("questions", q_seg, "type")),
                 f"Unknown question type: {qtype!r} (expected one of {sorted(QUESTION_TYPES)})",
             )
         c_path = format_jsonpath(("questions", q_seg, "criteria"))
-        criteria = question.get("criteria")
+        criteria = q_map.get("criteria")
         if qtype == "noul":
             if criteria is not None and not isinstance(criteria, Mapping):
                 raise SchemaValidationError(c_path, "noul 'criteria' must be an object when provided")
@@ -100,31 +103,33 @@ def question_options(question: Any, *, path: str = "$") -> list[tuple[str, Any]]
     """Return ordered (option_id, description) pairs for a noul, choice, or score question."""
     if not isinstance(question, Mapping):
         raise SchemaValidationError(path, "question entry must be an object")
-    if "type" not in question:
+    q_map = cast(Mapping[str, Any], question)
+    if "type" not in q_map:
         raise SchemaValidationError(f"{path}.type", "missing required field 'type'")
-    raw_type = question["type"]
+    raw_type = q_map["type"]
     if not isinstance(raw_type, str) or raw_type not in QUESTION_TYPES:
         raise SchemaValidationError(f"{path}.type", f"Unknown question type: {raw_type!r}")
     question_type = raw_type
     if question_type == "noul":
-        raw_criteria = question.get("criteria")
+        raw_criteria = q_map.get("criteria")
         if raw_criteria is not None and not isinstance(raw_criteria, Mapping):
             raise SchemaValidationError(f"{path}.criteria", "noul 'criteria' must be an object when provided")
         criteria: dict[str, Any] = {
             "true": "The proposition is true or the answer is yes.",
             "false": "The proposition is false or the answer is no.",
         }
-        criteria.update(raw_criteria or {})
+        if raw_criteria is not None:
+            criteria.update(cast(Mapping[str, Any], raw_criteria))
         return [(key, criteria[key]) for key in ("true", "false")]
     if question_type == "choice":
-        raw_criteria = question.get("criteria")
+        raw_criteria = q_map.get("criteria")
         if not isinstance(raw_criteria, Mapping) or not raw_criteria:
             raise SchemaValidationError(f"{path}.criteria", "choice 'criteria' must be a non-empty object")
-        return sorted((str(key), value) for key, value in raw_criteria.items())
-    raw_criteria = question.get("criteria")
+        return sorted((str(key), value) for key, value in cast(Mapping[Any, Any], raw_criteria).items())
+    raw_criteria = q_map.get("criteria")
     if not isinstance(raw_criteria, (list, tuple)) or not raw_criteria:
         raise SchemaValidationError(f"{path}.criteria", "score 'criteria' must be a non-empty list")
-    return [(str(index), value) for index, value in enumerate(raw_criteria)]
+    return [(str(index), value) for index, value in enumerate(cast(list[Any] | tuple[Any, ...], raw_criteria))]
 
 
 @dataclass(frozen=True)
@@ -155,7 +160,7 @@ def _encode_piece(tokenizer: Any, text: str, specials: Sequence[str] = ()) -> li
     if isinstance(raw_ids, (str, bytes, bytearray)) or not isinstance(raw_ids, Iterable):
         raise TypeError(f"tokenizer must return an iterable of ints, got {type(raw_ids).__name__}")
     ids: list[int] = []
-    for tok in raw_ids:
+    for tok in cast(Iterable[Any], raw_ids):
         if isinstance(tok, bool) or not isinstance(tok, int):
             raise ValueError(f"tokenizer returned non-integer token id: {tok!r}")
         ids.append(tok)

@@ -1,699 +1,79 @@
 // T775: second half of checks split from tests/contracts/models-check.ts
-// src/models.ts: every model says where it comes from and under which license (T87). Node alone.
+// T3157.4.1: pure catalog/license/needs/devices/tier contracts moved to
+// tests/unit/test_models_and_memory_contracts_t3157.py. This file focuses on
+// TS-side runtime behavior of filled(), listed(), weightsFor(), memoryWarning(),
+// asksBefore(), writesJapanese(), requiredMemoryGb(), and exceedsMaxBuffer().
 //
 //   node tests/contracts/models-check.ts
 import assert from "node:assert/strict";
-import { DEFAULT_MODEL, GROUPS, LICENSES, MODELS, UNASKED_BYTES, asksBefore, filled, writesJapanese, memoryWarning, modelBytes, weightsFor } from "../../src/models.ts";
+import { UNASKED_BYTES, asksBefore, filled, writesJapanese, memoryWarning, weightsFor } from "../../src/models.ts";
 import { MOBILE_MAX_BUFFER_BYTES, exceedsMaxBuffer, requiredMemoryGb } from "../../src/models/memory.ts";
-import { contextOf } from "../../src/runtime/kept.ts";
 import { listed, byId, seven, three } from "./models-shared.ts";
 
 export async function runMore() {
-assert.equal(weightsFor(three, undefined, 8), undefined, "at the cap: the worker chooses (int8 on a 64-bit memory)");
-assert.equal(weightsFor(three, undefined, 4), "int6", "4 GB is told as it is");
-assert.equal(memoryWarning(three, 8), "", "3.9 GB on a device of 8 GB or more");
-assert.match(memoryWarning(seven, 8), /7B needs about 9,500 MB of memory, and this device has 8 GB or more: it may run out of memory\./);
-assert.match(memoryWarning(three, 4), /this device has 4 GB:/);
-// T132: a template's {date} is the visitor's day, and {prompt} what was typed (a {date} typed stays as it is)
-assert.equal(filled("Current date: {date}\n{prompt}", "a {date} b", new Date(2026, 8, 6)), "Current date: 2026-09-06\na {date} b");
-assert.equal(filled(byId("hf-llm-jp-4-8b-instruct").template!, "x").includes("{"), false);
-// T127's review: a template's strftime_now() is written {date:format}, and is the day the prompt is sent
-assert.equal(filled("Today Date: {date:%d %b %Y}\n{prompt}", "{date}", new Date(2026, 8, 6)), "Today Date: 06 Sep 2026\n{date}");
-// T138: {prompt:trim} is what was typed without the white space at its ends (a template that trims it); {prompt} keeps it
-assert.equal(filled("USER: {prompt:trim} ASSISTANT:", "  x \n"), "USER: x ASSISTANT:");
-assert.equal(filled("[{prompt}]", "  x \n"), "[  x \n]");
-assert.equal(filled("[{prompt:trim}]", " $' "), "[$']");
-// T144: and the white space it takes off is Python's str.strip()'s (Jinja's trim), not JavaScript's trim()'s. These
-// are the code points of str.isspace() (Python 3.14; none past the BMP): every other one stays, U+FEFF too
-const PYTHON_SPACE = new Set([0x9, 0xa, 0xb, 0xc, 0xd, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2001,
-  0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000]);
-for (let code = 0; code < 0x10000; code++) {
-  if (code >= 0xd800 && code < 0xe000) continue;  // no characters of their own
-  const c = String.fromCharCode(code), got = filled("[{prompt:trim}]", `${c}${c}x${c}y${c}${c}`);
-  assert.equal(got, PYTHON_SPACE.has(code) ? `[x${c}y]` : `[${c}${c}x${c}y${c}${c}]`, `U+${code.toString(16).padStart(4, "0")}`);
-}
-assert.equal(filled("{date:%B %d, %Y (%A) %m/%y %%}", "", new Date(2026, 8, 26)), "September 26, 2026 (Saturday) 09/26 %");
-for (const typed of ["cost $$5", "a $& b", "x $` y", "y $' z"]) {
-  assert.equal(filled("<u>{prompt}</u>", typed), `<u>${typed}</u>`, "what was typed goes in as it is, $ and all");
-}
-// the line of a redistribution says what it is: a GGUF, or a copy of the same files (the review of T132)
-const lineOf = (repo: string) => listed.find((line) => line.repo === repo)!.names;
-assert.deepEqual(lineOf("bartowski/SmolLM2-135M-Instruct-GGUF"), ["HuggingFaceTB SmolLM2 135M Instruct (Q5_K_M) (GGUF)", "HuggingFaceTB SmolLM2 135M Instruct (Q6_K) (GGUF)", "Hugging Face SmolLM2 135M Instruct (GGUF)", "Hugging Face SmolLM2 135M Instruct (Q4_K_M) (GGUF)"]);
-assert.deepEqual(lineOf("unsloth/Llama-3.2-1B-Instruct"), ["Meta Llama 3.2 1B Instruct (Q2_K) (copy)", "Meta Llama 3.2 1B Instruct (IQ4_XS) (copy)", "Meta Llama 3.2 1B Instruct (Q4_K_S) (copy)", "Meta Llama 3.2 1B Instruct (Q4_0) (copy)", "Meta Llama 3.2 1B Instruct (Q4_K_M) (copy)", "Meta Llama 3.2 1B Instruct (Q5_K_M) (copy)", "Meta Llama Guard 3 1B (Q4_K_S) (copy)", "Meta Llama Guard 3 1B (Q4_K_M) (copy)", "Meta Llama 3.2 1B Instruct (Q6_K) (copy)", "Meta Llama 3.2 1B Instruct (copy)"]);
-assert.ok(lineOf("meta-llama/Llama-3.2-1B-Instruct").includes("Meta Llama 3.2 1B Instruct"), "the original's line has the plain name");
-// every GGUF of the list names its original, is under the original's license (its card's, the same: T136) and is
-// "(GGUF)" on its line (the review of T136: a copy's word, another license or no original went through before)
-for (const entry of MODELS.filter((entry) => entry.hf?.weights?.endsWith(".gguf"))) {
-  assert.ok(entry.original, `${entry.id}: a GGUF without its original`);
-  assert.deepEqual(LICENSES[entry.hf!.repo], LICENSES[entry.original!], `${entry.id}: the GGUF's license is not its original's`);
-  assert.ok(lineOf(entry.hf!.repo).includes(`${entry.name} (GGUF)`), `${entry.id}: the GGUF's line does not say (GGUF)`);
-}
-// T302 (the owner's choice of 2026-11-26, AGENTS.md's policy 8): the two names that are not their cards'. Nothing else
-// holds them: models-check does not compare the list with the cards' words, so a name put back to the card's would pass
-assert.equal(LICENSES["openai-community/gpt2"], LICENSES["openai-community/gpt2-xl"], "GPT-2 124M is under OpenAI's one LICENSE, as XL is");
-assert.equal(LICENSES["openai-community/gpt2"], "Modified MIT License");
-assert.equal(LICENSES["NousResearch/Hermes-3-Llama-3.2-3B"], LICENSES["meta-llama/Llama-3.2-1B-Instruct"], "Hermes 3 is under the license of the Llama 3.2 it is made from");
-// T128: the list's order (the owner's): the groups as GROUPS has them, and within each the ones that write Japanese
-// from light to heavy, then the English-only ones from light to heavy. The first is tiny-lm, the lightest
-assert.equal(MODELS[0].id, "tiny-lm", "the lightest comes first");
-// T116, T643.6: the line past which the page asks before it fetches from Hugging Face anew is the owner's 500 MB
-// (a second copy: src/models/memory.ts's UNASKED_BYTES is the one the page reads), and only what is past it asks
-assert.equal(UNASKED_BYTES, 500e6, "the page asks before it fetches more than 500 MB from Hugging Face anew");
-assert.deepEqual([{}, { download: 0 }, { download: 500e6 }, { download: 500e6 + 1 }, { download: 9e9 }].map(asksBefore),
-  [false, false, false, true, true], "asksBefore() is the bytes fetched anew past UNASKED_BYTES");
-// T511.6: the default is one of the list, named in one place, and small enough to start unasked (remembered.ts and
-// list.ts start nothing past UNASKED_BYTES that is not kept; index.astro falls back on the default)
-assert.equal(DEFAULT_MODEL?.id, "hf-shisa-v2.1c-lfm2-350m", "the default is Shisa V2.1c LFM2 350M (the owner, 2026-10-15)");
-assert.ok((DEFAULT_MODEL.download ?? DEFAULT_MODEL.bytes) <= UNASKED_BYTES, "the default is started unasked: no more than 500 MB");
-assert.equal(new Set(MODELS.map(({ id }) => id)).size, MODELS.length, "no model twice");
-const groupOf = (entry: { group?: string }) => Object.keys(GROUPS).indexOf(entry.group ?? "site");
-MODELS.slice(1).forEach((entry, i) => {
-  const before = MODELS[i];
-  const key = (m: (typeof MODELS)[number]): [number, number, number] => [groupOf(m), writesJapanese(m) ? 0 : 1, modelBytes(m)!];
-  const [a, b] = [key(before), key(entry)];
-  assert.ok(a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] <= b[2]))),
-    `${before.id} comes before ${entry.id}, out of the order of T128`);
-});
-assert.ok(writesJapanese({ japanese: true, note: "English" } as Parameters<typeof writesJapanese>[0]) && !writesJapanese({ japanese: false, note: "translates 日本語 ⇄ English" } as Parameters<typeof writesJapanese>[0]), "an entry's word, not its note's (T643.17)");
-// T537 (the owner's choice of 2026-10-15): a note's languages are its card's (docs/notes/t537-note-languages-2026-10-15.md).
-// Spark-X2.5's GGUF cards say English and Chinese, with the thinkingAndNot() note's form. T539 (the owner's "日本語いけるやつは
-// 日本語も書こう", 2026-10-15): a model that answered Japanese questions in Japanese here says 日本語 too, whatever its card
-// says (docs/notes/t539-japanese-notes-2026-10-15.md): Spark-X2.5 (T343), SmolLM3 (T255), and so among the Japanese ones
-for (const id of ["hf-spark-x2.5-1.7b-thinking", "hf-spark-x2.5-1.7b", "hf-spark-x2.5-4b-thinking", "hf-spark-x2.5-4b"]) {
-  assert.match(byId(id).note, /^(thinks before it answers|answers at once) · 日本語 \/ English \/ 中文 · fetches /, id);
-  assert.ok(writesJapanese(byId(id)), id);
-}
-for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
-  assert.match(byId(id).note, /^(thinks before it answers|answers at once) · 日本語 \/ English · fetches /, id);
-  assert.ok(writesJapanese(byId(id)), id);
-}
-// T511.4 (the owner's choice of 2026-10-15): "desktop only" and "Chrome and Firefox" are the page's rules, not a hand's.
-// Every note ends with them where the rule says, and with nothing of them where it does not: "desktop only" where a
-// device that says 4 GB is warned (memoryWarning()), "Chrome and Firefox" where what is loaded passes 4 GiB
-{
-  assert.deepEqual(MODELS.filter((entry) => entry.wide).map(({ id }) => id), ["hf-bonsai-27b-thinking", "hf-bonsai-27b"], "the entries said to pass a 32-bit memory by their forward pass (T634.2)");
-  // (T289: "desktop only (needs 16 GB of memory)" where the entry says needs, Ternary Bonsai 2 27B's alone)
-  assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [
-    ["hf-ternary-bonsai-2-27b-thinking", 16],
-    ["hf-ternary-bonsai-2-27b", 16],
-    ["hf-gemma-3-27b-iq2", 16],
-    ["hf-stockmark-13b-q4", 16],
-    ["hf-arrowideative-13b-neobase-zero-llm-jp-v0.1-q4", 16],
-    ["hf-sarashina-13b-finetuned-v2-q4", 16],
-    ["hf-sarashina-13b-finetuned-v1-q4", 16],
-    ["hf-ezo2.5-gemma-3-12b-it-preview-q5", 16],
-    ["hf-gemma-4-31b-iq2", 16],
-    ["hf-qwen3.5-27b-iq2", 16],
-    ["hf-abeja-qwen3-14b-agentic-256k-v0.1-q4ks", 16],
-    ["hf-shisa-v2-mistral-nemo-12b-q5", 16],
-    ["hf-shisa-v2.1-unphi4-14b-q4", 16],
-    ["hf-qwen2.5-14b-instruct-q4", 16],
-    ["hf-deepseek-r1-qwen-14b-q4", 16],
-    ["hf-qwen2.5-14b-instruct-1m-q4", 16],
-    ["hf-qwen2.5-coder-14b-q4", 16],
-    ["hf-phi-4-deepseek-r1k-rl-ezo-q4", 16],
-    ["hf-llm-jp-3-8x1.8b-instruct3-q8", 16],
-    ["hf-qwen3-32b-iq2", 16],
-    ["hf-qwq-32b-iq2", 16],
-    ["hf-stockmark-13b-q5", 16],
-    ["hf-gemma-2-27b-iq2m", 16],
-    ["hf-gemma-3-27b-iq2m", 16],
-    ["hf-ezo2.5-gemma-3-12b-it-preview-q6k", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-iq2m", 16],
-    ["hf-qwen3-30b-a3b-iq2", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-iq2", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-iq2", 16],
-    ["hf-gemma-3-27b-q2", 16],
-    ["hf-qwen3.8-27b-iq2m", 16],
-    ["hf-abeja-qwen3-14b-agentic-256k-v0.1-q5", 16],
-    ["hf-gemma-4-26b-a4b-iq2", 16],
-    ["hf-qwen3.5-35b-a3b-iq2", 16],
-    ["hf-gemma-4-31b-iq2m", 16],
-    ["hf-qwen3.8-27b-q2", 16],
-    ["hf-granite-4.2-30b-q2-thinking", 16],
-    ["hf-granite-4.2-30b-q2", 16],
-    ["hf-gemma-4-26b-a4b-q2", 16],
-    ["hf-qwen3.6-27b-iq2m", 16],
-    ["hf-qwen3.5-27b-iq2m", 16],
-    ["hf-llm-jp-4.1-32b-a3b-thinking-iq1m", 16],
-    ["hf-qwen3-30b-a3b-q2", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-q2", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-q2", 16],
-    ["hf-qwen3-coder-30b-a3b-q2", 16],
-    ["hf-qwq-32b-iq2m", 16],
-    ["hf-qwen2.5-32b-instruct-iq2m", 16],
-    ["hf-qwen2.5-coder-32b-instruct-iq2m", 16],
-    ["hf-deepseek-r1-qwen-32b-iq2m", 16],
-    ["hf-qwen3-32b-iq2m", 16],
-    ["hf-ezo2.5-gemma-3-12b-it-preview-q80", 16],
-    ["hf-qwen4-35b-a3b-iq2", 16],
-    ["hf-qwen3.6-27b-q2", 16],
-    ["hf-qwen3.5-27b-q2", 16],
-    ["hf-gpt-oss-swallow-20b-rl-v0.1-iq4xs", 16],
-    ["hf-gpt-oss-swallow-20b-sft-v0.1-iq4xs", 16],
-    ["hf-gpt-oss-swallow-20b-rl-v0.1-iq3m", 16],
-    ["hf-deepseek-r1-qwen-32b-japanese-q2", 16],
-    ["hf-qwen2.5-32b-instruct-q2", 16],
-    ["hf-qwq-32b-q2", 16],
-    ["hf-abeja-qwen2.5-32b-jp-v0.1-q2", 16],
-    ["hf-abeja-qwq32b-reasoning-jp-q2", 16],
-    ["hf-elyza-thinking-1.0-qwen-32b-q2", 16],
-    ["hf-qwen2.5-bakeneko-32b-instruct-q2k", 16],
-    ["hf-deepseek-r1-distill-qwen2.5-bakeneko-32b-q2k", 16],
-    ["hf-elyza-shortcut-1.0-qwen-32b-q2k", 16],
-    ["hf-gemma-2-llama-swallow-27b-it-v0.1-iq3m", 16],
-    ["hf-qwen3-32b-q2", 16],
-    ["hf-plamo-3-translate-31b-q2", 16],
-    ["hf-rakutenai-2.0-8x7b-instruct-iq2", 16],
-    ["hf-gemma-4-31b-q2", 16],
-    ["hf-gemma-4-12b", 16],
-    ["hf-qwen3.5-35b-a3b-base-q2", 16],
-    ["hf-qwq-bakeneko-32b-iq3xxs", 16],
-    ["hf-abeja-qwq32b-reasoning-japanese-v1.0-iq3xxs", 16],
-    ["hf-elyza-thinking-1.0-qwen-32b-iq3xxs", 16],
-    ["hf-deepseek-r1-distill-qwen2.5-bakeneko-32b-iq3xxs", 16],
-    ["hf-elyza-shortcut-1.0-qwen-32b-iq3xxs", 16],
-    ["hf-qwen2.5-bakeneko-32b-iq3xxs", 16],
-    ["hf-abeja-qwen2.5-32b-japanese-v1.0-iq3xxs", 16],
-    ["hf-gpt-oss-swallow-20b-rl-v0.1-q3", 16],
-    ["hf-gpt-oss-swallow-20b-sft-v0.1-q3", 16],
-    ["hf-qwen3.6-35b-a3b-iq2m", 16],
-    ["hf-qwen3.5-35b-a3b-iq2m", 16],
-    ["hf-llm-jp-4-33b-thinking-iq3xxs", 16],
-    ["hf-gemma-2-llama-swallow-27b-it-v0.1-q3", 16],
-    ["hf-qwen3-swallow-30b-a3b-iq3-thinking", 16],
-    ["hf-qwen3-swallow-30b-a3b-iq3", 16],
-    ["hf-qwen3.6-35b-a3b-q2", 16],
-    ["hf-qwen3.5-35b-a3b-q2", 16],
-    ["hf-qwen3-swallow-30b-a3b-sft-v0.2-iq3m", 16],
-    ["hf-aratako-qwen3-30b-a3b-erp-v0.1-iq3m", 16],
-    ["hf-aratako-calm3-22b-rp-v2-q4", 16],
-    ["hf-calm3-22b-rp-q4", 16],
-    ["hf-flux-japanese-qwen2.5-32b-instruct-v1.0-iq3xs", 16],
-    ["hf-elyza-thinking-1.0-qwen-32b-iq3xs", 16],
-    ["hf-abeja-qwq32b-reasoning-japanese-v1.0-iq3xs", 16],
-    ["hf-llm-jp-1.8bx24-combined-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-iq4", 16],
-    ["hf-aratako-mistralprism-24b-q4", 16],
-    ["hf-aratako-mistral-small-3.1-24b-rp-q4", 16],
-    ["hf-gemma-4-26b-a4b-qat-q4", 16],
-    ["hf-qwen3-swallow-30b-a3b-rl-v0.2-q3", 16],
-    ["hf-qwen3-30b-a3b-erp-v0.1-q3", 16],
-    ["hf-qwen3-swallow-30b-a3b-sft-v0.2-q3", 16],
-    ["hf-deepseek-r1-distill-qwen2.5-bakeneko-32b-iq3m", 16],
-    ["hf-elyza-thinking-1.0-qwen-32b-iq3m", 16],
-    ["hf-abeja-qwen2.5-32b-japanese-v0.1-iq3m", 16],
-    ["hf-ablation-196-finalsft2-shisa-v2-gemma3-27b-iq4xs", 16],
-    ["hf-qwen3-swallow-32b-rl-v0.2-iq3m", 16],
-    ["hf-llm-jp-4-33b-thinking-iq3m", 16],
-    ["hf-ablation-196-finalsft2-shisa-v2-gemma3-27b-q4ks", 16],
-    ["hf-gpt-oss-swallow-20b-rl-v0.1-q4", 16],
-    ["hf-deepseek-r1-distill-qwen2.5-bakeneko-32b-q3", 16],
-    ["hf-abeja-qwen2.5-32b-base-jp-v0.1-q3", 16],
-    ["hf-qwq-bakeneko-32b-q3", 16],
-    ["hf-abeja-qwq32b-reasoning-japanese-v1.0-q3", 16],
-    ["hf-elyza-thinking-1.0-qwen-32b-q3", 16],
-    ["hf-abeja-qwen2.5-32b-japanese-v0.1-q3", 16],
-    ["hf-elyza-shortcut-1.0-qwen-32b-q3", 16],
-    ["hf-llm-jp-4-32b-a3b-thinking-iq4xs", 16],
-    ["hf-elyza-thinking-1.0-llm-jp-4-33b-q4ks", 16],
-    ["hf-neoai-jp-deepseek-qwen-32b-q4", 16],
-    ["hf-hermes-3-llama-3.1-8b", 16],
-    ["hf-ministral-8b-instruct-2410", 16],
-    ["hf-kanana-1.5-8b-instruct", 16],
-    ["hf-deephermes-3-llama-3-8b-q8", 16],
-    ["hf-llama-3.1-nemotron-nano-8b-q8", 16],
-    ["hf-llama-3.1-tulu-3-8b-q8", 16],
-    ["hf-llama-3.1-tulu-3.1-8b-q80", 16],
-    ["hf-llama-3.1-tulu-3-8b-dpo-q80", 16],
-    ["hf-phi-4-reasoning-iq4xs", 16],
-    ["hf-phi-4-iq4xs", 16],
-    ["hf-phi-4-reasoning-plus-iq4xs", 16],
-    ["hf-openthaigpt-1.0.0-13b-chat-q4", 16],
-    ["hf-openthaigpt-1.0.0-beta-13b-chat-hf-q4", 16],
-    ["hf-dolphin3.0-llama3.1-8b-q80", 16],
-    ["hf-granite-3.3-8b-instruct-q8", 16],
-    ["hf-granite-3.2-8b-instruct-q8", 16],
-    ["hf-deepcoder-14b-preview-iq4xs", 16],
-    ["hf-qwen2.5-coder-14b-instruct-iq4xs", 16],
-    ["hf-qwen3-14b-iq4xs", 16],
-    ["hf-deepseek-r1-qwen-14b-iq4xs", 16],
-    ["hf-granite-3.1-8b-instruct-q8", 16],
-    ["hf-minicpm4.1-8b-q8", 16],
-    ["hf-qwen2.5-14b-instruct-1m-iq4xs", 16],
-    ["hf-granite-3.0-8b-instruct-q80", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-q3", 16],
-    ["hf-opencodereasoning-nemotron-14b-iq4xs", 16],
-    ["hf-eva-qwen2.5-14b-v0.2-iq4xs", 16],
-    ["hf-openmath-nemotron-14b-kaggle-iq4xs", 16],
-    ["hf-ii-medical-8b-1706-q80", 16],
-    ["hf-acereason-nemotron-14b-iq4xs", 16],
-    ["hf-virtuoso-small-v2-iq4xs", 16],
-    ["hf-minicpm4-8b-q80", 16],
-    ["hf-midm-2.0-base-instruct-128k-q5", 16],
-    ["hf-ministral-3-14b-instruct-2512-q4", 16],
-    ["hf-ministral-3-14b-reasoning-2512-q4", 16],
-    ["hf-codestral-22b-v0.1-q2", 16],
-    ["hf-mistral-nemo-minitron-8b-q8", 16],
-    ["hf-gemma-3-12b-it-q5", 16],
-    ["hf-translategemma-12b-it-q5", 16],
-    ["hf-gemma-4-12b-it-q5", 16],
-    ["hf-phi-4-q4ks", 16],
-    ["hf-phi-3-medium-128k-instruct-q4", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-iq4xs", 16],
-    ["hf-phi-3-medium-4k-instruct-q4", 16],
-    ["hf-chocolatine-14b-instruct-dpo-v1.2-q4", 16],
-    ["hf-deepcoder-14b-preview-q4ks", 16],
-    ["hf-qwen3.5-397b-a17b-q80", 16],
-    ["hf-qwen3-14b-q4ks", 16],
-    ["hf-granite-4.1-8b-q8", 16],
-    ["hf-deepseek-v2-lite-chat-iq4xs", 16],
-    ["hf-mistral-nemo-instruct-2407-q5", 16],
-    ["hf-nemomix-unleashed-12b-q5", 16],
-    ["hf-phi-4", 16],
-    ["hf-mistral-small-24b-2501-q2", 16],
-    ["hf-devstral-small-2507-q2", 16],
-    ["hf-magistral-small-2506-q2", 16],
-    ["hf-qwen3.5-9b-q80", 16],
-    ["hf-chocolatine-2-14b-instruct-v2.0-q4", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-q2k", 16],
-    ["hf-qwen2.5-coder-14b-instruct-q4", 16],
-    ["hf-deepcoder-14b-preview-q4", 16],
-    ["hf-virtuoso-small-v2-q4", 16],
-    ["hf-chocolatine-2-14b-instruct-v2.0.3-q4", 16],
-    ["hf-opencodereasoning-nemotron-14b-q4", 16],
-    ["hf-openmath-nemotron-14b-kaggle-q4", 16],
-    ["hf-qwen3-14b-ft-limo-q4", 16],
-    ["hf-medicalqwen3-reasoning-14b-it-q4", 16],
-    ["hf-acereason-nemotron-14b-q4", 16],
-    ["hf-omnisql-14b-q4", 16],
-    ["hf-qwen3-14b-q4", 16],
-    ["hf-sauerkrautlm-v2-14b-dpo-q4", 16],
-    ["hf-eva-qwen2.5-14b-v0.2-q4", 16],
-    ["hf-xiyansql-qwencoder-14b-2504-q4", 16],
-    ["hf-openmath-nemotron-14b-q4", 16],
-    ["hf-cogito-v1-preview-qwen-14b-q4", 16],
-    ["hf-sai-deepcoder-14b-preview-v1.0-q4", 16],
-    ["hf-fast-openmath-nemotron-14b-q4", 16],
-    ["hf-qwen2.5-coder-14b-qiskit-q4", 16],
-    ["hf-qwen3-14b-gpt-5.2-high-reasoning-distill-q4", 16],
-    ["hf-fast-math-qwen3-14b-q4", 16],
-    ["hf-deepseek-r1-distill-qwen-14b-multilingual-q4", 16],
-    ["hf-phi-4-reasoning-q4", 16],
-    ["hf-phi-4-reasoning-plus-q4", 16],
-    ["hf-chocolatine-14b-instruct-dpo-v1.3-q4", 16],
-    ["hf-phi-4-reasoning-vision-15b-q4", 16],
-    ["hf-gemma-2-9b-it-sppo-iter3-q80", 16],
-    ["hf-yanoljanext-rosetta-12b-2510-q5", 16],
-    ["hf-qwen3.5-9b-kimi-k3-distilled-q80", 16],
-    ["hf-gemma-3-12b-it-q6k", 16],
-    ["hf-gemma-4-12b-it-q6k", 16],
-    ["hf-granite-4.1-30b-iq2", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-iq2m", 16],
-    ["hf-mistral-nemo-instruct-2407-q6k", 16],
-    ["hf-magnum-v4-12b-q6k", 16],
-    ["hf-phi-3-medium-128k-instruct-q5", 16],
-    ["hf-phi-3-medium-4k-instruct-q5", 16],
-    ["hf-deepseek-v2-lite-chat-q4", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-q4", 16],
-    ["hf-deepseek-coder-v2-lite-base-q4", 16],
-    ["hf-qwen3-coder-30b-a3b-instruct-iq2xxs", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-q4-w5", 16],
-    ["hf-gemma-2-27b-q2", 16],
-    ["hf-medgemma-27b-text-q2", 16],
-    ["hf-kanana-1.5-15.7b-a3b-instruct-q4", 16],
-    ["hf-qwen3-30b-a3b-iq2m", 16],
-    ["hf-medgemma-27b-it-q2k", 16],
-    ["hf-eurollm-22b-meditronfo-iq3m", 16],
-    ["hf-qwen2.5-coder-14b-instruct-q5", 16],
-    ["hf-deepseek-r1-distill-qwen-14b-q5", 16],
-    ["hf-qwen2.5-14b-instruct-q5", 16],
-    ["hf-opencodereasoning-nemotron-14b-q5", 16],
-    ["hf-qwen3-14b-q5", 16],
-    ["hf-phi-4-q5", 16],
-    ["hf-phi-4-reasoning-plus-q5", 16],
-    ["hf-phi-4-reasoning-q5", 16],
-    ["hf-phi-4-reasoning-vision-15b-q5", 16],
-    ["hf-arcee-blitz-iq3m", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-iq3m", 16],
-    ["hf-codestral-22b-v0.1-q3", 16],
-    ["hf-granite-4.1-30b-q2", 16],
-    ["hf-qwen3-coder-30b-a3b-iq2m", 16],
-    ["hf-gemma-3-27b-it-iq3xxs", 16],
-    ["hf-opencodereasoning-nemotron-32b-iq2xs", 16],
-    ["hf-sailor2-20b-chat-q4ks", 16],
-    ["hf-ministral-3-14b-reasoning-2512-q6k", 16],
-    ["hf-phi-4-abliterated-orion-18b-q4", 16],
-    ["hf-typhoon2.5-qwen3-30b-a3b-q2k", 16],
-    ["hf-gpt-oss-20b-q8", 16],
-    ["hf-openthinker2-32b-iq2m", 16],
-    ["hf-s1.1-32b-iq2m", 16],
-    ["hf-olympiccoder-32b-iq2m", 16],
-    ["hf-sky-t1-32b-flash-iq2m", 16],
-    ["hf-bespoke-stratos-32b-iq2m", 16],
-    ["hf-fuseo1-deepseekr1-qwq-skyt1-32b-preview-iq2m", 16],
-    ["hf-fuseo1-deepseekr1-qwen2.5-coder-32b-preview-iq2m", 16],
-    ["hf-rombos-coder-v2.5-qwen-32b-iq2m", 16],
-    ["hf-rombo-llm-v3.0-qwen-32b-iq2m", 16],
-    ["hf-xlam-2-32b-fc-r-iq2m", 16],
-    ["hf-sand-math-qwen2.5-32b-iq2m", 16],
-    ["hf-fuseo1-deepseekr1-qwq-32b-preview-iq2m", 16],
-    ["hf-openmath-nemotron-32b-iq2m", 16],
-    ["hf-gpt-oss-20b-q3", 16],
-    ["hf-gemma-4-novelist-eclipse-31b-iq2m", 16],
-    ["hf-mistral-small-24b-instruct-2501-q3", 16],
-    ["hf-gpt-oss-safeguard-20b-q3", 16],
-    ["hf-qwen3.6-35b-a3b-iq2m-w5", 16],
-    ["hf-arcee-blitz-q3", 16],
-    ["hf-magistral-small-2509-q3", 16],
-    ["hf-gpt-oss-20b-q2k", 16],
-    ["hf-gpt-oss-safeguard-20b-q2k", 16],
-    ["hf-arcee-blitz-caller-beta-q3", 16],
-    ["hf-devstral-small-2507-q3", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-q3", 16],
-    ["hf-phi-3-medium-4k-instruct-q6k", 16],
-    ["hf-gpt-oss-20b-q40", 16],
-    ["hf-gpt-oss-safeguard-20b-q4", 16],
-    ["hf-sailor2-20b-chat-q4", 16],
-    ["hf-gpt-oss-20b-iq4xs", 16],
-    ["hf-gpt-oss-20b-q4ks", 16],
-    ["hf-gemma-2-27b-it-iq3xs", 16],
-    ["hf-gpt-oss-20b-q4", 16],
-    ["hf-gpt-oss-20b-q5", 16],
-    ["hf-huihui-gpt-oss-20b-bf16-abliterated-q4", 16],
-    ["hf-yi-1.5-34b-chat-iq2", 16],
-    ["hf-pythia-12b-deduped-q8", 16],
-    ["hf-pythia-12b-q80", 16],
-    ["hf-gemma-4-31b-iq3xxs", 16],
-    ["hf-gemma-4-12b-it-q80", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-q5", 16],
-    ["hf-deepseek-v2-lite-chat-q5", 16],
-    ["hf-codestral-22b-v0.1-iq4xs", 16],
-    ["hf-mistral-small-instruct-2409-iq4xs", 16],
-    ["hf-gpt-oss-20b-q6k", 16],
-    ["hf-phi-4-q6k", 16],
-    ["hf-mistral-nemo-instruct-2407", 16],
-    ["hf-qwen2.5-coder-14b-instruct-q6k", 16],
-    ["hf-deepseek-r1-distill-qwen-14b-q6k", 16],
-    ["hf-qwen3-14b-q6k", 16],
-    ["hf-qwen2.5-14b-instruct-q6k", 16],
-    ["hf-deepcoder-14b-preview-q6k", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-iq3xxs", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-iq3xxs", 16],
-    ["hf-qwen3-30b-a3b-iq3xxs", 16],
-    ["hf-qwen-agentworld-35b-a3b-q2k", 16],
-    ["hf-qwen2.5-coder-32b-instruct-q2", 16],
-    ["hf-deepseek-r1-qwen-32b-q2", 16],
-    ["hf-deepseek-coder-33b-instruct-q2", 16],
-    ["hf-tinyr1-32b-preview-q2", 16],
-    ["hf-qwen3.8-27b-iq3xxs", 16],
-    ["hf-fuseo1-deepseekr1-qwq-32b-preview-q2k", 16],
-    ["hf-qwen-3-32b-medical-reasoning-q2k", 16],
-    ["hf-eurollm-22b-meditronfo-iq4xs", 16],
-    ["hf-qwq-32b-preview-ideawhiz-v1-q2k", 16],
-    ["hf-openthinker2-32b-q2k", 16],
-    ["hf-gemma-2-27b-it-iq3m", 16],
-    ["hf-mixtral-8x7b-instruct-iq2", 16],
-    ["hf-gemma-sea-lion-v4-27b-it-iq3m", 16],
-    ["hf-medgemma-27b-it-iq3m", 16],
-    ["hf-huatuogpt-3-27b-iq3m", 16],
-    ["hf-qwen3.6-35b-a3b-anko-q2k", 16],
-    ["hf-medgemma-2-26b-a4b-it-q3", 16],
-    ["hf-gemma-4-26b-a4b-styletune-v2-iq3m", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-iq3xs", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-iq3xs", 16],
-    ["hf-mistral-small-24b-2501-iq4xs", 16],
-    ["hf-openthinker2-32b-iq3xxs", 16],
-    ["hf-s1.1-32b-iq3xxs", 16],
-    ["hf-olympiccoder-32b-iq3xxs", 16],
-    ["hf-qwen3-coder-30b-a3b-iq3xxs", 16],
-    ["hf-qwen2.5-coder-32b-instruct-iq3xxs", 16],
-    ["hf-qwen3.5-27b-iq3xxs", 16],
-    ["hf-qwen3.6-27b-iq3xxs", 16],
-    ["hf-arcee-blitz-24b-iq4xs", 16],
-    ["hf-deephermes-3-mistral-24b-iq4xs", 16],
-    ["hf-qwen3.8-27b-iq3xs", 16],
-    ["hf-qwen3-32b-iq3xxs", 16],
-    ["hf-qwq-32b-iq3xxs", 16],
-    ["hf-yi-1.5-34b-chat-q2", 16],
-    ["hf-dolphin3.0-mistral-24b-iq4xs", 16],
-    ["hf-devstral-small-2507-iq4xs", 16],
-    ["hf-magistral-small-2509-iq4xs", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-iq4xs", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-iq4xs", 16],
-    ["hf-devstral-small-2505-iq4xs", 16],
-    ["hf-magistral-small-2507-iq4xs", 16],
-    ["hf-vistral-24b-instruct-iq4xs", 16],
-    ["hf-devstral-small-2-24b-instruct-2512-iq4xs", 16],
-    ["hf-magistral-small-2506-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-q3km", 16],
-    ["hf-eurollm-22b-meditronfo-q4ks", 16],
-    ["hf-gpt-neox-20b-q4", 16],
-    ["hf-gemma-4-26b-a4b-it-iq3m", 16],
-    ["hf-gemma-4-26b-a4b-it-abliterated-q3", 16],
-    ["hf-codestral-22b-v0.1-q4", 16],
-    ["hf-mistral-small-2409-q4", 16],
-    ["hf-qwen3.8-27b-q3", 16],
-    ["hf-qwen3.8-3.6-27b-blend-q3", 16],
-    ["hf-swift-1.5-qwen3.8-27b-q3", 16],
-    ["hf-gemma-2-27b-q3km", 16],
-    ["hf-gemma-3-27b-q3km", 16],
-    ["hf-qwen-sea-lion-v5-27b-q3", 16],
-    ["hf-qwen3.8-27b-fable-5-coding-distilled-q3", 16],
-    ["hf-translategemma-27b-it-q3", 16],
-    ["hf-devstral-small-2507-iq4nl", 16],
-    ["hf-magistral-small-2507-iq4nl", 16],
-    ["hf-magistral-small-2509-iq4nl", 16],
-    ["hf-mistral-small-24b-instruct-2501-iq4nl", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-iq4nl", 16],
-    ["hf-devstral-small-2505-iq4nl", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-iq4nl", 16],
-    ["hf-devstral-small-2507-q40", 16],
-    ["hf-magistral-small-2507-q40", 16],
-    ["hf-vistral-24b-instruct-iq4nl", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-q40", 16],
-    ["hf-medgemma-27b-text-it-q3", 16],
-    ["hf-qwen3.6-27b-iq3xs", 16],
-    ["hf-qwen3.5-27b-iq3xs", 16],
-    ["hf-qwen3.5-27b-q3", 16],
-    ["hf-qwen3.6-27b-q3", 16],
-    ["hf-gemma-4-26b-a4b-it-iq4xs", 16],
-    ["hf-typhoon2.5-qwen3-30b-a3b-iq3m", 16],
-    ["hf-vistral-24b-instruct-q4ks", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-q4ks", 16],
-    ["hf-mistral-small-24b-instruct-2501-q4ks", 16],
-    ["hf-devstral-small-2507-q4ks", 16],
-    ["hf-magistral-small-2509-q4ks", 16],
-    ["hf-magistral-small-2507-q4ks", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-hf-q4ks", 16],
-    ["hf-sarvam-m-q4ks", 16],
-    ["hf-devstral-small-2505-q4ks", 16],
-    ["hf-magistral-small-2506-q4ks", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-q4ks", 16],
-    ["hf-eurollm-22b-instruct-2512-q4", 16],
-    ["hf-eurollm-22b-meditronfo-q4", 16],
-    ["hf-sailor2-20b-chat-q5", 16],
-    ["hf-gemma-4-26b-a4b-it-iq4nl", 16],
-    ["hf-qwen3-32b-iq3xs", 16],
-    ["hf-qwen2.5-coder-32b-instruct-iq3xs", 16],
-    ["hf-deepseek-r1-distill-qwen-32b-iq3xs", 16],
-    ["hf-opencodereasoning-nemotron-32b-ioi-iq3xs", 16],
-    ["hf-nextcoder-32b-iq3xs", 16],
-    ["hf-sky-t1-coder-32b-flash-iq3xs", 16],
-    ["hf-openthinkeragent-32b-iq3xs", 16],
-    ["hf-openmath-nemotron-32b-iq3xs", 16],
-    ["hf-openthinker-32b-iq3xs", 16],
-    ["hf-qwq-32b-preview-iq3xs", 16],
-    ["hf-qwq-32b-iq3xs", 16],
-    ["hf-olympiccoder-32b-iq3xs", 16],
-    ["hf-opencodereasoning-nemotron-32b-iq3xs", 16],
-    ["hf-bespoke-stratos-32b-iq3xs", 16],
-    ["hf-cogito-v1-preview-qwen-32b-iq3xs", 16],
-    ["hf-qwen2.5-32b-instruct-iq3xs", 16],
-    ["hf-qwq-32b-arliai-rpr-v1-iq3xs", 16],
-    ["hf-granite-4.1-30b-q3", 16],
-    ["hf-kogemopus-4-26b-a4b-experimental-iq4xs", 16],
-    ["hf-huihui-gemma-4-26b-a4b-it-abliterated-iq4xs", 16],
-    ["hf-tenet-26b-a4b-gemma4-unslop-v2-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-arabic-it-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-it-ultra-uncensored-heretic-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-it-abliterated-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-it-heretic-iq4xs", 16],
-    ["hf-yanoljanext-rosetta-27b-2511-q3", 16],
-    ["hf-granite-4.2-30b-q3", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-iq3m", 16],
-    ["hf-deepseek-coder-v2-lite-instruct-q6k", 16],
-    ["hf-mistral-small-24b-2501-q4", 16],
-    ["hf-devstral-small-2507-q4", 16],
-    ["hf-magistral-small-2506-q4", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-q4", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-q4", 16],
-    ["hf-magistral-small-2509-q4", 16],
-    ["hf-devstral-small-2505-q4", 16],
-    ["hf-magistral-small-2507-q4", 16],
-    ["hf-vistral-24b-instruct-q4", 16],
-    ["hf-dolphin-mistral-24b-venice-edition-q4", 16],
-    ["hf-dolphin3.0-r1-mistral-24b-q4", 16],
-    ["hf-cydonia-24b-v4.3-q4", 16],
-    ["hf-mistral-small-24b-instruct-2501-writer-q4", 16],
-    ["hf-deephermes-3-mistral-24b-preview-q4", 16],
-    ["hf-dolphin3.0-mistral-24b-q4", 16],
-    ["hf-gemma-4-26b-a4b-styletune-v2-iq4xs", 16],
-    ["hf-arcee-blitz-caller-beta-q4", 16],
-    ["hf-devstral-small-2-24b-instruct-2512-q4", 16],
-    ["hf-arcee-blitz-q4", 16],
-    ["hf-cydonia-vistral-q4", 16],
-    ["hf-sarvam-m-q4", 16],
-    ["hf-mistral-small-3.1-24b-instruct-2503-hf-q4", 16],
-    ["hf-webgen-devstral-24b-q4", 16],
-    ["hf-qwen3.6-35b-a3b-flexible-chat-template-q2k", 16],
-    ["hf-qwen3.8-27b-iq4xs", 16],
-    ["hf-gemma-4-26b-a4b-it-qat-q4-0-unquantized-q40", 16],
-    ["hf-qwen3.8-27b-iq3m", 16],
-    ["hf-phi-4-q80", 16],
-    ["hf-typhoon2.5-qwen3-30b-a3b-q3", 16],
-    ["hf-qwen3-30b-a3b-q3", 16],
-    ["hf-qwen3-coder-30b-a3b-instruct-q3", 16],
-    ["hf-qwen3-14b-q80", 16],
-    ["hf-qwen3-30b-a3b-thinking-2507-q3", 16],
-    ["hf-qwen3-30b-a3b-instruct-2507-q3", 16],
-    ["hf-qwen3-30b-a3b-deepseek-distill-instruct-2507-q3", 16],
-    ["hf-qwen3.6-27b-a3b-coder-q4", 16],
-    ["hf-melinoe-qwen3omni-30b-a3b-thinking-q3", 16],
-    ["hf-gpt-oss-cybersecurity-20b-merged-q4ks", 16],
-    ["hf-gemma-3-27b-it-abliterated-iq4xs", 16],
-    ["hf-medgemma-27b-it-iq4xs", 16],
-    ["hf-gemma-3-27b-tools-iq4xs", 16],
-    ["hf-medgemma-27b-text-it-iq4xs", 16],
-    ["hf-gemma-3-27b-it-iq4xs", 16],
-    ["hf-gemma-sea-lion-v4-27b-iq4xs", 16],
-    ["hf-gemma-sea-lion-v4-27b-it-iq4xs", 16],
-    ["hf-gemma-2-27b-it-iq4xs", 16],
-    ["hf-gemma-4-31b-it-heretic-q3", 16],
-    ["hf-gemma-4-31b-fable-coder-q3", 16],
-    ["hf-gemma-4-31b-it-uncensored-heretic-q3", 16],
-    ["hf-gemma-4-31b-heretic-q3", 16],
-    ["hf-qwen3.8-27b-q4ks", 16],
-    ["hf-qwen3.8-27b-flexible-chat-template-iq4xs", 16],
-    ["hf-qwen3.6-35b-a3b-iq3m", 16],
-    ["hf-qwen3.8-27b-fable-5-coding-distilled-iq4xs", 16],
-    ["hf-qwen3.6-27b-iq4xs", 16],
-    ["hf-big-tiger-gemma-27b-v3-iq4xs", 16],
-    ["hf-mixtral-8x7b-instruct-v0.1-iq2m", 16],
-    ["hf-qwen3.8-27b-pi-iq4xs", 16],
-    ["hf-swift-qwen3.8-27b-iq4xs", 16],
-    ["hf-swift-1.5-qwen3.8-27b-iq4xs", 16],
-    ["hf-yanoljanext-rosetta-27b-2511-iq4xs", 16],
-    ["hf-qwen3.8-27b-3d-coder-q4ks", 16],
-    ["hf-qwen3.5-27b-gemini-3.1-pro-reasoning-distill-q4ks", 16],
-    ["hf-mixtral-8x7b-instruct-v0.1-q2k", 16],
-    ["hf-medgemma-27b-text-it-iq4nl", 16],
-    ["hf-gemma-4-31b-styletune-iq3m", 16],
-    ["hf-codestral-22b-v0.1-q5", 16],
-    ["hf-gemma-sea-lion-v4-27b-q4ks", 16],
-    ["hf-gemma-sea-lion-v4-27b-it-q4ks", 16],
-    ["hf-gemma-2-27b-it-q4ks", 16],
-    ["hf-gemma-3-27b-it-q4ks", 16],
-    ["hf-medgemma-27b-it-q4ks", 16],
-    ["hf-medgemma-27b-text-it-q4ks", 16],
-    ["hf-gpt-oss-20b-derestricted-q4", 16],
-    ["hf-gpt-oss-cybersecurity-20b-merged-q4", 16],
-    ["hf-gpt-oss-20b-heretic-ara-v3-q4", 16],
-    ["hf-gpt-oss-20b-uncensured-q4", 16],
-    ["hf-gpt-oss-20b-uncensored-q4", 16],
-    ["hf-anita-next-20b-gpt-oss-ita-q4", 16],
-    ["hf-rsi-gpt-oss-20b-v1.1r1-16b-q4", 16],
-    ["hf-gpt-oss-20b-richarderkhov-heresy-q4", 16],
-    ["hf-qwen-sea-lion-v5-27b-q4ks", 16],
-    ["hf-qwen3.8-27b-fable-5-coding-distilled-q4ks", 16],
-    ["hf-qwen3.5-27b-q4ks", 16],
-    ["hf-gemma-4-dark-thoughts-31b-q3", 16],
-    ["hf-gpt-oss-20b-heretic-q4", 16],
-    ["hf-gemma-3-27b-it-qat-q40", 16],
-    ["hf-qwen3.6-27b-q4ks", 16],
-    ["hf-qwq-32b-q3", 16],
-    ["hf-qwen3-32b-q3", 16],
-    ["hf-deepseek-r1-distill-qwen-32b-q3", 16],
-    ["hf-qwq-32b-preview-ideawhiz-v1-q3", 16],
-    ["hf-qwq-32b-arliai-rpr-v1-q3", 16],
-    ["hf-openthinker2-32b-q3", 16],
-    ["hf-qwen-3-32b-medical-reasoning-q3", 16],
-    ["hf-openthinkeragent-32b-q3", 16],
-    ["hf-sand-math-qwen2.5-32b-q3", 16],
-    ["hf-openthinker-32b-q3", 16],
-    ["hf-sand-mathscience-deepseek-qwen32b-q3", 16],
-    ["hf-gemma-sea-lion-v4-27b-q4", 16],
-    ["hf-qwen3.8-27b-q4", 16],
-    ["hf-gemma-3-27b-it-q4", 16],
-    ["hf-qwen3.5-27b-q4", 16],
-    ["hf-mistral-small-3.2-24b-instruct-2506-q5", 16],
-    ["hf-mistral-small-24b-instruct-2501-q5", 16],
-    ["hf-devstral-small-2507-q5", 16],
-    ["hf-magistral-small-2509-q5", 16],
-    ["hf-qwen-sea-lion-v5-27b-q4", 16],
-    ["hf-qwen-sea-lion-v4.5-27b-it-q4", 16],
-    ["hf-qwen3.8-27b-terse-coder-q4", 16],
-    ["hf-gemma-4-26b-a4b-it-q4", 16],
-    ["hf-gpt-oss-20b-derestricted-q5", 16],
-    ["hf-gpt-oss-cybersecurity-20b-merged-q5", 16],
-    ["hf-gpt-oss-20b-uncensured-q5", 16],
-    ["hf-anita-next-20b-gpt-oss-ita-q5", 16],
-    ["hf-qwen3.6-27b-q4", 16],
-    ["hf-gemma-4-31b-it-qat-q4-0-unquantized-q40", 16],
-    ["hf-gemma-4-31b-it-q4", 16],
-    ["hf-qwen3-30b-a3b-deepseek-distill-instruct-2507-q4", 16],
-    ["hf-fuseo1-qwq-deepseekr1-lightr1-32b-q4", 16],
-    ["hf-qwq-deepseek-r1-skyt1-flash-lightest-32b-q4", 16],
-    ["hf-qwq-deepseek-r1-skyt1-flash-lighter-32b-q4", 16],
-    ["hf-qwq-deepseek-r1-skyt1-flash-light-32b-q4", 16],
-    ["hf-s1.1-deepseek-r1-bespoke-32b-q4", 16],
-    ["hf-fuse-deepseek-r1-32b-limo-q4", 16],
-    ["hf-cogito-v1-preview-qwen-32b-q4", 16],
-    ["hf-olympiccoder-32b-q4", 16],
-    ["hf-llama-3.3-70b-instruct-q4ks", 16],
-    ["hf-llama-3.3-70b-instruct-q4", 16],
-  ], "the entries whose note says the memory they need (T289)");
-  const DEVICES = /( · desktop only(?: \(needs \d+ GB of memory\))?)?( · Chrome and Firefox)?$/;
-  for (const entry of MODELS) {
-    const [, desktop, browsers] = DEVICES.exec(entry.note)!;
-    assert.equal(Boolean(desktop), memoryWarning(entry, 4) !== "", `${entry.id}: "desktop only" where a 4 GB device is warned, and only there`);
-    // (T634.2: or where its forward pass at the context passes 4 GiB with it, which its entry says: wide, the 1-bit Bonsai
-    // 27B's 4.18 GiB)
-    assert.equal(Boolean(browsers), Boolean(entry.wide) || modelBytes(entry)! > 2 ** 32, `${entry.id}: "Chrome and Firefox" where it loads more than 4 GiB, and only there`);
-    assert.equal(entry.note.split(/ · desktop only(?: \(needs \d+ GB of memory\))?| · Chrome and Firefox/).length, 1 + (desktop ? 1 : 0) + (browsers ? 1 : 0), `${entry.id}: the words once each, at the note's end`);
-  }
-  // no part of the list writes them itself (the rule adds them; written by hand, a note would say them twice)
-  for (const entry of MODELS) {
-    assert.ok(!/(desktop only.*desktop only|Chrome and Firefox.*Chrome and Firefox)/.test(entry.note), `${entry.id}'s note repeats device rules`);
-  }
-  // the lines a second time, by the entries on either side of each (TASKS.md's T511.4): the largest without and the
-  // smallest with, at the sizes the notes say
-  const said = (id: string) => DEVICES.exec(byId(id).note)!.slice(1).map(Boolean);
-  assert.deepEqual(said("hf-gpt2-xl"), [false, false], "1.8 GB: a 4 GB phone is not warned");
-  assert.deepEqual(said("hf-japanese-large-lm-1.7b"), [true, false], "1.9 GB: a 4 GB phone is warned");
-  assert.deepEqual(said("stories42M"), [false, false], "47 MB (it said desktop only from the days of float32 on NumPy)");
-  assert.deepEqual(said("hf-granite-4.2-3b"), [true, false], "4.1 GB: Safari takes it in six bits");
-  assert.deepEqual(said("hf-llm-jp-3-3.7b-instruct3"), [true, true], "4.3 GB: past 4 GiB");
-  assert.match(byId("hf-ternary-bonsai-2-27b").note, / · desktop only \(needs 16 GB of memory\) · Chrome and Firefox$/, "T289: the owner's words");
-}
-// T281: the entries that say their model's own context (conversion.longest, which what was kept before T326 is read no
-// longer than where a ?context= asks past 4096): the three 27Bs, Qwen3.8 27B's and Bonsai 27B's 262,144. No entry asks
-// a context of its own past the page's 4096: only a visit's ?context= does
-assert.deepEqual(MODELS.filter((entry) => entry.conversion?.longest).map(({ id, conversion }) => `${id} ${conversion!.longest}`).sort(),
-  ["hf-bonsai-27b", "hf-bonsai-27b-thinking", "hf-qwen3.5-27b-iq2", "hf-qwen3.5-35b-a3b-iq2", "hf-qwen4-35b-a3b-iq2", "hf-ternary-bonsai-2-27b", "hf-ternary-bonsai-2-27b-thinking", "hf-underdog-saluki-27b", "hf-underdog-saluki-27b-thinking"].map((id) => `${id} 262144`));
-assert.deepEqual(MODELS.filter((entry) => entry.hf && contextOf(entry) > 4096).map(({ id }) => id), []);
+  assert.equal(weightsFor(three, undefined, 8), undefined, "at the cap: the worker chooses (int8 on a 64-bit memory)");
+  assert.equal(weightsFor(three, undefined, 4), "int6", "4 GB is told as it is");
+  assert.equal(memoryWarning(three, 8), "", "3.9 GB on a device of 8 GB or more");
+  assert.match(memoryWarning(seven, 8), /7B needs about 9,500 MB of memory, and this device has 8 GB or more: it may run out of memory\./);
+  assert.match(memoryWarning(three, 4), /this device has 4 GB:/);
 
+  // T132: a template's {date} is the visitor's day, and {prompt} what was typed (a {date} typed stays as it is)
+  assert.equal(filled("Current date: {date}\n{prompt}", "a {date} b", new Date(2026, 8, 6)), "Current date: 2026-09-06\na {date} b");
+  const llmJpTemplate = byId("hf-llm-jp-4-8b-instruct").template;
+  assert.equal(typeof llmJpTemplate, "string");
+  assert.equal(filled(llmJpTemplate ?? "", "x").includes("{"), false);
 
-// T920.3.1: Unified 4/8/16 GB memory tiers across all catalog models
-for (const entry of MODELS) {
-  const tier = requiredMemoryGb(entry);
-  assert.ok(tier === 4 || tier === 8 || tier === 16, `${entry.id}: invalid tier ${tier}`);
-  if (entry.needs && entry.needs >= 16) {
-    assert.equal(tier, 16, `${entry.id}: needs >= 16 must map to 16 GB tier`);
+  // T127's review: a template's strftime_now() is written {date:format}, and is the day the prompt is sent
+  assert.equal(filled("Today Date: {date:%d %b %Y}\n{prompt}", "{date}", new Date(2026, 8, 6)), "Today Date: 06 Sep 2026\n{date}");
+
+  // T138: {prompt:trim} trims Python's str.strip() whitespace; {prompt} keeps it
+  assert.equal(filled("USER: {prompt:trim} ASSISTANT:", "  x \n"), "USER: x ASSISTANT:");
+  assert.equal(filled("[{prompt}]", "  x \n"), "[  x \n]");
+  assert.equal(filled("[{prompt:trim}]", " $' "), "[$']");
+
+  // T144: exact BMP code points of Python 3.14 str.isspace() (U+FEFF stays)
+  const PYTHON_SPACE = new Set([0x9, 0xa, 0xb, 0xc, 0xd, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680, 0x2000, 0x2001,
+    0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000]);
+  for (let code = 0; code < 0x10000; code++) {
+    if (code >= 0xd800 && code < 0xe000) continue;
+    const c = String.fromCharCode(code), got = filled("[{prompt:trim}]", `${c}${c}x${c}y${c}${c}`);
+    assert.equal(got, PYTHON_SPACE.has(code) ? `[x${c}y]` : `[${c}${c}x${c}y${c}${c}]`, `U+${code.toString(16).padStart(4, "0")}`);
   }
-  assert.equal(tier === 4, memoryWarning(entry, 4) === "", `${entry.id}: 4 GB tier must match fits(4)`);
-}
-assert.equal(exceedsMaxBuffer(byId("tiny-lm"), MOBILE_MAX_BUFFER_BYTES), false, "tiny-lm fits 683 MiB buffer");
-assert.equal(exceedsMaxBuffer(byId("hf-ternary-bonsai-2-27b"), MOBILE_MAX_BUFFER_BYTES), true, "27B exceeds 683 MiB buffer");
+  assert.equal(filled("{date:%B %d, %Y (%A) %m/%y %%}", "", new Date(2026, 8, 26)), "September 26, 2026 (Saturday) 09/26 %");
+  for (const typed of ["cost $$5", "a $& b", "x $` y", "y $' z"]) {
+    assert.equal(filled("<u>{prompt}</u>", typed), `<u>${typed}</u>`, "what was typed goes in as it is, $ and all");
+  }
 
+  // Runtime redistribution label formatting in listed() (T132/T136)
+  const lineOf = (repo: string) => listed.find((line) => line.repo === repo)?.names ?? [];
+  assert.deepEqual(lineOf("bartowski/SmolLM2-135M-Instruct-GGUF"), [
+    "HuggingFaceTB SmolLM2 135M Instruct (Q5_K_M) (GGUF)",
+    "HuggingFaceTB SmolLM2 135M Instruct (Q6_K) (GGUF)",
+    "Hugging Face SmolLM2 135M Instruct (GGUF)",
+    "Hugging Face SmolLM2 135M Instruct (Q4_K_M) (GGUF)",
+  ]);
+  assert.deepEqual(lineOf("unsloth/Llama-3.2-1B-Instruct"), [
+    "Meta Llama 3.2 1B Instruct (Q2_K) (copy)",
+    "Meta Llama 3.2 1B Instruct (IQ4_XS) (copy)",
+    "Meta Llama 3.2 1B Instruct (Q4_K_S) (copy)",
+    "Meta Llama 3.2 1B Instruct (Q4_0) (copy)",
+    "Meta Llama 3.2 1B Instruct (Q4_K_M) (copy)",
+    "Meta Llama 3.2 1B Instruct (Q5_K_M) (copy)",
+    "Meta Llama Guard 3 1B (Q4_K_S) (copy)",
+    "Meta Llama Guard 3 1B (Q4_K_M) (copy)",
+    "Meta Llama 3.2 1B Instruct (Q6_K) (copy)",
+    "Meta Llama 3.2 1B Instruct (copy)",
+  ]);
+  assert.ok(lineOf("meta-llama/Llama-3.2-1B-Instruct").includes("Meta Llama 3.2 1B Instruct"), "the original's line has the plain name");
+
+  // TS helper behavior for asksBefore(), writesJapanese(), requiredMemoryGb(), exceedsMaxBuffer()
+  assert.equal(UNASKED_BYTES, 500e6);
+  assert.deepEqual([{}, { download: 0 }, { download: 500e6 }, { download: 500e6 + 1 }, { download: 9e9 }].map(asksBefore),
+    [false, false, false, true, true]);
+  assert.equal(writesJapanese({ japanese: true }), true);
+  assert.equal(writesJapanese({ japanese: false }), false);
+  assert.equal(requiredMemoryGb(byId("tiny-lm")), 4);
+  assert.equal(requiredMemoryGb(byId("hf-ternary-bonsai-2-27b")), 16);
+  assert.equal(exceedsMaxBuffer(byId("tiny-lm"), MOBILE_MAX_BUFFER_BYTES), false, "tiny-lm fits 683 MiB buffer");
+  assert.equal(exceedsMaxBuffer(byId("hf-ternary-bonsai-2-27b"), MOBILE_MAX_BUFFER_BYTES), true, "27B exceeds 683 MiB buffer");
 }

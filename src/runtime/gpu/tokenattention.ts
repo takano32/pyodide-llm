@@ -8,21 +8,8 @@ import { MOST_PASSES, pairedMs } from "./timing.ts";
 import { flashParams, tokenAttentionData, tokenAttentionOff } from "../shaders/attention.ts";
 import { flashVecShape, flashVecSplits, flashVecPartsBytes, flashVecParams } from "../shaders/attentionvec.ts";
 import { ENGINE } from "../shaders/engine.ts";
-import type { Model, Pass } from "./device.ts";
-import type { FlashVecShape } from "../shaders/attention.ts";
+import type { Model, Pass, TokenAttention, TokenAttentionChosen as Chosen, Vec } from "./device.ts";
 import type { Tried } from "../contracts/gpu/protocol.ts";
-
-// T368.6: an attention of a token: llama.cpp's decode form (its shape; its two pipelines once they are compiled), or
-// the prompt's tiles (their pipeline, which is there already)
-// (T334.2: sizes, its shape and pipelines of each size of heads the layers have, a Gemma 4's two: shape is the model's
-// heads', whose parts a head and positions a tile every size shares)
-type Sized = { shape: FlashVecShape; pipeline?: GPUComputePipeline; reduce?: GPUComputePipeline };
-type Vec = { name: string; tiles?: undefined; shape: FlashVecShape; sizes: Record<number, Sized> };
-type Tiles = { name: string; tiles: true; shape?: undefined; pipeline: GPUComputePipeline; reduce?: undefined };
-type TokenAttention = Vec | Tiles;
-// the model's record of a token's attention, m.tokenAttention, which chooseTokenAttention() sets (T466): the
-// attention taken, what each came to, and the vec form's parts and Params (undefined with the tiles)
-type Chosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number, kvHeads?: number, sinkOffset?: number) => GPUBuffer) | undefined };
 // the buffers an attention's dispatches bind (parts and params: the vec form's; T261.4.2: window, the layer's, which the
 // tiles' flash has in it and the vec form's params are made for; T334.2: head, the size of the layer's heads, whose
 // pipelines it takes, the tiles' and the vec form's)

@@ -523,6 +523,34 @@ export function moeIndirectArgsPass(
   return [indirectArgsPipe, bind(m, indirectArgsPipe, [topkIdxBuf, indirectBuf, params]), 1, 1];
 }
 
+function recordDirectPass(
+  pass: MoeIndirectPassEncoder,
+  target: Pass,
+  dynamicOffsets: readonly number[] | undefined,
+  allowDynamic: boolean,
+): boolean {
+  const [pipe, group, x, y] = target;
+  pass.setPipeline(pipe);
+  const used = bindPassGroup(pass, group, dynamicOffsets, allowDynamic);
+  pass.dispatchWorkgroups(x, y, 1);
+  return used;
+}
+
+function recordIndirectPass(
+  pass: MoeIndirectPassEncoder,
+  pipeline: GPUComputePipeline,
+  group: GPUBindGroup,
+  indirectBuffer: GPUBuffer,
+  indirectOffset: number,
+  dynamicOffsets: readonly number[] | undefined,
+  allowDynamic: boolean,
+): boolean {
+  pass.setPipeline(pipeline);
+  const used = bindPassGroup(pass, group, dynamicOffsets, allowDynamic);
+  pass.dispatchWorkgroupsIndirect(indirectBuffer, indirectOffset);
+  return used;
+}
+
 /**
  * Record a full GPU-driven Sparse MoE layer (router -> indirect args -> indirect gate/up -> indirect down+accum)
  * with optional Dynamic Buffer Offsets, eliminating CPU readback stalls between router and expert dispatches.
@@ -542,33 +570,130 @@ export function encodeMoeIndirectPasses(
     downAccumDynamicOffsets?: readonly number[];
   },
 ): void {
-  const [routerPipe, routerGroup, routerX, routerY] = opts.routerPass;
-  pass.setPipeline(routerPipe);
-  if (opts.routerDynamicOffsets && opts.routerDynamicOffsets.length > 0) {
-    pass.setBindGroup(0, routerGroup, opts.routerDynamicOffsets);
-  } else {
-    pass.setBindGroup(0, routerGroup);
-  }
-  pass.dispatchWorkgroups(routerX, routerY, 1);
-
-  const [argsPipe, argsGroup, argsX, argsY] = opts.indirectArgsPass;
-  pass.setPipeline(argsPipe);
-  pass.setBindGroup(0, argsGroup);
-  pass.dispatchWorkgroups(argsX, argsY, 1);
-
-  pass.setPipeline(opts.gateUpPipeline);
-  if (opts.gateUpDynamicOffsets && opts.gateUpDynamicOffsets.length > 0) {
-    pass.setBindGroup(0, opts.gateUpBindGroup, opts.gateUpDynamicOffsets);
-  } else {
-    pass.setBindGroup(0, opts.gateUpBindGroup);
-  }
-  pass.dispatchWorkgroupsIndirect(opts.indirectBuffer, MOE_INDIRECT_GATE_UP_OFFSET);
-
-  pass.setPipeline(opts.downAccumPipeline);
-  if (opts.downAccumDynamicOffsets && opts.downAccumDynamicOffsets.length > 0) {
-    pass.setBindGroup(0, opts.downAccumBindGroup, opts.downAccumDynamicOffsets);
-  } else {
-    pass.setBindGroup(0, opts.downAccumBindGroup);
-  }
-  pass.dispatchWorkgroupsIndirect(opts.indirectBuffer, MOE_INDIRECT_DOWN_ACCUM_OFFSET);
+  recordDirectPass(pass, opts.routerPass, opts.routerDynamicOffsets, true);
+  recordDirectPass(pass, opts.indirectArgsPass, undefined, false);
+  recordIndirectPass(
+    pass,
+    opts.gateUpPipeline,
+    opts.gateUpBindGroup,
+    opts.indirectBuffer,
+    MOE_INDIRECT_GATE_UP_OFFSET,
+    opts.gateUpDynamicOffsets,
+    true,
+  );
+  recordIndirectPass(
+    pass,
+    opts.downAccumPipeline,
+    opts.downAccumBindGroup,
+    opts.indirectBuffer,
+    MOE_INDIRECT_DOWN_ACCUM_OFFSET,
+    opts.downAccumDynamicOffsets,
+    true,
+  );
 }
+
+/** WebGPU minimum `minStorageBufferOffsetAlignment` guarantee (256 bytes). */
+export const DEFAULT_MIN_STORAGE_OFFSET_ALIGNMENT = 256;
+
+export type MoeOffsetAlignments = {
+  readonly minUniformBufferOffsetAlignment: number;
+  readonly minStorageBufferOffsetAlignment: number;
+};
+
+export type MoeDispatchMode = "indirect" | "direct";
+
+export type MoeFallbackResult = {
+  readonly mode: MoeDispatchMode;
+  readonly usedDynamicOffsets: boolean;
+  readonly fallbackReason?: string;
+};
+
+/** Resolve WebGPU dynamic buffer offset alignments from device limits, defaulting to 256 B. */
+export function resolveMoeOffsetAlignments(
+  device?: {
+    limits?: {
+      minUniformBufferOffsetAlignment?: number;
+      minStorageBufferOffsetAlignment?: number;
+    };
+  },
+): MoeOffsetAlignments {
+  const validPow2 = (v: number | undefined, fallback: number): number => (
+    typeof v === "number" && Number.isSafeInteger(v) && v >= 32 && (v & (v - 1)) === 0 ? v : fallback
+  );
+  return {
+    minUniformBufferOffsetAlignment: validPow2(device?.limits?.minUniformBufferOffsetAlignment, DEFAULT_MIN_UNIFORM_OFFSET_ALIGNMENT),
+    minStorageBufferOffsetAlignment: validPow2(device?.limits?.minStorageBufferOffsetAlignment, DEFAULT_MIN_STORAGE_OFFSET_ALIGNMENT),
+  };
+}
+
+/** Determine whether active-expert `dispatchWorkgroupsIndirect` can be used on the given compute pass. */
+export function canUseMoeIndirectDispatch(
+  pass: Partial<Pick<MoeIndirectPassEncoder, "dispatchWorkgroupsIndirect">>,
+  opts?: { enabled?: boolean; hasIndirectBuffer?: boolean; hasIndirectArgsPass?: boolean },
+): boolean {
+  return opts?.enabled !== false
+    && opts?.hasIndirectBuffer !== false
+    && opts?.hasIndirectArgsPass !== false
+    && typeof pass.dispatchWorkgroupsIndirect === "function";
+}
+
+function bindPassGroup(
+  pass: MoeIndirectPassEncoder,
+  group: GPUBindGroup,
+  dynamicOffsets: readonly number[] | undefined,
+  allowDynamic: boolean,
+): boolean {
+  if (allowDynamic && dynamicOffsets && dynamicOffsets.length > 0) {
+    pass.setBindGroup(0, group, dynamicOffsets);
+    return true;
+  }
+  pass.setBindGroup(0, group);
+  return false;
+}
+
+/**
+ * Record a Sparse MoE layer using GPU-driven `dispatchWorkgroupsIndirect` and optional Dynamic Buffer Offsets,
+ * automatically falling back to direct `dispatchWorkgroups` and static bindings when unsupported or disabled.
+ */
+export function encodeMoePassesWithFallback(
+  pass: MoeIndirectPassEncoder,
+  opts: {
+    routerPass: Pass;
+    gateUpPass: Pass;
+    downAccumPass: Pass;
+    indirectArgsPass?: Pass;
+    indirectBuffer?: GPUBuffer;
+    preferIndirect?: boolean;
+    useDynamicOffsets?: boolean;
+    routerDynamicOffsets?: readonly number[];
+    gateUpDynamicOffsets?: readonly number[];
+    downAccumDynamicOffsets?: readonly number[];
+  },
+): MoeFallbackResult {
+  const allowDynamic = opts.useDynamicOffsets !== false;
+  const preferIndirect = opts.preferIndirect !== false;
+  const hasIndirectFn = typeof pass.dispatchWorkgroupsIndirect === "function";
+  const canIndirect = preferIndirect && hasIndirectFn && Boolean(opts.indirectArgsPass) && Boolean(opts.indirectBuffer);
+
+  if (canIndirect && opts.indirectArgsPass && opts.indirectBuffer) {
+    const d0 = recordDirectPass(pass, opts.routerPass, opts.routerDynamicOffsets, allowDynamic);
+    recordDirectPass(pass, opts.indirectArgsPass, undefined, false);
+    const d1 = recordIndirectPass(pass, opts.gateUpPass[0], opts.gateUpPass[1], opts.indirectBuffer, MOE_INDIRECT_GATE_UP_OFFSET, opts.gateUpDynamicOffsets, allowDynamic);
+    const d2 = recordIndirectPass(pass, opts.downAccumPass[0], opts.downAccumPass[1], opts.indirectBuffer, MOE_INDIRECT_DOWN_ACCUM_OFFSET, opts.downAccumDynamicOffsets, allowDynamic);
+    return { mode: "indirect", usedDynamicOffsets: d0 || d1 || d2 };
+  }
+
+  const fallbackReason = !preferIndirect
+    ? "indirect_disabled"
+    : !hasIndirectFn
+      ? "indirect_unsupported"
+      : !opts.indirectArgsPass
+        ? "missing_indirect_args_pass"
+        : "missing_indirect_buffer";
+
+  const d0 = recordDirectPass(pass, opts.routerPass, opts.routerDynamicOffsets, allowDynamic);
+  const d1 = recordDirectPass(pass, opts.gateUpPass, opts.gateUpDynamicOffsets, allowDynamic);
+  const d2 = recordDirectPass(pass, opts.downAccumPass, opts.downAccumDynamicOffsets, allowDynamic);
+  return { mode: "direct", usedDynamicOffsets: d0 || d1 || d2, fallbackReason };
+}
+

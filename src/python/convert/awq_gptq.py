@@ -9,8 +9,11 @@ Supports:
 """
 from __future__ import annotations
 
+from typing import Any, cast
+
 import numpy as np
 from engine.packing import quantize as quantize_int8
+from numpy.typing import NDArray
 
 from convert.fp8 import pack_q4_0_blocks
 from convert.mxfp4 import pack_mxfp4_interleaved
@@ -20,7 +23,8 @@ SUPPORTED_BITS = (2, 3, 4, 8)
 
 
 def _check_bits(bits: int) -> int:
-    if isinstance(bits, bool) or not isinstance(bits, int) or bits not in SUPPORTED_BITS:
+    raw_bits: object = cast(object, bits)
+    if isinstance(raw_bits, bool) or not isinstance(raw_bits, int) or bits not in SUPPORTED_BITS:
         raise ValueError(
             f"Unsupported quantization bit width {bits!r}; supported AWQ/GPTQ bit widths are {SUPPORTED_BITS}."
         )
@@ -40,7 +44,7 @@ def _check_zero_offset(zero_offset: object, *, bits: int = 4) -> int:
     return zero_offset
 
 
-def _check_required(name: str, arr: np.ndarray | None) -> np.ndarray:
+def _check_required(name: str, arr: NDArray[Any] | None) -> NDArray[Any]:
     if arr is None:
         raise ValueError(f"Missing required quantized tensor: {name}.")
     out = np.asarray(arr)
@@ -49,14 +53,14 @@ def _check_required(name: str, arr: np.ndarray | None) -> np.ndarray:
     return out
 
 
-def _check_int_array(name: str, arr: np.ndarray) -> np.ndarray:
+def _check_int_array(name: str, arr: NDArray[Any]) -> NDArray[Any]:
     out = np.asarray(arr)
     if out.dtype == np.bool_ or not np.issubdtype(out.dtype, np.integer):
         raise ValueError(f"{name} must have an integer dtype, got {out.dtype}.")
     return out
 
 
-def _check_scales(label: str, scales: np.ndarray | None) -> np.ndarray:
+def _check_scales(label: str, scales: NDArray[Any] | None) -> NDArray[Any]:
     raw = _check_required("scales", scales)
     if raw.dtype == np.bool_ or not (np.issubdtype(raw.dtype, np.floating) or np.issubdtype(raw.dtype, np.integer)):
         raise ValueError(f"{label} scales must have a real numeric dtype, got {raw.dtype}.")
@@ -66,7 +70,7 @@ def _check_scales(label: str, scales: np.ndarray | None) -> np.ndarray:
     return sc
 
 
-def _unpack_3bit_axis(packed_u32: np.ndarray, *, axis: int, label: str) -> np.ndarray:
+def _unpack_3bit_axis(packed_u32: NDArray[Any], *, axis: int, label: str) -> NDArray[Any]:
     """Unpack 3-bit values packed as 32 values per 3 little-endian uint32 words along `axis` (0 or 1)."""
     if packed_u32.ndim != 2:
         raise ValueError(f"{label} must be 2D, got shape {packed_u32.shape}.")
@@ -106,7 +110,7 @@ def _unpack_3bit_axis(packed_u32: np.ndarray, *, axis: int, label: str) -> np.nd
     return out.reshape(rows, n_groups * 32)
 
 
-def _pack_3bit_axis(values_u8: np.ndarray, *, axis: int, label: str) -> np.ndarray:
+def _pack_3bit_axis(values_u8: NDArray[Any], *, axis: int, label: str) -> NDArray[Any]:
     """Pack 3-bit uint8 values (multiple of 32 along `axis`) into 3 int32 words per 32 values."""
     if values_u8.ndim != 2:
         raise ValueError(f"{label} must be 2D, got shape {values_u8.shape}.")
@@ -151,7 +155,7 @@ def _pack_3bit_axis(values_u8: np.ndarray, *, axis: int, label: str) -> np.ndarr
     return np.stack([w0, w1, w2], axis=2).reshape(rows, n_groups * 3).view(np.int32)
 
 
-def unpack_awq_int32(packed: np.ndarray, *, bits: int = 4) -> np.ndarray:
+def unpack_awq_int32(packed: NDArray[Any], *, bits: int = 4) -> NDArray[Any]:
     """Unpack AWQ int32 array into uint8 values `(R, C)` for 2-, 3-, 4-, or 8-bit quantization."""
     bits = _check_bits(bits)
     p = _check_int_array("AWQ packed tensor", packed).astype(np.int32, copy=False).view(np.uint32)
@@ -169,7 +173,7 @@ def unpack_awq_int32(packed: np.ndarray, *, bits: int = 4) -> np.ndarray:
     return out.reshape(rows, cols_packed * pack_factor)
 
 
-def pack_awq_int32(values: np.ndarray, *, bits: int = 4) -> np.ndarray:
+def pack_awq_int32(values: NDArray[Any], *, bits: int = 4) -> NDArray[Any]:
     """Pack uint8 values `(R, C)` into AWQ int32 for 2-, 3-, 4-, or 8-bit quantization."""
     bits = _check_bits(bits)
     v = _check_int_array("AWQ values", values).astype(np.uint8, copy=False)
@@ -191,22 +195,23 @@ def pack_awq_int32(values: np.ndarray, *, bits: int = 4) -> np.ndarray:
 
 
 def dequantize_awq_4bit(
-    qweight: np.ndarray | None,
-    qzeros: np.ndarray | None,
-    scales: np.ndarray | None,
+    qweight: NDArray[Any] | None,
+    qzeros: NDArray[Any] | None,
+    scales: NDArray[Any] | None,
     *,
     group_size: int = 128,
     bits: int = 4,
     sym: bool = False,
     transpose: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize AWQ 2/3/4/8-bit `(qweight, qzeros, scales)` into float32.
 
     When `sym=True` and `qzeros` is `None`, uses symmetric zero-point `2^(bits - 1)`.
     By default returns `(out_features, in_features)` matching linear layer weight layout (`transpose=True`).
     """
     bits = _check_bits(bits)
-    if not isinstance(sym, bool):
+    raw_sym: object = cast(object, sym)
+    if not isinstance(raw_sym, bool):
         raise ValueError(f"AWQ sym must be a boolean, got {sym!r}.")
     group_size = _check_group_size(group_size, "AWQ")
     qw = _check_required("qweight", qweight)
@@ -241,7 +246,7 @@ def dequantize_awq_4bit(
 dequantize_awq = dequantize_awq_4bit
 
 
-def unpack_gptq_qweight(qweight: np.ndarray, *, bits: int = 4) -> np.ndarray:
+def unpack_gptq_qweight(qweight: NDArray[Any], *, bits: int = 4) -> NDArray[Any]:
     """Unpack GPTQ int32 qweight into uint8 `(in_features, out_features)` for 2-, 3-, 4-, or 8-bit."""
     bits = _check_bits(bits)
     p = _check_int_array("GPTQ qweight", qweight).astype(np.int32, copy=False).view(np.uint32)
@@ -258,7 +263,7 @@ def unpack_gptq_qweight(qweight: np.ndarray, *, bits: int = 4) -> np.ndarray:
     return out.reshape(rows_packed * pack_factor, out_features)
 
 
-def pack_gptq_qweight(values: np.ndarray, *, bits: int = 4) -> np.ndarray:
+def pack_gptq_qweight(values: NDArray[Any], *, bits: int = 4) -> NDArray[Any]:
     """Pack uint8 `(in_features, out_features)` into GPTQ int32 qweight for 2-, 3-, 4-, or 8-bit."""
     bits = _check_bits(bits)
     v = _check_int_array("GPTQ values", values).astype(np.uint8, copy=False)
@@ -278,7 +283,7 @@ def pack_gptq_qweight(values: np.ndarray, *, bits: int = 4) -> np.ndarray:
     return packed.view(np.int32)
 
 
-def unpack_gptq_qzeros(qzeros: np.ndarray, *, zero_offset: int = 1, bits: int = 4) -> np.ndarray:
+def unpack_gptq_qzeros(qzeros: NDArray[Any], *, zero_offset: int = 1, bits: int = 4) -> NDArray[Any]:
     """Unpack GPTQ int32 qzeros into integer zero-points `(n_groups, out_features)` for 2-, 3-, 4-, or 8-bit."""
     bits = _check_bits(bits)
     zero_offset = _check_zero_offset(zero_offset, bits=bits)
@@ -298,7 +303,7 @@ def unpack_gptq_qzeros(qzeros: np.ndarray, *, zero_offset: int = 1, bits: int = 
     return out.reshape(n_groups, cols_packed * pack_factor)
 
 
-def pack_gptq_qzeros(zeros: np.ndarray, *, zero_offset: int = 1, bits: int = 4) -> np.ndarray:
+def pack_gptq_qzeros(zeros: NDArray[Any], *, zero_offset: int = 1, bits: int = 4) -> NDArray[Any]:
     """Pack zero-points `(n_groups, out_features)` into GPTQ int32 qzeros for 2-, 3-, 4-, or 8-bit."""
     bits = _check_bits(bits)
     zero_offset = _check_zero_offset(zero_offset, bits=bits)
@@ -321,18 +326,18 @@ def pack_gptq_qzeros(zeros: np.ndarray, *, zero_offset: int = 1, bits: int = 4) 
 
 
 def dequantize_gptq_4bit(
-    qweight: np.ndarray | None,
-    qzeros: np.ndarray | None,
-    scales: np.ndarray | None,
+    qweight: NDArray[Any] | None,
+    qzeros: NDArray[Any] | None,
+    scales: NDArray[Any] | None,
     *,
     group_size: int = 128,
-    g_idx: np.ndarray | None = None,
+    g_idx: NDArray[Any] | None = None,
     bits: int = 4,
     zero_offset: int = 1,
     sym: bool = False,
     desc_act: bool | None = None,
     transpose: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Dequantize GPTQ 2/3/4/8-bit `(qweight, qzeros, scales, optional g_idx)` into float32.
 
     Handles standard sequential groups (`g_idx=None`), `desc_act` permuted group indices (`g_idx`),
@@ -340,9 +345,11 @@ def dequantize_gptq_4bit(
     Returns `(out_features, in_features)` when `transpose=True` (default).
     """
     bits = _check_bits(bits)
-    if not isinstance(sym, bool):
+    raw_sym: object = cast(object, sym)
+    if not isinstance(raw_sym, bool):
         raise ValueError(f"GPTQ sym must be a boolean, got {sym!r}.")
-    if desc_act is not None and not isinstance(desc_act, bool):
+    raw_desc_act: object = cast(object, desc_act)
+    if raw_desc_act is not None and not isinstance(raw_desc_act, bool):
         raise ValueError(f"GPTQ desc_act must be a boolean or None, got {desc_act!r}.")
     if desc_act is True and g_idx is None:
         raise ValueError("GPTQ desc_act=True requires g_idx.")
@@ -392,7 +399,7 @@ def dequantize_gptq_4bit(
 dequantize_gptq = dequantize_gptq_4bit
 
 
-def repack_weight_matrix(weight_f32: np.ndarray, *, target: str = "int8") -> bytes | tuple[np.ndarray, np.ndarray]:
+def repack_weight_matrix(weight_f32: NDArray[Any], *, target: str = "int8") -> bytes | tuple[NDArray[Any], NDArray[Any]]:
     """Repack a dequantized 2D float32 weight matrix into int8, mxfp4, q4_0, float16, or float32."""
     w = np.asarray(weight_f32, dtype=np.float32)
     if w.ndim != 2 or w.size == 0:

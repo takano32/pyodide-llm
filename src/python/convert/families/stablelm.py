@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, Protocol, TypeGuard
+from typing import Any, Protocol, TypeGuard, cast
 
 from convert.families.family import Family, nothing, refuse, rotary_dim
 from convert.families.gpt2 import layer_norm_agrees
@@ -28,7 +28,7 @@ def _is_finite_number(value: Any) -> TypeGuard[int | float]:
 def _require_mapping(value: Any, name: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{name} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _normalize_qk_norm_flag(cfg: Mapping[str, Any]) -> bool:

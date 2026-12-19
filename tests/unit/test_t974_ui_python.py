@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -17,17 +15,14 @@ from engine.ui_panels import (
     validate_checkpoint_transfer_manifest,
 )
 
+from scripts import build_ui_static
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_t974_1_build_ui_static_payload() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts/build_ui_static.py")],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    data = json.loads(proc.stdout)
+def test_t974_1_build_ui_static_payload(capsys: pytest.CaptureFixture[str]) -> None:
+    assert build_ui_static.main([]) == 0
+    data = json.loads(capsys.readouterr().out)
     assert data["version"] == 1
     assert "fields" in data["sync_modules"]
     assert "i18n" in data["sync_modules"]

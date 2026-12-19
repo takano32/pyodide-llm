@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from convert.families.family import Family, refuse
 from convert.families.llama import check, gguf_config
@@ -25,7 +25,7 @@ class _Qwen1Dims(Protocol):
 def _require_mapping(config: object, *, caller: str) -> Mapping[str, Any]:
     if not isinstance(config, Mapping):
         raise TypeError(f"{caller}: expected a mapping for config, got {type(config).__name__}")
-    return config
+    return cast(Mapping[str, Any], config)
 
 
 def _parse_bool(value: object, *, field: str, default: bool) -> bool:
@@ -98,10 +98,11 @@ def _parse_eos_token_id(value: object, *, default: int = 151643) -> int | list[i
             raise ValueError(f"eos_token_id: must be non-negative, got {value}")
         return value
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
-        if len(value) == 0:
+        seq = cast(Sequence[Any], value)
+        if len(seq) == 0:
             raise ValueError("eos_token_id: sequence must not be empty")
         ids: list[int] = []
-        for idx, item in enumerate(value):
+        for idx, item in enumerate(seq):
             if isinstance(item, bool) or not isinstance(item, int) or item < 0:
                 raise ValueError(f"eos_token_id[{idx}]: must be a non-negative integer, got {item!r}")
             ids.append(item)
@@ -211,7 +212,7 @@ def qwen1_gguf_config(key: Callable[..., Any], tensors: Any) -> dict[str, Any]:
     if not callable(key):
         raise TypeError(f"qwen1_gguf_config: key lookup must be callable, got {type(key).__name__}")
     config = gguf_config(key, tensors)
-    if not isinstance(config, dict):
+    if not isinstance(cast(object, config), dict):
         raise TypeError(f"qwen1_gguf_config: expected dict from gguf_config, got {type(config).__name__}")
     config.update(qwen1_half_ffn=False, no_bias=True, rotary_pct=1.0)
     return config

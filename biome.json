@@ -9,6 +9,7 @@
       "public/**/*.js",
       "tests/**/*.ts",
       "scripts/**/*.ts",
+      "vitest.config.ts",
       "!src/runtime/built",
       "!tests/kernels/ternary-*forms.ts",
       "!tests/gpu-check/harness.ts",

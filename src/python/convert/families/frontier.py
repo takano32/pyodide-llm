@@ -11,11 +11,29 @@ Covers:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from convert.families._common import (
+    default_rope_and_eps as _default_rope_and_eps,
+)
+from convert.families._common import (
+    moe_gguf_base as _shared_moe_gguf_base,
+)
+from convert.families._common import (
+    optional_positive_int as _optional_positive_int,
+)
+from convert.families._common import (
+    pick_tensor as _pick_tensor,
+)
+from convert.families._common import (
+    require_mapping as _require_mapping,
+)
+from convert.families._common import (
+    strict_int as _strict_int,
+)
 from convert.families.deepseek_mla import convert_mla_weights, extract_mla_config
 from convert.families.family import Family, positive, refuse
 from convert.families.llama import LLAMA, check, gguf_config
@@ -43,67 +61,8 @@ __all__ = (
 )
 
 
-def _require_mapping(value: Any, label: str = "config.json") -> Mapping[str, Any]:
-    if not isinstance(value, Mapping):
-        refuse(f"its {label} is not a mapping")
-    return value
-
-
-def _strict_int(value: Any, label: str, *, min_value: int | None = None) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
-        refuse(f"{label} must be an integer, got {value!r}")
-    parsed = int(value)
-    if min_value is not None and parsed < min_value:
-        refuse(f"{label} must be >= {min_value}, got {parsed}")
-    return parsed
-
-
-def _optional_positive_int(config: Mapping[str, Any], key: str, default: int | None = None) -> int | None:
-    raw = config.get(key)
-    if raw is None:
-        return default
-    return _strict_int(raw, key, min_value=1)
-
-
-def _pick_tensor(tensors: Mapping[str, ArrayLike], candidates: tuple[str, ...]) -> Float32Array | None:
-    for name in candidates:
-        if name in tensors:
-            arr = np.asarray(tensors[name], dtype=np.float32)
-            if not np.all(np.isfinite(arr)):
-                raise ValueError(f"Tensor {name!r} contains non-finite values")
-            return np.ascontiguousarray(arr, dtype=np.float32)
-    return None
-
-
-def _default_rope_and_eps(
-    config: Mapping[str, Any],
-    *,
-    rope_theta: float = 10000.0,
-    rms_norm_eps: float = 1e-6,
-) -> dict[str, Any]:
-    out = dict(_require_mapping(config))
-    if out.get("rms_norm_eps") is None:
-        out["rms_norm_eps"] = rms_norm_eps
-    if "rope_theta" not in out and "rope_parameters" not in out:
-        out["rope_theta"] = rope_theta
-    return out
-
-
 def _moe_gguf_base(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
-    cfg = gguf_config(key, tensors)
-    expert_count = key("expert_count")
-    if expert_count is not None:
-        cfg["n_routed_experts"] = int(expert_count)
-    used_count = key("expert_used_count")
-    if used_count is not None:
-        cfg["num_experts_per_tok"] = int(used_count)
-    shared_count = key("expert_shared_count")
-    if shared_count is not None:
-        cfg["n_shared_experts"] = int(shared_count)
-    ff_exp = key("expert_feed_forward_length")
-    if ff_exp is not None:
-        cfg["moe_intermediate_size"] = int(ff_exp)
-    return cfg
+    return _shared_moe_gguf_base(key, tensors, base_config_fn=gguf_config)
 
 
 # ---------------------------------------------------------------------------
@@ -125,7 +84,7 @@ def kimi_vl_before(config: Mapping[str, Any]) -> dict[str, Any]:
     text = cfg.get("text_config")
     if not isinstance(text, Mapping):
         return dict(cfg)
-    merged = {**text, "model_type": "moonlight"}
+    merged: dict[str, Any] = {**cast(Mapping[str, Any], text), "model_type": "moonlight"}
     return _moonlight_before(merged)
 
 
@@ -417,11 +376,15 @@ def resolve_minimax_attn_types(config: Mapping[str, Any], n_layers: int | None =
         min_value=1,
     )
     raw = cfg.get("attn_type_list")
-    if isinstance(raw, list) and len(raw) == layers:
-        return ["full" if int(kind) == 1 else "lightning" for kind in raw]
+    if isinstance(raw, list):
+        raw_list = cast(list[Any], raw)
+        if len(raw_list) == layers:
+            return ["full" if int(kind) == 1 else "lightning" for kind in raw_list]
     raw_types = cfg.get("layer_types")
-    if isinstance(raw_types, list) and len(raw_types) == layers:
-        return ["full" if str(kind) in ("full", "full_attention", "softmax") else "lightning" for kind in raw_types]
+    if isinstance(raw_types, list):
+        raw_types_list = cast(list[Any], raw_types)
+        if len(raw_types_list) == layers:
+            return ["full" if str(kind) in ("full", "full_attention", "softmax") else "lightning" for kind in raw_types_list]
     return ["full" if (i + 1) % 8 == 0 else "lightning" for i in range(layers)]
 
 

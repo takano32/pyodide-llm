@@ -1,4 +1,5 @@
 // src/page/structured-doc.ts (T955.2): structured document drop-loading, auto format detection,
+import { getDomElement } from "./dom-registry.ts";
 // glossary CSV/TSV file loading, side-by-side source/translation preview, and format-preserving download.
 
 export type StructuredFormat = "markdown" | "srt" | "vtt" | "json" | "po" | "text";
@@ -229,16 +230,16 @@ export function renderComparisonPreview(
 
 /** Mount structured document drop zone, glossary file import, preview, and download button */
 export function mountStructuredDocUI(): void {
-  const dropZone = document.getElementById("structured-drop");
-  const fileInput = document.getElementById("structured-file");
-  const formatEl = document.getElementById("structured-format");
-  const previewEl = document.getElementById("structured-preview");
-  const downloadBtn = document.getElementById("structured-download");
-  const glossaryFile = document.getElementById("glossary-file");
-  const glossaryArea = document.getElementById("glossary");
-  const promptEl = document.getElementById("prompt");
-  const targetEl = document.getElementById("target");
-  const messagesEl = document.getElementById("messages");
+  const dropZone = getDomElement("structured-drop");
+  const fileInput = getDomElement("structured-file");
+  const formatEl = getDomElement("structured-format");
+  const previewEl = getDomElement("structured-preview");
+  const downloadBtn = getDomElement("structured-download");
+  const glossaryFile = getDomElement("glossary-file");
+  const glossaryArea = getDomElement("glossary");
+  const promptEl = getDomElement("prompt");
+  const targetEl = getDomElement("target");
+  const messagesEl = getDomElement("messages");
 
   if (
     !dropZone ||
@@ -262,7 +263,41 @@ export function mountStructuredDocUI(): void {
       downloadBtn.hidden = true;
       return;
     }
-    previewEl.innerHTML = renderComparisonPreview(currentSource, currentTranslated, currentFormat);
+    const head = document.createElement("div");
+    head.className = "structured-preview-head";
+    const badge = document.createElement("span");
+    badge.className = "structured-badge";
+    badge.textContent = formatBadgeLabel(currentFormat);
+    head.appendChild(badge);
+
+    const grid = document.createElement("div");
+    grid.className = "structured-preview-grid";
+
+    const srcCol = document.createElement("div");
+    srcCol.className = "structured-col";
+    const srcTitle = document.createElement("h4");
+    srcTitle.textContent = "Original";
+    const srcPre = document.createElement("pre");
+    srcPre.textContent = currentSource;
+    srcCol.append(srcTitle, srcPre);
+
+    const tgtCol = document.createElement("div");
+    tgtCol.className = "structured-col";
+    const tgtTitle = document.createElement("h4");
+    tgtTitle.textContent = "Translated";
+    const tgtPre = document.createElement("pre");
+    if (currentTranslated) {
+      tgtPre.textContent = currentTranslated;
+    } else {
+      const emptySpan = document.createElement("span");
+      emptySpan.className = "structured-empty";
+      emptySpan.textContent = "Translation will appear here after running.";
+      tgtPre.appendChild(emptySpan);
+    }
+    tgtCol.append(tgtTitle, tgtPre);
+
+    grid.append(srcCol, tgtCol);
+    previewEl.replaceChildren(head, grid);
     previewEl.hidden = false;
     downloadBtn.hidden = !currentTranslated;
     downloadBtn.disabled = !currentTranslated;

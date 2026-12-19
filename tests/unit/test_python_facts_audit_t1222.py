@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import importlib.util
-import subprocess
-import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "python_facts.py"
@@ -18,16 +18,12 @@ def _load_python_facts():
     return mod
 
 
-def test_live_python_facts_have_zero_unused_exports() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT), "--audit"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode == 0, proc.stderr or proc.stdout
-    assert "0 unused" in proc.stdout
+def test_live_python_facts_have_zero_unused_exports(capsys: pytest.CaptureFixture[str]) -> None:
+    mod = _load_python_facts()
+    rc = mod.main(["--audit"])
+    captured = capsys.readouterr()
+    assert rc == 0, captured.err or captured.out
+    assert "0 unused" in captured.out
 
 
 def test_audit_detects_unreferenced_export_in_temp_dir(tmp_path: Path) -> None:

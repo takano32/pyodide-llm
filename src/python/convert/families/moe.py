@@ -1,6 +1,11 @@
 # Sparse MoE families (T836.2.1): Qwen3-MoE, Mixtral, and Qwen3.5-MoE.
 # Supports both fused 3D per-layer expert tensors (GGUF ffn_*_exps.weight and fused safetensors)
 # and split 2D per-expert safetensors (experts.{e}.gate_proj.weight / experts.{e}.w1.weight).
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from engine.layout import moe_form
 
 from convert.families.family import refuse
@@ -38,7 +43,7 @@ MIXTRAL_GGUF_LAYER = {
 }
 
 
-def moe_from_config(config):
+def moe_from_config(config: Mapping[str, Any]) -> dict[str, Any] | None:
     """Build validated FORM['moe'] from a normalized HF or GGUF MoE config."""
     experts = config.get("num_experts", config.get("num_local_experts"))
     top_k = config.get("num_experts_per_tok")
@@ -64,21 +69,25 @@ def moe_from_config(config):
     })
 
 
-def moe_defaults(config):
+def moe_defaults(config: Mapping[str, Any]) -> dict[str, Any]:
     """Ensure intermediate_size is populated for check_config / checkpoint_header when only moe_intermediate_size is set."""
     if not isinstance(config.get("intermediate_size"), int) or config["intermediate_size"] <= 0:
         fallback = config.get("moe_intermediate_size") or config.get("shared_expert_intermediate_size")
         if isinstance(fallback, int) and fallback > 0:
-            config = {**config, "intermediate_size": fallback}
-    return config
+            return {**config, "intermediate_size": fallback}
+    return dict(config)
 
 
-def moe_check(config):
+def moe_check(config: Mapping[str, Any]) -> None:
     check(config)
     moe_from_config(config)
 
 
-def moe_gguf_config(key, tensors, base_fn=gguf_config):
+def moe_gguf_config(
+    key: Callable[..., Any],
+    tensors: Mapping[str, Any],
+    base_fn: Callable[[Callable[..., Any], Mapping[str, Any]], dict[str, Any]] = gguf_config,
+) -> dict[str, Any]:
     """Read standard + MoE keys from GGUF metadata into normalized HF config keys."""
     config = base_fn(key, tensors)
     experts = key("expert_count")
@@ -109,22 +118,22 @@ def moe_gguf_config(key, tensors, base_fn=gguf_config):
     return config
 
 
-def _moe_split_prefix(source, base_prefix="", split_probe="model.layers.0.mlp.experts.0.gate_proj.weight"):
+def moe_split_prefix(source: Any, base_prefix: str = "", split_probe: str = "model.layers.0.mlp.experts.0.gate_proj.weight") -> str:
     return f"split:{base_prefix}" if split_probe in source else base_prefix
 
 
-def _unwrap_split(prefix):
+def unwrap_split(prefix: str) -> tuple[bool, str]:
     if prefix.startswith("split:"):
         return True, prefix[len("split:"):]
     return False, prefix
 
 
-def qwen3_moe_prefix(source):
-    return _moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
+def qwen3_moe_prefix(source: Any) -> str:
+    return moe_split_prefix(source, "", "model.layers.0.mlp.experts.0.gate_proj.weight")
 
 
-def qwen3_moe_sources(d, prefix, rotary):
-    split, base = _unwrap_split(prefix)
+def qwen3_moe_sources(d: Any, prefix: str, rotary: Any) -> dict[str, Any]:
+    split, base = unwrap_split(prefix)
     sources = dict(QWEN3.sources(d, base, rotary))
     for dense in ("w1", "w2", "w3"):
         sources.pop(dense, None)
@@ -145,12 +154,12 @@ def qwen3_moe_sources(d, prefix, rotary):
     return sources
 
 
-def mixtral_prefix(source):
-    return _moe_split_prefix(source, "", "model.layers.0.block_sparse_moe.experts.0.w1.weight")
+def mixtral_prefix(source: Any) -> str:
+    return moe_split_prefix(source, "", "model.layers.0.block_sparse_moe.experts.0.w1.weight")
 
 
-def mixtral_sources(d, prefix, rotary):
-    split, base = _unwrap_split(prefix)
+def mixtral_sources(d: Any, prefix: str, rotary: Any) -> dict[str, Any]:
+    split, base = unwrap_split(prefix)
     sources = dict(LLAMA.sources(d, base, rotary))
     for dense in ("w1", "w2", "w3"):
         sources.pop(dense, None)
@@ -165,7 +174,7 @@ def mixtral_sources(d, prefix, rotary):
     return sources
 
 
-def qwen35_moe_language_model(config):
+def qwen35_moe_language_model(config: dict[str, Any]) -> dict[str, Any]:
     text = config.get("text_config")
     if not isinstance(text, dict):
         return config
@@ -173,17 +182,17 @@ def qwen35_moe_language_model(config):
     return {**unwrapped, "model_type": "qwen3_5_moe_text"}
 
 
-def qwen35_moe_defaults(config):
+def qwen35_moe_defaults(config: Mapping[str, Any]) -> dict[str, Any]:
     return moe_defaults(qwen35_defaults(config))
 
 
-def qwen35_moe_prefix(source):
+def qwen35_moe_prefix(source: Any) -> str:
     base = qwen35_prefix(source)
-    return _moe_split_prefix(source, base, base + "layers.0.mlp.experts.0.gate_proj.weight")
+    return moe_split_prefix(source, base, base + "layers.0.mlp.experts.0.gate_proj.weight")
 
 
-def qwen35_moe_sources(d, prefix, rotary):
-    split, base = _unwrap_split(prefix)
+def qwen35_moe_sources(d: Any, prefix: str, rotary: Any) -> dict[str, Any]:
+    split, base = unwrap_split(prefix)
     sources = dict(qwen35_sources(d, base, rotary))
     for dense in ("w1", "w2", "w3"):
         sources.pop(dense, None)
@@ -204,9 +213,13 @@ def qwen35_moe_sources(d, prefix, rotary):
     return sources
 
 
-def qwen35_moe_check(config):
+def qwen35_moe_check(config: Mapping[str, Any]) -> None:
     QWEN35.check(config)
     moe_from_config(config)
+
+
+def _qwen35_moe_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
+    return moe_gguf_config(key, tensors, base_fn=qwen35_gguf_config)
 
 
 QWEN3_MOE = QWEN3._replace(
@@ -247,7 +260,10 @@ QWEN35_MOE = QWEN35._replace(
     prefix=qwen35_moe_prefix,
     gguf="qwen35moe",
     gguf_names=(GGUF_NAMES, "model.layers.{}.", {**{k: v for k, v in QWEN35_GGUF_LAYER.items() if k not in ("ffn_gate", "ffn_up", "ffn_down")}, **GGUF_MOE_LAYER}),
-    gguf_config=lambda key, tensors: moe_gguf_config(key, tensors, base_fn=qwen35_gguf_config),
+    gguf_config=_qwen35_moe_gguf_config,
 )
 
 QWEN35_MOE_WHOLE = QWEN35_MOE._replace(renamed=True, before=qwen35_moe_language_model, gguf=None)
+
+_moe_split_prefix = moe_split_prefix
+_unwrap_split = unwrap_split

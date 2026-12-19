@@ -3,6 +3,7 @@
  * Mirrors validation rules of src/python/engine/presets.py.
  */
 
+import { getDomElement, getDynamicElement } from "./dom-registry.ts";
 export const PRESET_SCHEMA_VERSION = 1;
 const MAX_NAME_LENGTH = 120;
 const MAX_MODEL_LENGTH = 200;
@@ -276,13 +277,13 @@ export function savePresetToStorage(preset: PresetConfig): PresetConfig[] {
 }
 
 function readCurrentFormPreset(name: string): PresetConfig {
-  const modelEl = document.getElementById("model");
-  const sysEl = document.getElementById("system");
-  const tempEl = document.getElementById("temperature");
-  const topPEl = document.getElementById("top-p");
-  const topKEl = document.getElementById("top-k");
-  const maxEl = document.getElementById("max-tokens");
-  const repEl = document.getElementById("repeat-penalty");
+  const modelEl = getDomElement("model");
+  const sysEl = getDomElement("system");
+  const tempEl = getDomElement("temperature");
+  const topPEl = getDomElement("top-p");
+  const topKEl = getDomElement("top-k");
+  const maxEl = getDomElement("max-tokens");
+  const repEl = getDomElement("repeat-penalty");
 
   const model = modelEl instanceof HTMLSelectElement && modelEl.value ? modelEl.value : "tiny-lm";
   const system_prompt = sysEl instanceof HTMLTextAreaElement ? sysEl.value : "";
@@ -307,7 +308,7 @@ function readCurrentFormPreset(name: string): PresetConfig {
 
 function applyPresetToForm(preset: PresetConfig): void {
   const setInput = (id: string, value: string): void => {
-    const el = document.getElementById(id);
+    const el = getDynamicElement(id);
     if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
       el.value = value;
       el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -324,12 +325,12 @@ function applyPresetToForm(preset: PresetConfig): void {
 }
 
 export function mountPresetsUI(): void {
-  const selectEl = document.getElementById("preset-select");
-  const nameEl = document.getElementById("preset-name");
-  const saveBtn = document.getElementById("preset-save");
-  const copyUrlBtn = document.getElementById("preset-copy-url");
-  const importJsonBtn = document.getElementById("preset-import-json");
-  const statusEl = document.getElementById("preset-status");
+  const selectEl = getDomElement("preset-select");
+  const nameEl = getDomElement("preset-name");
+  const saveBtn = getDomElement("preset-save");
+  const copyUrlBtn = getDomElement("preset-copy-url");
+  const importJsonBtn = getDomElement("preset-import-json");
+  const statusEl = getDomElement("preset-status");
 
   if (
     !(selectEl instanceof HTMLSelectElement) ||
@@ -343,7 +344,7 @@ export function mountPresetsUI(): void {
   }
 
   const refreshSelect = (presets: PresetConfig[]): void => {
-    selectEl.innerHTML = "";
+    selectEl.replaceChildren();
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.textContent = presets.length > 0 ? "Select saved preset..." : "No saved presets";

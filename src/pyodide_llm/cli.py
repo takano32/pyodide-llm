@@ -14,9 +14,9 @@ import contextlib
 import math
 import sys
 from collections.abc import Callable, Sequence
-from typing import IO, Any
+from typing import IO, Any, cast
 
-from engine.decide import evaluate_decision
+from engine import decide as _engine_decide
 
 from pyodide_llm.api import Model, TranslatorSession, embed, load, load_translator, rerank, seq2seq
 from pyodide_llm.commands import (
@@ -32,11 +32,16 @@ from pyodide_llm.commands import (
 from pyodide_llm.commands import (
     emit_json as _emit_json,
 )
-from pyodide_llm.commands.catalog_cmd import _cmd_catalog
-from pyodide_llm.commands.chat import _cmd_chat, _cmd_translate
-from pyodide_llm.commands.convert import _cmd_convert
-from pyodide_llm.commands.eval_cmd import _cmd_eval
-from pyodide_llm.commands.mcp_cmd import _cmd_mcp
+from pyodide_llm.commands.catalog_cmd import cmd_catalog
+from pyodide_llm.commands.chat import cmd_chat, cmd_translate
+from pyodide_llm.commands.convert import cmd_convert
+from pyodide_llm.commands.eval_cmd import cmd_eval
+from pyodide_llm.commands.mcp_cmd import cmd_mcp
+
+evaluate_decision: Callable[..., dict[str, Any]] = cast(
+    Callable[..., dict[str, Any]],
+    cast(Any, _engine_decide).evaluate_decision,
+)
 
 __all__ = [
     "EXIT_NOT_FOUND",
@@ -238,7 +243,6 @@ def _validate_args(args: argparse.Namespace) -> None:
             raise ValueError("--max-new-tokens must be a positive integer.")
 
 
-
 def _cmd_embed(
     args: argparse.Namespace,
     kernel_info: dict[str, Any],
@@ -363,17 +367,17 @@ def main(
     try:
         _validate_args(args)
         if args.command == "chat":
-            return _cmd_chat(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
+            return cmd_chat(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
         if args.command == "translate":
-            return _cmd_translate(args, kernel_info, stdin=in_stream, stdout=out_stream, translator_loader=translator_loader)
+            return cmd_translate(args, kernel_info, stdin=in_stream, stdout=out_stream, translator_loader=translator_loader)
         if args.command == "convert":
-            return _cmd_convert(args, kernel_info, stdout=out_stream)
+            return cmd_convert(args, kernel_info, stdout=out_stream)
         if args.command == "eval":
-            return _cmd_eval(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader, evaluator=evaluate_decision)
+            return cmd_eval(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader, evaluator=evaluate_decision)
         if args.command == "mcp":
-            return _cmd_mcp(args, kernel_info, stdin=in_stream, stdout=out_stream, stderr=err_stream)
+            return cmd_mcp(args, kernel_info, stdin=in_stream, stdout=out_stream, stderr=err_stream)
         if args.command == "catalog":
-            return _cmd_catalog(args, kernel_info, stdout=out_stream)
+            return cmd_catalog(args, kernel_info, stdout=out_stream)
         if args.command == "embed":
             return _cmd_embed(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
         if args.command == "rerank":

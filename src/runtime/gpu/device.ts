@@ -16,16 +16,18 @@ import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
 import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger, stagingPoolFor, bindGroupCacheFor } from "./pipeline-cache.ts";
+import { registerStoppingReader } from "./timing.ts";
 import type { PipelineCompileStats, GpuBufferPoolStats } from "./pipeline-cache.ts";
-import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
-import type { Own } from "../shaders/prompt.ts";
+import type { GatedResidual, Moe, NgramPle, SparseAttn } from "../contracts/form.ts";
+import type { FromGpu, GpuPacking, Matrices, Matrix, Opened, Remembered, Started, Tables, Tokens as TokensPlan, Tried, Vectors } from "../contracts/gpu/protocol.ts";
+import type { LayerKind, TensorName } from "../contracts/plan.ts";
+import type { SparseAttnGpuThresholds } from "../forward/sparse-attn.ts";
+import type { FlashShape, FlashVecShape } from "../shaders/attention.ts";
+import type { BlockPacking } from "../shaders/common.ts";
 import type { Features } from "../shaders/key.ts";
-import type { Weights } from "./weights.ts";
-import type { Block } from "./block.ts";
-import type { Forms } from "./forms.ts";
-import type { TokenBuffers } from "./tokens.ts";
-import type { Chosen as TokenAttentionChosen } from "./tokenattention.ts";
-import type { TokenChoice } from "./tokenforms.ts";
+import type { Own, PromptForm } from "../shaders/prompt.ts";
+import type { ExtensionChunkName, ShaderFamily } from "./lazy-extensions.ts";
+import type { Up } from "./packings.ts";
 
 // T368.6: the types of what the parts of this worker hand one another. They say the shapes as they are (the record's
 // own notes are below, at model).
@@ -89,6 +91,467 @@ type Whole = GPUBuffer & { buffer?: undefined; offset?: undefined };
 type Bound = Whole | GPUBufferBinding;
 // a dispatch: [pipeline, bind group, x, y]
 type Pass = [GPUComputePipeline, GPUBindGroup, number, number];
+
+// ---- Consolidated GPU worker record & kind types (defined in device.ts to keep src/runtime/gpu/ acyclic)
+export type Product = { rows: number; group: GPUBindGroup; pipeline: GPUComputePipeline }[];
+export type Quantizing = { pipeline: GPUComputePipeline; group: GPUBindGroup; x: number };
+export type Added = { group: GPUBindGroup; x: number };
+export type Binding = {
+  l: number; place: number;
+  product(name: string, from: GPUBuffer, to: GPUBuffer, add?: boolean, at?: number): Product;
+  out(name: string, from: GPUBuffer, at?: number): Product;
+  added(to: GPUBuffer, name: keyof Vectors): Added | undefined;
+};
+export type Running = {
+  pass: GPUComputePassEncoder; count: number; last: boolean;
+  multiplied(pieces: Product): void; quantized(input: Quantizing): void; biased(bias: Added | undefined): void; ffnNorm(): void;
+};
+export type BlockStep = (running: Running) => boolean;
+export type State = { buffer: GPUBuffer; bytes: number };
+export type TokenRole = "qkv" | "add" | "glu" | "write" | "mix" | "classifier";
+export type Entry = [number, Bound];
+export type Held = [Bound, Bound | null, GpuPacking?];
+export type Feed = { norm: Pass[]; quantize: Pass[]; input: Entry[] };
+export type Stepping = {
+  l: number; place: number;
+  matrix(role: TokenRole, weights: Held, input: Entry[], params: GPUBuffer, count: number, output: Entry[]): Pass;
+  plain(x: GPUBuffer, params: GPUBuffer, n: number): Omit<Feed, "norm">;
+  joining(post: GPUBuffer | undefined, weights: Held, input: Entry[], params: GPUBuffer): Pass[];
+  normed: Feed; ffnNorm: Pass[]; biased(to: GPUBuffer, name: "bo", l: number): Pass[]; positions: number;
+  bindAt(pipeline: GPUComputePipeline, entries: Entry[]): GPUBindGroup;
+};
+export type Making = {
+  params(rows: number, n: number, second?: number, normAt?: number, turned?: number, head?: number, kvHeads?: number): GPUBuffer;
+  norm(at: number, size?: number, first?: number): GPUBuffer;
+  layers: number[];
+};
+export type Steps = { step(stepping: Stepping): Pass[] };
+export type Checking = {
+  x0: Float64Array; xn: Float64Array; pos: number; line: number;
+  row0: [Float64Array, Float64Array]; got: [Float64Array, Float64Array]; held(x: Float64Array, got: ArrayLike<number>): Float64Array;
+  matmul(name: string, x: ArrayLike<number>): Float64Array;
+  vectorOf(name: keyof Vectors): Float64Array | undefined;
+  plus(x: Float64Array, name: keyof Vectors): Float64Array;
+  rms(x: Float64Array, weights: Float64Array): Float64Array;
+  behind(x: Float64Array, name: keyof Vectors): Float64Array;
+  largest(xs: ArrayLike<number> & { reduce(step: (sum: number, value: number) => number, from: number): number }): number;
+  off(got: ArrayLike<number>, want: Float64Array): number;
+};
+export type First = {
+  copies(encoder: GPUCommandEncoder): void;
+  then(checking: Checking): Promise<{ o: Float64Array; k?: Float64Array; v?: Float64Array; wrong: string | null }>;
+};
+export type KindBlock = {
+  states: State[];
+  layer(binding: Binding): BlockStep;
+  tokens(making: Making): Promise<Steps>;
+  first(owned: GPUBuffer[]): First;
+};
+export type GpuKind = {
+  cached?: boolean;
+  widest?(plan: Started): number;
+  matrices(plan: Pick<Started, "matrices">): Partial<Record<"qkv" | "mix" | "write" | "join", TensorName[]>>;
+  block(m: Model): Promise<KindBlock>;
+};
+
+export type Widen = { into(values: Bound, address: number, groups: number): void; done(): void };
+export type Way = Up | "halves";
+export type Route = [number, number, GPUBuffer, number, Way];
+export type Piece = { first: number; rows: number; layers: [Bound, Bound | null, GpuPacking][] };
+export type MatrixOn = { rows: number; n: number; packing: Matrix["packing"]; packings?: GpuPacking[]; pieces: Piece[] };
+export type Home = { joined: string; at: [number, number] };
+export type Together = { homes: Partial<Record<TensorName, Home>>; sizes: { [joined: string]: [number, number] }; vAt: number; kAt: number; up: boolean };
+export type GpuVectors = { [name in keyof Vectors]: GPUBuffer };
+export type Joined = { [joined: string]: [GPUBuffer, GPUBuffer | null, GpuPacking] };
+export type TablePiece = { first: number; rows: number; values: GPUBuffer; scales: GPUBuffer | null };
+export type Weights = {
+  matrices: Partial<Record<TensorName, MatrixOn>>;
+  together: Together | null;
+  unjoined: string | null;
+  joined: Joined[];
+  widen: Widen | null;
+  routes: Route[] | null;
+  partial: Map<GPUBuffer, Map<number, { bytes: Uint8Array<ArrayBuffer>; there: number }>> | null;
+  vectors: GpuVectors | null;
+  tables: { classifier: TablePiece[]; embedding: TablePiece[] } | null;
+  finalNorm: GPUBuffer | null;
+  finalBias: GPUBuffer | null;
+  positions: GPUBuffer | null;
+  angleTable: GPUBuffer | null;
+  localAngleTable: GPUBuffer | null;
+  signs: Record<number, GPUBuffer> | null;
+};
+
+export type Kept = {
+  capacity: number;
+  owned: GPUBuffer[];
+  keys: GPUBuffer[];
+  values: GPUBuffer[];
+  rope: GPUBindGroup[];
+  attention: GPUBindGroup[];
+};
+export type PerLayerStep = {
+  gate: Product;
+  activation: GPUBindGroup;
+  projection: Product;
+  post: GPUBindGroup;
+};
+export type MoeGpuState = {
+  moe: Moe;
+  dim: number;
+  batch: number;
+  routerPipe: GPUComputePipeline;
+  ergoRouter: boolean;
+  groupRouterPipe?: GPUComputePipeline;
+  emptyBias: GPUBuffer | null;
+  gateUpPipe: GPUComputePipeline;
+  downAccumPipe: GPUComputePipeline;
+  sharedGateUpPipe?: GPUComputePipeline;
+  sharedDownAccumPipe?: GPUComputePipeline;
+  topkIdx: GPUBuffer;
+  topkWeight: GPUBuffer;
+  expertHidden: GPUBuffer;
+  moeOut: GPUBuffer;
+  sharedHidden?: GPUBuffer;
+};
+export type Layer = {
+  step: BlockStep;
+  attentionNorm: GPUBindGroup;
+  attentionPost: GPUBindGroup | null;
+  ffnNorm: GPUBindGroup;
+  gate: Product;
+  gateBias: Added | undefined;
+  up: Product | null;
+  down: Product;
+  downBias: Added | undefined;
+  ffnPost: GPUBindGroup | null;
+  perLayer: PerLayerStep | null;
+  moe?: MoeGpuState;
+  scale: GPUBindGroup | null;
+};
+export type BatchLogitsState = {
+  maxBatch: number;
+  dim: number;
+  vocab: number;
+  hiddenOut: GPUBuffer;
+  classifierW: GPUBuffer;
+  logitsOut: GPUBuffer;
+  logitsReadback: GPUBuffer;
+  paramsBuf: GPUBuffer;
+  pipeline: GPUComputePipeline;
+  bindGroup: GPUBindGroup;
+};
+export type Mxfp4GpuState = {
+  matvecPipe: GPUComputePipeline;
+  matmulPipe: GPUComputePipeline;
+  interleavedPipe: GPUComputePipeline;
+};
+export type ExtendedShadersGpuState = {
+  depthwiseCausalConv1d?: GPUComputePipeline;
+  wkv7Step?: GPUComputePipeline;
+  bitnetTernaryDequantDot?: GPUComputePipeline;
+  mlaCompressedKvProj?: GPUComputePipeline;
+  moeSigmoidGroupTopk?: GPUComputePipeline;
+  bidirectionalAttnMask?: GPUComputePipeline;
+  vitPatchEmbedProj?: GPUComputePipeline;
+};
+export type Mlx4GpuState = {
+  matvecPipe: GPUComputePipeline;
+  group: number;
+};
+export type MlaAttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+  subgroups: boolean;
+};
+export type Llama4AttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+};
+export type Mamba2GpuState = {
+  stepPipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+};
+export type SparseAttnGpuState = {
+  spec: SparseAttn;
+  blockIndexerPipe: GPUComputePipeline;
+  sparseAttnPipe: GPUComputePipeline;
+  indexerProjectPipe?: GPUComputePipeline;
+  indexerParamsBuf?: GPUBuffer;
+  qIndexBuf?: GPUBuffer;
+  kCacheBuf?: GPUBuffer;
+  blockScores: GPUBuffer;
+  selectedBlocks: GPUBuffer;
+  idxParamsBuf: GPUBuffer;
+  attnParamsBuf: GPUBuffer;
+  maxBlocks: number;
+};
+export type GatedResidualGpuState = {
+  spec: GatedResidual;
+  mixPipe: GPUComputePipeline;
+  streamsOut: GPUBuffer;
+  hcMixPipe?: GPUComputePipeline;
+  hcCombinePipe?: GPUComputePipeline;
+  hcMixedOut?: GPUBuffer;
+  hcInjectOut?: GPUBuffer;
+};
+export type NgramPleGpuState = {
+  spec: NgramPle;
+  stepPipe: GPUComputePipeline;
+  convState: GPUBuffer;
+  outBuf: GPUBuffer;
+  paramsBuf: GPUBuffer;
+  pleDim: number;
+  vDim: number;
+  embedDim: number;
+  convKernel: number;
+};
+export type ErgoResidualGpuState = {
+  residualPipe: GPUComputePipeline;
+};
+export type KvQ8AttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+};
+export type KvQ4AttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  quantizePipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+  quantizeParamsBuf: GPUBuffer;
+};
+export type GpuExtensionBindings = {
+  sparseAttn?: {
+    qIndexBuf: Bound;
+    kBlocksBuf: Bound;
+    selectedBuf?: Bound;
+    indexerWeights?: {
+      xbBuf: Bound;
+      qProjBuf: Bound;
+      kProjBuf: Bound;
+      qkNormBuf: Bound;
+      hasQNorm?: boolean;
+      hasKNorm?: boolean;
+    };
+    autoRoute?: boolean;
+    measuredGpuToCpuRatio?: number | null;
+    forceBackend?: "cpu" | "gpu";
+    thresholds?: Partial<SparseAttnGpuThresholds>;
+  };
+  gatedResidual?: { streamsIn: Bound; betaBuf: Bound; mixBuf: Bound; streamsOut?: GPUBuffer };
+  hyperConnections?: {
+    streamsBuf: Bound;
+    hcNormBuf: Bound;
+    hcDownInjectBuf: Bound;
+    hcUpBuf: Bound;
+    hasInject?: boolean;
+    mixedOutBuf?: GPUBuffer;
+    injectOutBuf?: GPUBuffer;
+    streamsOutBuf?: GPUBuffer;
+  };
+  ngramPle?: {
+    pleEmbBuf: Bound;
+    pleKvBuf: Bound;
+    pleConv1dBuf: Bound;
+    pleNormsBuf: Bound;
+    convStateBuf?: GPUBuffer;
+    outBuf?: GPUBuffer;
+  };
+  mamba2?: {
+    bBuf: Bound;
+    cBuf: Bound;
+    dtBuf: Bound;
+    aLogBuf: Bound;
+    skipDBuf: Bound;
+    stateBuf: GPUBuffer;
+    nHeads: number;
+    headDim: number;
+    stateDim: number;
+    nGroups?: number;
+  };
+  rwkv7?: {
+    stateBuf: GPUBuffer;
+    wBuf: Bound;
+    kkBuf: Bound;
+    aBuf: Bound;
+    vBuf: Bound;
+    kTildeBuf: Bound;
+    rBuf: Bound;
+    nHeads: number;
+    headDim: number;
+  };
+  ergoResidual?: { normOutBuf: Bound; gateBuf: Bound; useSigmoid?: boolean };
+  mxfp4?: { blocksBuf: Bound; scalesBuf: Bound; rows: number; cols: number; addResidual?: boolean };
+  mxfp4Interleaved?: { rawBuf: Bound; rows: number; cols: number; expert?: number; baseByteOffset?: number; addResidual?: boolean };
+  mlx4?: { wBuf: Bound; scalesBuf: Bound; biasesBuf: Bound; rows: number; cols: number };
+  kvQ8Attn?: { kQuantsBuf: Bound; kScalesBuf: Bound; vQuantsBuf: Bound; vScalesBuf: Bound };
+  kvQ4Attn?: {
+    kQuantsBuf: Bound;
+    kScalesBuf: Bound;
+    vQuantsBuf: Bound;
+    vScalesBuf: Bound;
+    kSrcBuf?: Bound;
+    vSrcBuf?: Bound;
+  };
+  mlaAttn?: {
+    qAbsBuf: Bound;
+    qRopeBuf: Bound;
+    kvCacheBuf: Bound;
+    latentOutBuf: GPUBuffer;
+    nHeads: number;
+    kvLoraRank: number;
+    qkRopeHeadDim: number;
+    qkHeadDim: number;
+  };
+  llama4Attn?: {
+    kCacheBuf: Bound;
+    vCacheBuf: Bound;
+    chunkSize: number;
+    isNope: boolean;
+    floorScale?: number;
+    attnScale?: number;
+  };
+};
+export type LazyExtensionFallback = {
+  readonly chunk: ExtensionChunkName;
+  readonly reason: string;
+  readonly userMessage: string;
+  readonly fallback: "cpu";
+};
+export type GpuExtensionsState = {
+  families?: ShaderFamily[];
+  sparseAttn?: SparseAttnGpuState;
+  gatedResidual?: GatedResidualGpuState;
+  ergoResidual?: ErgoResidualGpuState;
+  mxfp4?: Mxfp4GpuState;
+  mlx4?: Mlx4GpuState;
+  kvQ8Attn?: KvQ8AttnGpuState;
+  kvQ4Attn?: KvQ4AttnGpuState;
+  mlaAttn?: MlaAttnGpuState;
+  llama4Attn?: Llama4AttnGpuState;
+  ngramPle?: NgramPleGpuState;
+  mamba2?: Mamba2GpuState;
+  extended?: ExtendedShadersGpuState;
+  lazyFallbacks?: readonly LazyExtensionFallback[];
+  bindings?: GpuExtensionBindings;
+};
+export type Timed = [TensorName, GPUBuffer, GPUBuffer | null, boolean?, Quantizing?];
+export type Block = {
+  norm: GPUComputePipeline;
+  headNorm: GPUComputePipeline;
+  add: GPUComputePipeline;
+  rope: GPUComputePipeline;
+  activation: GPUComputePipeline;
+  quantize: GPUComputePipeline;
+  normAdd: GPUComputePipeline | null;
+  x: GPUBuffer;
+  xb: GPUBuffer;
+  q: GPUBuffer;
+  k: GPUBuffer;
+  v: GPUBuffer;
+  gate: GPUBuffer;
+  up: GPUBuffer | null;
+  ffnInput: GPUBuffer;
+  xq: GPUBuffer;
+  xs: GPUBuffer;
+  angles: GPUBuffer;
+  anglesLocal: GPUBuffer | null;
+  step: GPUBuffer;
+  readback: GPUBuffer;
+  rows: Float32Array<ArrayBuffer>;
+  turns: Float32Array<ArrayBuffer>;
+  turnsLocal: Float32Array<ArrayBuffer> | null;
+  angleHeads: [number, number];
+  ropeOf(l: number): GPUBuffer;
+  activationGroup: GPUBindGroup;
+  quantizeXb: Quantizing;
+  quantizeHeads: Record<number, Quantizing>;
+  quantizeFfn: Quantizing;
+  quantizeGate: Quantizing;
+  quantizing(from: GPUBuffer, n: number): Quantizing;
+  rotate: { quantize: GPUComputePipeline; unrotate: GPUComputePipeline } | null;
+  ones: GPUBuffer | null;
+  perLayer: { rows: GPUBuffer; projected: GPUBuffer; inputs: GPUBuffer; gate: GPUBuffer; stride: number; quantizeStream: Quantizing; quantizeGate: Quantizing;
+    pipeline: GPUComputePipeline; group: GPUBindGroup; project: Product | null } | null;
+  scale: GPUComputePipeline | null;
+  unrotateRows: Quantizing | null;
+  embedRows: GPUComputePipeline | null;
+  ids: GPUBuffer | null;
+  embedGroups: GPUBindGroup[] | null;
+  positionsBias: Added | undefined;
+  layers: Layer[] | null;
+  cache: Kept | null;
+  kinds: Partial<Record<LayerKind, KindBlock>>;
+  states: State[];
+  stateBytes: number;
+  products: Timed[];
+  moe?: MoeGpuState;
+  extensions?: GpuExtensionsState;
+  batchLogits?: BatchLogitsState;
+};
+
+export type Attention = { name: string; pipeline: GPUComputePipeline; shape: FlashShape; pipelines: Record<number, GPUComputePipeline> };
+export type Tiled = PromptForm & { pipeline: GPUComputePipeline; blockPipelines: Partial<Record<BlockPacking, GPUComputePipeline>>; remembered?: boolean };
+export type Forms = { attention: Attention; form: Tiled | null; tried: Tried[] };
+
+export type Candidate = { name: string; dp4a: boolean; subgroups: boolean; normApart?: boolean };
+export type TokenForm = Candidate & { pipes: { [key: string]: GPUComputePipeline }; steps?: { cache: Kept | null; lists: Map<string, Pass[]> } };
+export type Uniforms = {
+  embed: GPUBuffer[];
+  down: Record<number, GPUBuffer>;
+  gateUp: GPUBuffer[];
+  norm: GPUBuffer[];
+  final: GPUBuffer;
+  classifier: GPUBuffer[];
+  quantizeGate: Record<number, GPUBuffer>;
+  quantizeNormed: GPUBuffer;
+  biases?: { [name: string]: GPUBuffer }[];
+  positions?: GPUBuffer;
+  take?: GPUBuffer;
+  columns?: GPUBuffer[];
+  hidden: Record<number, GPUBuffer>;
+  softcap?: GPUBuffer;
+  scales?: GPUBuffer[];
+  rotate?: Record<number, GPUBuffer>;
+};
+export type PerLayerToken = { rows: GPUBuffer; projected: GPUBuffer; inputs: GPUBuffer; gate: GPUBuffer; width: number; stride: number;
+  u: { project: GPUBuffer; gate: GPUBuffer; back: GPUBuffer; norm: GPUBuffer; quantize: GPUBuffer; size: GPUBuffer } };
+export type TokenBuffers = {
+  embed: GPUComputePipeline;
+  sample: GPUComputePipeline;
+  most: number;
+  vocab: number;
+  h: GPUBuffer;
+  q: GPUBuffer;
+  att: GPUBuffer;
+  gate: GPUBuffer;
+  up: GPUBuffer | null;
+  logits: GPUBuffer;
+  probs: GPUBuffer;
+  order: GPUBuffer;
+  state: GPUBuffer;
+  chosen: GPUBuffer;
+  randoms: GPUBuffer;
+  step: GPUBuffer;
+  settings: GPUBuffer;
+  xq: GPUBuffer;
+  xs: GPUBuffer;
+  xb: GPUBuffer;
+  readback: GPUBuffer;
+  u: Uniforms;
+  take: GPUComputePipeline | null;
+  columns: GPUComputePipeline | null;
+  picked: GPUBuffer | null;
+  kinds: Partial<Record<LayerKind, Steps>>;
+  softcap: GPUComputePipeline | null;
+  perLayer: PerLayerToken | null;
+};
+
+export type Sized = { shape: FlashVecShape; pipeline?: GPUComputePipeline; reduce?: GPUComputePipeline };
+export type Vec = { name: string; tiles?: undefined; shape: FlashVecShape; sizes: Record<number, Sized> };
+export type Tiles = { name: string; tiles: true; shape?: undefined; pipeline: GPUComputePipeline; reduce?: undefined };
+export type TokenAttention = Vec | Tiles;
+export type TokenAttentionChosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number, kvHeads?: number, sinkOffset?: number) => GPUBuffer) | undefined };
+export type TokenChoice = { form: TokenForm | null; ms: number | undefined; forms: Tried[] | null };
 // what is caught, as it is read: an Error's message, and within()'s late
 // (T479: what a caught value says, as the worker tells it: its message, else the value itself)
 const whyOf = (error: unknown) => errorMessage(error);
@@ -144,6 +607,7 @@ const widestHead = (plan: Pick<Started, "headSize" | "shapes">) => Math.max(plan
 let model: Model | null = null;
 let detachUncapturedError: (() => void) | null = null;
 let stopping = false;  // a stop was asked: start() ends at its next step
+registerStoppingReader(() => stopping);
 let lost: string | null = null;  // why the device was lost, once it is
 // a stop was asked (start.ts's stop(): the worker ends at once, or start() does at its next step)
 function stopAsked() {

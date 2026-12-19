@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -46,7 +46,7 @@ __all__: Final[tuple[str, ...]] = (
 def _require_mapping(value: Any, label: str) -> Mapping[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError(f"{label} must be a mapping, got {type(value).__name__}")
-    return value
+    return cast(Mapping[str, Any], value)
 
 
 def _strict_int(value: Any, label: str, *, min_value: int | None = None, max_value: int | None = None) -> int:
@@ -74,7 +74,7 @@ def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any
 
 def _to_finite_f32(raw: Any, name: str) -> Float32Array:
     if raw is None or isinstance(raw, (str, bytes, bytearray, Mapping)):
-        raise ValueError(f"RWKV-7 tensor {name!r} is not a numeric array (got {type(raw).__name__})")
+        raise ValueError(f"RWKV-7 tensor {name!r} is not a numeric array (got {type(cast(object, raw)).__name__})")
     try:
         arr_raw = np.asarray(raw)
     except (TypeError, ValueError) as exc:
@@ -166,7 +166,8 @@ def convert_rwkv7_layer_weights(
     """Convert one RWKV-7 (Goose) layer's Time-Mixing and Channel-Mixing weights into canonical float32 arrays."""
     _require_mapping(tensors, "tensors")
     _require_mapping(rwkv_cfg, "rwkv_cfg")
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int):
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int):
         raise TypeError(f"layer_idx must be int, got {type(layer_idx).__name__}")
     if layer_idx < 0:
         raise ValueError(f"layer_idx must be non-negative, got {layer_idx}")

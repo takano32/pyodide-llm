@@ -214,6 +214,96 @@ def format_usage(prompt_tokens: int = 0, completion_tokens: int = 0) -> dict[str
     }
 
 
+def _normalize_chat_message(idx: int, raw_msg: object) -> ChatMessage:
+    if not isinstance(raw_msg, dict):
+        raise OpenAICompatError(f"messages[{idx}] must be an object", param="messages")
+    msg = cast(dict[str, object], raw_msg)
+    role = msg.get("role")
+    if not isinstance(role, str) or role not in VALID_ROLES:
+        raise OpenAICompatError(f"messages[{idx}].role must be one of {sorted(VALID_ROLES)}", param="messages")
+    raw_tool_calls = msg.get("tool_calls")
+    normalized_tool_calls: list[dict[str, Any]] = []
+    if raw_tool_calls is not None:
+        if role != "assistant":
+            raise OpenAICompatError(f"messages[{idx}].tool_calls is only valid for assistant messages", param="messages")
+        if not isinstance(raw_tool_calls, list) or not raw_tool_calls:
+            raise OpenAICompatError(f"messages[{idx}].tool_calls must be a non-empty list", param="messages")
+        normalized_tool_calls.extend(
+            _validate_tool_call(tc, param="messages") for tc in cast(list[object], raw_tool_calls)
+        )
+    tool_call_id = msg.get("tool_call_id")
+    if tool_call_id is not None and (not isinstance(tool_call_id, str) or not tool_call_id.strip()):
+        raise OpenAICompatError(f"messages[{idx}].tool_call_id must be a non-empty string", param="messages")
+    content = _extract_text_content(
+        msg.get("content"),
+        index=idx,
+        allow_none=(role == "assistant" and bool(normalized_tool_calls)),
+    )
+    name = msg.get("name")
+    if name is not None and not isinstance(name, str):
+        raise OpenAICompatError(f"messages[{idx}].name must be a string", param="messages")
+    return ChatMessage(
+        role=role,
+        content=content,
+        name=name,
+        tool_call_id=tool_call_id,
+        tool_calls=tuple(normalized_tool_calls),
+    )
+
+
+def _normalize_stream_options(payload: dict[str, Any], stream_raw: bool) -> bool:
+    stream_options_raw = payload.get("stream_options")
+    if stream_options_raw is None:
+        return False
+    if not isinstance(stream_options_raw, dict):
+        raise OpenAICompatError("'stream_options' must be an object", param="stream_options")
+    so = cast(dict[str, object], stream_options_raw)
+    inc_raw = so.get("include_usage", False)
+    if not isinstance(inc_raw, bool):
+        raise OpenAICompatError("'stream_options.include_usage' must be a boolean", param="stream_options")
+    if inc_raw and not stream_raw:
+        raise OpenAICompatError(
+            "'stream_options.include_usage' requires 'stream' to be true",
+            param="stream_options",
+        )
+    return inc_raw
+
+
+def _normalize_stop_list(stop_raw: Any) -> tuple[str, ...]:
+    if stop_raw is None:
+        return ()
+    if isinstance(stop_raw, str):
+        return (stop_raw,) if stop_raw else ()
+    if isinstance(stop_raw, list):
+        stop_list: list[str] = []
+        for s in cast(list[object], stop_raw):
+            if not isinstance(s, str):
+                raise OpenAICompatError("'stop' items must be strings", param="stop")
+            if s:
+                stop_list.append(s)
+        return tuple(stop_list)
+    raise OpenAICompatError("'stop' must be a string or list of strings", param="stop")
+
+
+def _normalize_logit_bias_map(logit_bias_raw: Any) -> dict[str, float]:
+    if logit_bias_raw is None:
+        return {}
+    if not isinstance(logit_bias_raw, dict):
+        raise OpenAICompatError("'logit_bias' must be an object", param="logit_bias")
+    logit_bias: dict[str, float] = {}
+    for k, v in cast(dict[object, object], logit_bias_raw).items():
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise OpenAICompatError("'logit_bias' values must be numbers", param="logit_bias")
+        fv = float(v)
+        if not math.isfinite(fv) or fv < -100.0 or fv > 100.0:
+            raise OpenAICompatError(
+                "'logit_bias' values must be finite numbers between -100 and 100",
+                param="logit_bias",
+            )
+        logit_bias[str(k)] = fv
+    return logit_bias
+
+
 def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     """Validate and normalize an OpenAI chat.completions.create() payload."""
     if not isinstance(cast(object, payload), dict):
@@ -222,60 +312,7 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     raw_messages = payload.get("messages")
     if not isinstance(raw_messages, list) or not raw_messages:
         raise OpenAICompatError("'messages' must be a non-empty list", param="messages")
-
-    messages: list[ChatMessage] = []
-    for idx, raw_msg in enumerate(cast(list[object], raw_messages)):
-        if not isinstance(raw_msg, dict):
-            raise OpenAICompatError(f"messages[{idx}] must be an object", param="messages")
-        msg = cast(dict[str, object], raw_msg)
-        role = msg.get("role")
-        if not isinstance(role, str) or role not in VALID_ROLES:
-            raise OpenAICompatError(
-                f"messages[{idx}].role must be one of {sorted(VALID_ROLES)}",
-                param="messages",
-            )
-        raw_tool_calls = msg.get("tool_calls")
-        normalized_tool_calls: list[dict[str, Any]] = []
-        if raw_tool_calls is not None:
-            if role != "assistant":
-                raise OpenAICompatError(
-                    f"messages[{idx}].tool_calls is only valid for assistant messages",
-                    param="messages",
-                )
-            if not isinstance(raw_tool_calls, list) or not raw_tool_calls:
-                raise OpenAICompatError(
-                    f"messages[{idx}].tool_calls must be a non-empty list",
-                    param="messages",
-                )
-            normalized_tool_calls.extend(
-                _validate_tool_call(tc, param="messages")
-                for tc in cast(list[object], raw_tool_calls)
-            )
-
-        tool_call_id = msg.get("tool_call_id")
-        if tool_call_id is not None and (not isinstance(tool_call_id, str) or not tool_call_id.strip()):
-            raise OpenAICompatError(
-                f"messages[{idx}].tool_call_id must be a non-empty string",
-                param="messages",
-            )
-
-        content = _extract_text_content(
-            msg.get("content"),
-            index=idx,
-            allow_none=(role == "assistant" and bool(normalized_tool_calls)),
-        )
-        name = msg.get("name")
-        if name is not None and not isinstance(name, str):
-            raise OpenAICompatError(f"messages[{idx}].name must be a string", param="messages")
-        messages.append(
-            ChatMessage(
-                role=role,
-                content=content,
-                name=name,
-                tool_call_id=tool_call_id,
-                tool_calls=tuple(normalized_tool_calls),
-            )
-        )
+    messages = [_normalize_chat_message(idx, raw_msg) for idx, raw_msg in enumerate(cast(list[object], raw_messages))]
 
     model = payload.get("model")
     if model is None:
@@ -283,23 +320,13 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     elif not isinstance(model, str) or not model.strip():
         raise OpenAICompatError("'model' must be a non-empty string", param="model")
 
-    temperature = _as_float_in_range(
-        payload.get("temperature"), name="temperature", low=0.0, high=2.0, default=0.7
-    )
+    temperature = _as_float_in_range(payload.get("temperature"), name="temperature", low=0.0, high=2.0, default=0.7)
     top_p = _as_float_in_range(payload.get("top_p"), name="top_p", low=0.0, high=1.0, default=0.9)
     presence_penalty = _as_float_in_range(
-        payload.get("presence_penalty"),
-        name="presence_penalty",
-        low=-2.0,
-        high=2.0,
-        default=0.0,
+        payload.get("presence_penalty"), name="presence_penalty", low=-2.0, high=2.0, default=0.0
     )
     frequency_penalty = _as_float_in_range(
-        payload.get("frequency_penalty"),
-        name="frequency_penalty",
-        low=-2.0,
-        high=2.0,
-        default=0.0,
+        payload.get("frequency_penalty"), name="frequency_penalty", low=-2.0, high=2.0, default=0.0
     )
 
     max_tokens_raw = payload.get("max_completion_tokens")
@@ -310,68 +337,20 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     max_tokens: int | None = None
     if max_tokens_raw is not None:
         if isinstance(max_tokens_raw, bool) or not isinstance(max_tokens_raw, int) or max_tokens_raw < 1:
-            raise OpenAICompatError(
-                f"'{max_tokens_param}' must be a positive integer",
-                param=max_tokens_param,
-            )
+            raise OpenAICompatError(f"'{max_tokens_param}' must be a positive integer", param=max_tokens_param)
         max_tokens = max_tokens_raw
 
     stream_raw = payload.get("stream", False)
     if not isinstance(stream_raw, bool):
         raise OpenAICompatError("'stream' must be a boolean", param="stream")
-
-    include_usage = False
-    stream_options_raw = payload.get("stream_options")
-    if stream_options_raw is not None:
-        if not isinstance(stream_options_raw, dict):
-            raise OpenAICompatError("'stream_options' must be an object", param="stream_options")
-        so = cast(dict[str, object], stream_options_raw)
-        inc_raw = so.get("include_usage", False)
-        if not isinstance(inc_raw, bool):
-            raise OpenAICompatError(
-                "'stream_options.include_usage' must be a boolean",
-                param="stream_options",
-            )
-        if inc_raw and not stream_raw:
-            raise OpenAICompatError(
-                "'stream_options.include_usage' requires 'stream' to be true",
-                param="stream_options",
-            )
-        include_usage = inc_raw
-
-    stop_raw = payload.get("stop")
-    stop_list: list[str] = []
-    if isinstance(stop_raw, str):
-        if stop_raw:
-            stop_list.append(stop_raw)
-    elif isinstance(stop_raw, list):
-        for s in cast(list[object], stop_raw):
-            if not isinstance(s, str):
-                raise OpenAICompatError("'stop' items must be strings", param="stop")
-            if s:
-                stop_list.append(s)
-    elif stop_raw is not None:
-        raise OpenAICompatError("'stop' must be a string or list of strings", param="stop")
+    include_usage = _normalize_stream_options(payload, stream_raw)
+    stop_tuple = _normalize_stop_list(payload.get("stop"))
 
     seed_raw = payload.get("seed")
     if seed_raw is not None and (isinstance(seed_raw, bool) or not isinstance(seed_raw, int)):
         raise OpenAICompatError("'seed' must be an integer", param="seed")
 
-    logit_bias_raw = payload.get("logit_bias")
-    logit_bias: dict[str, float] = {}
-    if logit_bias_raw is not None:
-        if not isinstance(logit_bias_raw, dict):
-            raise OpenAICompatError("'logit_bias' must be an object", param="logit_bias")
-        for k, v in cast(dict[object, object], logit_bias_raw).items():
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
-                raise OpenAICompatError("'logit_bias' values must be numbers", param="logit_bias")
-            fv = float(v)
-            if not math.isfinite(fv) or fv < -100.0 or fv > 100.0:
-                raise OpenAICompatError(
-                    "'logit_bias' values must be finite numbers between -100 and 100",
-                    param="logit_bias",
-                )
-            logit_bias[str(k)] = fv
+    logit_bias = _normalize_logit_bias_map(payload.get("logit_bias"))
 
     return ChatCompletionRequest(
         model=model,
@@ -381,7 +360,7 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
         max_tokens=max_tokens,
         stream=stream_raw,
         include_usage=include_usage,
-        stop=tuple(stop_list),
+        stop=stop_tuple,
         seed=seed_raw,
         presence_penalty=presence_penalty,
         frequency_penalty=frequency_penalty,

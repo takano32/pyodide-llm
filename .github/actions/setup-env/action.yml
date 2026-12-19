@@ -1,0 +1,76 @@
+name: Set up Python and Node environment
+description: >-
+  Shared composite action for pyodide-llm workflows (T3154.3.1): sets up Python
+  (with pip cache), Node.js (.nvmrc with npm cache), installs unpinned/latest
+  pip packages safely via env, optionally generates Python facts, and runs
+  cache-aware npm ci.
+inputs:
+  python:
+    description: 'Python version to install (empty string to skip setup-python)'
+    required: false
+    default: '3.14'
+  node:
+    description: 'Whether to set up Node.js from .nvmrc'
+    required: false
+    default: 'true'
+  npm:
+    description: 'Whether to run npm ci when node_modules is missing or uncached'
+    required: false
+    default: 'false'
+  npm-cache-hit:
+    description: 'Cache-hit output from actions/cache for node_modules'
+    required: false
+    default: 'false'
+  pip:
+    description: 'Space-separated pip packages or flags to install (empty to skip)'
+    required: false
+    default: ''
+  python-facts:
+    description: 'Whether to run scripts/python_facts.py after Python setup'
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      if: inputs.python != ''
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python }}
+        cache: pip
+        cache-dependency-path: pyproject.toml
+
+    - name: Set up Node
+      if: inputs.node == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: '.nvmrc'
+        cache: npm
+
+    - name: Install Python packages
+      if: inputs.pip != ''
+      shell: bash
+      env:
+        PIP_DISABLE_PIP_VERSION_CHECK: '1'
+        PIP_PACKAGES: ${{ inputs.pip }}
+      run: |
+        set -euo pipefail
+        set -f
+        # shellcheck disable=SC2086
+        python3 -m pip install --quiet --no-input $PIP_PACKAGES
+
+    - name: Generate Python facts
+      if: inputs.python-facts == 'true'
+      shell: bash
+      run: python3 scripts/python_facts.py
+
+    - name: Install Node dependencies
+      if: inputs.npm == 'true'
+      shell: bash
+      env:
+        NPM_CACHE_HIT: ${{ inputs.npm-cache-hit }}
+      run: |
+        set -euo pipefail
+        if [ "$NPM_CACHE_HIT" != "true" ] || [ ! -d node_modules ]; then
+          npm ci --prefer-offline --no-audit --no-fund
+        fi

@@ -1,13 +1,13 @@
 # scripts/quantize.py writes an int8 checkpoint; llm.py must read back what it wrote.
 import struct
-import subprocess
-import sys
 
 import numpy as np
 import pytest
-from conftest import ROOT, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
+from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from llm import Llama, group32, kind_of, tensor_rows
 from test_layout import ORDER
+
+from scripts.quantize import main as quantize_main
 
 MATRICES = ["token_embedding_table", "wq", "wk", "wv", "wo", "w1", "w2", "w3"]
 NORMS = ["rms_att_weight", "rms_ffn_weight", "rms_final_weight"]
@@ -17,7 +17,7 @@ def quantized(tmp_path, **overrides):
     config, weights = synthetic_weights(**overrides)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(pack_checkpoint(config, weights))
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
+    assert quantize_main([str(source), str(target)]) == 0
     tokenizer = pack_tokenizer(tiny_vocab(config["vocab_size"]))
     return config, weights, Llama(target.read_bytes(), tokenizer, dtype="int8"), target
 

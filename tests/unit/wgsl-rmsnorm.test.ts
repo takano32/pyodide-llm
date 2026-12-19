@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const WGSL_PATH = resolve(process.cwd(), "src/runtime/shaders/wgsl/rmsnorm.wgsl");
 const SOURCE = readFileSync(WGSL_PATH, "utf8");
@@ -37,7 +38,7 @@ describe("rmsnorm.wgsl module integrity, exports, and syntax", () => {
     expect(SOURCE.startsWith("// @module rmsnorm")).toBe(true);
     expect(SOURCE).toContain("// @wesl 0.1");
     expect(SOURCE).toContain("// @exports partial, wg_reduce_sum_64, rms_inv_scale");
-    expect(WGSL_MODULES.rmsnorm.trim()).toBe(SOURCE.trim());
+    expect(WGSL_MODULES.rmsnorm.trim()).toBe(minifyWgsl(SOURCE));
     expect(checkBalancedDelimiters(SOURCE)).toEqual({ ok: true });
     // Baseline WebGPU compatibility: no optional extensions (f16, subgroups)
     expect(SOURCE).not.toMatch(/^\s*enable\s+/m);

@@ -1,5 +1,5 @@
 // src/page/composer.ts (T355): the text field and the round button: what is sent to the worker, and the stop.
-import { filled } from "../models.ts";
+import { filled } from "../models/filled.ts";
 import { $, $el, files, fit, prompt, run, select } from "./dom.ts";
 import { fromTemplate, longest, model, takesPrompts } from "./model.ts";
 import { answer, answerBegan, generating, idle } from "./answer.ts";

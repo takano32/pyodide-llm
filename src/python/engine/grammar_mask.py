@@ -3,15 +3,34 @@ and bounded state-mask cache for fast <5ms/tok grammar logit-mask generation on 
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Sequence
+from typing import Any, Protocol, TypeVar, cast
 
 import numpy as np
+from numpy.typing import NDArray
 
-if TYPE_CHECKING:
-    from engine.grammar import GrammarState, JsonSchemaGrammar
+
+class GrammarStateLike(Protocol):
+    """Minimal immutable grammar state interface required for logit-mask evaluation."""
+
+    def is_complete(self) -> bool: ...
+    def is_dead(self) -> bool: ...
+    def __hash__(self) -> int: ...
+
+
+_StateT = TypeVar("_StateT", bound=GrammarStateLike)
+
+
+class GrammarLike(Protocol[_StateT]):
+    """Minimal incremental grammar interface required by ``allowed_token_mask``."""
+
+    def _is_pure_string_body(self, state: _StateT) -> int | None: ...
+    def advance_char(self, state: _StateT, ch: str) -> _StateT: ...
+    def advance_text(self, state: _StateT, text: str) -> _StateT: ...
+    def allowed_first_chars(self, state: _StateT) -> frozenset[str] | None: ...
 
 _MASK_CACHE_LIMIT = 256
+_PURE_STRING_BODY_ATTR = "_is_pure_string_body"
 
 
 class VocabIndex:
@@ -31,7 +50,7 @@ class VocabIndex:
         # (excludes tokens with raw control chars < 0x20 before any closing quote).
         self.string_body_special_tokens: list[tuple[int, str]] = []
         self.token_lengths = np.zeros(self.size, dtype=np.int32)
-        self._mask_cache: OrderedDict[tuple[int, GrammarState, int | None], np.ndarray] = OrderedDict()
+        self._mask_cache: OrderedDict[tuple[int, GrammarStateLike, int | None], NDArray[Any]] = OrderedDict()
 
         for tid, text in enumerate(self.vocab):
             if not text:
@@ -86,18 +105,30 @@ class VocabIndex:
     def clear_cache(self) -> None:
         self._mask_cache.clear()
 
+    def get_cached_mask(self, key: tuple[int, GrammarStateLike, int | None]) -> NDArray[Any] | None:
+        cached = self._mask_cache.get(key)
+        if cached is not None:
+            self._mask_cache.move_to_end(key)
+        return cached
+
+    def put_cached_mask(self, key: tuple[int, GrammarStateLike, int | None], mask: NDArray[Any]) -> None:
+        self._mask_cache[key] = mask
+        if len(self._mask_cache) > _MASK_CACHE_LIMIT:
+            self._mask_cache.popitem(last=False)
+
 
 def _eval_bool_mask(
-    grammar: JsonSchemaGrammar,
-    state: GrammarState,
+    grammar: GrammarLike[_StateT],
+    state: _StateT,
     index: VocabIndex,
     eos: int | None,
-) -> np.ndarray:
+) -> NDArray[Any]:
     mask = np.zeros(index.size, dtype=np.bool_)
     if state.is_complete() and eos is not None and 0 <= eos < index.size:
         mask[eos] = True
 
-    remaining_str = grammar._is_pure_string_body(state)
+    pure_str_fn = cast(Callable[[_StateT], int | None], getattr(grammar, _PURE_STRING_BODY_ATTR))
+    remaining_str = pure_str_fn(state)
     if remaining_str is not None:
         if remaining_str == -1:
             mask |= index.safe_string_mask
@@ -167,14 +198,14 @@ def _eval_bool_mask(
 
 
 def allowed_token_mask(
-    grammar: JsonSchemaGrammar,
-    state: GrammarState,
+    grammar: GrammarLike[_StateT],
+    state: _StateT,
     vocab: VocabIndex | Sequence[str],
     *,
     eos_token_id: int | None = None,
     as_additive: bool = False,
     use_cache: bool = True,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Build a token mask for the current grammar state.
 
     Returns:
@@ -185,19 +216,14 @@ def allowed_token_mask(
     eos = index.eos_token_id if eos_token_id is None else eos_token_id
 
     cache_key = (id(grammar), state, eos)
-    mask: np.ndarray | None = None
+    mask: NDArray[Any] | None = None
     if use_cache:
-        cached = index._mask_cache.get(cache_key)
-        if cached is not None:
-            index._mask_cache.move_to_end(cache_key)
-            mask = cached
+        mask = index.get_cached_mask(cache_key)
 
     if mask is None:
         mask = _eval_bool_mask(grammar, state, index, eos)
         if use_cache:
-            index._mask_cache[cache_key] = mask
-            if len(index._mask_cache) > _MASK_CACHE_LIMIT:
-                index._mask_cache.popitem(last=False)
+            index.put_cached_mask(cache_key, mask)
 
     if as_additive:
         out = np.full(index.size, -np.inf, dtype=np.float32)

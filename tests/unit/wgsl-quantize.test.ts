@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { wgslConst, wgslFn } from "../../src/runtime/shaders/common.ts";
 import { WGSL_MODULES } from "../../src/runtime/shaders/wgsl-bundle.ts";
+import { minifyWgsl } from "./wgsl-minify-helper.ts";
 
 const QUANTIZE_WGSL_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -39,7 +40,7 @@ describe("wgsl/quantize.wgsl Dawn/naga compatibility and contract audit", () => 
   const codeOnly = source.replace(/\/\/[^\n]*/g, "");
 
   it("matches WGSL_MODULES.quantize and declares valid WESL headers without optional extensions", () => {
-    expect(source.trim()).toBe(WGSL_MODULES.quantize.trim());
+    expect(minifyWgsl(source)).toBe(WGSL_MODULES.quantize.trim());
     expect(source).toContain("// @module quantize");
     expect(source).toContain("// @exports FLOAT_MAGNITUDE, packed, scale_word, widened_six");
     expect(codeOnly).not.toContain("enable f16");

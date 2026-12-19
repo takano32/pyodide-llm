@@ -115,20 +115,15 @@ export function validateWorkgroupSizeLimits(
   const size = parseWorkgroupSize(code, constants);
   if (!size || !limits) return size;
   const prefix = label ? `WGSL "${label}"` : "WGSL shader";
-  if (typeof limits.maxComputeWorkgroupSizeX === "number" && size.x > limits.maxComputeWorkgroupSizeX) {
-    throw new Error(
-      `${prefix}: workgroup_size.x (${size.x}) exceeds device maxComputeWorkgroupSizeX (${limits.maxComputeWorkgroupSizeX})`,
-    );
-  }
-  if (typeof limits.maxComputeWorkgroupSizeY === "number" && size.y > limits.maxComputeWorkgroupSizeY) {
-    throw new Error(
-      `${prefix}: workgroup_size.y (${size.y}) exceeds device maxComputeWorkgroupSizeY (${limits.maxComputeWorkgroupSizeY})`,
-    );
-  }
-  if (typeof limits.maxComputeWorkgroupSizeZ === "number" && size.z > limits.maxComputeWorkgroupSizeZ) {
-    throw new Error(
-      `${prefix}: workgroup_size.z (${size.z}) exceeds device maxComputeWorkgroupSizeZ (${limits.maxComputeWorkgroupSizeZ})`,
-    );
+  const dimChecks: readonly (readonly ["x" | "y" | "z", number, number | undefined, string])[] = [
+    ["x", size.x, limits.maxComputeWorkgroupSizeX, "maxComputeWorkgroupSizeX"],
+    ["y", size.y, limits.maxComputeWorkgroupSizeY, "maxComputeWorkgroupSizeY"],
+    ["z", size.z, limits.maxComputeWorkgroupSizeZ, "maxComputeWorkgroupSizeZ"],
+  ];
+  for (const [axis, actual, limit, key] of dimChecks) {
+    if (typeof limit === "number" && actual > limit) {
+      throw new Error(`${prefix}: workgroup_size.${axis} (${actual}) exceeds device ${key} (${limit})`);
+    }
   }
   if (
     typeof limits.maxComputeInvocationsPerWorkgroup === "number" &&
@@ -663,4 +658,73 @@ export function bindGroupCacheFor(device: GPUDevice): GpuBindGroupCache {
     deviceBindGroupCaches.set(device, cache);
   }
   return cache;
+}
+
+// T969.3 / T3162.2.2: shared minimal local GPU-head sanity check helpers (Python SSOT is src/python/engine/sampler.py)
+export function gpuCheckArgmax(logits: ArrayLike<number>): number {
+  let best = -Infinity, first = 0;
+  for (let i = 0; i < logits.length; i++) if (logits[i] > best) [best, first] = [logits[i], i];
+  return first;
+}
+
+export function gpuCheckFinite<L extends ArrayLike<number>>(logits: L): L {
+  let best = -Infinity;
+  for (let i = 0; i < logits.length; i++) {
+    if (Number.isNaN(logits[i])) best = NaN;
+    else if (logits[i] > best) best = logits[i];
+  }
+  if (!Number.isFinite(best)) throw new Error(`the largest logit is ${best}: non-finite logits (T195)`);
+  return logits;
+}
+
+export function gpuCheckPenalize(logits: Float32Array, history: readonly number[], penalty: number, presence = 0, written = Infinity): void {
+  if (penalty === 1 && !(presence > 0)) return;
+  const f = Math.fround, p = f(penalty), less = presence > 0 ? f(presence) : 0;
+  const win = history.slice(-64), sampled = new Set(written > 0 ? win.slice(-Math.min(written, 64)) : []);
+  for (const token of new Set(win)) {
+    if (!Number.isInteger(token) || token < 0 || token >= logits.length) continue;
+    const v = logits[token];
+    logits[token] = f((penalty === 1 ? v : v > 0 ? f(v / p) : f(v * p)) - (sampled.has(token) ? less : 0));
+  }
+}
+
+export function gpuCheckWalk(logits: ArrayLike<number>, temperature: number, topp: number, topk = 0, minp = 0) {
+  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error(`gpuCheckWalk: invalid temperature (${temperature})`);
+  const f = Math.fround, best = logits[gpuCheckArgmax(gpuCheckFinite(logits))];
+  const nucleus = topp > 0 && topp < 1, lowest = nucleus ? f(best - f(f(temperature) * f(16.118095))) : -3.4028234663852886e38, inv = f(1 / f(temperature));
+  const probs: number[] = [], index: number[] = [];
+  for (let i = 0; i < logits.length; i++) if (logits[i] >= lowest) { probs.push(f(f(logits[i] - best) * inv)); index.push(i); }
+  const simd = probs.length - (probs.length % 4);
+  for (let k = 0; k < probs.length; k++) probs[k] = probs[k] < -87 ? (k < simd ? f(Math.exp(-87)) : 0) : f(Math.exp(probs[k]));
+  let total = 0, top = 0;
+  for (const p of probs) { total += p; top = Math.max(top, p); }
+  const cmp = (a: number, b: number) => probs[b] - probs[a] || index[a] - index[b];
+  let order = probs.map((_, k) => k);
+  const narrowed = topk > 0 && topk < probs.length;
+  if (narrowed) { order = order.sort(cmp).slice(0, topk); total = order.reduce((s, k) => s + probs[k], 0); }
+  const least = minp > 0 ? f(Math.min(f(minp), 1) * top) : 0;
+  let last = order.length - 1;
+  if (nucleus || narrowed) {
+    const cutoff = nucleus ? Math.min(((1 - f(topp)) / (order.length > 1 ? order.length - 1 : 1)) * total, top) : 0;
+    order = order.filter((k) => probs[k] >= cutoff && probs[k] >= least).sort(cmp);
+    const limit = nucleus ? f(topp) * total : Infinity;
+    let s = 0;
+    last = order.length - 1;
+    for (let k = 0; k < order.length; k++) { s += probs[order[k]]; if (s >= limit) { last = k; break; } }
+  } else if (minp > 0) {
+    order = order.filter((k) => probs[k] >= least);
+    last = order.length - 1;
+  }
+  const tokens: number[] = [], cumulative: number[] = [];
+  let s = 0;
+  for (let k = 0; k <= last; k++) { s += probs[order[k]]; tokens.push(index[order[k]]); cumulative.push(s); }
+  return { tokens, cumulative, mass: s };
+}
+
+export function gpuCheckSample(logits: ArrayLike<number>, temperature: number, topp: number, random: number, topk = 0, minp = 0): number {
+  if (temperature === 0) return gpuCheckArgmax(gpuCheckFinite(logits));
+  const { tokens, cumulative, mass } = gpuCheckWalk(logits, temperature, topp, topk, minp);
+  const goal = random * mass;
+  for (let k = 0; k < tokens.length; k++) if (cumulative[k] > goal) return tokens[k];
+  return tokens[tokens.length - 1];
 }

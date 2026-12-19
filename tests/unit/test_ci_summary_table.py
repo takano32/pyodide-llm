@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import subprocess
-import sys
 from pathlib import Path
 
 from scripts.ci_summary_table import (
     extract_highlight_metrics,
     extract_markdown_tables,
     format_summary_markdown,
+)
+from scripts.ci_summary_table import (
+    main as ci_summary_main,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -64,10 +65,8 @@ def test_cli_appends_summary_file(tmp_path: Path) -> None:
     log = tmp_path / "run.log"
     out = tmp_path / "summary.md"
     log.write_text("| Metric | Val |\n| --- | --- |\n| Speed | 45.0 tok/s |\n", encoding="utf-8")
-    proc = subprocess.run(
+    rc = ci_summary_main(
         [
-            sys.executable,
-            str(REPO_ROOT / "scripts/ci_summary_table.py"),
             "--workflow",
             "Draft",
             "--meta",
@@ -78,12 +77,9 @@ def test_cli_appends_summary_file(tmp_path: Path) -> None:
             str(log),
             "--output",
             str(out),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
+        ]
     )
-    assert proc.returncode == 0
+    assert rc == 0
     written = out.read_text(encoding="utf-8")
     assert "## Draft — Comparison Summary" in written
     assert "| Language | ja |" in written

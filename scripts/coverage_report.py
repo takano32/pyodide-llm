@@ -11,25 +11,27 @@ import json
 import math
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 
 def _validate_coverage_payload(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("coverage JSON root must be an object")
-    files = data.get("files", {})
-    totals = data.get("totals", {})
-    if not isinstance(files, dict):
+    payload = cast(dict[str, Any], data)
+    raw_files = payload.get("files", {})
+    totals = payload.get("totals", {})
+    if not isinstance(raw_files, dict):
         raise ValueError("coverage JSON 'files' field must be an object")
     if not isinstance(totals, dict):
         raise ValueError("coverage JSON 'totals' field must be an object")
+    files = cast(dict[Any, Any], raw_files)
     for path, info in files.items():
         if not isinstance(path, str) or not isinstance(info, dict):
             raise ValueError(f"coverage JSON file entry for {path!r} must be an object")
-        summary = info.get("summary", {})
+        summary = cast(dict[str, Any], info).get("summary", {})
         if not isinstance(summary, dict):
             raise ValueError(f"coverage JSON summary for {path!r} must be an object")
-    return data
+    return payload
 
 
 def _summarize_group(files: dict[str, Any], prefix: str) -> dict[str, float | int]:

@@ -6,7 +6,7 @@
  * - invalid MIME & oversized file rejection and safe recovery
  */
 
-import { readCssBundle } from "../lib/read-css.ts";
+import { readProductionChatCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
@@ -30,6 +30,9 @@ class MockEl {
   appendChild(child: MockEl) {
     this.children.push(child);
     return child;
+  }
+  replaceChildren(...nodes: MockEl[]) {
+    this.children = [...nodes];
   }
 }
 
@@ -294,7 +297,7 @@ for (const key of imageKeys) {
 assert.ok(html.includes('id="image-file" class="transfer-file-input"'), "#image-file must use keyboard-focusable .transfer-file-input");
 assert.ok(html.includes('data-i18n-aria="image.clearAllAria"'), "Missing data-i18n-aria on #image-clear");
 assert.ok(html.includes('data-i18n-aria="image.previewsAria"'), "Missing data-i18n-aria on #image-previews");
-const chatCss = readCssBundle("src/styles/chat.css");
+const chatCss = readProductionChatCssBundle();
 assert.ok(chatCss.includes(".image-btn:focus-within"), "Missing focus-within ring for .image-btn");
 assert.ok(chatCss.includes(".image-thumb-actions button"), "Missing mobile touch sizing for .image-thumb-actions button");
 

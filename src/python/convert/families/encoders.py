@@ -18,8 +18,17 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any, Final, cast
 
+from convert.families._common import (
+    lookup_first as _lookup_first,
+)
+from convert.families._common import (
+    require_non_neg_int as _require_non_neg_int,
+)
+from convert.families._common import (
+    require_pos_int as _require_pos_int,
+)
 from convert.families.family import Family, finite, refuse
 from convert.families.llama import LLAMA
 
@@ -69,7 +78,7 @@ class EncoderFamilySpec:
     uses_weight_sharing: bool = False
     local_attention_window: int | None = None
     global_attn_every_n_layers: int | None = None
-    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict)
+    gguf_metadata_keys: Mapping[str, Any] = field(default_factory=dict[str, Any])
 
 
 def _bert_like_hf_map(
@@ -689,28 +698,9 @@ ALBERT: Final[Family] = LLAMA._replace(title="ALBERT", gguf="albert")
 ELECTRA: Final[Family] = LLAMA._replace(title="ELECTRA", gguf="electra")
 
 
-def _lookup_first(config: Mapping[str, Any], keys: tuple[str, ...], default: Any = None) -> Any:
-    for key in keys:
-        if key in config and config[key] is not None:
-            return config[key]
-    return default
-
-
-def _require_pos_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        refuse(f"{model_type} requires positive integer {name}, got {value!r}")
-    return value
-
-
-def _require_non_neg_int(value: Any, name: str, model_type: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        refuse(f"{model_type} requires non-negative integer {name}, got {value!r}")
-    return value
-
-
 def normalize_encoder_config(config: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize a bidirectional encoder HF `config.json` into canonical fields."""
-    if not isinstance(config, Mapping):
+    if not isinstance(cast(object, config), Mapping):
         raise TypeError(f"config must be a mapping, got {type(config).__name__}")
     raw_type = config.get("model_type")
     if not isinstance(raw_type, str) or not raw_type.strip():
@@ -856,13 +846,15 @@ def normalize_encoder_config(config: Mapping[str, Any]) -> dict[str, Any]:
 
 def encoder_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str], dict[str, str]]:
     """Return `(hf_tensors, gguf_tensors)` formatted for layer `layer_idx`."""
-    canonical = model_type.strip().lower().replace("-", "_") if isinstance(model_type, str) else model_type
+    raw_mt = cast(object, model_type)
+    canonical = raw_mt.strip().lower().replace("-", "_") if isinstance(raw_mt, str) else raw_mt
     if canonical == "deberta_v3":
         canonical = "deberta_v2"
     if canonical not in ENCODER_FAMILY_SPECS:
         refuse(f"unknown encoder model_type {model_type!r}; expected one of {sorted(ENCODER_FAMILY_SPECS)}")
-    model_type = canonical
-    if isinstance(layer_idx, bool) or not isinstance(layer_idx, int) or layer_idx < 0:
+    model_type = cast(str, canonical)
+    raw_layer_idx = cast(object, layer_idx)
+    if isinstance(raw_layer_idx, bool) or not isinstance(raw_layer_idx, int) or raw_layer_idx < 0:
         raise ValueError(f"layer_idx must be a non-negative integer, got {layer_idx!r}")
     spec = ENCODER_FAMILY_SPECS[model_type]
     # Weight-shared architectures (ALBERT) reuse layer 0 in HF safetensors while GGUF stores blk.{i}.
@@ -873,12 +865,13 @@ def encoder_tensor_map(model_type: str, layer_idx: int) -> tuple[dict[str, str],
 
 def encoder_gguf_metadata(model_type: str, *, pooling: str | None = None) -> dict[str, Any]:
     """Return GGUF conversion metadata hints (QKV layout, pooling, relative position bias)."""
-    canonical = model_type.strip().lower().replace("-", "_") if isinstance(model_type, str) else model_type
+    raw_mt = cast(object, model_type)
+    canonical = raw_mt.strip().lower().replace("-", "_") if isinstance(raw_mt, str) else raw_mt
     if canonical == "deberta_v3":
         canonical = "deberta_v2"
     if canonical not in ENCODER_FAMILY_SPECS:
         refuse(f"unknown encoder model_type {model_type!r}; expected one of {sorted(ENCODER_FAMILY_SPECS)}")
-    model_type = canonical
+    model_type = cast(str, canonical)
     spec = ENCODER_FAMILY_SPECS[model_type]
     chosen_pooling = spec.default_pooling if pooling is None else pooling
     if chosen_pooling not in SUPPORTED_POOLING_TYPES:

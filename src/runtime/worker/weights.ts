@@ -10,33 +10,13 @@ import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from ".
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
 import { detectArchitectureExtensions, expertCacheNow, planMoeOffload, pleReaderNow } from "./extensions.ts";
-import type { GpuOnly, TableApart } from "./alone.ts";
-import type { keeper, Reader } from "../kept.ts";
+import type { Keeper, Made, TableApart, Weights, Write } from "./alone.ts";
+export type { Keeper, Made, Weights, Write };
+import type { Reader } from "../kept.ts";
 import type { Form } from "../contracts/form.ts";
 import type { Listed } from "../contracts/messages.ts";
-import type { Bytes, Dict, List, Llama, Options, Sink } from "../contracts/python.ts";
-import type { Apart, GpuOnlyWeights, Header, Outside } from "../forward.ts";
-
-// T368.3, the shapes this file makes and hands on.
-// what writes a stretch of the checkpoint where it belongs
-export type Write = (offset: number, chunk: Uint8Array<ArrayBuffer>) => void;
-// a model built on its weights: Python's Llama and, where forward.ts runs it, what forward.ts made for it (loaded.ts)
-export type Made = { llama: Llama; outside?: Outside };
-// what an engine is made with here: the kernels' path for Python (the sampling) and the switches left out, over the options
-type EngineOptions = Options & { kernels?: string; disable?: string[] };
-// kept.ts's keeper(): the file a conversion is kept in as it comes (T156)
-export type Keeper = NonNullable<Awaited<ReturnType<typeof keeper>>>;
-// The place of a model's weights (weightsBuffer()): in a memory of forward.ts or in a Python buffer, where slice()
-// copies a stretch out; or on the GPU alone (direct), where nothing holds them whole
-// (T329.2.2, hole: the stretch of the checkpoint the memory does not hold, a table of every layer's inputs read from
-// where the checkpoint is kept: the first visit's file as it comes (the keeper), or, handed in by attach() before
-// llama(), a kept one's; null where the memory holds all of it)
-export type Weights =
-  | { write: Write; slice(begin: number, end: number): Uint8Array<ArrayBuffer>; llama(tokenizer: Bytes, options: EngineOptions): Made;
-    destroy(): void; direct?: undefined;
-    hole: [number, number] | null; attach(reader: Reader): void }
-  | { write: Write; llama(tokenizer: Bytes, options: EngineOptions): Made; destroy(): void; direct: GpuOnly; room: GpuOnlyWeights["room"]; drained: GpuOnlyWeights["drained"];
-    hole: [number, number] | null; attach(reader: Reader): void };
+import type { Dict, List, Options, Sink } from "../contracts/python.ts";
+import type { Apart, Header } from "../forward.ts";
 
 // T329.2.2: what the engine of the model loaded now reads its table of every layer's inputs from (a sync access handle
 // of the kept checkpoint: the only one its file can have), or undefined; and the models whose table could not be read
@@ -53,6 +33,50 @@ const tableInMemory = new Set<string | undefined>();
 export const currentLoadGeneration = () => loadGeneration;
 /** T1324: whether the given load generation is still the active one (not superseded by a rapid switch). */
 export const isLoadCurrent = (generation: number) => generation === loadGeneration;
+
+/** T3157.3.2: normalize navigator.deviceMemory to a positive finite GiB value (default 4). */
+export const normalizeDeviceMemoryGiB = (raw: unknown): number =>
+  typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 4;
+
+/** T3157.3.2: destroy Pyodide proxies in order, preserving the first error when `rethrow` is true. */
+export function destroyProxies(proxies: readonly { destroy(): void }[], rethrow: boolean): void {
+  let wrong: { error: unknown } | undefined;
+  for (const proxy of proxies) {
+    try {
+      proxy.destroy();
+    } catch (error) {
+      wrong ??= { error };
+    }
+  }
+  if (wrong && rethrow) throw wrong.error;
+}
+
+/** T3157.3.2: execute async cleanup callbacks in order, preserving the first error when `rethrow` is true. */
+export async function runCleanup(steps: readonly (() => unknown | Promise<unknown>)[], rethrow: boolean): Promise<void> {
+  let wrong: { error: unknown } | undefined;
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      wrong ??= { error };
+    }
+  }
+  if (wrong && rethrow) throw wrong.error;
+}
+
+/** T3157.3.2: strip chat `template` from model options before handing options to the engine. */
+export function stripTemplateOption(options: Options): { engineOptions: Options; template: Options["template"] } {
+  const { template, ...engineOptions } = options;
+  return { engineOptions, template };
+}
+
+/** T3157.3.2: shared throttled progress-post gate (mirrors worker_load_plan.py should_emit_progress). */
+export const shouldEmitProgress = (now: number, lastAt: number, intervalMs: number, doneEdge = false): boolean =>
+  doneEdge || now - lastAt >= intervalMs;
+
+/** T3157.3.2: detect cancellation via AbortSignal or AbortError. */
+export const isSignalAbortError = (signal: AbortSignal, error: unknown): boolean =>
+  signal.aborted || (error instanceof Error && error.name === "AbortError");
 
 /** A load begins: no model is on the GPU alone yet, and nothing of its weights is placed before the adapter is known
  * (T156) and the GPU's worker of a model on the GPU alone that was let go before it was built has ended (its review) */
@@ -156,15 +180,7 @@ export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, s
     given = form.toJs({ dict_converter: Object.fromEntries });
     readOk = true;
   } finally {
-    let wrong;
-    for (const proxy of [header, sizes, form]) {
-      try {
-        proxy.destroy();
-      } catch (error) {
-        wrong ??= { error };
-      }
-    }
-    if (wrong && readOk) throw wrong.error;
+    destroyProxies([header, sizes, form], readOk);
   }
   if (!forwardModule) return "int8";  // no forward.ts (no WebAssembly SIMD): NumPy widens every weight anyway
   const shared = sharedWanted();
@@ -211,7 +227,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     // weightsFor asks for six bits past half). T156: a model that does not fit so goes on the GPU alone where it can
     // (the owner's B, 2026-09-27: forward.ts's weightsPlace; the double copy held to 6.5 GiB where the device says 8),
     // decided before any memory is made for it (a memory of the whole checkpoint would be one too many, T96)
-    const deviceMemory = self.navigator?.deviceMemory ?? 4;
+    const deviceMemory = normalizeDeviceMemoryGiB(self.navigator?.deviceMemory);
     const onGpu = gpuOnlyWeightsFor(held, header, options, after, deviceMemory);
     // T329.2.2: the table's rows read from where the checkpoint is kept (T334.3: on the GPU alone too)
     const table = hole ? tableInFile(hole, keep, Boolean(keeps)) : undefined;
@@ -264,10 +280,10 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       const moe = options.moe;
       const bytesPerVal = options.dtype === "float32" ? 4 : options.dtype === "float16" ? 2 : 1;
       const slotBytes = Math.max(4096, 3 * header[0] * moe.expert_dim * bytesPerVal);
-      const navMem = typeof navigator !== "undefined" && "deviceMemory" in navigator ? Number(navigator.deviceMemory) : 4;
+      const navMem = typeof navigator !== "undefined" && "deviceMemory" in navigator ? normalizeDeviceMemoryGiB(navigator.deviceMemory) : 4;
       planMoeOffload({
         checkpointBytes: size,
-        deviceMemoryGiB: Number.isFinite(navMem) && navMem > 0 ? navMem : 4,
+        deviceMemoryGiB: navMem,
         moe,
         layers: header[2],
         slotBytes,
@@ -355,15 +371,7 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
         into.weights = weightsBuffer(bytes, ints, options, keep);
         openOk = true;
       } finally {
-        let wrong;
-        for (const proxy of [header, form]) {
-          try {
-            proxy.destroy();
-          } catch (error) {
-            wrong ??= { error };
-          }
-        }
-        if (wrong && openOk) throw wrong.error;
+        destroyProxies([header, form], openOk);
       }
       into.bytes = bytes;
       if (resuming && keep) {
