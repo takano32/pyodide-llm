@@ -20,9 +20,9 @@ import {
 import { computeScrollAnchorRatio, restoreScrollTopFromRatio } from "./mobile-ui-scroll.ts";
 import { mountThemeColorSync } from "./mobile-ui-lifecycle.ts";
 
-export * from "./mobile-ui-geometry.ts";
-export * from "./mobile-ui-scroll.ts";
-export * from "./mobile-ui-lifecycle.ts";
+export { SHEET_EDGE_MARGIN, SHEET_DEFAULT_WIDTH, computeAttachSheetPosition, shouldRestoreAttachTriggerFocus, buildAttachActionButton, buildRagModeMirrorRow, computeViewportKeyboardState, shouldSubmitOnPromptKeydown, shouldSwipeDismiss, computePromptHeight, postSubmitKeyboardAction, resetPromptAfterSubmit, shouldCloseLoadStatsOnEvent, STOP_TAP_GUARD_MS, shouldIgnoreRapidStopTap, hasActiveTextSelection, shouldSuppressTouchGesture, type AttachSheetRect, type AttachSheetViewport, type AttachSheetPosition, type AttachFocusRestoreContext, type ViewportMetrics, type ViewportKeyboardState, type PromptKeyEventLike, type LoadStatsCloseContext, type TouchGestureGuardInput } from "./mobile-ui-geometry.ts";
+export { AUTO_SCROLL_BOTTOM_THRESHOLD_PX, SCROLL_TO_BOTTOM_SHOW_THRESHOLD_PX, isNearChatBottom, chatScrollJumpMode, shouldShowScrollToBottomButton, syncScrollToBottomButton, mountChatScrollFollowUI, computeScrollAnchorRatio, restoreScrollTopFromRatio, type ChatScrollState, type ChatScrollJumpMode } from "./mobile-ui-scroll.ts";
+export { THEME_COLOR_LIGHT, THEME_COLOR_DARK, resolveThemeColor, syncThemeColorMeta, mountThemeColorSync, BACKGROUND_EVICTION_MS, shouldProbeForegroundHealth, probeWebGpuAdapterHealth, mountVisibilityRecoveryUI, type ForegroundHealthProbeInput, type GpuAdapterProbeLike, type VisibilityRecoveryHooks } from "./mobile-ui-lifecycle.ts";
 
 // Keep explicit value reference for static reachability checks
 void mountThemeColorSync;

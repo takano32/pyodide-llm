@@ -13,10 +13,65 @@ import {
   wrapMediaStreamForSession,
 } from "./audio-ui-dom.ts";
 
-export * from "./audio-constraints.ts";
-export * from "./audio-recorder.ts";
-export * from "./audio-level-meter.ts";
-export * from "./audio-pcm.ts";
+export {
+  MAX_AUDIO_SECONDS,
+  TARGET_AUDIO_SAMPLE_RATE,
+  AUDIO_CAPTURE_PRESETS,
+  getAudioCaptureConstraints,
+  setAudioCaptureConstraints,
+  setAudioCaptureProfile,
+  buildMediaAudioConstraints,
+  evaluateAsrSignalQuality,
+  type AudioCaptureConstraints,
+  type AudioCaptureProfile,
+  type AsrSignalQualityReport,
+} from "./audio-constraints.ts";
+export {
+  PREFERRED_RECORDER_MIMES,
+  ALLOWED_AUDIO_EXTENSIONS,
+  ALLOWED_AUDIO_MIME_PREFIXES,
+  extensionForAudioMime,
+  negotiateRecorderFormat,
+  classifyMicrophoneError,
+  releaseMediaStream,
+  createRecordingSession,
+  type NegotiatedRecorderFormat,
+  type MicErrorCode,
+  type MicErrorInfo,
+  type TrackLike,
+  type StreamLike,
+  type RecorderLike,
+  type RecordingStopReason,
+  type RecordingSessionCallbacks,
+  type RecordingSessionDeps,
+  type RecordingLifecycleHandle,
+} from "./audio-recorder.ts";
+export {
+  DEFAULT_SILENCE_RMS_THRESHOLD,
+  DEFAULT_MUTE_PEAK_THRESHOLD,
+  DEFAULT_SILENCE_CONSECUTIVE_FRAMES,
+  computeAudioLevel,
+  detectSilenceOrMute,
+  createAudioLevelMeter,
+  type AudioLevelMetrics,
+  type SilenceOrMuteStatus,
+  type SilenceOrMuteDetection,
+  type SilenceDetectionOptions,
+  type AudioLevelMeterController,
+} from "./audio-level-meter.ts";
+export {
+  validateAudioFile,
+  mixToMonoFloat32,
+  resamplePcmFloat32,
+  computeWaveformPeaks,
+  decodeAudioBlobToPcm,
+  AUDIO_PREVIEW_MIN_TAP_PX,
+  AUDIO_SEEK_STEP_SECONDS,
+  handleAudioPreviewKeydown,
+  type AudioValidationResult,
+  type DecodedAudioAttachment,
+  type AudioPreviewKeyAction,
+} from "./audio-pcm.ts";
 
 // Keep explicit value reference for static reachability checks
 void createAudioLevelMeter;

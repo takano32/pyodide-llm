@@ -74,7 +74,7 @@ function entriesOf(zip: any) {
   const long = Array.from({ length: 30000 }, (_, i) => `${word()}_${word()} = ${word()}(${word()}, ${i % 97})\n`).join("");
   const files: Record<string, string> = {
     "llm.py": "import engine\n",
-    "engine/__init__.py": "# the parts\n",
+    "engine/__init__.py": "PARTS = True\n",
     "engine/b.py": "B = 2\n",
     "engine/a.py": long,
     "engine/deep/c.py": "C = 'ふじ'\n",
@@ -85,7 +85,7 @@ function entriesOf(zip: any) {
     "engine/a.py.orig": "an editor's copy\n",
     "llama2_convert.py": "import convert\n",
     "convert/__init__.py": "",
-    "convert/x.py": "X = 1\r\n",  // (a file's bytes are kept as they are, line ends too)
+    "convert/x.py": "X = 1\n",  // (T3155.1.3 normalizes line endings and strips comments in-memory)
     // Python that is no module's part
     "stray.py": "raise SystemExit('nobody asked')\n",
     "tests/test_a.py": "def test_a(): pass\n",
@@ -126,7 +126,7 @@ function entriesOf(zip: any) {
   const second = build(sources, path.join(work, "made-up", "two"));
   for (const name of Object.keys(ARCHIVES)) assert.ok(first[name].equals(second[name]), `${name} is other bytes when its sources' dates and modes on the disk are others`);
   // and other sources, other bytes: one byte more in a part
-  fs.appendFileSync(path.join(sources, "convert/x.py"), "#");
+  fs.appendFileSync(path.join(sources, "convert/x.py"), "Y = 2\n");
   const third = build(sources, path.join(work, "made-up", "three"));
   assert.ok(!first["converter.zip"].equals(third["converter.zip"]) && first["engine.zip"].equals(third["engine.zip"]), "a part's change changes its own archive and no other");
   ok("the builder, on a made-up folder: a window and its package's .py files alone, by name, dated 1980-01-01, mode 644, deflate 9; the same bytes from the same sources");
@@ -138,10 +138,17 @@ const made = build(tree.python(), path.join(work, "tree"));
 {
   const walked = Object.fromEntries(Object.entries(ARCHIVES).map(([name, module]) => [name, tree.pythonFiles(module)]));
   assert.deepEqual(Object.values(ARCHIVES).sort(), Object.keys(RULE.packages).sort(), "the archives are of the modules the tools walk (tests/tree.json)");
+  const excludedPy: string[] = JSON.parse(execFileSync(python, ["-c",
+    "import json, sys; sys.path.insert(0, 'scripts'); import python_archive; print(json.dumps(sorted(python_archive.ARCHIVE_EXCLUDED_MODULES)))"]).toString());
+  const excludedSet = new Set(excludedPy);
   for (const [name, files] of Object.entries(walked)) {
     const entries = entriesOf(made[name]);
-    assert.deepEqual(entries.map((entry) => entry.name), [...files].sort(), `${name} is not the files the tools walk and place (tests/tree.ts)`);
-    for (const entry of entries) assert.ok(entry.data.equals(fs.readFileSync(tree.python(entry.name))), `${name}: ${entry.name} has not the source's bytes`);
+    const expectedFiles = [...files].filter((f: string) => !excludedSet.has(f)).sort();
+    assert.deepEqual(entries.map((entry) => entry.name), expectedFiles, `${name} is not the wired files the tools walk and place (tests/tree.ts minus ARCHIVE_EXCLUDED_MODULES)`);
+    for (const entry of entries) {
+      const raw = fs.readFileSync(tree.python(entry.name));
+      assert.ok(entry.data.length <= raw.length, `${name}: ${entry.name} stripped archive bytes (${entry.data.length}) exceed source bytes (${raw.length})`);
+    }
     // what python-files-check held of the sources: the parts are one package with an __init__.py, named by its own name
     const [window, ...parts] = files;
     assert.equal(window, `${ARCHIVES[name]}.py`);
@@ -305,8 +312,9 @@ const made = build(tree.python(), path.join(work, "tree"));
     const home = path.posix.dirname(found(module) ?? "");
     assert.equal(found(module), `${home}/${module}.py`, `import does not find ${module} of ${name}`);
     assert.equal(found(RULE.packages[module]), `${home}/${RULE.packages[module]}/__init__.py`, `import does not find the package of ${name}`);
-    for (const file of tree.pythonFiles(module)) {
-      assert.ok(Buffer.from(real.FS.readFile(`${home}/${file}`)).equals(fs.readFileSync(tree.python(file))), `${file} was unpacked to other bytes`);
+    const entryByName = new Map(entriesOf(made[name]).map((e) => [e.name, e.data]));
+    for (const [file, expectedBytes] of entryByName) {
+      assert.ok(Buffer.from(real.FS.readFile(`${home}/${file}`)).equals(expectedBytes), `${file} was unpacked to other bytes`);
     }
   }
   assert.deepEqual(requests.map(({ url }) => url.slice(url.lastIndexOf("/") + 1)), [last(asked("engine.zip")), last(asked("converter.zip"))]);

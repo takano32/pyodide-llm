@@ -16,7 +16,6 @@ import type { TensorName } from "../contracts/plan.ts";
 import { bindAt, floatHead, idsBytesOf } from "./tokens.ts";
 import type { Entry, Feed, Held, Ran, Run, TokenForm, TokenRole } from "./tokens.ts";
 
-type TokenState = NonNullable<Model["tokens"]>;
 type WeightVectors = NonNullable<Model["weights"]["vectors"]>;
 type TokenTables = NonNullable<Model["weights"]["tables"]>;
 
@@ -36,7 +35,9 @@ function spread(m: Model, rows: number, perGroup: number): [number, number] {
   return [across, Math.ceil(groups / across)];
 }
 
-function createTokenPassOps(m: Model, form: TokenForm, g: TokenState, V: WeightVectors): TokenPassOps {
+function createTokenPassOps(m: Model, form: TokenForm, V: WeightVectors): TokenPassOps {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, W = m.weights, b = m.block, P = form.pipes;
   const rows = form.dp4a ? ORT_DP4A_MATVEC_ROWS : MUL_MAT_VEC_ROWS;
   // (T547.2.3: no scales where a matrix's blocks hold them, Q4_K's)
@@ -88,7 +89,9 @@ function createTokenPassOps(m: Model, form: TokenForm, g: TokenState, V: WeightV
   return { matrix, quantize, normed, plain, added, biased, held };
 }
 
-function buildEmbedPasses(m: Model, g: TokenState, V: WeightVectors, tables: TokenTables, ops: TokenPassOps): Pass[] {
+function buildEmbedPasses(m: Model, V: WeightVectors, tables: TokenTables, ops: TokenPassOps): Pass[] {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, W = m.weights, b = m.block;
   // (T209: a dispatch a piece of the table, each writing the row where the token is in its rows)
   const list: Pass[] = tables.embedding.map((piece, i): Pass =>
@@ -111,7 +114,9 @@ function buildEmbedPasses(m: Model, g: TokenState, V: WeightVectors, tables: Tok
   return list;
 }
 
-function buildAttnExtensionPasses(m: Model, g: TokenState, l: number, place: number, positions: number): Pass[] {
+function buildAttnExtensionPasses(m: Model, l: number, place: number, positions: number): Pass[] {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, b = m.block, ext = b.extensions, extBind = ext?.bindings;
   if (!ext || !extBind || plan.kinds[l] !== "attention") return [];
   const list: Pass[] = [];
@@ -204,14 +209,15 @@ function buildAttnExtensionPasses(m: Model, g: TokenState, l: number, place: num
   return list;
 }
 
-function ffnPreNormPass(m: Model, g: TokenState, V: WeightVectors, l: number): Pass {
+function ffnPreNormPass(m: Model, V: WeightVectors, l: number): Pass {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, b = m.block;
   return [b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1];
 }
 
 function buildLayerFfnPasses(
   m: Model,
-  g: TokenState,
   V: WeightVectors,
   ops: TokenPassOps,
   l: number,
@@ -222,6 +228,8 @@ function buildLayerFfnPasses(
   activated: Omit<Feed, "norm">,
   joining: (post: GPUBuffer | undefined, held: Held, input: Entry[], params: GPUBuffer) => Pass[],
 ): Pass[] {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, W = m.weights, b = m.block, ext = b.extensions, extBind = ext?.bindings;
   const list: Pass[] = [];
   // T884.1.1, T3012: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)
@@ -231,7 +239,7 @@ function buildLayerFfnPasses(
   const mw2 = W.matrices.moe_w2?.pieces[0]?.layers[0]?.[0];
   const mw3 = W.matrices.moe_w3?.pieces[0]?.layers[0]?.[0];
   if (b.moe && !isDenseLayer && mRouter && mw1 && mw2 && mw3) {
-    if (!plan.parallel) list.push(ffnPreNormPass(m, g, V, l));
+    if (!plan.parallel) list.push(ffnPreNormPass(m, V, l));
     const sw1 = W.matrices.moe_shared_w1?.pieces[0]?.layers[0]?.[0];
     const sw2 = W.matrices.moe_shared_w2?.pieces[0]?.layers[0]?.[0];
     const sw3 = W.matrices.moe_shared_w3?.pieces[0]?.layers[0]?.[0];
@@ -254,7 +262,7 @@ function buildLayerFfnPasses(
     }));
   } else if (ext?.mxfp4 && extBind?.mxfp4) {
     // T884.1.1: MXFP4 row-vector multiply decode dispatch
-    if (!plan.parallel) list.push(ffnPreNormPass(m, g, V, l));
+    if (!plan.parallel) list.push(ffnPreNormPass(m, V, l));
     list.push(mxfp4MatvecPass(m, ext.mxfp4, {
       blocksBuf: extBind.mxfp4.blocksBuf,
       scalesBuf: extBind.mxfp4.scalesBuf,
@@ -266,7 +274,7 @@ function buildLayerFfnPasses(
     }));
   } else if (ext?.mxfp4 && extBind?.mxfp4Interleaved) {
     // T3139.1.2: GGML type 39 interleaved MXFP4 decode dispatch
-    if (!plan.parallel) list.push(ffnPreNormPass(m, g, V, l));
+    if (!plan.parallel) list.push(ffnPreNormPass(m, V, l));
     list.push(mxfp4InterleavedPass(m, ext.mxfp4, {
       rawBuf: extBind.mxfp4Interleaved.rawBuf,
       xBuf: g.xb,
@@ -280,7 +288,7 @@ function buildLayerFfnPasses(
     }));
   } else if (ext?.mlx4 && extBind?.mlx4) {
     // T3139.1.1: MLX 4-bit affine group-64 decode matvec dispatch
-    if (!plan.parallel) list.push(ffnPreNormPass(m, g, V, l));
+    if (!plan.parallel) list.push(ffnPreNormPass(m, V, l));
     list.push(mlx4MatvecPass(m, ext.mlx4, {
       wBuf: extBind.mlx4.wBuf,
       scalesBuf: extBind.mlx4.scalesBuf,
@@ -306,7 +314,9 @@ function buildLayerFfnPasses(
   return list;
 }
 
-function buildPostFfnExtensionPasses(m: Model, g: TokenState, V: WeightVectors, ops: TokenPassOps, l: number): Pass[] {
+function buildPostFfnExtensionPasses(m: Model, V: WeightVectors, ops: TokenPassOps, l: number): Pass[] {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, b = m.block, ext = b.extensions, extBind = ext?.bindings, pl = g.perLayer;
   const list: Pass[] = [];
   // T884.1.2: Gated Residuals & Ergo per-dim gated residual decode dispatch
@@ -406,7 +416,9 @@ function buildPostFfnExtensionPasses(m: Model, g: TokenState, V: WeightVectors, 
   return list;
 }
 
-function buildHeadPasses(m: Model, form: TokenForm, g: TokenState, tables: TokenTables, ops: TokenPassOps): Pass[] {
+function buildHeadPasses(m: Model, form: TokenForm, tables: TokenTables, ops: TokenPassOps): Pass[] {
+  const g = m.tokens;
+  if (!g) throw new Error("GPU token state is not initialized");
   const { plan } = m, W = m.weights;
   if (!W.finalNorm || !plan.tokens) throw new Error("missing token head state");
   const classifierPacking = plan.tokens.classifier.packing;
@@ -437,8 +449,8 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
   if (!g || !V) throw new Error("GPU token state is not initialized");
   const tables = W.tables;
   if (!tables) throw new Error("missing token tables");
-  const ops = createTokenPassOps(m, form, g, V);
-  const list: Pass[] = embed ? buildEmbedPasses(m, g, V, tables, ops) : [];
+  const ops = createTokenPassOps(m, form, V);
+  const list: Pass[] = embed ? buildEmbedPasses(m, V, tables, ops) : [];
   const gated = Boolean(W.matrices.w3);
   for (let l = from; l < to; l++) {
     // (T545.2: a matrix of the layers of a kind, an LFM2's, at the layer's place among them: an attending layer's keys
@@ -458,11 +470,11 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
     if (!kind) throw new Error(`missing token kind ${plan.kinds[l]}`);
     list.push(...kind.step({ l, place, matrix: ops.matrix, plain: ops.plain, joining, normed: attention, ffnNorm: ffn.norm, biased: ops.biased, positions,
       bindAt: (pipeline, entries) => bindAt(m, pipeline, entries) }));
-    list.push(...buildAttnExtensionPasses(m, g, l, place, positions));
-    list.push(...buildLayerFfnPasses(m, g, V, ops, l, hidden, double, gated, ffn, activated, joining));
-    list.push(...buildPostFfnExtensionPasses(m, g, V, ops, l));
+    list.push(...buildAttnExtensionPasses(m, l, place, positions));
+    list.push(...buildLayerFfnPasses(m, V, ops, l, hidden, double, gated, ffn, activated, joining));
+    list.push(...buildPostFfnExtensionPasses(m, V, ops, l));
   }
-  if (head) list.push(...buildHeadPasses(m, form, g, tables, ops));
+  if (head) list.push(...buildHeadPasses(m, form, tables, ops));
   return list;
 }
 // a form's whole step for a run that reads up to positions, made again when the cache has grown (its buffers are others

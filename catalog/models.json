@@ -2092,10 +2092,24 @@
   },
   "notices": {
     "AXCXEPT/EZO-Common-9B-gemma-2-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "AXCXEPT/EZO-Humanities-9B-gemma-2-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "AXCXEPT/EZO-gemma-2-2b-jpn-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "AXCXEPT/EZO2.5-gemma-3-12b-it-Preview": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "Aratako/gemma-3-4b-it-RP-v0.1": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "DataPilot/ArrowCanaria-Llama-8B-SFT-v0.1": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "IlyaGusev/gemma-2-2b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "IlyaGusev/gemma-2-9b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "IlyaGusev/saiga_gemma3_12b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "Luni/Gemma-4-31B-Heretic": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "OpenMeditron/Meditron3-Gemma2-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "TheDrummer/Big-Tiger-Gemma-27B-v3": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "UCLA-AGI/Gemma-2-9B-It-SPPO-Iter3": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "VAGOsolutions/SauerkrautLM-gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "ZySec-AI/gemma-3-27b-tools": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "abetlen/paligemma-3b-mix-224-gguf": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "anthracite-org/magnum-v4-9b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "cognitivecomputations/dolphin-2.9.4-gemma2-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/functiongemma-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-2-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-2-2b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-2-2b-jpn-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -2105,8 +2119,18 @@
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-3-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "google/gemma-3-4b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/gemma-3n-E4B-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/shieldgemma-9b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/translategemma-12b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/translategemma-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "google/translategemma-4b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "lemon07r/Gemma-2-Ataraxy-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "lemon07r/Gemma-2-Ataraxy-v4d-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "mlabonne/gemma-3-12b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "mlabonne/gemma-3-27b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "mmnga-o/plamo-3-nict-2b-base-gguf": "Built with PLaMo",
     "mmnga-o/plamo-3-nict-8b-base-gguf": "Built with PLaMo",
+    "nbeerbower/Gemma2-Gutenberg-Doppel-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo",
     "pfnet/plamo-3-translate-0.8b": "Built with PLaMo",
     "pfnet/plamo-3-translate-0.8b-GGUF": "Built with PLaMo",
@@ -2116,38 +2140,15 @@
     "pfnet/plamo-3-translate-31b-GGUF": "Built with PLaMo",
     "pfnet/plamo-3-translate-8b": "Built with PLaMo",
     "pfnet/plamo-3-translate-8b-GGUF": "Built with PLaMo",
+    "rinna/gemma-2-baku-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "rtzr/ko-gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "shisa-ai/ablation-196-finalsft2-shisa-v2-gemma3-27b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
+    "silma-ai/SILMA-9B-Instruct-v1.0": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "tokyotech-llm/Gemma-2-Llama-Swallow-27b-it-v0.1": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "tokyotech-llm/Gemma-2-Llama-Swallow-2b-it-v0.1": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "tokyotech-llm/Gemma-2-Llama-Swallow-9b-it-v0.1": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "lemon07r/Gemma-2-Ataraxy-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "OpenMeditron/Meditron3-Gemma2-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "nbeerbower/Gemma2-Gutenberg-Doppel-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/translategemma-12b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/translategemma-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/translategemma-4b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/functiongemma-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "IlyaGusev/gemma-2-9b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "cognitivecomputations/dolphin-2.9.4-gemma2-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "anthracite-org/magnum-v4-9b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "mlabonne/gemma-3-12b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "mlabonne/gemma-3-27b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "TheDrummer/Big-Tiger-Gemma-27B-v3": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "AXCXEPT/EZO-Humanities-9B-gemma-2-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "IlyaGusev/saiga_gemma3_12b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "VAGOsolutions/SauerkrautLM-gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "IlyaGusev/gemma-2-2b-it-abliterated": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "ZySec-AI/gemma-3-27b-tools": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "Luni/Gemma-4-31B-Heretic": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "rinna/gemma-2-baku-2b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
     "yanolja/YanoljaNEXT-Rosetta-12B-2510": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "yanolja/YanoljaNEXT-Rosetta-27B-2511": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "rtzr/ko-gemma-2-9b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/gemma-3n-E4B-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "lemon07r/Gemma-2-Ataraxy-v4d-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "AXCXEPT/EZO-gemma-2-2b-jpn-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "silma-ai/SILMA-9B-Instruct-v1.0": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "shisa-ai/ablation-196-finalsft2-shisa-v2-gemma3-27b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "google/shieldgemma-9b": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
+    "yanolja/YanoljaNEXT-Rosetta-27B-2511": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
   },
   "licenseTexts": {
     "pfnet/plamo-3-translate-0.8b": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/cc8e88169807d5a272e8ff06db12eb0129b67f81/LICENSE/en",
@@ -85065,7 +85066,9 @@
       "family": "exaone",
       "architecture": "exaone4",
       "params_b": 1.2,
-      "context_length": 65536
+      "context_length": 65536,
+      "loaded": 812437792,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85094,7 +85097,9 @@
       "family": "exaone",
       "architecture": "exaone",
       "params_b": 2.4,
-      "context_length": 32768
+      "context_length": 32768,
+      "loaded": 1644918272,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85129,7 +85134,9 @@
       "family": "olmo",
       "architecture": "olmo2",
       "params_b": 1,
-      "context_length": 4096
+      "context_length": 4096,
+      "loaded": 935515296,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85158,7 +85165,9 @@
       "family": "olmo",
       "architecture": "olmo",
       "params_b": 1,
-      "context_length": 2048
+      "context_length": 2048,
+      "loaded": 733520640,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85187,7 +85196,9 @@
       "family": "falcon-h1",
       "architecture": "falcon_h1",
       "params_b": 0.5,
-      "context_length": 16384
+      "context_length": 16384,
+      "loaded": 314806560,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85216,7 +85227,9 @@
       "family": "falcon-h1",
       "architecture": "falcon_h1",
       "params_b": 1.5,
-      "context_length": 131072
+      "context_length": 131072,
+      "loaded": 944786656,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85245,7 +85258,9 @@
       "family": "jamba",
       "architecture": "jamba",
       "params_b": 3,
-      "context_length": 262144
+      "context_length": 262144,
+      "loaded": 1932698048,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85274,7 +85289,9 @@
       "family": "glm",
       "architecture": "glm4",
       "params_b": 1.5,
-      "context_length": 8192
+      "context_length": 8192,
+      "loaded": 980470144,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85303,7 +85320,9 @@
       "family": "internlm",
       "architecture": "internlm2",
       "params_b": 1.8,
-      "context_length": 32768
+      "context_length": 32768,
+      "loaded": 964412160,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85332,7 +85351,9 @@
       "family": "cohere",
       "architecture": "cohere2",
       "params_b": 3.35,
-      "context_length": 8192
+      "context_length": 8192,
+      "loaded": 2143977056,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85362,7 +85383,8 @@
       "family": "mamba",
       "architecture": "mamba",
       "params_b": 0.13,
-      "context_length": 2048
+      "context_length": 2048,
+      "bytes": 516567560
     },
     {
       "group": "hf",
@@ -85388,7 +85410,8 @@
       "family": "mamba",
       "architecture": "mamba2",
       "params_b": 0.13,
-      "context_length": 2048
+      "context_length": 2048,
+      "bytes": 180669152
     },
     {
       "group": "hf",
@@ -85418,7 +85441,9 @@
       "architecture": "cohere2",
       "params_b": 8,
       "context_length": 131072,
-      "needs": 8
+      "needs": 8,
+      "loaded": 5057009792,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85448,7 +85473,9 @@
       "architecture": "cohere",
       "params_b": 8,
       "context_length": 8192,
-      "needs": 8
+      "needs": 8,
+      "loaded": 5056982720,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85478,7 +85505,9 @@
       "architecture": "glm4",
       "params_b": 9,
       "context_length": 32768,
-      "needs": 12
+      "needs": 12,
+      "loaded": 6166574944,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85508,7 +85537,9 @@
       "architecture": "olmoe",
       "params_b": 7,
       "context_length": 4096,
-      "needs": 8
+      "needs": 8,
+      "loaded": 4213512192,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85538,7 +85569,9 @@
       "architecture": "internlm3",
       "params_b": 8,
       "context_length": 32768,
-      "needs": 8
+      "needs": 8,
+      "loaded": 5358624320,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85568,7 +85601,9 @@
       "architecture": "bamba",
       "params_b": 9,
       "context_length": 262144,
-      "needs": 12
+      "needs": 12,
+      "loaded": 5681577760,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85604,7 +85639,9 @@
       "architecture": "smolvlm",
       "params_b": 0.256,
       "context_length": 8192,
-      "task": "vision"
+      "task": "vision",
+      "loaded": 131234304,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85637,7 +85674,8 @@
       "architecture": "idefics3",
       "params_b": 0.5,
       "context_length": 8192,
-      "task": "vision"
+      "task": "vision",
+      "bytes": 436806912
     },
     {
       "group": "hf",
@@ -85673,7 +85711,9 @@
       "architecture": "qwen2_5_vl",
       "params_b": 3,
       "context_length": 32768,
-      "task": "vision"
+      "task": "vision",
+      "loaded": 1929901056,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85706,7 +85746,8 @@
       "architecture": "internvl",
       "params_b": 1,
       "context_length": 32768,
-      "task": "vision"
+      "task": "vision",
+      "bytes": 675206560
     },
     {
       "group": "hf",
@@ -85742,7 +85783,9 @@
       "architecture": "paligemma",
       "params_b": 3,
       "context_length": 8192,
-      "task": "vision"
+      "task": "vision",
+      "loaded": 1632334752,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85772,7 +85815,8 @@
       "architecture": "bert",
       "params_b": 0.033,
       "context_length": 512,
-      "task": "embedding"
+      "task": "embedding",
+      "bytes": 133466304
     },
     {
       "group": "hf",
@@ -85798,7 +85842,8 @@
       "architecture": "nomic_bert",
       "params_b": 0.137,
       "context_length": 2048,
-      "task": "embedding"
+      "task": "embedding",
+      "bytes": 146146432
     },
     {
       "group": "hf",
@@ -85828,7 +85873,8 @@
       "architecture": "modernbert",
       "params_b": 0.149,
       "context_length": 8192,
-      "task": "embedding"
+      "task": "embedding",
+      "bytes": 298041568
     },
     {
       "group": "hf",
@@ -85854,7 +85900,8 @@
       "architecture": "modernbert",
       "params_b": 0.149,
       "context_length": 8192,
-      "task": "embedding"
+      "task": "embedding",
+      "bytes": 159660096
     },
     {
       "group": "hf",
@@ -85880,7 +85927,8 @@
       "architecture": "bge_m3",
       "params_b": 0.568,
       "context_length": 8192,
-      "task": "embedding"
+      "task": "embedding",
+      "bytes": 634553760
     },
     {
       "group": "hf",
@@ -85909,7 +85957,9 @@
       "architecture": "xlm_roberta",
       "params_b": 0.568,
       "context_length": 8192,
-      "task": "reranking"
+      "task": "reranking",
+      "loaded": 438376864,
+      "rebuilt": true
     },
     {
       "group": "hf",
@@ -85939,7 +85989,8 @@
       "architecture": "deberta_v2",
       "params_b": 0.279,
       "context_length": 512,
-      "task": "reranking"
+      "task": "reranking",
+      "bytes": 557652046
     },
     {
       "group": "hf",
@@ -85970,7 +86021,8 @@
       "architecture": "t5",
       "params_b": 0.077,
       "context_length": 512,
-      "task": "seq2seq"
+      "task": "seq2seq",
+      "bytes": 307867048
     },
     {
       "group": "hf",
@@ -86001,7 +86053,8 @@
       "architecture": "bart",
       "params_b": 0.139,
       "context_length": 1024,
-      "task": "seq2seq"
+      "task": "seq2seq",
+      "bytes": 557709915
     },
     {
       "group": "hf",
@@ -86031,7 +86084,8 @@
       "architecture": "whisper",
       "params_b": 0.039,
       "context_length": 448,
-      "task": "audio"
+      "task": "audio",
+      "bytes": 151061672
     }
   ]
 }

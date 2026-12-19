@@ -292,7 +292,8 @@ await leave(3);
   // (tests/gpu-check/engines.ts is not among them: its server serves the sources and its own cases, and its browser's
   // close is its own line, which only CI's gpu-prompt.yml runs)
   const OWN_SERVER: Record<string, string> = { "contracts/slow-check.ts": "a proxy that throttles a deployed site: another thing, and the only one" };
-  const tools = ["", "browser", "bench", "contracts", "lib", "runtime"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name: string) => sub ? `${sub}/${name}` : name) : []).filter((name) => name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
+  const LIB_HELPERS = new Set(["lib/browser-engine.ts"]);
+  const tools = ["", "browser", "bench", "contracts", "lib", "runtime"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name: string) => sub ? `${sub}/${name}` : name) : []).filter((name) => !LIB_HELPERS.has(name) && name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
   assert.ok(tools.length >= 10, `only ${tools.length} tools that drive a browser were found: ${tools}`);
   const wrong = [];
   for (const name of tools) {

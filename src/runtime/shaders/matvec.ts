@@ -233,7 +233,7 @@ ${tableInit}${DP4A_TILE_LOAD}${isSums ? "\n        let own_sum = sum_A[local_col
         workgroupBarrier();
     }
 
-${dp4aReduceTotals("tile_size")}
+${dp4aReduceTotals("tile_size", "")}
 ${FUSED_WRITES.write.write}
 }`;
 };

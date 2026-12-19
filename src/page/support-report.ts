@@ -155,10 +155,10 @@ export class DiagnosticRingBuffer {
   get length(): number { return this.items.length; }
 }
 
-const isPlainRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isSupportReportRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const safeRecord = (val: Record<string, unknown> | undefined): Record<string, unknown> => {
   const cleaned = sanitizeObject(val ?? {});
-  return isPlainRecord(cleaned) ? { ...cleaned } : {};
+  return isSupportReportRecord(cleaned) ? { ...cleaned } : {};
 };
 
 export function buildSupportReport(input: SupportReportInput): SupportReport {
@@ -331,7 +331,7 @@ function extractRecentErrors(report?: SupportReport): RingEvent[] {
   if (!Array.isArray(raw)) return [];
   const out: RingEvent[] = [];
   for (const item of raw.slice(-5)) {
-    if (!isPlainRecord(item)) continue;
+    if (!isSupportReportRecord(item)) continue;
     const lv = item.level;
     const level: RingLevel = lv === "info" || lv === "warn" || lv === "error" || lv === "fatal" ? lv : "error";
     const code = typeof item.code === "string" ? redactSensitiveText(item.code, 64) : undefined;
@@ -372,7 +372,7 @@ export function formatDiagnosticMarkdown(ctx: ErrorIssueContext, maxChars: numbe
   ];
   if (ctx.report) {
     const envObj = sanitizeObject(ctx.report.environment);
-    if (isPlainRecord(envObj)) {
+    if (isSupportReportRecord(envObj)) {
       if (typeof envObj.user_agent === "string" && envObj.user_agent) lines.push(`- User-Agent: ${redactSensitiveText(envObj.user_agent, 160)}`);
       if (typeof envObj.cross_origin_isolated === "boolean") lines.push(`- Cross-Origin Isolated: ${String(envObj.cross_origin_isolated)}`);
     }

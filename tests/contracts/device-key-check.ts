@@ -250,9 +250,9 @@ const moves = (deviceKey: DeviceKeyFn, which: Which) => DEVICES.toReversed().som
 const changedBy = (pieces: { at: number; insert: string | null }[]) => run(withInserts(source, pieces.map((piece) => [piece.at, piece.insert!])),
   exportWords.map((at) => at + pieces.filter((piece) => piece.at < at).reduce((sum, piece) => sum + piece.insert!.length, 0)));
 const counted = { engine: 0, ternary: 0, branches: 0, q4k: 0, numbers: 0, looked: 0, apart: [] as ReturnType<typeof pieces> };
-const LOOKED_UP = ["BLOCK_PACKINGS", "isBlockPacking", "mapBlockPackings", "VALID_ACTIVATIONS", "moeExpertGateUpShader", "moeSharedExpertGateUpShader"];
+const LOOKED_UP = ["BLOCK_PACKINGS", "isBlockPacking", "mapBlockPackings", "VALID_ACTIVATIONS", "moeGateUpActivationExpr", "moeExpertGateUpShader", "moeSharedExpertGateUpShader", "MLX4_GROUP", "MLX4_PER_WORD", "assertMlx4Group", "matvecMlx4"];
 // T791.2: WGSL_MODULES is the generated WESL module bundle (only struct Step is sliced out into STEP, with an unreachable fallback).
-const BUNDLED_WGSL = new Set(["WGSL_MODULES", "STEP", "SUBGROUP_FALLBACK", "SUBGROUP_FALLBACK_BODY", "wgslFn", "wgslStruct", "wgslConst"]);
+const BUNDLED_WGSL = new Set(["WGSL_MODULES", "STEP", "SUBGROUP_FALLBACK", "SUBGROUP_FALLBACK_BODY", "wgslFn", "wgslStruct", "wgslConst", "sbFn", "sbCode"]);
 for (const name of declared.keys()) {
   if (itself.has(name) || BUNDLED_WGSL.has(name)) continue;  // (a reason a form is not made is no shader's text; a form's name is in the key)
   const ternaryOnly = !general.has(name);

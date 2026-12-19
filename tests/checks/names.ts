@@ -126,6 +126,7 @@ export function namesOf(source: string) {
       case "ExportNamedDeclaration":
         // (T349: `export { a, b };` uses the file's own a and b, tests/contracts/forward-modules-check.ts)
         if (!node.declaration && !node.source) return node.specifiers.forEach((specifier: any) => walk(specifier.local));
+        if (!node.declaration && node.source) return;
         assert.ok(node.declaration, "an export from another file: this check knows `export const`, `export function` and `export { a }`");
         return walk(node.declaration);
       default:

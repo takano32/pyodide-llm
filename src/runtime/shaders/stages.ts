@@ -315,7 +315,7 @@ fn main(@builtin(local_invocation_id) lid: vec3<u32>) {
     for (var j = t; j < chunks; j += WG_SIZE) {
         bad = bad || flagged(j);
     }
-${notFiniteAndGreedyGuard("bad || bitcast<u32>(top.value) == INFINITY_BITS || argmax == NONE", false)}
+${notFiniteAndGreedyGuard("bad || bitcast<u32>(top.value) == INFINITY_BITS || argmax == NONE")}
     let nucleus = settings.topp > 0.0 && settings.topp < 1.0;
     let r = min(randoms[state.sampled], BELOW_ONE);
 

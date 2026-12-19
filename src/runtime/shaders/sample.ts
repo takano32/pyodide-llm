@@ -83,13 +83,14 @@ ${indent}    value = value - settings.presence;
 ${indent}}
 ${indent}logits[token] = value;`;
 
-export const notFiniteAndGreedyGuard = (condExpr: string, blankBetween: boolean): string => /* wgsl */ `    if (any_of(${condExpr}, t)) {
+export const notFiniteAndGreedyGuard = (condExpr: string): string => /* wgsl */ `    if (any_of(${condExpr}, t)) {
         if (t == 0u) {
             state.not_finite = 1u;
             state.stopped = 1u;
         }
         return;
-    }${blankBetween ? "\n" : ""}
+    }
+
     if (settings.temperature == 0.0) {
         if (t == 0u) {
             finish(argmax);
@@ -370,7 +371,7 @@ ${largestLogit("begin", "end")}
     // T219: the step is refused where the largest logit is no finite number (T195's rule: a NaN or +inf anywhere,
     // or nothing over -3.4e38): the flag into the state, the run stopped, no token written; the CPU takes the step.
     // (argmax's NONE goes in as a flag: a value from the workgroup's memory is not uniform to WGSL's analysis either)
-${notFiniteAndGreedyGuard("is_nan_magnitude(magnitude) || bitcast<u32>(best) == INFINITY_BITS || argmax == NONE", true)}
+${notFiniteAndGreedyGuard("is_nan_magnitude(magnitude) || bitcast<u32>(best) == INFINITY_BITS || argmax == NONE")}
 
     // softmax's exp(value - max), at the temperature; with a nucleus only over the floor (the CPU's sample kernel's)
     let nucleus = settings.topp > 0.0 && settings.topp < 1.0;

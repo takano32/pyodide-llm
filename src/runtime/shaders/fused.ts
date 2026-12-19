@@ -404,7 +404,7 @@ export const DP4A_TILE_LOAD = /* wgsl */ `    for (var kidx_v:u32 = 0; kidx_v < 
         var own_a1: vec4<u32> = tile_A[local_col * 2 + 1];
         var own_scale_a = scale_A[local_col];`;
 
-export const dp4aReduceTotals = (limitExpr: string, scaleComment = ""): string => /* wgsl */ `    if (local_idx < ${limitExpr}) {
+export const dp4aReduceTotals = (limitExpr: string, scaleComment: string): string => /* wgsl */ `    if (local_idx < ${limitExpr}) {
       // Do reduce sum to get final output.
       var output_value = f32(0);
       for (var b = 0u; b < tile_size_k_vec; b++) {
