@@ -55,6 +55,17 @@
     - [ ] T3144.2.1 [中][CI] `.github/workflows/*.yml` 全 15 本の最小権限・`concurrency`・タイムアウト・キャッシュ効率最適化 — 完了
     - [ ] T3144.2.2 [低][運用] `Dockerfile`（`T940`）ビルド再現性・COOP/COEP ヘルスチェック検証および worktree `src/runtime/built/` 案内改善（`T3131` 残） — 完了
     - [ ] T3144.2.3 [高][公開] `T2998` ライブサイト本番最終実測認定（合成監視・3 OS × 5 ブラウザ COI・Lighthouse・Core Web Vitals） — 未着手
+- [ ] T3164 [高][性能][本番] 本番 `/` の Lighthouse Performance ≥ 90 達成（Desktop CLS 解消・初期 TBT 削減・`T3144.2.3` 最終認定完了） — 未着手
+  - [ ] T3164.1 [高][UI] Desktop 初期 CLS（`0.164` → `≤ 0.05`）解消 — 未着手
+    - [ ] T3164.1.1 [高][UI] `index.html` の `<section class="intro">` へ初期 `data-language="ja"`（`<html lang="ja">` 整合）を付与し初期描画時の `p.en` 非表示化シフト（`0.154`）を解消 — 未着手
+  - [ ] T3164.2 [高][性能] 初期ロングタスク・TBT（Desktop `790 ms` / Mobile `1,690 ms` → `≤ 200 ms`）削減と本番再認定 — 未着手
+    - [ ] T3164.2.1 [高][性能] `src/page/store.ts`・`src/page/mobile-ui.ts`・ワーカー起動の初期同期処理を初回ペイント後（`requestIdleCallback` / タスク分割）へ遅延させメインスレッドのロングタスクを解消 — 未着手
+    - [ ] T3164.2.2 [高][公開] デプロイ後の本番 `/` で Lighthouse（Desktop / Mobile）を再実測し Performance ≥ 90・CLS ≤ 0.1・コンソールエラー 0 を確認して `T3144.2.3` を完了認定 — 未着手
+- [ ] T3165 [高][CI][ブラウザ] `browsers.yml`（`kernels-in-browser.ts` 404・HF モデル E2E 再検証）全ジョブグリーン化 — 未着手
+  - [ ] T3165.1 [高][テスト] `tests/browser/kernels-in-browser.ts` の `_astro/` ハッシュ付き WASM パス対応 — 未着手
+    - [ ] T3165.1.1 [高][テスト] `tests/browser/kernels-in-browser.ts` が本番 URL ルート直下の旧パス（`/simdkernel_plain.wasm` 404）ではなく Vite 配信の `_astro/simdkernel_plain.<hash>.wasm`（またはビルド成果物参照）を解決するよう修正 — 未着手
+  - [ ] T3165.2 [高][CI] `browsers.yml` 全 OS・HF モデル E2E 再実行とグリーン確認 — 未着手
+    - [ ] T3165.2.1 [高][CI] `20f64a067` 以降のデプロイ済み本番 URL（`catalog/generated/index.json` 404 解消済み）および `T3165.1` 修正後に `browsers.yml` を再実行し全 OS・全 HF モデル群のグリーン通過を確認 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -149,3 +160,38 @@
 - 背景: 本番 GitHub Pages の COI ヘッダ・オフライン動作・Lighthouse / Core Web Vitals の最終認定記録が必要である
 - 作業: ライブ本番サイトに対して合成監視・クロスブラウザ COI・Lighthouse 実測を実施し結果を `docs/notes/milestones/` へ記録する
 - 完了条件: 全実測項目が合格基準を満たし認定レポートが保存されていること
+
+### T3164 [高][性能][本番] 本番 `/` の Lighthouse Performance ≥ 90 達成（Desktop CLS 解消・初期 TBT 削減・`T3144.2.3` 最終認定完了） — 状態: **未着手**
+- 背景: `20f64a067` デプロイ後の本番 Lighthouse 実測で `/benchmark/`・`/decide/` は Perf 99〜100・A11y 100・BP 100・SEO 90・エラー 0 を達成した一方 `/` は A11y 100・BP 100・SEO 90・エラー 0 だが Performance が Desktop 65 / Mobile 73（Desktop CLS `0.164`・TBT Desktop `790 ms` / Mobile `1,690 ms`）に留まっている
+
+#### T3164.1 [高][UI] Desktop 初期 CLS（`0.164` → `≤ 0.05`）解消 — 状態: **未着手**
+##### T3164.1.1 [高][UI] `index.html` の `<section class="intro">` へ初期 `data-language="ja"`（`<html lang="ja">` 整合）を付与し初期描画時の `p.en` 非表示化シフト（`0.154`）を解消 — 状態: **未着手**
+- 背景: `lh-root-desktop-v2.json` の CLS 内訳で `body > main#chat`（`0.087`）と `section.intro > p.en`（`0.067`）が残り CLS の 94% を占めている
+- 作業: `index.html` の `<section class="intro">` に `data-language="ja"` を初期設定し `opening.ts` 実行前の 2 言語同時表示によるレイアウトシフトを解消する
+- 完了条件: 本番 `/` の Desktop CLS が `0.1` 以下（目標 `≤ 0.05`）になること
+
+#### T3164.2 [高][性能] 初期ロングタスク・TBT（Desktop `790 ms` / Mobile `1,690 ms` → `≤ 200 ms`）削減と本番再認定 — 状態: **未着手**
+##### T3164.2.1 [高][性能] `src/page/store.ts`・`src/page/mobile-ui.ts`・ワーカー起動の初期同期処理を初回ペイント後（`requestIdleCallback` / タスク分割）へ遅延させメインスレッドのロングタスクを解消 — 状態: **未着手**
+- 背景: Mobile Lighthouse で `store.*.js`（625 ms・ロングタスク 163 ms）・`mobile-ui.*.js`（259 ms）・初期ワーカー/WASM 起動（Unattributable 2,529 ms）により TBT が 1,690 ms に達している
+- 作業: 初回ペイントに不要な `store.ts` 初期化・IndexedDB/OPFS 走査・ワーカー起動をタスク分割またはアイドル遅延へ移しメインスレッド専有時間を削減する
+- 完了条件: Lighthouse TBT が大幅に削減され Desktop / Mobile とも Performance ≥ 90 を達成すること
+
+##### T3164.2.2 [高][公開] デプロイ後の本番 `/` で Lighthouse（Desktop / Mobile）を再実測し Performance ≥ 90・CLS ≤ 0.1・コンソールエラー 0 を確認して `T3144.2.3` を完了認定 — 状態: **未着手**
+- 背景: `docs/notes/milestones/t2998-live-site-readiness.md` の全認定基準を `/`・`/benchmark/`・`/decide/` 全 3 ルートで満たす必要がある
+- 作業: デプロイ後に Lighthouse（Desktop / Mobile）を再実測し結果を `docs/notes/milestones/t2998-live-site-readiness.md` へ記録して `T3144.2.3` を完了へ進める
+- 完了条件: 全 3 ルートで Perf ≥ 90・A11y ≥ 95・BP ≥ 95・SEO ≥ 90・LCP ≤ 2.5 s・CLS ≤ 0.1・コンソールエラー 0 が記録されていること
+
+### T3165 [高][CI][ブラウザ] `browsers.yml`（`kernels-in-browser.ts` 404・HF モデル E2E 再検証）全ジョブグリーン化 — 状態: **未着手**
+- 背景: ラン `50463379665` で 5 OS ジョブ（`ubuntu-latest` / `macos-latest` / `windows-latest` / `ubuntu-24.04-arm` / `windows-11-arm`）が `kernels-in-browser.ts` の `/simdkernel_plain.wasm` 404 で失敗し HF モデル E2E 群もデプロイ前の `catalog/generated/index.json` 404 で失敗した
+
+#### T3165.1 [高][テスト] `tests/browser/kernels-in-browser.ts` の `_astro/` ハッシュ付き WASM パス対応 — 状態: **未着手**
+##### T3165.1.1 [高][テスト] `tests/browser/kernels-in-browser.ts` が本番 URL ルート直下の旧パス（`/simdkernel_plain.wasm` 404）ではなく Vite 配信の `_astro/simdkernel_plain.<hash>.wasm`（またはビルド成果物参照）を解決するよう修正 — 状態: **未着手**
+- 背景: Vite ビルド移行後に WASM カーネルは `_astro/simdkernel_*.<hash>.wasm` として配信されており ルート直下の `/simdkernel_plain.wasm` は 404 になる
+- 作業: `tests/browser/kernels-in-browser.ts` の WASM 取得先を現行配信パス（`_astro/` ハッシュ解決またはビルド出力参照）へ更新する
+- 完了条件: `tests/browser/kernels-in-browser.ts` が本番 URL に対して 404 なしで全カーネル検証を通過すること
+
+#### T3165.2 [高][CI] `browsers.yml` 全 OS・HF モデル E2E 再実行とグリーン確認 — 状態: **未着手**
+##### T3165.2.1 [高][CI] `20f64a067` 以降のデプロイ済み本番 URL（`catalog/generated/index.json` 404 解消済み）および `T3165.1` 修正後に `browsers.yml` を再実行し全 OS・全 HF モデル群のグリーン通過を確認 — 状態: **未着手**
+- 背景: HF モデル E2E 群（`lfm2` 等）はモデル推論自体は正常完了しており 原因だった `catalog/generated/index.json` 404 は `20f64a067` で解消済みである
+- 作業: `T3165.1.1` 反映後に `browsers.yml` を再実行し 5 OS ジョブおよび HF モデル群の通過を確認する
+- 完了条件: `browsers.yml` の全対象ジョブがコンソールエラー 0 でグリーン通過すること

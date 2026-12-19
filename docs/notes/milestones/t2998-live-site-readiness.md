@@ -134,10 +134,12 @@ npx lighthouse https://takano32.github.io/pyodide-llm/ \
 | **CLS（Cumulative Layout Shift）** | ≤ 0.1 | レイアウトシフト要因となる遅延スタイル・未指定サイズ要素を排除 |
 | **COI & SW 動作** | 2 回目ロードで `crossOriginIsolated === true` | `?coi=off` での非隔離フォールバックも正常動作すること |
 
-### 認定記録テンプレート（本番実測後に記入）
-- 実測日時（UTC / JST）: `TBD（push・deploy 後）`
-- 対象デプロイコミット / `main_bundle`: `TBD`
-- `check_live_site.py --json`: `TBD`（`routes=3`, `failures=0`）
-- `coi.yml`（3 OS × 5 ブラウザ）: `TBD`
-- Lighthouse（Mobile / Desktop）スコア（Perf / A11y / BP / SEO）: `TBD`
-- Core Web Vitals 実測値（LCP / INP / CLS）: `TBD`
+### 認定記録（2026-12-19 本番中間実測 — 残り `/` Performance 改善は `T3164` へ起票）
+- 実測日時（UTC / JST）: `2026-12-19T08:21Z` / `2026-12-19 17:21 JST`
+- 対象デプロイコミット: `20f64a067e059fa9193f2f4b0319a4b59699dfa4`（`Deploy to GitHub Pages` ラン `50462708379`: `success`）
+- `check_live_site.py --json`: **PASS**（`ok=true`, `routes=3`, `assets=22`, `failures=[]`）
+- `coi.yml`（3 OS × 5 ブラウザ・ラン `50461525156`）: **PASS**（`ubuntu-latest` / `macos-latest` / `windows-latest` 全通過）
+- Lighthouse 実測スコア（Perf / A11y / BP / SEO・コンソールエラー全ルート 0）:
+  - `/benchmark/`: Desktop `99 / 100 / 100 / 90`（LCP `0.7 s`, TBT `0 ms`, CLS `0.04`） / Mobile `100 / 100 / 100 / 90`（LCP `1.2 s`, TBT `30 ms`, CLS `0`） — **全基準達成**
+  - `/decide/`: Desktop `100 / 100 / 100 / 90`（LCP `0.6 s`, TBT `0 ms`, CLS `0`） / Mobile `100 / 100 / 100 / 90`（LCP `1.3 s`, TBT `20 ms`, CLS `0`） — **全基準達成**
+  - `/`: Desktop `65 / 100 / 100 / 90`（LCP `0.7 s`, TBT `790 ms`, CLS `0.164`） / Mobile `73 / 100 / 100 / 90`（LCP `1.2 s`, TBT `1,690 ms`, CLS `0.005`） — A11y / BP / SEO / LCP / Mobile CLS 達成・残り Desktop CLS と TBT は `T3164` で対応
