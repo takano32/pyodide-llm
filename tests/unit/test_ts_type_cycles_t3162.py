@@ -158,9 +158,11 @@ def _tarjan_sccs(graph: dict[Path, set[Path]]) -> list[list[str]]:
 def _mutual_pairs(graph: dict[Path, set[Path]]) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for a in sorted(graph):
-        for b in sorted(graph[a]):
-            if a < b and a in graph[b]:
-                pairs.append((a.relative_to(ROOT).as_posix(), b.relative_to(ROOT).as_posix()))
+        pairs.extend(
+            (a.relative_to(ROOT).as_posix(), b.relative_to(ROOT).as_posix())
+            for b in sorted(graph[a])
+            if a < b and a in graph[b]
+        )
     return pairs
 
 

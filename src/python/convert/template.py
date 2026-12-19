@@ -14,7 +14,7 @@ import re
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, ClassVar, cast
+from typing import Any, cast
 
 
 class Unsupported(Exception):
@@ -93,7 +93,10 @@ def jinja_environment() -> Any:
     class Generation(Extension):
         """{% generation %} ... {% endgeneration %}, which transformers adds to mark what the assistant wrote: the
         body as it is"""
-        tags: ClassVar[set[str]] = {"generation"}  # pyright: ignore[reportIncompatibleVariableOverride]
+
+        def __init__(self, environment: Any) -> None:
+            super().__init__(environment)
+            self.tags = {"generation"}
 
         def parse(self, parser: Any) -> Any:
             line = next(parser.stream).lineno
