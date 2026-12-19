@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 from fetching import download, ranged, sized
 
-REPOSITORY = "ConwayResearch/Underdog-Saluki-27B-1.0"
+REPOSITORY = "LoyalAI/Underdog-Saluki-27B-1.0"
 REVISION = "1336c0b5d74dfe6ad7f793577092f5effd9f97c6"
 FILE = "Underdog-Saluki-27B-1.0-IQ2-mix.gguf"
 URL = f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/{FILE}"

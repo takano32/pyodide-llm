@@ -49,7 +49,7 @@
     "Aratako/sarashina2.2-3b-RP-v0.2-GGUF": "MIT License",
     "Artefact2/Mixtral-8x7B-Instruct-v0.1-GGUF": "Apache License 2.0",
     "BSC-LT/SwitchXL-Think-SmolLM3-3B": "Apache License 2.0",
-    "ConwayResearch/Underdog-Saluki-27B-1.0": "Apache License 2.0",
+    "LoyalAI/Underdog-Saluki-27B-1.0": "Apache License 2.0",
     "DataPilot/ArrowCanaria-Llama-8B-RL-v0.1": "Llama 3.1 Community License and Gemma Terms of Use",
     "DataPilot/ArrowCanaria-Llama-8B-SFT-v0.1": "Llama 3.1 Community License and Gemma Terms of Use",
     "DataPilot/ArrowIdeative-13b-NeoBase-ZERO-llm-jp-v0.1": "Apache License 2.0",
@@ -576,7 +576,7 @@
     "openbmb/MiniCPM5-1B-GGUF": "Apache License 2.0",
     "openbmb/MiniCPM5-2B": "Apache License 2.0",
     "openbmb/MiniCPM5-2B-GGUF": "Apache License 2.0",
-    "pfnet/plamo-3-610m-fin-instruct": "PLaMo Community License",
+    "pfnet/plamo-3-0.8b-fin-instruct": "PLaMo Community License",
     "pfnet/plamo-3-translate-0.8b": "PLaMo Community License",
     "pfnet/plamo-3-translate-0.8b-GGUF": "PLaMo Community License",
     "pfnet/plamo-3-translate-2b": "PLaMo Community License",
@@ -2131,7 +2131,7 @@
     "mmnga-o/plamo-3-nict-2b-base-gguf": "Built with PLaMo",
     "mmnga-o/plamo-3-nict-8b-base-gguf": "Built with PLaMo",
     "nbeerbower/Gemma2-Gutenberg-Doppel-9B": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
-    "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo",
+    "pfnet/plamo-3-0.8b-fin-instruct": "Built with PLaMo",
     "pfnet/plamo-3-translate-0.8b": "Built with PLaMo",
     "pfnet/plamo-3-translate-0.8b-GGUF": "Built with PLaMo",
     "pfnet/plamo-3-translate-2b": "Built with PLaMo",
@@ -2159,7 +2159,7 @@
     "pfnet/plamo-3-translate-8b-GGUF": "https://huggingface.co/pfnet/plamo-3-translate-8b-GGUF/blob/2234f168757f570714b333049c9d018161ec5277/LICENSE/en",
     "mmnga-o/plamo-3-nict-2b-base-gguf": "https://plamo.preferredai.jp/info/plamo-community-license-en",
     "mmnga-o/plamo-3-nict-8b-base-gguf": "https://plamo.preferredai.jp/info/plamo-community-license-en",
-    "pfnet/plamo-3-610m-fin-instruct": "https://plamo.preferredai.jp/info/plamo-community-license-en",
+    "pfnet/plamo-3-0.8b-fin-instruct": "https://plamo.preferredai.jp/info/plamo-community-license-en",
     "pfnet/plamo-3-translate-31b": "https://huggingface.co/pfnet/plamo-3-translate-31b/blob/cc92b5b3ba84e6610864eadd9a8254f3229b649b/LICENSE/en",
     "pfnet/plamo-3-translate-31b-GGUF": "https://huggingface.co/pfnet/plamo-3-translate-31b-GGUF/blob/6e56ce3dca54c85d05abdadee5fb5471809ebd72/LICENSE/en"
   },
@@ -5099,7 +5099,7 @@
       "thinks": true,
       "converted": 1000000000,
       "hf": {
-        "repo": "pfnet/plamo-3-610m-fin-instruct",
+        "repo": "pfnet/plamo-3-0.8b-fin-instruct",
         "revision": "a000b59209f1688322c0804009dc9f3fd67e62c1",
         "weights": "model.safetensors",
         "config": "config.json",
@@ -17098,7 +17098,7 @@
       "group": "hf",
       "original": "Qwen/Qwen3.8-27B",
       "hf": {
-        "repo": "ConwayResearch/Underdog-Saluki-27B-1.0",
+        "repo": "LoyalAI/Underdog-Saluki-27B-1.0",
         "revision": "1336c0b5d74dfe6ad7f793577092f5effd9f97c6",
         "weights": "Underdog-Saluki-27B-1.0-IQ2-mix.gguf",
         "vocabulary": {
@@ -17168,7 +17168,7 @@
       "group": "hf",
       "original": "Qwen/Qwen3.8-27B",
       "hf": {
-        "repo": "ConwayResearch/Underdog-Saluki-27B-1.0",
+        "repo": "LoyalAI/Underdog-Saluki-27B-1.0",
         "revision": "1336c0b5d74dfe6ad7f793577092f5effd9f97c6",
         "weights": "Underdog-Saluki-27B-1.0-IQ2-mix.gguf",
         "vocabulary": {

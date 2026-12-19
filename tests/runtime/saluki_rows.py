@@ -53,7 +53,7 @@ from convert import superblocks
 from fetching import download, ranged
 
 ORIGINAL = "https://huggingface.co/Qwen/Qwen3.8-27B/resolve/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/"
-SALUKI = ("https://huggingface.co/ConwayResearch/Underdog-Saluki-27B-1.0/resolve/1336c0b5d74dfe6ad7f793577092f5effd9f97c6/"
+SALUKI = ("https://huggingface.co/LoyalAI/Underdog-Saluki-27B-1.0/resolve/1336c0b5d74dfe6ad7f793577092f5effd9f97c6/"
           "Underdog-Saluki-27B-1.0-IQ2-mix.gguf")
 HEAD_BYTES = 12 * 1024 * 1024
 PREFIX = "model.language_model."

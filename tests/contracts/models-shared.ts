@@ -185,7 +185,7 @@ for (const [repo, link] of Object.entries(LICENSE_TEXTS)) {
   // (T649.4: a repository the weights come from, or the one of their vocabulary)
   const pinned = MODELS.flatMap((entry) => [entry.hf, entry.hf?.vocabulary]).filter((from) => from?.repo === repo);
   // (T614: or, for a repository that holds no copy, the page of the license its card links: a second copy of them)
-  const page = ["pfnet/plamo-3-610m-fin-instruct", "mmnga-o/plamo-3-nict-2b-base-gguf", "mmnga-o/plamo-3-nict-8b-base-gguf"].includes(repo)
+  const page = ["pfnet/plamo-3-0.8b-fin-instruct", "mmnga-o/plamo-3-nict-2b-base-gguf", "mmnga-o/plamo-3-nict-8b-base-gguf"].includes(repo)
     && link === "https://plamo.preferredai.jp/info/plamo-community-license-en";
   assert.ok(pinned.length && (page || pinned.every((from) => link!.includes(`/blob/${from!.revision}/`))), `LICENSE_TEXTS: ${repo}'s text is not at its entries' revision`);
 }

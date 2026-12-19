@@ -69,7 +69,7 @@ describe("T2526: catalog model hf-underdog-saluki-27b (Underdog Saluki 27B (no t
   const EXPECTED_DOWNLOAD = 7_898_369_152;
   const EXPECTED_LOADED = 7_956_712_492;
   const EXPECTED_ORIGINAL_REPO = "Qwen/Qwen3.8-27B";
-  const EXPECTED_GGUF_REPO = "ConwayResearch/Underdog-Saluki-27B-1.0";
+  const EXPECTED_GGUF_REPO = "LoyalAI/Underdog-Saluki-27B-1.0";
   const EXPECTED_GGUF_REV = "1336c0b5d74dfe6ad7f793577092f5effd9f97c6";
   const EXPECTED_VOCAB_REV = "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0";
   const EXPECTED_WEIGHTS = "Underdog-Saluki-27B-1.0-IQ2-mix.gguf";
