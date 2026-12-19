@@ -124,7 +124,7 @@ struct Conv1dParams {
     channels: u32,
     kernel_size: u32,
     flags: u32, // bit 0: has_bias, bit 1: apply_silu
-};
+}
 
 @group(0) @binding(0) var<storage, read> x: array<f32>;
 @group(0) @binding(1) var<storage, read> weight: array<f32>;
@@ -169,7 +169,7 @@ struct Wkv7Params {
     head_dim: u32,
     _pad0: u32,
     _pad1: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read_write> state: array<f32>;
 @group(0) @binding(1) var<storage, read> w: array<f32>;
@@ -222,7 +222,7 @@ struct MlaProjParams {
     kv_lora_rank: u32,
     qk_rope_head_dim: u32,
     _pad0: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read> x: array<f32>;
 @group(0) @binding(1) var<storage, read> w_dkv: array<f32>;
@@ -267,7 +267,7 @@ struct MoeRouterParams {
     _pad0: u32,
     _pad1: u32,
     _pad2: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read> logits: array<f32>;
 @group(0) @binding(1) var<storage, read> bias: array<f32>;
@@ -369,7 +369,7 @@ struct AttnMaskParams {
     seq_len: u32,
     mask_value: f32,
     _pad0: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read_write> scores: array<f32>;
 @group(0) @binding(1) var<storage, read> padding_mask: array<u32>;
@@ -396,7 +396,7 @@ struct VitPatchParams {
     patch_dim: u32,
     hidden_dim: u32,
     has_bias: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read> patches: array<f32>;
 @group(0) @binding(1) var<storage, read> weight: array<f32>;
@@ -432,7 +432,7 @@ struct BitnetParams {
     scale: f32,
     _pad0: u32,
     _pad1: u32,
-};
+}
 
 @group(0) @binding(0) var<storage, read> packed_codes: array<u32>;
 @group(0) @binding(1) var<storage, read> x: array<f32>;

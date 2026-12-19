@@ -165,6 +165,8 @@ const pyScript = `
 import json, sys
 import numpy as np
 sys.path.insert(0, ${JSON.stringify(PY_PATH)})
+sys.path.insert(0, ${JSON.stringify(resolve(ROOT, "scripts"))})
+from build_wgsl import minify_wgsl
 from engine.gpu_extended_shaders import (
     EXTENDED_SHADERS_BY_NAME,
     extended_shader_registry_json,
@@ -181,7 +183,7 @@ py_meta_by_name = {item["name"]: item for item in extended_shader_registry_json(
 for item in data["kernels"]:
     name = item["name"]
     spec = EXTENDED_SHADERS_BY_NAME[name]
-    assert item["wgsl"] == spec.wgsl, f"{name}: WGSL text mismatch"
+    assert item["wgsl"] == minify_wgsl(spec.wgsl), f"{name}: WGSL text mismatch"
     validate_wgsl_structure(item["wgsl"], expected_entry_point=item["entryPoint"])
     meta_without_wgsl = {k: v for k, v in item.items() if k != "wgsl"}
     assert meta_without_wgsl == py_meta_by_name[name], (

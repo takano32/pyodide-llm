@@ -113,8 +113,10 @@ function assertCloseArray(actual: ArrayLike<number>, expected: ArrayLike<number>
 }
 
 const pythonScript = `
-import json
+import json, sys
 import numpy as np
+sys.path.insert(0, "scripts")
+from build_wgsl import minify_wgsl
 from engine.gpu_extended_shaders import (
     EXTENDED_SHADERS_BY_NAME,
     extended_shader_registry_json,
@@ -182,7 +184,7 @@ vit_out_nb = ref_vit_patch_embed_proj(patches, vit_w, None)
 
 payload = {
     "registry": [r for r in extended_shader_registry_json() if r["name"] in targets],
-    "wgsl": {name: EXTENDED_SHADERS_BY_NAME[name].wgsl for name in targets},
+    "wgsl": {name: minify_wgsl(EXTENDED_SHADERS_BY_NAME[name].wgsl) for name in targets},
     "mla": {
         "x": x.tolist(),
         "w_dkv": w_dkv.reshape(-1).tolist(),
