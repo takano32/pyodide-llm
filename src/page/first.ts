@@ -33,18 +33,37 @@ const bootOpeningModel = async (): Promise<void> => {
     worker.postMessage({ type: "init", root, search: location.search, model: weighed(model), load: loads, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
   }
 };
-// T3164.2.1: Start heavy recipe hydration and worker boot after initial paint to avoid main-thread TBT spikes.
-const firstRic = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
-if (typeof firstRic === "function") {
-  firstRic(() => { void bootOpeningModel(); }, { timeout: 400 });
-} else {
-  const timer = setTimeout(() => {
-    clearTimeout(timer);
-    void bootOpeningModel();
-  }, 0);
-  if (typeof window !== "undefined") {
-    window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+// T3164.2.1: Start heavy recipe hydration (1.78 MB) and worker boot after load + idle (or first user interaction) to keep initial TBT low.
+let openingBootStarted = false;
+const startOpeningBoot = (): void => {
+  if (openingBootStarted) return;
+  openingBootStarted = true;
+  void bootOpeningModel();
+};
+const scheduleOpeningBoot = (): void => {
+  const firstRic = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
+  if (typeof firstRic === "function") {
+    firstRic(() => startOpeningBoot(), { timeout: 2500 });
+  } else {
+    const timer = setTimeout(() => {
+      clearTimeout(timer);
+      startOpeningBoot();
+    }, 200);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+    }
   }
+};
+if (typeof window !== "undefined") {
+  window.addEventListener("pointerdown", startOpeningBoot, { once: true, passive: true });
+  window.addEventListener("keydown", startOpeningBoot, { once: true, passive: true });
+  if (typeof document !== "undefined" && document.readyState !== "complete") {
+    window.addEventListener("load", scheduleOpeningBoot, { once: true });
+  } else {
+    scheduleOpeningBoot();
+  }
+} else {
+  scheduleOpeningBoot();
 }
 
 activeModelId.value = model.id;

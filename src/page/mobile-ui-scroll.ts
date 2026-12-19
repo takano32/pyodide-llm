@@ -113,7 +113,12 @@ export function mountChatScrollFollowUI(): void {
   });
 
   chatEl.addEventListener("scroll", syncScrollToBottomButton, { passive: true });
-  syncScrollToBottomButton();
+  // T3164.2.1: Defer initial layout measurement past first paint to avoid forced synchronous reflow during boot.
+  if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(() => syncScrollToBottomButton());
+  } else {
+    syncScrollToBottomButton();
+  }
 }
 
 /**

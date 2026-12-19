@@ -381,7 +381,12 @@ export function mountViewportKeyboardUI(): void {
     promptEl.addEventListener("focus", () => scheduleViewportSync(false));
     promptEl.addEventListener("blur", () => { window.setTimeout(() => scheduleViewportSync(false), 80); });
   }
-  syncViewport();
+  // T3164.2.1: Defer initial viewport measurement to rAF to avoid forced reflow during boot.
+  if (typeof window.requestAnimationFrame === "function") {
+    scheduleViewportSync(false);
+  } else {
+    syncViewport();
+  }
 
   const settingsSheet = getDomElement("settings");
   if (settingsSheet) {

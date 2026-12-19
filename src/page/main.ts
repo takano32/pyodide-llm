@@ -61,19 +61,26 @@ if (header) {
     { once: true },
   );
 }
-// T3164.2.1: Yield non-critical secondary panel imports past initial paint to cut TBT.
+// T3164.2.1: Yield non-critical secondary panel & telemetry imports past load + idle to cut initial TBT.
 const scheduleSecondaryPanels = (task: () => void): void => {
-  const ric = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
-  if (typeof ric === "function") {
-    ric(() => task(), { timeout: 600 });
-  } else {
-    const timer = setTimeout(() => {
-      clearTimeout(timer);
-      task();
-    }, 0);
-    if (typeof window !== "undefined") {
-      window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+  const runIdle = (): void => {
+    const ric = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
+    if (typeof ric === "function") {
+      ric(() => task(), { timeout: 2500 });
+    } else {
+      const timer = setTimeout(() => {
+        clearTimeout(timer);
+        task();
+      }, 150);
+      if (typeof window !== "undefined") {
+        window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
+      }
     }
+  };
+  if (typeof document !== "undefined" && document.readyState !== "complete" && typeof window !== "undefined") {
+    window.addEventListener("load", runIdle, { once: true });
+  } else {
+    runIdle();
   }
 };
 scheduleSecondaryPanels(() => {
@@ -166,7 +173,8 @@ if (!attachSheetEl && !attachOpenBtn && !ragFileEl) {
   loadAttachmentPanels();
 }
 
-// T3141.2.1: Idle prewarm policy, non-blocking SWR catalog cache refresh, and chat windowing telemetry.
+// T3141.2.1 / T3164.2.1: Defer idle prewarm, SWR catalog refresh (764 kB index.json), and chat windowing past load + idle.
+scheduleSecondaryPanels(() => {
 void import("./prewarm.ts").then(({ readPrewarmEnv, scheduleWorkerPrewarm }) => {
   scheduleWorkerPrewarm(() => {
     document.documentElement.dataset.prewarmState = "ready";
@@ -250,4 +258,5 @@ void import("./chat-windowing.ts").then(({ computeChatWindow, DEFAULT_WINDOW_CON
       document.removeEventListener("pyodide:chat-window-expand", expandWindow);
     }, { once: true });
   }
+});
 });

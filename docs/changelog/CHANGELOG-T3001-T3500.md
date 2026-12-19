@@ -4,9 +4,9 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **162** (T3001–T3163).
+Archived tasks in this band: **163** (T3001–T3165).
 
-## 2026-12 (142 tasks)
+## 2026-12 (143 tasks)
 
 ### WebGPU & Shaders
 - [T3139](../tasks/T3139.md) WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化 (2026-12-18)
@@ -46,6 +46,7 @@ Archived tasks in this band: **162** (T3001–T3163).
 - [T3016](../tasks/T3016.md) GitHub Actions（`deploy.yml`・`browsers.yml`・`tests.yml`）のキャッシュ最適化と並列化による所要時間短縮 (2026-12-15)
 
 ### CI, Tests & Operations
+- [T3165](../tasks/T3165.md) `browsers.yml`（`kernels-in-browser.ts` 404・HF モデル E2E 再検証）全ジョブグリーン化 (2026-12-19)
 - [T3135](../tasks/T3135.md) 現行 CI 失敗ゲート即時修復・孤立テスト統合および全 1,606 自動テスト安定化 (2026-12-18)
 - [T3024](../tasks/T3024.md) `hf-qwen3-coder-30b-a3b-q2` 日本語プロンプト修正とタスク台帳同期 (2026-12-15)
 - [T3020](../tasks/T3020.md) `ModelPicker`・チャットストリーミング（`receiver.ts`/`draw.ts`）・`voice.ts` の振る舞い単体テスト追加 (2026-12-15)
