@@ -85718,7 +85718,7 @@
         "mmproj": {
           "repo": "abetlen/paligemma-3b-mix-224-gguf",
           "revision": "a55f28754dfb6cc3919649ec7bbf3ea6a9c71819",
-          "file": "mmproj-f16.gguf",
+          "file": "paligemma-3b-mix-224-mmproj-f16.gguf",
           "bytes": 860945152
         }
       },
