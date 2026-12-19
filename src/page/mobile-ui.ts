@@ -381,7 +381,7 @@ export function mountViewportKeyboardUI(): void {
     promptEl.addEventListener("focus", () => scheduleViewportSync(false));
     promptEl.addEventListener("blur", () => { window.setTimeout(() => scheduleViewportSync(false), 80); });
   }
-  if (typeof window.requestAnimationFrame === "function") scheduleViewportSync(false); else syncViewport();
+  syncViewport();
 
   const settingsSheet = getDomElement("settings");
   if (settingsSheet) {

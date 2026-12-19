@@ -61,26 +61,31 @@ if (header) {
     { once: true },
   );
 }
-// T3164.2.1: Yield non-critical secondary panel & telemetry imports past load + idle to cut initial TBT.
+// T3164.2.1: Yield non-critical secondary panels & SWR catalog refresh until first user interaction or post-load settle.
 const scheduleSecondaryPanels = (task: () => void): void => {
-  const runIdle = (): void => {
-    const ric = typeof window !== "undefined" ? window.requestIdleCallback : undefined;
-    if (typeof ric === "function") {
-      ric(() => task(), { timeout: 2500 });
-    } else {
-      const timer = setTimeout(() => {
-        clearTimeout(timer);
-        task();
-      }, 150);
-      if (typeof window !== "undefined") {
-        window.addEventListener("pagehide", () => clearTimeout(timer), { once: true });
-      }
+  let ran = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const runOnce = (): void => {
+    if (ran) return;
+    ran = true;
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    task();
+  };
+  const arm = (): void => {
+    timer = setTimeout(runOnce, 4000);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pointerdown", runOnce, { once: true, passive: true });
+      window.addEventListener("keydown", runOnce, { once: true, passive: true });
+      window.addEventListener("pagehide", () => { if (timer !== undefined) clearTimeout(timer); }, { once: true });
     }
   };
   if (typeof document !== "undefined" && document.readyState !== "complete" && typeof window !== "undefined") {
-    window.addEventListener("load", runIdle, { once: true });
+    window.addEventListener("load", arm, { once: true });
   } else {
-    runIdle();
+    arm();
   }
 };
 scheduleSecondaryPanels(() => {
