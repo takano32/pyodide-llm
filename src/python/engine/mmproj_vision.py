@@ -41,6 +41,7 @@ from engine.mmproj_vision_base import (
     pixel_unshuffle,
     quick_gelu,
     read_tensor,
+    resolve_projector_type,
     rms_norm,
     rotate_half,
     silu,
@@ -52,6 +53,7 @@ from engine.mmproj_vision_families import (
     LFMVision,
     Llama4Vision,
     MLPVision,
+    MuseGlimmerVision,
     Phi4Vision,
     PixtralVision,
     Qwen3VLVision,
@@ -98,6 +100,9 @@ PROJECTOR_REGISTRY: dict[str, type[BaseVisionEncoder]] = {
     "phi4": Phi4Vision,
     # Perceiver / cross-attention resampler
     "resampler": ResamplerVision,
+    # Meta Muse Glimmer / 1.5 ViT + sparse window attention + 3-layer MLP
+    "muse-glimmer": MuseGlimmerVision,
+    "muse-glimmer-1.5": MuseGlimmerVision,
 }
 
 SUPPORTED_PROJECTORS = frozenset(PROJECTOR_REGISTRY.keys())
@@ -108,7 +113,7 @@ def load_mmproj(source: str | Path | bytes | bytearray | memoryview) -> BaseVisi
     raw = Path(source).read_bytes() if isinstance(source, (str, Path)) else source
     view = memoryview(raw)
     meta, tensor_infos, data_offset = gguf_read(raw)
-    projector_type = str(meta.get("clip.projector_type", "qwen3vl_merger"))
+    projector_type = resolve_projector_type(meta)
     cls = PROJECTOR_REGISTRY.get(projector_type)
     if cls is None:
         raise ValueError(f"Unsupported clip.projector_type: {projector_type}")
@@ -276,6 +281,7 @@ __all__ = (
     "LFMVision",
     "Llama4Vision",
     "MLPVision",
+    "MuseGlimmerVision",
     "Phi4Vision",
     "PixtralVision",
     "Qwen3VLVision",

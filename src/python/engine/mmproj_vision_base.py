@@ -58,8 +58,18 @@ SUPPORTED_PROJECTORS: frozenset[str] = frozenset(
         "llama4",
         "phi4",
         "resampler",
+        "muse-glimmer",
+        "muse-glimmer-1.5",
     }
 )
+
+
+def resolve_projector_type(meta: dict[str, Any]) -> str:
+    """Resolve mmproj projector type from clip.projector_type or clip.vision.projector_type."""
+    raw = meta.get("clip.projector_type")
+    if raw is None or str(raw) == "":
+        raw = meta.get("clip.vision.projector_type")
+    return str(raw) if raw is not None and str(raw) != "" else "qwen3vl_merger"
 
 
 def dequantize_q8_0(raw: memoryview, n_elements: int) -> NDArray[Any]:
@@ -126,6 +136,19 @@ def gelu(x: NDArray[Any]) -> NDArray[Any]:
     return np.float32(0.5) * x * (np.float32(1.0) + np.tanh(c * (x + np.float32(0.044715) * (x * x * x))))
 
 
+def gelu_erf(x: NDArray[Any]) -> NDArray[Any]:
+    """Exact erf-based GELU (Abramowitz & Stegun 7.1.26, <1.5e-7 max error in float32)."""
+    z = x * np.float32(0.7071067811865475)
+    az = np.abs(z)
+    t = np.float32(1.0) / (np.float32(1.0) + np.float32(0.3275911) * az)
+    poly = (
+        ((((np.float32(1.061405429) * t - np.float32(1.453152027)) * t) + np.float32(1.421413741)) * t
+        - np.float32(0.284496736)) * t + np.float32(0.254829592)
+    ) * t
+    erf_val = np.sign(z) * (np.float32(1.0) - poly * np.exp(-(az * az)))
+    return (np.float32(0.5) * x * (np.float32(1.0) + erf_val)).astype(np.float32, copy=False)
+
+
 def quick_gelu(x: NDArray[Any]) -> NDArray[Any]:
     return x / (np.float32(1.0) + np.exp(-np.clip(np.float32(1.702) * x, -80.0, 80.0)))
 
@@ -176,6 +199,7 @@ _read_tensor = read_tensor
 _layer_norm = layer_norm
 _rms_norm = rms_norm
 _gelu = gelu
+_gelu_erf = gelu_erf
 _quick_gelu = quick_gelu
 _silu = silu
 _softmax = softmax
@@ -191,12 +215,13 @@ class BaseVisionEncoder(ABC):
     default_merge_size: int = 1
     default_image_size: int = 384
     default_rms_norm: bool = False
+    default_gelu_erf: bool = False
     default_tiling_strategy: str | None = None
 
     def __init__(self, meta: dict[str, Any], tensors: dict[str, NDArray[Any]]) -> None:
         self.meta = meta
         self.tensors = tensors
-        self.projector_type = str(meta.get("clip.projector_type", "qwen3vl_merger"))
+        self.projector_type = resolve_projector_type(meta)
         if self.projector_type not in SUPPORTED_PROJECTORS:
             raise ValueError(f"Unsupported clip.projector_type: {self.projector_type}")
         self.n_layers = int(meta["clip.vision.block_count"])
@@ -252,6 +277,8 @@ class BaseVisionEncoder(ABC):
     def _activation(self, x: NDArray[Any]) -> NDArray[Any]:
         if self.use_silu:
             return _silu(x)
+        if self.default_gelu_erf:
+            return _gelu_erf(x)
         if self.use_gelu:
             return _gelu(x)
         return _quick_gelu(x)
@@ -345,6 +372,8 @@ class BaseVisionEncoder(ABC):
         p: str,
         cos: NDArray[Any] | None = None,
         sin: NDArray[Any] | None = None,
+        attn_mask: NDArray[Any] | None = None,
+        rope_fn: Callable[[NDArray[Any], NDArray[Any]], tuple[NDArray[Any], NDArray[Any]]] | None = None,
     ) -> NDArray[Any]:
         n = h.shape[0]
         scale = np.float32(1.0 / math.sqrt(self.head_dim))
@@ -357,10 +386,15 @@ class BaseVisionEncoder(ABC):
             q = self._linear(h, f"{p}.attn_q.weight", f"{p}.attn_q.bias").reshape(n, self.n_heads, self.head_dim).transpose(1, 0, 2)
             k = self._linear(h, f"{p}.attn_k.weight", f"{p}.attn_k.bias").reshape(n, self.n_heads, self.head_dim).transpose(1, 0, 2)
             v = self._linear(h, f"{p}.attn_v.weight", f"{p}.attn_v.bias").reshape(n, self.n_heads, self.head_dim).transpose(1, 0, 2)
-        if cos is not None and sin is not None:
+        if rope_fn is not None:
+            q, k = rope_fn(q, k)
+        elif cos is not None and sin is not None:
             q = q * cos + _rotate_half(q) * sin
             k = k * cos + _rotate_half(k) * sin
-        att = _softmax((q @ k.transpose(0, 2, 1)) * scale, axis=-1)
+        scores = (q @ k.transpose(0, 2, 1)) * scale
+        if attn_mask is not None:
+            scores = scores + attn_mask
+        att = _softmax(scores, axis=-1)
         out = (att @ v).transpose(1, 0, 2).reshape(n, self.embed_dim)
         return self._linear(out, f"{p}.attn_out.weight", f"{p}.attn_out.bias")
 
@@ -380,6 +414,8 @@ class BaseVisionEncoder(ABC):
         cos: NDArray[Any] | None = None,
         sin: NDArray[Any] | None = None,
         rms_norm: bool | None = None,
+        attn_mask_for_layer: Callable[[int], NDArray[Any] | None] | None = None,
+        rope_fn: Callable[[NDArray[Any], NDArray[Any]], tuple[NDArray[Any], NDArray[Any]]] | None = None,
         on_progress: Callable[[int, int], Any] | None = None,
         should_cancel: Callable[[], bool] | None = None,
     ) -> tuple[NDArray[Any], float, float]:
@@ -392,7 +428,8 @@ class BaseVisionEncoder(ABC):
             p = f"v.blk.{i}"
             ta0 = time.perf_counter()
             h = self._norm(x, f"{p}.ln1", rms=rms_norm)
-            attn_out = self._vit_attention(h, p, cos=cos, sin=sin)
+            layer_mask = attn_mask_for_layer(i) if attn_mask_for_layer is not None else None
+            attn_out = self._vit_attention(h, p, cos=cos, sin=sin, attn_mask=layer_mask, rope_fn=rope_fn)
             if f"{p}.ls1" in t:
                 attn_out = attn_out * t[f"{p}.ls1"]
             x = x + attn_out

@@ -17,6 +17,7 @@ from engine.image_tiling import bilinear_resize, qwen2_vl_smart_resize
 from engine.mmproj_vision_base import (
     BaseVisionEncoder,
     avg_pool_2d,
+    gelu_erf,
     pixel_unshuffle,
     rms_norm,
     softmax,
@@ -24,6 +25,7 @@ from engine.mmproj_vision_base import (
 
 _avg_pool_2d = avg_pool_2d
 _bilinear_resize = bilinear_resize
+_gelu_erf = gelu_erf
 _pixel_unshuffle = pixel_unshuffle
 _rms_norm = rms_norm
 _softmax = softmax
@@ -371,3 +373,176 @@ class ResamplerVision(BaseVisionEncoder):
         elif "mm.0.weight" in t:
             out = self._run_mlp_projector(out)
         return out
+
+
+class MuseGlimmerVision(BaseVisionEncoder):
+    """Meta Muse Glimmer / 1.5 ViT with 2D RoPE, sparse window attention, pixel-shuffle, and 3-layer GELU-erf MLP."""
+
+    default_merge_size: int = 2
+    default_image_size: int = 896
+    default_gelu_erf: bool = True
+
+    def __init__(self, meta: dict[str, Any], tensors: dict[str, NDArray[Any]]) -> None:
+        super().__init__(meta, tensors)
+        self.sparse_factor: int = int(meta.get("clip.vision.muse_glimmer.sparse_factor", 4))
+
+    def _window_schedule(
+        self, gh: int, gw: int, win: int
+    ) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any], NDArray[Any], NDArray[Any]]:
+        n_tok = gh * gw
+        nwin_h = (gh + win - 1) // win
+        nwin_w = (gw + win - 1) // win
+        sp_perm_list: list[int] = []
+        sp_slens: list[int] = []
+        for wy in range(nwin_h):
+            for wx in range(nwin_w):
+                cnt = 0
+                for hh in range(win):
+                    gy = wy * win + hh
+                    if gy >= gh:
+                        continue
+                    for ww in range(win):
+                        gx = wx * win + ww
+                        if gx < gw:
+                            sp_perm_list.append(gy * gw + gx)
+                            cnt += 1
+                if cnt > 0:
+                    sp_slens.append(cnt)
+        sp_perm = np.asarray(sp_perm_list, dtype=np.int64)
+        inv_perm = np.empty(n_tok, dtype=np.int64)
+        inv_perm[sp_perm] = np.arange(n_tok, dtype=np.int64)
+        pos_w = (sp_perm % gw) + 1
+        pos_h = (sp_perm // gw) + 1
+        sp_mask = np.full((n_tok, n_tok), -np.inf, dtype=np.float32)
+        off = 0
+        for slen in sp_slens:
+            sp_mask[off : off + slen, off : off + slen] = np.float32(0.0)
+            off += slen
+        return sp_perm, inv_perm, pos_w, pos_h, sp_mask
+
+    def _make_rope_2d_normal_fn(
+        self, pos_w: NDArray[Any], pos_h: NDArray[Any]
+    ) -> Callable[[NDArray[Any], NDArray[Any]], tuple[NDArray[Any], NDArray[Any]]]:
+        half = self.head_dim // 2
+        n_pairs = half // 2
+        inv_freq = np.float32(1.0) / (
+            np.float32(self.rope_theta) ** (np.arange(0, half, 2, dtype=np.float32) / np.float32(half))
+        )
+        ang_w = np.outer(pos_w.astype(np.float32), inv_freq)
+        ang_h = np.outer(pos_h.astype(np.float32), inv_freq)
+        cos_w = np.cos(ang_w, dtype=np.float32)[None, :, :]
+        sin_w = np.sin(ang_w, dtype=np.float32)[None, :, :]
+        cos_h = np.cos(ang_h, dtype=np.float32)[None, :, :]
+        sin_h = np.sin(ang_h, dtype=np.float32)[None, :, :]
+
+        def _rot_half(arr: NDArray[Any], cos: NDArray[Any], sin: NDArray[Any]) -> NDArray[Any]:
+            x0 = arr[..., 0::2]
+            x1 = arr[..., 1::2]
+            out = np.empty_like(arr)
+            out[..., 0::2] = x0 * cos - x1 * sin
+            out[..., 1::2] = x0 * sin + x1 * cos
+            return out
+
+        def _apply(q: NDArray[Any], k: NDArray[Any]) -> tuple[NDArray[Any], NDArray[Any]]:
+            if n_pairs == 0:
+                return q, k
+            q_out = np.concatenate(
+                [_rot_half(q[..., :half], cos_w, sin_w), _rot_half(q[..., half:], cos_h, sin_h)],
+                axis=-1,
+            )
+            k_out = np.concatenate(
+                [_rot_half(k[..., :half], cos_w, sin_w), _rot_half(k[..., half:], cos_h, sin_h)],
+                axis=-1,
+            )
+            return q_out, k_out
+
+        return _apply
+
+    def _encode_single(
+        self,
+        rgb: NDArray[Any],
+        max_size: int | None = None,
+        *,
+        on_progress: Callable[[int, int], Any] | None = None,
+        should_cancel: Callable[[], bool] | None = None,
+    ) -> NDArray[Any]:
+        t_start = time.perf_counter()
+        if should_cancel is not None and should_cancel():
+            raise InterruptedError("Vision encoding cancelled.")
+        patches, gh, gw = self.preprocess(rgb, max_size=max_size)
+        t_pre = time.perf_counter()
+
+        x = self._patch_embed(patches)
+        pos_w_tensor = self.tensors.get("v.position_embd.weight")
+        if pos_w_tensor is not None:
+            n_per_side = int(round(math.sqrt(pos_w_tensor.shape[0])))
+            grid = pos_w_tensor.reshape(n_per_side, n_per_side, self.embed_dim)
+            if self.projector_type == "muse-glimmer":
+                pos_embd = _bilinear_resize(grid, gw, gh).reshape(gh * gw, self.embed_dim)
+            else:
+                pos_embd = _bilinear_resize(grid, gh, gw).reshape(gh * gw, self.embed_dim)
+            x = x + pos_embd
+        else:
+            n_per_side = max(gh, gw)
+
+        sp_perm, inv_perm, pos_w, pos_h, sp_mask = self._window_schedule(gh, gw, n_per_side)
+        x = x[sp_perm]
+        if "v.pre_ln.weight" in self.tensors:
+            x = self._norm(x, "v.pre_ln")
+        t_patch = time.perf_counter()
+
+        rope_fn = self._make_rope_2d_normal_fn(pos_w, pos_h)
+        t_rope = time.perf_counter()
+
+        sf = max(1, self.sparse_factor)
+        n_layers = self.n_layers
+
+        def _layer_mask(il: int) -> NDArray[Any] | None:
+            if il == n_layers - 1 or (il + 1) % sf == 0:
+                return None
+            return sp_mask
+
+        x, attn_sec, ffn_sec = self._run_vit_blocks(
+            x,
+            attn_mask_for_layer=_layer_mask,
+            rope_fn=rope_fn,
+            on_progress=on_progress,
+            should_cancel=should_cancel,
+        )
+
+        tm0 = time.perf_counter()
+        if "v.post_ln.weight" in self.tensors:
+            x = self._norm(x, "v.post_ln")
+        x = x[inv_perm]
+        result = self._project(x, gh, gw).astype(np.float32, copy=False)
+        t_end = time.perf_counter()
+        self.last_profile = {
+            "preprocess_ms": (t_pre - t_start) * 1000.0,
+            "patch_embed_ms": (t_patch - t_pre) * 1000.0,
+            "rope_ms": (t_rope - t_patch) * 1000.0,
+            "attention_ms": attn_sec * 1000.0,
+            "ffn_ms": ffn_sec * 1000.0,
+            "merger_ms": (t_end - tm0) * 1000.0,
+            "total_ms": (t_end - t_start) * 1000.0,
+        }
+        return result
+
+    def _project(self, x: NDArray[Any], gh: int, gw: int) -> NDArray[Any]:
+        ds = self.merge_size
+        if ds > 1:
+            if gh % ds != 0 or gw % ds != 0:
+                raise ValueError(f"Grid ({gh}, {gw}) must be divisible by merge_size={ds}")
+            c = x.shape[-1]
+            # Channel-outer pixel-shuffle matching llama.cpp muse-glimmer.cpp:
+            # out[o, c*(ds*ds) + s] = x_gathered[o*(ds*ds) + s, c]
+            x = (
+                x.reshape(gh // ds, ds, gw // ds, ds, c)
+                .transpose(0, 2, 4, 1, 3)
+                .reshape((gh // ds) * (gw // ds), c * ds * ds)
+            )
+        t = self.tensors
+        if "mm.0.weight" in t and "mm.1.weight" in t and "mm.2.weight" in t:
+            x = _gelu_erf(self._linear(x, "mm.0.weight", "mm.0.bias"))
+            x = _gelu_erf(self._linear(x, "mm.1.weight", "mm.1.bias"))
+            return self._linear(x, "mm.2.weight", "mm.2.bias").astype(np.float32, copy=False)
+        return self._run_mlp_projector(x)

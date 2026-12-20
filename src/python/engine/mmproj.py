@@ -50,6 +50,7 @@ from engine.mmproj_vision import (
     SUPPORTED_GGUF_TYPES,
     SUPPORTED_PROJECTORS,
     BaseVisionEncoder,
+    MuseGlimmerVision,
     Qwen3VLVision,
     cached_mmproj,
     clear_vision_cache,
@@ -60,6 +61,7 @@ _cached_mmproj = cached_mmproj
 
 __all__ = [
     "BaseVisionEncoder",
+    "MuseGlimmerVision",
     "GGUF_BF16",
     "GGUF_F16",
     "GGUF_F32",
@@ -175,7 +177,9 @@ def _generate_with_vision_embeddings(
         prefix_text, suffix_text = "", prompt
 
     specials = tuple(getattr(model, "specials", ()) or ())
-    extra_specials = tuple(dict.fromkeys((*specials, "<|vision_start|>", "<|vision_end|>")))
+    extra_specials = tuple(
+        dict.fromkeys((*specials, "<|vision_start|>", "<|vision_end|>", "<|image_start|>", "<|image_end|>"))
+    )
 
     def _enc(text: str) -> list[int]:
         if not text:
@@ -190,14 +194,16 @@ def _generate_with_vision_embeddings(
     bos = getattr(model, "bos", None)
     if bos is not None and (not prefix_ids or prefix_ids[0] != bos):
         prefix_ids = [int(bos), *prefix_ids]
-    try:
-        vs = model.tokenizer.encode("<|vision_start|>", ("<|vision_start|>",))
-        ve = model.tokenizer.encode("<|vision_end|>", ("<|vision_end|>",))
-        if len(vs) == 1 and len(ve) == 1:
-            prefix_ids = [*prefix_ids, int(vs[0])]
-            suffix_ids = [int(ve[0]), *suffix_ids]
-    except (TypeError, KeyError, ValueError, LookupError):
-        pass  # optional vision boundary tokens absent in this tokenizer
+    for start_tok, end_tok in (("<|vision_start|>", "<|vision_end|>"), ("<|image_start|>", "<|image_end|>")):
+        try:
+            vs = model.tokenizer.encode(start_tok, (start_tok,))
+            ve = model.tokenizer.encode(end_tok, (end_tok,))
+            if len(vs) == 1 and len(ve) == 1:
+                prefix_ids = [*prefix_ids, int(vs[0])]
+                suffix_ids = [int(ve[0]), *suffix_ids]
+                break
+        except (TypeError, KeyError, ValueError, LookupError):
+            continue  # optional vision boundary tokens absent in this tokenizer
 
     prompt_len = len(prefix_ids) + len(vis_embs) + len(suffix_ids)
     if prompt_len < 1 or prompt_len > model.seq_len:
