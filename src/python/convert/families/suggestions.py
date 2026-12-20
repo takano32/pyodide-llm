@@ -58,6 +58,8 @@ KNOWN_ARCHITECTURES: dict[str, str] = {
     "Glm4MoeForCausalLM": "glm4_moe",
     "ExaoneForCausalLM": "exaone",
     "Exaone4ForCausalLM": "exaone4",
+    "MuseGlimmerForCausalLM": "muse_glimmer_text",
+    "MuseGlimmerForConditionalGeneration": "muse_glimmer",
     "OlmoForCausalLM": "olmo",
     "Olmo2ForCausalLM": "olmo2",
     "Olmo3ForCausalLM": "olmo2",

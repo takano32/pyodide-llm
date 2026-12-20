@@ -441,6 +441,17 @@
     "moonlight": {
       "rotary": 16
     },
+    "muse_glimmer": {
+      "local": {
+        "layers": [
+          0,
+          1,
+          2
+        ],
+        "window": 96,
+        "rope_theta": 500000
+      }
+    },
     "olmo": {
       "clip_qkv": 8.0
     },

@@ -431,6 +431,7 @@ FAMILY_TITLES: Final[tuple[str, ...]] = (
     "Yuan 2.0",
     "TeleChat",
     "MAP-Neo",
+    "Muse Glimmer",
 )
 
 MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
@@ -589,6 +590,8 @@ MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
     "yuan2": "llama",
     "telechat": "llama",
     "map_neo": "llama",
+    "muse_glimmer_text": "muse_glimmer",
+    "muse_glimmer": "muse_glimmer",
 }
 
 FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
@@ -714,4 +717,5 @@ FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
     "yuan2": "yuan2",
     "telechat": "telechat",
     "map_neo": "map_neo",
+    "muse-glimmer": "muse_glimmer_text",
 }

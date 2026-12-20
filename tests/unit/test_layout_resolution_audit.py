@@ -56,6 +56,7 @@ EXPLICIT_LAYOUT_ALIASES: dict[str, tuple[str, str]] = {
     "gemma4_text": ("gemma4", "Text-only config for gemma4 layout"),
     "gemma4_unified_text": ("gemma4", "Unified text config for gemma4 layout"),
     "gemma4_unified": ("gemma4", "Unified multimodal wrapper for gemma4 layout"),
+    "muse_glimmer_text": ("muse_glimmer", "Text-only config for muse_glimmer layout"),
     "spark2_5": ("spark", "Spark-X2.5 uses dedicated spark layout"),
     "gpt_neox": ("neox", "GPT-NeoX uses dedicated neox layout"),
     "chatglm": ("glm4", "Legacy ChatGLM wrapper normalizes to glm4 layout"),

@@ -67,6 +67,7 @@ from engine.layout_defs import (
     lfm2,
     lfm3,
     llama,
+    muse_glimmer,
     olmo,
     olmo2,
     olmoe,
@@ -118,6 +119,7 @@ __all__ = [
     "lfm2",
     "lfm3",
     "llama",
+    "muse_glimmer",
     "olmo",
     "olmo2",
     "olmoe",
@@ -324,6 +326,9 @@ LAYOUTS["xverse"] = LAYOUTS["llama"]
 LAYOUTS["persimmon"] = Layout(gpt2, rope=PARTLY, layer_norm=True, gated_ffn=False, activation=RELU2)
 LAYOUTS["codegen"] = LAYOUTS["phi"]
 LAYOUTS["granite_hybrid"] = LAYOUTS["llama"]
+# T3166: Meta Muse Glimmer 1.5 (sandwich centered RMSNorms, weightless QK-norm + qk_scale_factor, per-element
+# sigmoid attention output gate wg, dense SwiGLU, hybrid 3:1 sliding-window RoPE / global NoPE, logit softcap).
+LAYOUTS["muse_glimmer"] = Layout(muse_glimmer, activation=SILU, local=True, unturned=True)
 
 
 def layout_of(arch: object) -> Layout:

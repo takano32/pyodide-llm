@@ -297,7 +297,7 @@ def test_resolve_gguf_family_covers_all_152_families() -> None:
             assert target_type == GGUF_DELEGATES[model_type]
             assert gguf_arch == FAMILIES[target_type].gguf
             assert target_fam is FAMILIES[target_type]
-    assert delegated_count == len(GGUF_DELEGATES) == 33
+    assert delegated_count == len(GGUF_DELEGATES) == 34
     assert direct_count + delegated_count == len(FAMILIES)
     assert resolve_gguf_family(None) is None
     assert resolve_gguf_family("") is None

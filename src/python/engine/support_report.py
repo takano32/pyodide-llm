@@ -121,6 +121,7 @@ _FAMILY_CATEGORY_MAP: dict[str, str] = {
     "dots1": "generative",
     "grok": "generative",
     "cohere3": "generative",
+    "muse_glimmer_text": "generative",
     # Bidirectional encoders
     "bert": "encoder",
     "nomic_bert": "encoder",
@@ -148,6 +149,7 @@ _FAMILY_CATEGORY_MAP: dict[str, str] = {
     "qwen2_vl": "vlm",
     "qwen2_5_vl": "vlm",
     "qwen3_vl": "vlm",
+    "muse_glimmer": "vlm",
     "qwen3_vl_moe": "vlm",
     "mllama": "vlm",
     "pixtral": "vlm",

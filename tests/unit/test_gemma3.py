@@ -305,7 +305,7 @@ def test_the_facts_of_the_architecture():
                for arch, layout in LAYOUTS.items()
                if arch not in ("gemma", "gemma2", "gemma3", "gemma4", "spark", "plamo3", "lfm3", "gpt_oss",
                                "cohere", "cohere2", "cohere3", "exaone4", "olmo2", "llama4_text", "starcoder2",
-                               "zamba", "recurrent_gemma", "grok"))
+                               "zamba", "recurrent_gemma", "grok", "muse_glimmer"))
     core_activations = {
         "llama": SILU, "gpt2": GELU, "neox": GELU, "qwen35": SILU, "lfm2": SILU, "gemma3": GELU, "gemma4": GELU,
         "spark": "gelu_erf", "plamo3": SILU, "gemma2": GELU, "bitnet": "relu2", "phi3": SILU, "stablelm": SILU,

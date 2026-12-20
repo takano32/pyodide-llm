@@ -236,6 +236,10 @@ FACTS = {
     "yuan2": Facts("Yuan 2.0", "llama", "yuan2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "telechat": Facts("TeleChat", "llama", "telechat", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "map_neo": Facts("MAP-Neo", "llama", "map_neo", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "muse_glimmer_text": Facts("Muse Glimmer", "muse_glimmer", "muse-glimmer", "lm_head.weight", {"free_heads", "rms_norm"}, "model.", set(),
+                               {**TURNED, "attn_norm.weight": {"done": "one"}, "post_attention_norm.weight": {"done": "one"},
+                                "ffn_norm.weight": {"done": "one"}, "post_ffw_norm.weight": {"done": "one"}}),
+    "muse_glimmer": Facts("Muse Glimmer", "muse_glimmer", None, "lm_head.weight", {"renamed", "free_heads", "rms_norm"}),
 }
 
 
@@ -343,6 +347,7 @@ LAYOUTS = {
     "persimmon": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "persimmon"}, 16),
     "codegen": ([256, 1024, 3, 8, 8, -2304, 320], {"arch": "codegen"}, 16),
     "granite_hybrid": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "granite_hybrid", "bias": True, "qk_norm": True, "head_dim": 128}, 0),
+    "muse_glimmer": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "muse_glimmer", "head_dim": 128}, 0),
 }
 BASE = {"hidden_size": 256, "intermediate_size": 768, "num_hidden_layers": 4, "num_attention_heads": 8, "vocab_size": 2048,
         "max_position_embeddings": 4096}
@@ -612,7 +617,7 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     family = family_of(config)
     assert (family.scale(config) != 1.0) == (model_type == "granite")
     assert family.scale(config) == (0.5 * math.sqrt(32) if model_type == "granite" else 1.0)
-    assert family.options(config).get("unturned", []) == ([1, 3] if model_type == "smollm3" else ([3] if model_type == "ergo" else ([2, 3] if model_type == "cohere2" else [])))
+    assert family.options(config).get("unturned", []) == ([1, 3] if model_type == "smollm3" else ([3] if model_type == "ergo" else ([2, 3] if model_type in ("cohere2", "muse_glimmer_text", "muse_glimmer") else [])))
     assert ("linear" in family.form and family.form["linear"](config) is not None) == (family.arch == "qwen35")
     assert ("convolution" in family.form and family.form["convolution"](config) is not None) == (family.arch in ("lfm2", "lfm3"))
     expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
@@ -629,7 +634,8 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
                                            "cohere": {"parallel_residual"}, "cohere2": {"parallel_residual", "unturned"},
                                            "gemma4_text": {"rotary"}, "gemma4": {"rotary"},
                                            "gemma4_unified_text": {"rotary"}, "gemma4_unified": {"rotary"},
-                                           "lfm3": {"rotary"}}.get(model_type, set())
+                                           "lfm3": {"rotary"},
+                                           "muse_glimmer_text": {"unturned"}, "muse_glimmer": {"unturned"}}.get(model_type, set())
 
 
 # ---- a family added to the table is a family everywhere: a made-up one that is a Llama but for one number of its

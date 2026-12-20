@@ -123,6 +123,7 @@ strict = [
     "src/python/convert/families/llama4.py",
     "src/python/convert/families/local.py",
     "src/python/convert/families/moe.py",
+    "src/python/convert/families/muse_glimmer.py",
     "src/python/convert/families/olmo.py",
     "src/python/convert/families/phi3.py",
     "src/python/convert/families/plamo3.py",

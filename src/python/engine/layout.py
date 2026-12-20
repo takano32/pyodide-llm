@@ -161,6 +161,9 @@ from engine.layouts import (
     local_layers as local_layers,
 )
 from engine.layouts import (
+    muse_glimmer as muse_glimmer,
+)
+from engine.layouts import (
     olmo as olmo,
 )
 from engine.layouts import (

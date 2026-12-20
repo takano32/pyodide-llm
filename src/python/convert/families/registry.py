@@ -95,6 +95,7 @@ from convert.families.lfm3 import LFM3
 from convert.families.llama import GRANITE, LLAMA, MISTRAL, QWEN2, QWEN3, SMOLLM3
 from convert.families.llama4 import LLAMA4
 from convert.families.moe import MIXTRAL, QWEN3_MOE, QWEN35_MOE, QWEN35_MOE_WHOLE
+from convert.families.muse_glimmer import MUSE_GLIMMER, MUSE_GLIMMER_WHOLE
 from convert.families.olmo import OLMO, OLMO2, OLMOE
 from convert.families.phi3 import PHI3
 from convert.families.plamo3 import PLAMO3
@@ -310,6 +311,8 @@ FAMILIES: dict[str, Family] = {
     "yuan2": YUAN2,
     "telechat": TELECHAT,
     "map_neo": MAP_NEO,
+    "muse_glimmer_text": MUSE_GLIMMER,
+    "muse_glimmer": MUSE_GLIMMER_WHOLE,
 }
 
 

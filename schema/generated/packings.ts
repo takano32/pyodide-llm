@@ -371,6 +371,7 @@ export const FAMILY_TITLES = [
   "Yuan 2.0",
   "TeleChat",
   "MAP-Neo",
+  "Muse Glimmer",
 ] as const;
 
 export type FamilyTitle = (typeof FAMILY_TITLES)[number];

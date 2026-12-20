@@ -1,9 +1,9 @@
 # 全モデルファミリー対応状況マトリクス
 
-`src/python/convert/families/__init__.py` の `FAMILIES` に登録された全 **152 ファミリー**について、`safetensors` / `GGUF` / `engine.layout.LAYOUTS` の対応状況を一覧化したリファレンスです（T3123）。
+`src/python/convert/families/__init__.py` の `FAMILIES` に登録された全 **154 ファミリー**について、`safetensors` / `GGUF` / `engine.layout.LAYOUTS` の対応状況を一覧化したリファレンスです（T3123）。
 
 - 契約テスト: `tests/unit/test_family_support_matrix.py`（`FAMILIES.keys()` と本表の 1 対 1 一致・重複なし・各列の整合性を検証）
-- 集計（2026-12-18 時点）: 登録ファミリー **152** / GGUF direct **119** / GGUF delegated **33** / GGUF none **0** / `LAYOUTS` 定義済み **152/152**（`engine.layouts.LAYOUTS` 総数 **53**）
+- 集計（2026-12-18 時点）: 登録ファミリー **154** / GGUF direct **120** / GGUF delegated **34** / GGUF none **0** / `LAYOUTS` 定義済み **154/154**（`engine.layouts.LAYOUTS` 総数 **54**）
 - 列の定義:
   - `family`: `config.json` の `model_type`（`FAMILIES` キー）
   - `title`: 拒否メッセージ・ドキュメント上の表示名（`Family.title`）
@@ -171,3 +171,5 @@
 | `yuan2` | Yuan 2.0 | yes | direct (`yuan2`) | yes (`llama`) | Dedicated regional family (LFA convs, `YuanForCausalLM`) |
 | `telechat` | TeleChat | yes | direct (`telechat`) | yes (`llama`) | Dedicated regional family (fused KV split, `TelechatForCausalLM`) |
 | `map_neo` | MAP-Neo | yes | direct (`map_neo`) | yes (`llama`) | Dedicated regional family (`MapNeoForCausalLM`) |
+| `muse_glimmer_text` | Muse Glimmer | yes | direct (`muse-glimmer`) | yes (`muse_glimmer`) | free_heads, gguf_marks, SWA+NoPE hybrid, attn output gate, row-normed embeddings |
+| `muse_glimmer` | Muse Glimmer | yes (renamed) | delegated (`muse_glimmer_text`) | yes (`muse_glimmer`) | renamed in normalize(), GGUF delegates to `muse_glimmer_text`, free_heads, gguf_marks |

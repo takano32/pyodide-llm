@@ -480,6 +480,8 @@ GGUF_ARCH_ALIASES: dict[str, str] = {
     "yuan": "yuan2",
     "telechat2": "telechat",
     "map-neo": "map_neo",
+    "muse_glimmer": "muse-glimmer",
+    "muse_glimmer_text": "muse-glimmer",
 }
 
 # T3061: Explicit GGUF delegation rules for wrapper/renamed model_types (`gguf=None` in FAMILIES)
@@ -518,6 +520,7 @@ GGUF_DELEGATES: dict[str, str] = {
     "janus": "llama",
     "chameleon": "llama",
     "emu3": "llama",
+    "muse_glimmer": "muse_glimmer_text",
 }
 
 

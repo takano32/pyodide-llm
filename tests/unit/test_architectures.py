@@ -181,6 +181,7 @@ FACTS = {
     "persimmon": {"rows": "gpt2", "stateful": None, "rope": PARTLY, "yarn_magnitude": False, "layer_norm": True, "gated_ffn": False, "rotatable": False, "unturned": False, "activation": RELU2, "local": False, "value_norm": False, "wide": False},
     "codegen": {"rows": "gpt2", "stateful": None, "rope": PARTLY, "yarn_magnitude": False, "layer_norm": True, "gated_ffn": False, "rotatable": False, "unturned": False, "activation": GELU, "local": False, "value_norm": False, "wide": False},
     "granite_hybrid": {"rows": "llama", "stateful": None, "rope": WHOLE, "yarn_magnitude": True, "layer_norm": False, "gated_ffn": True, "rotatable": True, "unturned": True, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "muse_glimmer": {"rows": "muse_glimmer", "stateful": None, "rope": WHOLE, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True, "rotatable": False, "unturned": True, "activation": SILU, "local": True, "value_norm": False, "wide": False},
 }
 # (a header and the form each architecture needs to be laid out)
 HEADER = [64, 128, 4, 4, 2, 320, 48]
@@ -253,7 +254,8 @@ FORMS = {"llama": {}, "gpt2": {"arch": "gpt2"}, "neox": {"arch": "neox"},
          "xverse": {"arch": "xverse"},
          "persimmon": {"arch": "persimmon"},
          "codegen": {"arch": "codegen"},
-         "granite_hybrid": {"arch": "granite_hybrid"}}
+         "granite_hybrid": {"arch": "granite_hybrid"},
+         "muse_glimmer": {"arch": "muse_glimmer", "head_dim": 32}}
 # what an engine is told of a model of each, besides the form (Llama's arguments)
 OPTIONS = {"qwen35": {"rotary": 4}, "neox": {"rotary": 4}, "phi3": {"rotary": 4},
            "gemma3": {"local": {"layers": [0, 1, 3], "window": 2, "rope_theta": 100.0}},
@@ -273,6 +275,7 @@ OPTIONS = {"qwen35": {"rotary": 4}, "neox": {"rotary": 4}, "phi3": {"rotary": 4}
            "deepseek_v2": {"rotary": 4},
            "deepseek_v3": {"rotary": 4},
            "llama4_text": {"local": {"layers": [0, 1, 2], "window": 2, "rope_theta": 500000.0}, "unturned": [3]},
+           "muse_glimmer": {"local": {"layers": [0, 1, 2], "window": 2, "rope_theta": 500000.0}, "unturned": [3], "softcap": 20.0},
            "bamba": {"rotary": 4},
            "moonlight": {"rotary": 4},
            "kimi_vl": {"rotary": 4},
@@ -414,7 +417,7 @@ ENTRANCES = {
 def test_a_name_that_is_no_architectures_is_refused_wherever_it_comes_in(entrance):
     """It was read as a Llama until T359.6: a mistyped name ran another model's forward pass without a word."""
     for arch in ("llama3", "LLAMA", "qwen3", "", "gpt-2"):
-        assert refusal(ENTRANCES[entrance], arch) == f"There is no architecture called {arch!r}: llama, gpt2, neox, qwen35, lfm2, gemma3, gemma4, spark, plamo3, gemma2, bitnet, phi3, stablelm, lfm3, gpt_oss, cohere, glm4, exaone4, olmo, olmo2, olmoe, cohere2, glm4_moe, exaone, deepseek_v2, deepseek_v3, llama4_text, rwkv7, internlm2, internlm3, falcon_h1, nemotron_h, jamba, bamba, granite_moe_hybrid, moonlight, kimi_vl, ernie4_5, ernie4_5_moe, seed_oss, hunyuan, minimax, gemma, falcon, starcoder2, baichuan, mpt, bloom, opt, arcee, apertus, dbrx, arctic, mamba, mamba2, falcon_mamba, zamba, zamba2, recurrent_gemma, rwkv6, qwen3_next, kimi_k2, glm4_5, bailing_moe, step3, dots1, grok, cohere3, phi, phi2, plamo2, xverse, persimmon, codegen, granite_hybrid."
+        assert refusal(ENTRANCES[entrance], arch) == f"There is no architecture called {arch!r}: llama, gpt2, neox, qwen35, lfm2, gemma3, gemma4, spark, plamo3, gemma2, bitnet, phi3, stablelm, lfm3, gpt_oss, cohere, glm4, exaone4, olmo, olmo2, olmoe, cohere2, glm4_moe, exaone, deepseek_v2, deepseek_v3, llama4_text, rwkv7, internlm2, internlm3, falcon_h1, nemotron_h, jamba, bamba, granite_moe_hybrid, moonlight, kimi_vl, ernie4_5, ernie4_5_moe, seed_oss, hunyuan, minimax, gemma, falcon, starcoder2, baichuan, mpt, bloom, opt, arcee, apertus, dbrx, arctic, mamba, mamba2, falcon_mamba, zamba, zamba2, recurrent_gemma, rwkv6, qwen3_next, kimi_k2, glm4_5, bailing_moe, step3, dots1, grok, cohere3, phi, phi2, plamo2, xverse, persimmon, codegen, granite_hybrid, muse_glimmer."
     for arch in FACTS:  # (and a name it has is not what is refused there)
         try:
             ENTRANCES[entrance](arch)

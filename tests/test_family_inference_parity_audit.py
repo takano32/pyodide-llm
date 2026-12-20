@@ -55,7 +55,7 @@ from ui import opfs_plan
 
 def test_all_178_families_map_to_valid_specs_with_no_orphans() -> None:
     fmap = support_report._FAMILY_CATEGORY_MAP
-    assert len(fmap) == 178, f"Expected 178 families in _FAMILY_CATEGORY_MAP, got {len(fmap)}"
+    assert len(fmap) == 180, f"Expected 180 families in _FAMILY_CATEGORY_MAP, got {len(fmap)}"
 
     resolved_arches: set[str] = set()
     for family_key, category in fmap.items():

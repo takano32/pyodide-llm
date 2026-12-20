@@ -328,7 +328,7 @@ def checkpoint_header(
     if raw_tie is not None and not isinstance(raw_tie, bool):
         refuse(f"its config.json has an invalid tie_word_embeddings={raw_tie!r}")
     # (GPT-NeoX calls its classifier embed_out, everyone else lm_head)
-    shared_classifier = bool(raw_tie) or family.classifier not in source
+    shared_classifier = False if family.arch == "muse_glimmer" else (bool(raw_tie) or family.classifier not in source)
     vocab_size: int = config_dict["vocab_size"]
     # the KV cache grows with seq_len, so a long context can be cut down for the browser
     return (

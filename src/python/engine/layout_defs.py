@@ -307,6 +307,17 @@ def gemma3(d: Any) -> list[Row]:
             Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
 
 
+def muse_glimmer(d: Any) -> list[Row]:
+    """A Meta Muse Glimmer 1.5 (T3166): Gemma 3 sandwich RMSNorms (input, post_attention, pre_feedforward,
+    post_feedforward), QK-Norm, per-element sigmoid attention output gate (`wg`), SwiGLU FFN, and hybrid
+    sliding-window (RoPE) / global (NoPE) layers."""
+    return [*embedding(d), d.stack("rms_att_weight", VECTOR, EVERY, d.dim),
+            *after(attention(d), "wq", d.stack("wg", MATRIX, ATTENDING, d.q_dim, d.dim)), *head_norms(d),
+            d.stack("rms_att_post_weight", VECTOR, EVERY, d.dim), *gated_ffn(d),
+            d.stack("rms_ffn_post_weight", VECTOR, EVERY, d.dim),
+            Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
+
+
 def gemma2(d: Any) -> list[Row]:
     """A Gemma 2 (T612): a Gemma 3's tensors without the norms of the heads of q and k (its scores are capped by a tanh
     in their place: the plan's score_softcap, which no row says)."""

@@ -55,6 +55,14 @@ def test_all_families_checkpoint_header_tied_and_untied_sign(model_type: str) ->
     source_with_cls = {family.classifier: True}
     source_without_cls: dict[str, bool] = {}
 
+    if family.arch == "muse_glimmer":
+        # Muse Glimmer folds row-wise RMSNorm into token_embedding_table while lm_head stays un-normed,
+        # so the runtime checkpoint always keeps wcls separate (-vocab_size).
+        for tie_flag, src in ((True, source_with_cls), (False, source_with_cls), (False, source_without_cls)):
+            hdr = checkpoint_header({**base_cfg, "tie_word_embeddings": tie_flag}, src, 128)
+            assert hdr[5] == -vocab_size
+        return
+
     # 1. tie_word_embeddings=True -> +vocab_size even if classifier tensor exists
     hdr_tied = checkpoint_header({**base_cfg, "tie_word_embeddings": True}, source_with_cls, 128)
     assert hdr_tied[5] == vocab_size

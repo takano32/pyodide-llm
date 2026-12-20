@@ -172,6 +172,14 @@ def _apply_scale(values: NDArray[Any], step: tuple[Any, ...], head_size: int) ->
     return np.asarray(values, dtype=np.float32) * np.float32(step[1])
 
 
+def _apply_row_rmsnorm(values: NDArray[Any], step: tuple[Any, ...], head_size: int) -> NDArray[Any]:
+    """T3166: Row-wise weightless RMSNorm (Muse Glimmer's MuseGlimmerTextNormedEmbedding)."""
+    arr = np.asarray(values, dtype=np.float32)
+    eps = np.float32(step[1])
+    mean_sq = np.mean(arr * arr, axis=-1, keepdims=True, dtype=np.float32) + eps
+    return (arr / np.sqrt(mean_sq)).astype(np.float32, copy=False)
+
+
 def _apply_one(values: NDArray[Any], step: tuple[Any, ...], head_size: int) -> NDArray[Any]:
     return np.asarray(values, dtype=np.float32) + np.float32(1.0)
 
@@ -211,6 +219,8 @@ TRANSFORMS: dict[str, Transform] = {
     "group_qkv": Transform(group_qkv_of, group_qkv_source_shape, moves_rows=True),
     # T253: a Granite's q by its family's scale(), in float32 whatever the tensor was stored as
     "scale": Transform(_apply_scale, same_shape, piecewise=True),
+    # T3166: Muse Glimmer's row-wise weightless RMSNorm on token embeddings (independent per row -> piecewise)
+    "row_rmsnorm": Transform(_apply_row_rmsnorm, same_shape, piecewise=True),
     # Qwen3.5's RMSNorm multiplies by 1 + weight: the file holds what the engine's rmsnorm multiplies by
     "one": Transform(_apply_one, same_shape),
     # T649.2: PLaMo 3's RMSNorms multiply by c + weight, and c is 1/5 or 5^-1.5 behind the attention and the FFN
@@ -377,15 +387,47 @@ def model_plan(config: Mapping[str, Any], source: Any, header: Sequence[Any], fo
     """conversion_plan() of a model: what stands in front of its source's names, how much of a head RoPE turns (T341:
     of each layer's, where the family's layers differ in it) and what q is multiplied by are its family's to say."""
     family = family_of(config)
+    prefix = family.prefix(source)
     rotary = family.turns(config) if family.turns else rotary_dim(config) if family.partly else 0
-    return conversion_plan(header, form, family.prefix(source), rotary, family.scale(config), family=family)
+    plan, shapes = conversion_plan(header, form, prefix, rotary, family.scale(config), family=family)
+    if family.arch == "muse_glimmer":
+        # T3166: Apply exact rms_norm_eps & output_multiplier, synthesize weightless QK-norm rows when absent
+        # (safetensors checkpoints), and route tied checkpoints' un-normed wcls to embed_tokens.weight.
+        clean_header = _validate_header(header)
+        rows = Dims(clean_header, form_of(form)).rows()
+        eps = float(config.get("rms_norm_eps", 1e-5))
+        out_mult = float(config.get("output_multiplier", 1.0))
+        qk_scale = float(config.get("qk_scale_factor", 3.87))
+        for idx, (row, parts_obj) in enumerate(zip(rows, plan, strict=False)):
+            if not isinstance(parts_obj, list):
+                continue
+            parts = cast(list[tuple[str, Any]], parts_obj)
+            if row.name == "token_embedding_table" and len(parts) == 1:
+                plan[idx] = [(parts[0][0], ("row_rmsnorm", eps))]
+            elif row.name == "rms_final_weight" and out_mult != 1.0 and len(parts) == 1:
+                name, turn = parts[0]
+                plan[idx] = [(name, (*steps_of(turn), ("scale", out_mult)))]
+            elif row.name == "q_norm" and parts and parts[0][0] not in source:
+                plan[idx] = ("__const__", shapes[idx], qk_scale)
+            elif row.name == "k_norm" and parts and parts[0][0] not in source:
+                plan[idx] = ("__const__", shapes[idx], 1.0)
+            elif row.name == "wcls" and len(parts) == 1 and parts[0][0] not in source:
+                emb_name = prefix + "embed_tokens.weight"
+                if emb_name in source:
+                    plan[idx] = [(emb_name, None)]
+    return plan, shapes
 
 
 def made(config: Mapping[str, Any], header: Sequence[Any], plan: Sequence[Any], index: int) -> NDArray[Any]:
-    """The values of row number index of a plan that no tensor of the source is: a RoPE table (cos, then sin), or the
-    codebooks a checkpoint with rows of llama.cpp's blocks carries (T363: convert/grids.py's, as bytes)."""
-    if plan[index] is None:
+    """The values of row number index of a plan that no tensor of the source is: a RoPE table (cos, then sin),
+    a constant synthesized row (`("__const__", shape, fill)`, T3166), or the codebooks a checkpoint with rows of
+    llama.cpp's blocks carries (T363: convert/grids.py's, as bytes)."""
+    entry = plan[index]
+    if entry is None:
         return rope_table(config, header, plan[:index].count(None))
+    if isinstance(entry, tuple) and entry and entry[0] == "__const__":
+        _, shape, fill = cast(tuple[str, tuple[int, ...], float], entry)
+        return np.full(shape, np.float32(fill), dtype=np.float32)
     from convert.grids import codebooks
     return np.frombuffer(codebooks()[0], dtype=np.uint8)
 

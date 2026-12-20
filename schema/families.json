@@ -3932,6 +3932,32 @@
       "stateful": null,
       "rotatable": true,
       "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Muse Glimmer",
+      "primary_model_type": "muse_glimmer_text",
+      "model_types": [
+        "muse_glimmer_text",
+        "muse_glimmer"
+      ],
+      "renamed_model_types": [
+        "muse_glimmer"
+      ],
+      "arch": "muse_glimmer",
+      "gguf": "muse-glimmer",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": false,
+      "rope_scalings": [],
+      "per_layer_rotary": false,
+      "local_attention": true,
+      "stateful": null,
+      "rotatable": false,
+      "classifier": "lm_head.weight"
     }
   ]
 }

@@ -25,7 +25,7 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
    ```
 
 <!-- BEGIN:FAMILY_CONSTRAINTS -->
-### 対応家族一覧と既知制約（全 145 家族・`schema/families.json` 自動生成）
+### 対応家族一覧と既知制約（全 146 家族・`schema/families.json` 自動生成）
 
 | 家族名 | `model_type` | `arch` | GGUF | 最大コンテキスト制約 | 対応バックエンド | 推奨量子化 | 主な特徴 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -174,4 +174,5 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12 / T2
 | Yuan 2.0 | `yuan2` | `llama` | `yuan2` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | TeleChat | `telechat` | `llama` | `telechat` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
 | MAP-Neo | `map_neo` | `llama` | `map_neo` | RoPE スケーリング可変（llama3/linear/yarn） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | — |
+| Muse Glimmer | `muse_glimmer_text`, `muse_glimmer` | `muse_glimmer` | `muse-glimmer` | Sliding Window + 大域層（メモリ上限内可変） | Python / WASM / WebGPU | Q4_K_M / Q8_0 (GGUF), int8 | local_attention |
 <!-- END:FAMILY_CONSTRAINTS -->
