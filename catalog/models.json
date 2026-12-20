@@ -72730,6 +72730,51 @@
     },
     {
       "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-chips-iq2",
+      "name": "Meta Muse Glimmer 1.5 30B CHiPS-Abliterated (UD-IQ2_XXS)",
+      "note": "answers instructions · English · 2-bit weights · fetches 10.7 GB (GGUF), kept as it is: 11.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": false,
+      "original": "meta-models/Muse-Glimmer-1.5-30B",
+      "hf": {
+        "repo": "Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF",
+        "revision": "db97750adb89ea93fd3a4c0f612034ce87b877c8",
+        "weights": "Muse-Glimmer-1.5-30B-CHiPS-Abliterated-UD-IQ2_XXS.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 10740580128,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "What will be popular next? Name three things.",
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 11662553900,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-opencodereasoning-nemotron-32b-iq2xs",
       "name": "NVIDIA OpenCodeReasoning Nemotron 32B (thinking) (IQ2_XS)",
       "note": "thinks before it answers · English · 2-bit weights · fetches 11.0 GB (GGUF), kept as it is: 11.8 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
@@ -81984,51 +82029,6 @@
       "params_b": 30,
       "context_length": 1048576,
       "loaded": 16429650988,
-      "rebuilt": true,
-      "needs": 16
-    },
-    {
-      "group": "hf",
-      "id": "hf-muse-glimmer-1.5-30b-chips-iq2",
-      "name": "Meta Muse Glimmer 1.5 30B CHiPS-Abliterated (UD-IQ2_XXS)",
-      "note": "answers instructions · English · 2-bit weights · fetches 10.7 GB (GGUF), kept as it is: 11.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
-      "japanese": false,
-      "original": "meta-models/Muse-Glimmer-1.5-30B",
-      "hf": {
-        "repo": "Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF",
-        "revision": "db97750adb89ea93fd3a4c0f612034ce87b877c8",
-        "weights": "Muse-Glimmer-1.5-30B-CHiPS-Abliterated-UD-IQ2_XXS.gguf",
-        "vocabulary": {
-          "repo": "meta-models/Muse-Glimmer-1.5-30B",
-          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
-          "tokenizer": "tokenizer.json"
-        },
-        "mmproj": {
-          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
-          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
-          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
-          "bytes": 1664293760
-        }
-      },
-      "download": 10740580128,
-      "conversion": {
-        "dtype": "int8",
-        "blocks": true
-      },
-      "options": {},
-      "generation": {
-        "steps": 0,
-        "temperature": 0.7,
-        "topp": 0.9,
-        "repetition_penalty": 1.05
-      },
-      "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
-      "family": "muse-glimmer",
-      "architecture": "muse_glimmer",
-      "params_b": 30,
-      "context_length": 1048576,
-      "loaded": 11662553900,
       "rebuilt": true,
       "needs": 16
     },

@@ -199,6 +199,17 @@ export async function run_opening() {
     { thought: "まず、富士山です。", closed: true, answer: "日本で最も高い山は**富士山**です。" }, "PLaMo 3's thought the model opened, closed, and its answer");
   assert.deepEqual(thoughtOf("<|plamo:begin_think:plamo|>The user asks", false), { thought: "The user asks", closed: false, answer: "" }, "PLaMo 3's thought that goes on");
   assert.equal(opensThought("…<|plamo:tag|>assistant<|plamo:key|>functions<|plamo:val|>think<|plamo:msg|>"), false, "PLaMo 3's format leaves the thought to the model");
+  // T3169: Meta Muse Glimmer 1.5 (to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>... and direct to=user<|message|>)
+  assert.deepEqual(thoughtOf(" to=self<|message|>We need to interpret", false),
+    { thought: "We need to interpret", closed: false, answer: "" }, "Muse Glimmer 1.5 thought while streaming");
+  assert.deepEqual(thoughtOf(" to=self<|message|>plan<|eom|><|start|>assistant to=user<|message|>秋の夜長は、読書を楽しみます。", false),
+    { thought: "plan", closed: true, answer: "秋の夜長は、読書を楽しみます。" }, "Muse Glimmer 1.5 closed thought and user answer");
+  assert.deepEqual(thoughtOf(" to=self<|message|>plan<|eom|><|start|>assistant to=", false),
+    { thought: "plan", closed: true, answer: "" }, "Muse Glimmer 1.5 suppresses partial transition header while streaming");
+  assert.deepEqual(thoughtOf(" to=user<|message|>直接の回答です。", false),
+    { thought: null, closed: false, answer: "直接の回答です。" }, "Muse Glimmer 1.5 strips direct to=user<|message|> prefix");
+  assert.deepEqual(thoughtOf(" to=self<|mess", false),
+    { thought: null, closed: false, answer: "" }, "Muse Glimmer 1.5 suppresses partial opening prefix while streaming");
   assert.deepEqual([thoughtLine(false), thoughtLine(true)], ["Thinking…", "Thought"], "while it goes on, and once it closed");
   assert.deepEqual([thoughtLine(true, { thought: 412, thought_cut: false }), thoughtLine(true, { thought: 1, thought_cut: false }),
     thoughtLine(true, { thought: 3000, thought_cut: true }), thoughtLine(false, { thought: 80, thought_cut: false }), thoughtLine(true, { thought: null, thought_cut: false })],

@@ -47,8 +47,12 @@ THOUGHT_OPENS, THOUGHT_CLOSES = "<think>", "</think>"
 # them itself after its format's header), three tokens each (<|plamo:begin_, think, :plamo|>): mark_of() finds no one
 # token of them, so the engine follows no such thought and its budget closes none. The page folds the same, by the
 # text (src/page/thought.ts' MARKS)
+# T3169: Meta Muse Glimmer 1.5 opens private reasoning with `to=self<|message|>` (after `<|start|>assistant`)
+# and closes it with `<|eom|>` before transitioning to `<|start|>assistant to=user<|message|>`.
 THOUGHT_MARKS = ((THOUGHT_OPENS, THOUGHT_CLOSES), ("<|channel|>analysis<|message|>", "<|end|>"),
-                 ("<|plamo:begin_think:plamo|>", "<|plamo:end_think:plamo|>"))
+                 ("<|plamo:begin_think:plamo|>", "<|plamo:end_think:plamo|>"),
+                 ("to=self<|message|>", "<|eom|>"))
+PROMPT_ONLY_THOUGHT_OPENS = frozenset({"<|channel|>analysis<|message|>"})
 
 
 def mark_of(model: Any, mark: str) -> int | None:
@@ -91,7 +95,8 @@ def thought_marks(model: Any, prompt: str | Sequence[int]) -> tuple[int | tuple[
         closes = single_close if single_close is not None else multi_mark(model, closing)
         if closes is None:
             continue
-        opens = single_open if single_open is not None else (multi_mark(model, opening) if single_close is None else None)
+        allow_multi_open = single_close is None or opening not in PROMPT_ONLY_THOUGHT_OPENS
+        opens = single_open if single_open is not None else (multi_mark(model, opening) if allow_multi_open else None)
         if isinstance(prompt, str):
             opened = prompt.rstrip().endswith(opening)
         else:  # (T666: the ids of a request, which open a thought where they end in its mark's token(s))
@@ -104,7 +109,9 @@ def thought_marks(model: Any, prompt: str | Sequence[int]) -> tuple[int | tuple[
         closes = single_close if single_close is not None else multi_mark(model, closing)
         if closes is None:
             continue
-        opens = mark_of(model, opening) if single_close is not None else (mark_of(model, opening) or multi_mark(model, opening))
+        single_open = mark_of(model, opening)
+        allow_multi_open = single_close is None or opening not in PROMPT_ONLY_THOUGHT_OPENS
+        opens = single_open if single_open is not None else (multi_mark(model, opening) if allow_multi_open else None)
         if opens is not None:
             return opens, closes, False
     return None, None, False
@@ -207,7 +214,7 @@ def _update_thought_state(
     written: list[int],
     inside: bool,
     thought: int | None,
-    opens_seq: tuple[int, ...] | None,
+    opens_seqs: tuple[tuple[int, ...], ...],
     closes_seq: tuple[int, ...] | None,
 ) -> tuple[bool, int | None]:
     if inside and closes_seq is not None and len(written) >= len(closes_seq) and tuple(written[-len(closes_seq):]) == closes_seq:
@@ -216,7 +223,7 @@ def _update_thought_state(
         return False, thought
     if inside:
         return True, (thought or 0) + 1
-    if opens_seq is not None and len(written) >= len(opens_seq) and tuple(written[-len(opens_seq):]) == opens_seq:
+    if any(len(written) >= len(seq) and tuple(written[-len(seq):]) == seq for seq in opens_seqs):
         return True, thought or 0
     return inside, thought
 
@@ -363,6 +370,11 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
     opens, closes, inside = thought_marks(model, prompt)
     opens_seq = (opens,) if isinstance(opens, int) else opens
     closes_seq = (closes,) if isinstance(closes, int) else closes
+    opens_seqs: tuple[tuple[int, ...], ...] = (opens_seq,) if opens_seq is not None else ()
+    if opens_seq is not None and len(opens_seq) > 1 and closes == mark_of(model, "<|eom|>"):
+        spaced_open = multi_mark(model, " to=self<|message|>")
+        if spaced_open is not None and spaced_open != opens_seq:
+            opens_seqs = (opens_seq, spaced_open)
     thought: int | None = 0 if inside else None
     cut = False
     closing_queue: list[int] = []
@@ -463,8 +475,8 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
                 history.append(token)
                 if drawn:
                     written.append(token)
-                    if opens_seq is not None or closes_seq is not None:
-                        inside, thought = _update_thought_state(written, inside, thought, opens_seq, closes_seq)
+                    if opens_seqs or closes_seq is not None:
+                        inside, thought = _update_thought_state(written, inside, thought, opens_seqs, closes_seq)
                 else:
                     forced += 1
                 count += 1

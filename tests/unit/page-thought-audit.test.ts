@@ -79,6 +79,30 @@ describe("Page module audit: src/page/thought.ts (T2069)", () => {
       closed: true,
       answer: "答え",
     });
+
+    // T3169: Meta Muse Glimmer 1.5 recipient/thinking protocol
+    expect(
+      thoughtOf(" to=self<|message|>We need to interpret<|eom|><|start|>assistant to=user<|message|> 答え", false),
+    ).toEqual({
+      thought: "We need to interpret",
+      closed: true,
+      answer: "答え",
+    });
+    expect(thoughtOf(" to=self<|message|>thinking...", false)).toEqual({
+      thought: "thinking...",
+      closed: false,
+      answer: "",
+    });
+    expect(thoughtOf(" to=self<|message|>plan<|eom|><|start|>assistant to=", false)).toEqual({
+      thought: "plan",
+      closed: true,
+      answer: "",
+    });
+    expect(thoughtOf(" to=user<|message|>Direct answer.", false)).toEqual({
+      thought: null,
+      closed: false,
+      answer: "Direct answer.",
+    });
   });
 
   it("formats thoughtLine() summary labels with singular/plural grammar and cut/unfinished states", () => {

@@ -7,9 +7,13 @@
 // the answer its final channel's message. The engine follows the same (src/python/engine/generation.py' THOUGHT_MARKS)
 // T614: PLaMo 3's, which PLaMo 3 610M Fin Instruct writes itself after its format's header (three tokens each: the engine
 // follows no budget of it, the page folds it by the text)
+// T3169: Meta Muse Glimmer 1.5 writes `to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>...<|eot|>`
+// after its `<|start|>assistant` generation prompt, or `to=user<|message|>...<|eot|>` directly without thinking.
 const MARKS = [{ opens: "<think>", closes: "</think>", answers: "" },
   { opens: "<|channel|>analysis<|message|>", closes: "<|end|>", answers: "<|start|>assistant<|channel|>final<|message|>" },
-  { opens: "<|plamo:begin_think:plamo|>", closes: "<|plamo:end_think:plamo|>", answers: "" }];
+  { opens: "<|plamo:begin_think:plamo|>", closes: "<|plamo:end_think:plamo|>", answers: "" },
+  { opens: "to=self<|message|>", closes: "<|eom|>", answers: "<|start|>assistant to=user<|message|>" }];
+const DIRECT = ["to=user<|message|>"];
 /** T592.1: whether a format leaves the answer inside a thought (the text sent ends in an opening mark). */
 export const opensThought = (sent: string) => MARKS.some(({ opens }) => sent.trimEnd().endsWith(opens));
 /** T520: what was written, as the thought (null: none; its marks and the white space around it left out), whether the
@@ -20,7 +24,16 @@ export const opensThought = (sent: string) => MARKS.some(({ opens }) => sent.tri
 export function thoughtOf(text: string, opened: boolean) {
   const begun = text.trimStart();
   const own = MARKS.find(({ opens }) => begun.startsWith(opens));
-  if (!opened && !own) return { thought: null, closed: false, answer: text };
+  if (!opened && !own) {
+    if (begun.startsWith("to=")) {
+      if (MARKS.some(({ opens }) => opens.startsWith(begun))) return { thought: null, closed: false, answer: "" };
+      for (const prefix of DIRECT) {
+        const stripped = past(begun, prefix);
+        if (stripped !== begun) return { thought: null, closed: false, answer: stripped };
+      }
+    }
+    return { thought: null, closed: false, answer: text };
+  }
   const body = own ? begun.slice(own.opens.length) : begun;
   // (where the format opened it: the kind whose closing mark comes first, a mark not written yet after all the text)
   const at = (closes: string) => { const end = body.indexOf(closes); return end < 0 ? body.length : end; };
@@ -37,7 +50,7 @@ export function thoughtOf(text: string, opened: boolean) {
  * "<|start|> assistant<|channel|> final<|message|> "). */
 function past(answer: string, answers: string) {
   let rest = answer;
-  for (const part of answers.match(/<\|[^|]*\|>|[^<]+/g) ?? []) {
+  for (const part of answers.match(/<\|[^|]*\|>|[^\s<]+/g) ?? []) {
     rest = rest.trimStart();
     if (!rest.startsWith(part)) return part.startsWith(rest) ? "" : answer;
     rest = rest.slice(part.length);
