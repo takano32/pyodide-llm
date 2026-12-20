@@ -4,7 +4,7 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **168** (T3001–T3168).
+Archived tasks in this band: **169** (T3001–T3169).
 
 ## 2026-12 (143 tasks)
 
@@ -169,7 +169,7 @@ Archived tasks in this band: **168** (T3001–T3168).
 - [T3015](../tasks/T3015.md) 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 (2026-12-15)
 - [T3010](../tasks/T3010.md) `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 (2026-12-14)
 
-## Undated (25 tasks)
+## Undated (26 tasks)
 
 ### WebGPU & Shaders
 - [T3160](../tasks/T3160.md) 次世代 WebGPU 最適化・大型 MoE 先読み・SSM 統一・自己投機評価
@@ -182,6 +182,7 @@ Archived tasks in this band: **168** (T3001–T3168).
 - [T3142](../tasks/T3142.md) 新規ファミリー代表モデル登録および `catalog/models.json` 全 2,121 モデル品質保証
 
 ### Python & Engine
+- [T3169](../tasks/T3169.md) Meta Muse Glimmer 1.5 思考・宛先プロトコル（`to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>`）対応と `T3168` カタログ T128 昇順修正
 - [T3161](../tasks/T3161.md) 大型 Python モジュール・単一関数複雑度・重複ロジックの体系的分解
 - [T3159](../tasks/T3159.md) Python 型安全・静的品質ラチェット（`pyright strict`・戻り値型・抑止ゼロ化・`ruff` 拡張）
 - [T3157](../tasks/T3157.md) 残存 Layer 2（UI パネル・ベンチ表・GPU/Worker 計画・TS テスト）の Python 正本化と整理対象ゼロ化

@@ -47,7 +47,6 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
-- [ ] T3169 — Meta Muse Glimmer 1.5 thinking/recipient protocol (`to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>`) + T3168 catalog T128 order fix
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -110,9 +109,3 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
-
-### T3169 — Meta Muse Glimmer 1.5 thinking/recipient protocol (`to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>`) + T3168 catalog T128 order fix
-- Status: `[x]` Done
-- Fixed raw `to=self<|message|>` reasoning output in chat bubbles by adding Muse Glimmer 1.5 recipient/thinking protocol support to `src/page/thought.ts` (folding `to=self<|message|>...<|eom|>`, stripping `<|start|>assistant to=user<|message|>` and direct `to=user<|message|>`, suppressing partial streaming prefixes) and `src/python/engine/generation.py` (`THOUGHT_MARKS`, `thought_marks()`, spaced/unspaced opening token matching, `<|eom|>` budget enforcement).
-- Re-sorted `hf-muse-glimmer-1.5-30b-chips-iq2` and `hf-muse-glimmer-1.5-30b-chips-q4` in `catalog/models.json` into T128 byte-size ascending order (fixing CI failure on `test_catalog_order_default_and_unique_ids`).
-- Added unit & contract tests in `tests/unit/test_muse_glimmer_thinking_t3169.py`, `tests/page-parts/opening.ts`, and `tests/unit/page-thought-audit.test.ts`.
