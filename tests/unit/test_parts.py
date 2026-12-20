@@ -402,6 +402,7 @@ def test_a_step_of_generate_calls_the_parts_themselves(monkeypatch, outside, ker
         "_prepare_prefix_cache",
         "_flush_final_text",
         "_record_generation_stats",
+        "_normalize_thought_sequences",
     }
     assert required <= ours <= (required | optional), ours
     assert [code for code, caller, _ in calls if caller is written].count(llama.sampler.drawing.__code__) == 1
