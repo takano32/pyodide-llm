@@ -41,6 +41,19 @@ def gguf_own(name: str, names: Mapping[str, str]) -> str:
     return name if name in names else ".".join(name.split(".")[2:])
 
 
+def _normalize_gguf_tensor_shape(shape: Sequence[Any]) -> list[int]:
+    """T3168: Strip GGML 3D/4D leading singleton axes (`[1, 1, R, C]` -> `[R, C]`, `[1, 1, 1, D]` -> `[D]`).
+
+    Unsloth/CHiPS/llama.cpp GGUF writers may emit full 4D GGML shapes with leading unit axes.
+    Genuine 1D/2D shapes (including 1-row `[1, N]`) and higher-rank tensors whose leading dim > 1 are preserved.
+    """
+    dims = [int(d) for d in shape]
+    if len(dims) >= 3 and dims[0] == 1:
+        while len(dims) > 1 and dims[0] == 1:
+            dims = dims[1:]
+    return dims
+
+
 def _normalize_fused_2d_shape(name: str, shape: Sequence[Any]) -> list[int]:
     """T3059: Normalize a fused linear-attention tensor shape to 2D by squeezing leading unit axes.
 
@@ -245,6 +258,16 @@ def gguf_model(
     gguf_cfg = family.gguf_config
     if gguf_cfg is None:
         raise ValueError(f"This GGUF holds a {arch}, which has no GGUF config reader.")
+    norm_tensors: dict[str, dict[str, Any]] = {}
+    for t_name, t_info in tensors.items():
+        raw_shape: Any = t_info.get("shape")
+        if isinstance(raw_shape, list):
+            raw_dims = cast(list[int], raw_shape)
+            if len(raw_dims) >= 3 and raw_dims[0] == 1:
+                norm_tensors[t_name] = {**t_info, "shape": _normalize_gguf_tensor_shape(raw_dims)}
+                continue
+        norm_tensors[t_name] = t_info
+    tensors = norm_tensors
     arch_norm = arch.strip().lower() if isinstance(arch, str) else ""
     key = partial(_lookup_gguf_meta, metadata, arch, arch_norm, canonical)
     config: dict[str, Any] = {
