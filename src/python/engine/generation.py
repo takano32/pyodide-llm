@@ -363,10 +363,10 @@ def _choose_step_tokens(
     return chosen, kv_len, cut, sampling_start
 
 
-def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, seed: Any = None, echo: bool = True, thinking: int = 0, loops: bool = False, prefix_cache: bool = True, stop: Any = None, diagnostics: Any = None, **settings: Any) -> Iterator[str]:
-    """Yield generated text piece by piece (T359/T520/T666/T667/T668); records run metrics on `model.stats`."""
-    sampling = Sampling(**settings)
-    prompt_tokens, steps = _encode_and_validate_prompt(model, prompt, steps, thinking)
+def _resolve_thought_sequences(
+    model: Any, prompt: str | Sequence[int]
+) -> tuple[tuple[tuple[int, ...], ...], tuple[int, ...] | None, bool]:
+    """Resolve opening token sequences, closing token sequence, and initial inside-thought state."""
     opens, closes, inside = thought_marks(model, prompt)
     opens_seq = (opens,) if isinstance(opens, int) else opens
     closes_seq = (closes,) if isinstance(closes, int) else closes
@@ -375,6 +375,14 @@ def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, see
         spaced_open = multi_mark(model, " to=self<|message|>")
         if spaced_open is not None and spaced_open != opens_seq:
             opens_seqs = (opens_seq, spaced_open)
+    return opens_seqs, closes_seq, inside
+
+
+def generate(model: Any, prompt: str | Sequence[int] = "", steps: int = 256, seed: Any = None, echo: bool = True, thinking: int = 0, loops: bool = False, prefix_cache: bool = True, stop: Any = None, diagnostics: Any = None, **settings: Any) -> Iterator[str]:
+    """Yield generated text piece by piece (T359/T520/T666/T667/T668); records run metrics on `model.stats`."""
+    sampling = Sampling(**settings)
+    prompt_tokens, steps = _encode_and_validate_prompt(model, prompt, steps, thinking)
+    opens_seqs, closes_seq, inside = _resolve_thought_sequences(model, prompt)
     thought: int | None = 0 if inside else None
     cut = False
     closing_queue: list[int] = []

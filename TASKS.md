@@ -47,6 +47,7 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
+- [ ] T3169 — Meta Muse Glimmer 1.5 thinking/recipient protocol (`to=self<|message|>...<|eom|><|start|>assistant to=user<|message|>`) + T3168 catalog T128 order fix
 <!-- 目次ここまで -->
 
 ## これからのタスク
