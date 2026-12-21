@@ -3,6 +3,7 @@
 // separate async chunk fetched on demand and cached by public/coi.js under /_astro/recipes.*.js.
 import rawIndex from "../../catalog/generated/index.json" with { type: "json" };
 import type { Entry } from "./builders.ts";
+import { named } from "../runtime/updated.ts";
 
 export type CatalogIndexEntry = {
   readonly id: string;
@@ -139,13 +140,19 @@ export const DEFAULT_INDEX_MODEL: Entry = assembleIndexOnlyEntry(defaultIndexIte
 
 export function loadRecipes(): Promise<CatalogRecipesData> {
   if (!recipesPromise) {
-    recipesPromise = import("../../catalog/generated/recipes.json", { with: { type: "json" } }).then((mod) => {
+    recipesPromise = named(
+      import.meta.url,
+      () => import("../../catalog/generated/recipes.json", { with: { type: "json" } }),
+    ).then((mod) => {
       const data: unknown = mod.default;
       if (!isCatalogRecipesData(data)) {
         throw new Error("Invalid catalog/generated/recipes.json payload");
       }
       loadedRecipes = data;
       return data;
+    }).catch((err) => {
+      recipesPromise = undefined;
+      throw err;
     });
   }
   return recipesPromise;

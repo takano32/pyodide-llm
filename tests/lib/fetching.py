@@ -41,6 +41,13 @@ def download(url, target, tries=3, timeout=60, optional=False, said=None):
                 raise OSError(f"{url}: {written:,} of {int(expected):,} bytes came")
             break
         except urllib.error.HTTPError as error:
+            if error.code in AGAIN and attempt < tries - 1:
+                if said:
+                    said(error)
+                retry_after = error.headers.get("Retry-After") if error.headers else None
+                delay = int(retry_after) if retry_after and retry_after.isdigit() else 2 ** (attempt + 1)
+                time.sleep(min(delay, 30))
+                continue
             if error.code < 500 and optional:
                 return None
             if error.code < 500 or attempt == tries - 1:

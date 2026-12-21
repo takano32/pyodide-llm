@@ -4,7 +4,7 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **170** (T3001–T3170).
+Archived tasks in this band: **171** (T3001–T3171).
 
 ## 2026-12 (143 tasks)
 
@@ -169,7 +169,7 @@ Archived tasks in this band: **170** (T3001–T3170).
 - [T3015](../tasks/T3015.md) 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 (2026-12-15)
 - [T3010](../tasks/T3010.md) `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 (2026-12-14)
 
-## Undated (27 tasks)
+## Undated (28 tasks)
 
 ### WebGPU & Shaders
 - [T3160](../tasks/T3160.md) 次世代 WebGPU 最適化・大型 MoE 先読み・SSM 統一・自己投機評価
@@ -197,6 +197,7 @@ Archived tasks in this band: **170** (T3001–T3170).
 - [T3164](../tasks/T3164.md) 本番 `/` の Lighthouse Performance ≥ 90 達成（Desktop CLS 解消・初期 TBT 削減・`T3144.2.3` 最終認定完了）
 
 ### CI, Tests & Operations
+- [T3171](../tasks/T3171.md) 定期 `Tests` ワークフロー（Run #50682889401）の全 4 失敗原因を一括解消
 - [T3158](../tasks/T3158.md) 実不具合修正・未結線 TS 本結線・クロスブラウザ E2E 拡充・セキュリティ統一
 - [T3154](../tasks/T3154.md) CI 再発防止・テスト高速化・ワークフロー共通化・リポジトリ肥大抑制
 - [T3144](../tasks/T3144.md) Pure-Python SDK（`pyodide_llm`）・CI 全 15 ワークフロー・Docker・本番実測整備

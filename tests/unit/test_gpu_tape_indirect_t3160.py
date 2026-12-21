@@ -44,15 +44,15 @@ def test_plan_moe_dispatch_mode_and_fallbacks() -> None:
     assert unsupported["mode"] == "direct"
     assert unsupported["use_indirect"] is False
     assert unsupported["use_dynamic_offsets"] is False
-    assert unsupported["fallback_reason"] == "indirect_unsupported"
+    assert unsupported.get("fallback_reason") == "indirect_unsupported"
 
     disabled = plan_moe_dispatch_mode(8, prefer_indirect=False, indirect_supported=True, dynamic_offsets_supported=True)
     assert disabled["mode"] == "direct"
-    assert disabled["fallback_reason"] == "indirect_disabled"
+    assert disabled.get("fallback_reason") == "indirect_disabled"
 
     dense = plan_moe_dispatch_mode(0, prefer_indirect=True, indirect_supported=True)
     assert dense["mode"] == "direct"
-    assert dense["fallback_reason"] == "dense_layer"
+    assert dense.get("fallback_reason") == "dense_layer"
 
 
 def test_build_layer_tape_indirect_moe_and_dynamic_offsets() -> None:
