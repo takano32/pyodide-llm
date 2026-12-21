@@ -13,6 +13,7 @@ from engine.layout_core import ATTENDING as ATTENDING
 from engine.layout_core import CLASSIFIER as CLASSIFIER
 from engine.layout_core import CODES as CODES
 from engine.layout_core import CONVOLUTION as CONVOLUTION
+from engine.layout_core import DENSE_FFN as DENSE_FFN
 from engine.layout_core import DOUBLE as DOUBLE
 from engine.layout_core import EMBEDDING as EMBEDDING
 from engine.layout_core import EVERY as EVERY
@@ -21,7 +22,9 @@ from engine.layout_core import GATED_DELTA as GATED_DELTA
 from engine.layout_core import GATED_RESIDUAL as GATED_RESIDUAL
 from engine.layout_core import LINEAR as LINEAR
 from engine.layout_core import MATRIX as MATRIX
+from engine.layout_core import MLA as MLA
 from engine.layout_core import MOE as MOE
+from engine.layout_core import MOE_FFN as MOE_FFN
 from engine.layout_core import NARROW as NARROW
 from engine.layout_core import NARROW_KEPT as NARROW_KEPT
 from engine.layout_core import NGRAM_PLE as NGRAM_PLE
@@ -47,6 +50,7 @@ from engine.layout_core import kinds_of as kinds_of
 from engine.layout_core import layer_list as layer_list
 from engine.layout_core import linear_form as linear_form
 from engine.layout_core import linear_widths as linear_widths
+from engine.layout_core import mla_form as mla_form
 from engine.layout_core import moe_form as moe_form
 from engine.layout_core import ngram_ple_form as ngram_ple_form
 from engine.layout_core import plain as plain

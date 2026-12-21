@@ -65,7 +65,7 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM: dict[str, Any] = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None,
+        "per_layer": 0, "moe": None, "mla": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None,
         "attn_sinks": False, "post_norm": False}
 
 
@@ -187,6 +187,36 @@ def moe_form(moe: Any) -> dict[str, Any] | None:
         out["topk_group"] = raw_tkg
     if "selection_bias" in moe and moe["selection_bias"] is not None:
         out["selection_bias"] = bool(moe["selection_bias"])
+    return out
+
+
+# T3172: DeepSeek Multi-Head Latent Attention (MLA) parameters
+MLA = ("kv_lora_rank", "qk_nope_head_dim", "qk_rope_head_dim", "v_head_dim")
+
+
+def mla_form(mla: Any) -> dict[str, Any] | None:
+    """T3172: DeepSeek MLA form parameters as a validated dict, or None for standard GQA/MHA models."""
+    if mla is None:
+        return None
+    mla = plain(mla)
+    kv_lora_rank = int(mla["kv_lora_rank"])
+    qk_nope_head_dim = int(mla["qk_nope_head_dim"])
+    qk_rope_head_dim = int(mla["qk_rope_head_dim"])
+    v_head_dim = int(mla["v_head_dim"])
+    if kv_lora_rank < 1 or qk_nope_head_dim < 1 or qk_rope_head_dim < 2 or qk_rope_head_dim % 2 != 0 or v_head_dim < 1:
+        raise ValueError(f"Invalid MLA form parameters: {mla!r}.")
+    out: dict[str, Any] = {
+        "kv_lora_rank": kv_lora_rank,
+        "qk_nope_head_dim": qk_nope_head_dim,
+        "qk_rope_head_dim": qk_rope_head_dim,
+        "v_head_dim": v_head_dim,
+    }
+    raw_q_lora = mla.get("q_lora_rank")
+    if raw_q_lora is not None:
+        q_lora_rank = int(raw_q_lora)
+        if q_lora_rank < 1:
+            raise ValueError(f"Invalid MLA q_lora_rank: {raw_q_lora!r}.")
+        out["q_lora_rank"] = q_lora_rank
     return out
 
 
@@ -468,6 +498,8 @@ NARROW, WIDE, SINGLE, DOUBLE = "narrow", "wide", "single", "double"
 NARROW_KEPT, WIDE_KEPT = "narrow kept", "wide kept"
 # T3009.3: the target layers that carry Qwen4 N-gram PLE projections/conv/norms
 PLE_LAYERS = "ple_layers"
+# T3172: hybrid dense/MoE FFN layer selectors (when moe.dense_layers is non-empty)
+DENSE_FFN, MOE_FFN = "dense_ffn", "moe_ffn"
 
 
 

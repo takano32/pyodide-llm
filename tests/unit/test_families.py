@@ -438,6 +438,12 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "glm4_moe"):
         shared = 0 if model_type == "mixtral" else 1
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": shared, "expert_dim": 64, "shared_dim": 64 if shared else 0, "norm_topk": True}}
+    if model_type in ("deepseek_v2", "deepseek_v3"):
+        form = {
+            **form,
+            "mla": {"kv_lora_rank": 32, "qk_nope_head_dim": 32, "qk_rope_head_dim": 16, "v_head_dim": 32, "q_lora_rank": 32},
+            "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True, "dense_layers": [0]},
+        }
     if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):
         form = {**form,
                 "sparse_attn": {"index_heads": 4, "index_dim": 32, "block_size": 4, "top_blocks": 4, "weights": True},
@@ -513,6 +519,13 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
     form = {**form, **dict.fromkeys(unnamed, False)}
     if model_type in ("qwen3_moe", "ergo", "qwen3_5_moe_text", "qwen4exp_text", "llama4_text", "glm4_moe", "olmoe"):
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True}}
+    if model_type == "deepseek_v2":
+        # Check both MLA (low-rank Q + KV) + hybrid MoE AND direct-Q/GQA GGUF target coverage
+        form = {
+            **form,
+            "mla": {"kv_lora_rank": 32, "qk_nope_head_dim": 32, "qk_rope_head_dim": 16, "v_head_dim": 32, "q_lora_rank": 32},
+            "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True, "dense_layers": [0]},
+        }
     if model_type == "mixtral":
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 0, "expert_dim": 64, "shared_dim": 0, "norm_topk": True}}
     if model_type == "qwen4exp_text":
@@ -623,8 +636,10 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
                                 "gemma4": {"wide", "double", "kv_shared", "per_layer"},
                                 "bitnet": {"kinds"}}.get(family.arch, set())
-    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "gpt_oss", "glm4_moe", "olmoe"):
+    if model_type in ("qwen3_moe", "ergo", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe", "llama4_text", "gpt_oss", "glm4_moe", "olmoe", "deepseek_v2", "deepseek_v3"):
         expected_form = {*expected_form, "moe"}
+    if model_type in ("deepseek_v2", "deepseek_v3"):
+        expected_form = {*expected_form, "mla"}
     if model_type == "gpt_oss":
         expected_form = {*expected_form, "attn_sinks"}
     if model_type in ("qwen4exp_text", "qwen4exp", "qwen4_moe_text", "qwen4_moe"):

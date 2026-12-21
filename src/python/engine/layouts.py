@@ -10,9 +10,11 @@ from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
 from engine.layout_core import (
     ATTENDING,
     CODES,
+    DENSE_FFN,
     DOUBLE,
     EVERY,
     GATED_DELTA,
+    MOE_FFN,
     NARROW,
     NARROW_KEPT,
     PLE_LAYERS,
@@ -28,6 +30,7 @@ from engine.layout_core import (
     gated_residual_form,
     kinds_form,
     kinds_of,
+    mla_form,
     moe_form,
     ngram_ple_form,
     shared_form,
@@ -427,6 +430,7 @@ class Dims:
             raise ValueError(f"{self.wide_kv_heads} wide key-value heads do not divide {self.n_heads} heads.")
         # T329: the width of every layer's input of its own table (0: none)
         self.moe = moe_form(form["moe"])
+        self.mla = mla_form(form["mla"])
         self.sparse_attn = sparse_attn_form(form["sparse_attn"])
         self.gated_residual = gated_residual_form(form["gated_residual"])
         self.ngram_ple = ngram_ple_form(form["ngram_ple"])
@@ -486,6 +490,9 @@ class Dims:
                 return []
             layers = self.ngram_ple.get("layers")
             return [int(layer) for layer in layers] if layers is not None else [int(self.ngram_ple["target_layer"])]
+        if per in (DENSE_FFN, MOE_FFN):
+            dense: set[int] = {int(i) for i in self.moe.get("dense_layers", ())} if self.moe else set()
+            return [layer for layer in range(self.n_layers) if (layer in dense) == (per == DENSE_FFN)]
         return [layer for layer, (stateful, _) in enumerate(self.slots)
                 if per == EVERY or stateful == (per == STATEFUL)]
 

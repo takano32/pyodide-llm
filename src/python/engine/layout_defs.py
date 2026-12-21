@@ -7,10 +7,12 @@ from typing import Any, NamedTuple
 from engine.layout_core import (
     ATTENDING,
     CLASSIFIER,
+    DENSE_FFN,
     DOUBLE,
     EMBEDDING,
     EVERY,
     MATRIX,
+    MOE_FFN,
     NARROW,
     NARROW_KEPT,
     PLE_LAYERS,
@@ -43,8 +45,36 @@ def embedding(d: Any) -> list[Row]:
     return [Row("token_embedding_table", EMBEDDING, (d.vocab_size, d.dim))]
 
 
+def _mla_attention(d: Any) -> list[Row]:
+    """T3172: DeepSeek Multi-Head Latent Attention (MLA) checkpoint rows."""
+    mla = d.mla
+    kv_rank = mla["kv_lora_rank"]
+    d_nope = mla["qk_nope_head_dim"]
+    d_rope = mla["qk_rope_head_dim"]
+    d_v = mla["v_head_dim"]
+    q_rank = mla.get("q_lora_rank")
+    q_out = d.n_heads * (d_nope + d_rope)
+    if q_rank is None:
+        q_rows = [d.stack("wq", MATRIX, ATTENDING, q_out, d.dim)]
+    else:
+        q_rows = [
+            d.stack("mla_q_a", MATRIX, ATTENDING, q_rank, d.dim),
+            d.stack("mla_q_a_norm", VECTOR, ATTENDING, q_rank),
+            d.stack("mla_q_b", MATRIX, ATTENDING, q_out, q_rank),
+        ]
+    return [
+        *q_rows,
+        d.stack("mla_kv_a_mqa", MATRIX, ATTENDING, kv_rank + d_rope, d.dim),
+        d.stack("mla_kv_a_norm", VECTOR, ATTENDING, kv_rank),
+        d.stack("mla_kv_b", MATRIX, ATTENDING, d.n_heads * (d_nope + d_v), kv_rank),
+        d.stack("wo", MATRIX, ATTENDING, d.dim, d.n_heads * d_v),
+    ]
+
+
 def attention(d: Any, q_dim: int | None = None, kv_dim: int | None = None) -> list[Row]:
-    """q, k, v and o of the layers that attend."""
+    """q, k, v and o of the layers that attend (or DeepSeek MLA rows when d.mla is set)."""
+    if getattr(d, "mla", None) is not None:
+        return _mla_attention(d)
     q_dim, kv_dim = q_dim or d.q_dim, kv_dim or d.kv_dim
     return [d.stack("wq", MATRIX, ATTENDING, q_dim, d.dim), d.stack("wk", MATRIX, ATTENDING, kv_dim, d.dim),
             d.stack("wv", MATRIX, ATTENDING, kv_dim, d.dim), d.stack("wo", MATRIX, ATTENDING, d.dim, q_dim)]
@@ -105,34 +135,42 @@ def final_norm_rows(d: Any) -> list[Row]:
 
 
 def gated_ffn(d: Any) -> list[Row]:
-    """The norm before the FFN and its three matrices (gate, down, up), or Sparse MoE router + experts (T836.1)."""
+    """The norm before the FFN and its three matrices (gate, down, up), or Sparse MoE router + experts (T836.1 / T3172)."""
     if d.moe is not None:
         m = d.moe
-        rows = [
-            *ffn_norm_rows(d),
-            d.stack("moe_router", VECTOR, EVERY, m["experts"], d.dim),
-        ]
+        has_dense = bool(m.get("dense_layers")) and bool(d.layers(DENSE_FFN))
+        moe_per = MOE_FFN if has_dense else EVERY
+        rows = [*ffn_norm_rows(d)]
+        if has_dense:
+            rows.extend([
+                d.stack("w1", MATRIX, DENSE_FFN, d.hidden_dim, d.dim),
+                d.stack("w2", MATRIX, DENSE_FFN, d.dim, d.hidden_dim),
+                d.stack("w3", MATRIX, DENSE_FFN, d.hidden_dim, d.dim),
+            ])
+        if not d.layers(moe_per):
+            return rows
+        rows.append(d.stack("moe_router", VECTOR, moe_per, m["experts"], d.dim))
         if m.get("router_bias"):
-            rows.append(d.stack("moe_router_bias", VECTOR, EVERY, m["experts"]))
+            rows.append(d.stack("moe_router_bias", VECTOR, moe_per, m["experts"]))
         rows.extend([
-            d.stack("moe_w1", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
-            d.stack("moe_w2", MATRIX, EVERY, m["experts"], d.dim, m["expert_dim"]),
-            d.stack("moe_w3", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
+            d.stack("moe_w1", MATRIX, moe_per, m["experts"], m["expert_dim"], d.dim),
+            d.stack("moe_w2", MATRIX, moe_per, m["experts"], d.dim, m["expert_dim"]),
+            d.stack("moe_w3", MATRIX, moe_per, m["experts"], m["expert_dim"], d.dim),
         ])
         if m.get("expert_bias"):
             rows.extend([
-                d.stack("moe_b1", VECTOR, EVERY, m["experts"], m["expert_dim"]),
-                d.stack("moe_b2", VECTOR, EVERY, m["experts"], d.dim),
-                d.stack("moe_b3", VECTOR, EVERY, m["experts"], m["expert_dim"]),
+                d.stack("moe_b1", VECTOR, moe_per, m["experts"], m["expert_dim"]),
+                d.stack("moe_b2", VECTOR, moe_per, m["experts"], d.dim),
+                d.stack("moe_b3", VECTOR, moe_per, m["experts"], m["expert_dim"]),
             ])
         if m["shared"] > 0:
             rows.extend([
-                d.stack("moe_shared_w1", MATRIX, EVERY, m["shared_dim"], d.dim),
-                d.stack("moe_shared_w2", MATRIX, EVERY, d.dim, m["shared_dim"]),
-                d.stack("moe_shared_w3", MATRIX, EVERY, m["shared_dim"], d.dim),
+                d.stack("moe_shared_w1", MATRIX, moe_per, m["shared_dim"], d.dim),
+                d.stack("moe_shared_w2", MATRIX, moe_per, d.dim, m["shared_dim"]),
+                d.stack("moe_shared_w3", MATRIX, moe_per, m["shared_dim"], d.dim),
             ])
             if m.get("shared_gate"):
-                rows.append(d.stack("moe_shared_gate", VECTOR, EVERY, d.dim))
+                rows.append(d.stack("moe_shared_gate", VECTOR, moe_per, d.dim))
         return rows
     return [*ffn_norm_rows(d), d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
             d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim), d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim)]

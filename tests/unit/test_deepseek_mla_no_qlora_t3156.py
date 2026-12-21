@@ -191,3 +191,74 @@ def test_format_check_unconvertible_is_empty() -> None:
     assert isinstance(format_check.UNCONVERTIBLE, dict)
     assert len(format_check.UNCONVERTIBLE) == 0
     assert "hf-deepseek-coder-v2-lite-base-q4" not in format_check.UNCONVERTIBLE
+
+
+def test_deepseek_v2_lite_gguf_mla_and_hybrid_moe_stream_t3172() -> None:
+    """T3172: Real DeepSeek-V2-Lite GGUF layout (MLA attn_kv_a_mqa/norm/b + layer 0 dense + layer 1+ MoE)."""
+    from convert.gguf_mapping import gguf_model
+
+    meta: dict[str, Any] = {
+        "general.architecture": "deepseek2",
+        "deepseek2.embedding_length": 2048,
+        "deepseek2.feed_forward_length": 10944,
+        "deepseek2.block_count": 2,
+        "deepseek2.leading_dense_block_count": 1,
+        "deepseek2.attention.head_count": 16,
+        "deepseek2.attention.head_count_kv": 16,
+        "deepseek2.attention.key_length": 192,
+        "deepseek2.attention.value_length": 128,
+        "deepseek2.attention.kv_lora_rank": 512,
+        "deepseek2.attention.layer_norm_rms_epsilon": 1e-6,
+        "deepseek2.context_length": 4096,
+        "deepseek2.rope.dimension_count": 64,
+        "deepseek2.rope.freq_base": 10000.0,
+        "deepseek2.expert_count": 4,
+        "deepseek2.expert_used_count": 2,
+        "deepseek2.expert_feed_forward_length": 128,
+        "deepseek2.expert_shared_count": 2,
+        "deepseek2.expert_weights_scale": 1.0,
+    }
+    raw_tensors: dict[str, dict[str, Any]] = {}
+    offset = 0
+
+    def add(name: str, shape: list[int]) -> None:
+        nonlocal offset
+        nbytes = 4 * int(np.prod(shape))
+        raw_tensors[name] = {"type": 0, "shape": shape, "offset": offset}
+        offset += nbytes
+
+    add("token_embd.weight", [64, 2048])
+    add("output_norm.weight", [2048])
+    add("output.weight", [64, 2048])
+    for layer in range(2):
+        add(f"blk.{layer}.attn_norm.weight", [2048])
+        add(f"blk.{layer}.attn_q.weight", [3072, 2048])
+        add(f"blk.{layer}.attn_kv_a_mqa.weight", [576, 2048])
+        add(f"blk.{layer}.attn_kv_a_norm.weight", [512])
+        add(f"blk.{layer}.attn_kv_b.weight", [4096, 512])
+        add(f"blk.{layer}.attn_output.weight", [2048, 2048])
+        add(f"blk.{layer}.ffn_norm.weight", [2048])
+    # Layer 0: dense FFN
+    add("blk.0.ffn_gate.weight", [10944, 2048])
+    add("blk.0.ffn_up.weight", [10944, 2048])
+    add("blk.0.ffn_down.weight", [2048, 10944])
+    # Layer 1: MoE + 2 shared experts
+    add("blk.1.ffn_gate_inp.weight", [4, 2048])
+    add("blk.1.ffn_gate_exps.weight", [4, 128, 2048])
+    add("blk.1.ffn_up_exps.weight", [4, 128, 2048])
+    add("blk.1.ffn_down_exps.weight", [4, 2048, 128])
+    add("blk.1.ffn_gate_shexp.weight", [256, 2048])
+    add("blk.1.ffn_up_shexp.weight", [256, 2048])
+    add("blk.1.ffn_down_shexp.weight", [2048, 256])
+
+    header, gguf_cfg = gguf_model(meta, raw_tensors, 0)
+    stream = Stream(header, 0, gguf_cfg, "float32", max_seq_len=32, sink=_NoopSink())
+    assert stream.form["mla"] == {
+        "kv_lora_rank": 512,
+        "qk_nope_head_dim": 128,
+        "qk_rope_head_dim": 64,
+        "v_head_dim": 128,
+    }
+    assert stream.form["moe"]["dense_layers"] == [0]
+    assert stream.form["moe"]["experts"] == 4
+    assert stream.form["moe"]["shared"] == 2

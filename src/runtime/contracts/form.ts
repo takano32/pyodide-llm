@@ -28,6 +28,12 @@ export type Moe = {
   n_group?: number; topk_group?: number; selection_bias?: boolean;
 };
 
+/** DeepSeek Multi-Head Latent Attention (MLA) parameters matching `layout.py`'s `MLA`. */
+export type Mla = {
+  kv_lora_rank: number; qk_nope_head_dim: number; qk_rope_head_dim: number; v_head_dim: number;
+  q_lora_rank?: number | null;
+};
+
 /** Qwen Sparse Attention block indexer parameters matching `layout.py`'s `SPARSE_ATTN`. */
 export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number; weights?: boolean };
 
@@ -74,6 +80,8 @@ export type Form = {
   per_layer: number;
   // T836.1: Sparse MoE form parameters; null for dense FFN models
   moe: Moe | null;
+  // T3172: DeepSeek Multi-Head Latent Attention (MLA) parameters; null for standard GQA/MHA models
+  mla: Mla | null;
   // T837.1.1: Qwen Sparse Attention block Indexer parameters; null for dense attention
   sparse_attn: SparseAttn | null;
   // T838.1: Gated Residuals multi-stream parameters; null for standard single residual stream

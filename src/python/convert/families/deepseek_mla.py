@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, TypedDict, cast
 
 import numpy as np
+from engine.layout import mla_form, moe_form
 from numpy.typing import ArrayLike, NDArray
 
 from convert.families.family import refuse
-from convert.families.llama import LLAMA
+from convert.families.llama import GGUF_LAYER, GGUF_NAMES, LLAMA
+from convert.families.moe import GGUF_MOE_LAYER, moe_gguf_config, unwrap_split
 
 
 def normalize_deepseek_mla_config(config: Mapping[str, Any]) -> dict[str, Any]:
@@ -38,16 +40,188 @@ def normalize_deepseek_mla_config(config: Mapping[str, Any]) -> dict[str, Any]:
     return cfg
 
 
+DEEPSEEK_MLA_GGUF_LAYER: dict[str, str] = {
+    **GGUF_LAYER,
+    "attn_q_a": "self_attn.q_a_proj",
+    "attn_q_a_norm": "self_attn.q_a_layernorm",
+    "attn_q_b": "self_attn.q_b_proj",
+    "attn_kv_a_mqa": "self_attn.kv_a_proj_with_mqa",
+    "attn_kv_a_norm": "self_attn.kv_a_layernorm",
+    "attn_kv_b": "self_attn.kv_b_proj",
+    **GGUF_MOE_LAYER,
+    "ffn_gate_shexp": "mlp.shared_experts.gate_proj",
+    "ffn_down_shexp": "mlp.shared_experts.down_proj",
+    "ffn_up_shexp": "mlp.shared_experts.up_proj",
+}
+
+
+def deepseek_mla_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    """T3172: Extract validated FORM['mla'] when DeepSeek MLA dimensions are present in config."""
+    kv_rank = config.get("kv_lora_rank")
+    nope = config.get("qk_nope_head_dim")
+    rope = config.get("qk_rope_head_dim")
+    v_dim = config.get("v_head_dim")
+    if any(not isinstance(v, int) or isinstance(v, bool) or v <= 0 for v in (kv_rank, nope, rope, v_dim)):
+        return None
+    spec: dict[str, Any] = {
+        "kv_lora_rank": kv_rank,
+        "qk_nope_head_dim": nope,
+        "qk_rope_head_dim": rope,
+        "v_head_dim": v_dim,
+    }
+    q_rank = config.get("q_lora_rank")
+    if isinstance(q_rank, int) and not isinstance(q_rank, bool) and q_rank > 0:
+        spec["q_lora_rank"] = q_rank
+    return mla_form(spec)
+
+
+def deepseek_moe_form(config: Mapping[str, Any]) -> dict[str, Any] | None:
+    """T3172: Extract validated FORM['moe'] for DeepSeek-V2/V3 hybrid dense+MoE configs."""
+    experts = config.get("n_routed_experts", config.get("num_experts"))
+    top_k = config.get("num_experts_per_tok")
+    expert_dim = config.get("moe_intermediate_size")
+    if (
+        not isinstance(experts, int)
+        or isinstance(experts, bool)
+        or experts < 2
+        or not isinstance(top_k, int)
+        or isinstance(top_k, bool)
+        or top_k < 1
+        or not isinstance(expert_dim, int)
+        or isinstance(expert_dim, bool)
+        or expert_dim < 1
+    ):
+        return None
+    raw_shared = config.get("n_shared_experts", config.get("num_shared_experts", 0))
+    shared = int(raw_shared) if isinstance(raw_shared, int) and not isinstance(raw_shared, bool) and raw_shared > 0 else 0
+    raw_shared_dim = config.get("shared_expert_intermediate_size")
+    shared_dim = (
+        int(raw_shared_dim)
+        if isinstance(raw_shared_dim, int) and not isinstance(raw_shared_dim, bool) and raw_shared_dim > 0
+        else (shared * expert_dim if shared > 0 else 0)
+    )
+    spec: dict[str, Any] = {
+        "experts": experts,
+        "top_k": top_k,
+        "shared": shared,
+        "expert_dim": expert_dim,
+        "shared_dim": shared_dim,
+        "norm_topk": bool(config.get("norm_topk_prob", True)),
+    }
+    first_k = config.get("first_k_dense_replace")
+    if isinstance(first_k, int) and not isinstance(first_k, bool) and first_k > 0:
+        spec["dense_layers"] = list(range(first_k))
+    scoring = config.get("scoring_func")
+    if isinstance(scoring, str) and scoring.strip().lower() in ("softmax", "sigmoid"):
+        spec["router"] = scoring.strip().lower()
+    scale = config.get("routed_scaling_factor")
+    if isinstance(scale, (int, float)) and not isinstance(scale, bool) and float(scale) > 0.0:
+        spec["routed_scaling_factor"] = float(scale)
+    n_group = config.get("n_group")
+    if isinstance(n_group, int) and not isinstance(n_group, bool) and n_group >= 1 and experts % n_group == 0:
+        spec["n_group"] = n_group
+        topk_group = config.get("topk_group")
+        if isinstance(topk_group, int) and not isinstance(topk_group, bool) and 1 <= topk_group <= n_group:
+            spec["topk_group"] = topk_group
+    return moe_form(spec)
+
+
+def deepseek_mla_gguf_config(key: Callable[..., Any], tensors: Mapping[str, Any]) -> dict[str, Any]:
+    """T3172: Read DeepSeek-V2/V3 MLA and hybrid MoE fields from GGUF metadata."""
+    config = moe_gguf_config(key, tensors)
+    kv_rank = key("attention.kv_lora_rank")
+    q_rank = key("attention.q_lora_rank")
+    rope_dim = key("rope.dimension_count")
+    key_len = key("attention.key_length")
+    val_len = key("attention.value_length")
+    if kv_rank is not None:
+        config["kv_lora_rank"] = int(kv_rank)
+    if q_rank is not None:
+        config["q_lora_rank"] = int(q_rank)
+    if rope_dim is not None:
+        config["qk_rope_head_dim"] = int(rope_dim)
+        if key_len is not None and int(key_len) > int(rope_dim):
+            config["qk_nope_head_dim"] = int(key_len) - int(rope_dim)
+    if val_len is not None:
+        config["v_head_dim"] = int(val_len)
+    leading_dense = key("leading_dense_block_count")
+    if leading_dense is not None:
+        config["first_k_dense_replace"] = int(leading_dense)
+    shared = config.get("num_shared_experts")
+    expert_dim = config.get("moe_intermediate_size")
+    if shared and expert_dim and not config.get("shared_expert_intermediate_size"):
+        config["shared_expert_intermediate_size"] = int(shared) * int(expert_dim)
+    return config
+
+
+def deepseek_mla_prefix(source: Any) -> str:
+    """Detect split per-expert safetensors vs fused 3D expert tensors (checking layer 0 and layer 1)."""
+    if (
+        "model.layers.0.mlp.experts.0.gate_proj.weight" in source
+        or "model.layers.1.mlp.experts.0.gate_proj.weight" in source
+    ):
+        return "split:"
+    return ""
+
+
+def deepseek_mla_sources(d: Any, prefix: str, rotary: int) -> dict[str, Any]:
+    """T3172: Source tensor mapping for DeepSeek MLA + hybrid dense/MoE checkpoints."""
+    split, base = unwrap_split(prefix)
+    sources = dict(LLAMA.sources(d, base, rotary))
+    layer = "model.layers.{}."
+    if getattr(d, "mla", None) is not None:
+        sources.pop("wk", None)
+        sources.pop("wv", None)
+        if d.mla.get("q_lora_rank") is not None:
+            sources.pop("wq", None)
+            sources.update({
+                "mla_q_a": (layer + "self_attn.q_a_proj.weight", None),
+                "mla_q_a_norm": (layer + "self_attn.q_a_layernorm.weight", None),
+                "mla_q_b": (layer + "self_attn.q_b_proj.weight", None),
+            })
+        sources.update({
+            "mla_kv_a_mqa": (layer + "self_attn.kv_a_proj_with_mqa.weight", None),
+            "mla_kv_a_norm": (layer + "self_attn.kv_a_layernorm.weight", None),
+            "mla_kv_b": (layer + "self_attn.kv_b_proj.weight", None),
+        })
+    if d.moe is not None:
+        if not d.moe.get("dense_layers"):
+            for dense in ("w1", "w2", "w3"):
+                sources.pop(dense, None)
+        exp = layer + ("mlp.experts.{}." if split else "mlp.experts.")
+        sources.update({
+            "moe_router": (layer + "mlp.gate.weight", None),
+            "moe_w1": (exp + "gate_proj.weight", None),
+            "moe_w2": (exp + "down_proj.weight", None),
+            "moe_w3": (exp + "up_proj.weight", None),
+        })
+        if d.moe["shared"] > 0:
+            sources.update({
+                "moe_shared_w1": (layer + "mlp.shared_experts.gate_proj.weight", None),
+                "moe_shared_w2": (layer + "mlp.shared_experts.down_proj.weight", None),
+                "moe_shared_w3": (layer + "mlp.shared_experts.up_proj.weight", None),
+            })
+    return sources
+
+
 DEEPSEEK_MLA = LLAMA._replace(
     title="DeepSeek MLA",
     arch="deepseek_v2",
+    sources=deepseek_mla_sources,
+    prefix=deepseek_mla_prefix,
+    form={"mla": deepseek_mla_form, "moe": deepseek_moe_form},
     gguf="deepseek2",
+    gguf_names=(GGUF_NAMES, "model.layers.{}.", DEEPSEEK_MLA_GGUF_LAYER),
+    gguf_config=deepseek_mla_gguf_config,
     after=normalize_deepseek_mla_config,
 )
 
 DEEPSEEK_V3 = LLAMA._replace(
     title="DeepSeek V3",
     arch="deepseek_v3",
+    sources=deepseek_mla_sources,
+    prefix=deepseek_mla_prefix,
+    form={"mla": deepseek_mla_form, "moe": deepseek_moe_form},
     gguf=None,
     after=normalize_deepseek_mla_config,
 )
