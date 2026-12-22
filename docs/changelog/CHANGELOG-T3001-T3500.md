@@ -4,7 +4,7 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **172** (T3001–T3172).
+Archived tasks in this band: **173** (T3001–T3173).
 
 ## 2026-12 (143 tasks)
 
@@ -169,7 +169,7 @@ Archived tasks in this band: **172** (T3001–T3172).
 - [T3015](../tasks/T3015.md) 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 (2026-12-15)
 - [T3010](../tasks/T3010.md) `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 (2026-12-14)
 
-## Undated (29 tasks)
+## Undated (30 tasks)
 
 ### WebGPU & Shaders
 - [T3160](../tasks/T3160.md) 次世代 WebGPU 最適化・大型 MoE 先読み・SSM 統一・自己投機評価
@@ -207,6 +207,7 @@ Archived tasks in this band: **172** (T3001–T3172).
 - [T3145](../tasks/T3145.md) 全ドキュメント（`README.md`・`docs/` 全 69 本・15 ガイド）最新化とリンク自動検査
 
 ### Other
+- [T3173](../tasks/T3173.md) `Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF` 追加量子化 5 種をカタログ登録
 - [T3162](../tasks/T3162.md) TS ランタイム複雑度・型循環 27 組・重複 17 ブロックの構造整理
 - [T3155](../tasks/T3155.md) Python アーカイブ予算解消・フロント/WASM 配信軽量化
 - [T3147](../tasks/T3147.md) 全基盤・全テスト・全カタログ・全履歴総合マイルストーン最終認定
