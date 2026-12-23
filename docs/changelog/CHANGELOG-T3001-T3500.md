@@ -4,9 +4,9 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **174** (T3001–T3174).
+Archived tasks in this band: **176** (T3001–T3177).
 
-## 2026-12 (143 tasks)
+## 2026-12 (144 tasks)
 
 ### WebGPU & Shaders
 - [T3139](../tasks/T3139.md) WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化 (2026-12-18)
@@ -61,6 +61,7 @@ Archived tasks in this band: **174** (T3001–T3174).
 - [T3019](../tasks/T3019.md) `docs/tasks/T*.md` のリンク切れ 10 件修正と `test_docs_links.py` 監視対象拡大 (2026-12-15)
 
 ### Other
+- [T3177](../tasks/T3177.md) `kuxxnai/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-8GB-GGUF` および `8GB-JA-GGUF`（SBSB-v2 8GB VRAM 向け GGUF）のカタログ追加 (2026-12-24)
 - [T3152](../tasks/T3152.md) 全資産・全環境・全モデル超極限高密度マトリクス（100 子タスク・限界密度展開） (2026-12-18)
 - [T3151](../tasks/T3151.md) 全資産・全環境・全モデル極限高密度マトリクス（60 子タスク・限界サイズ展開） (2026-12-18)
 - [T3134](../tasks/T3134.md) : `gemma4.py` 双方向画像トークン注意（`use_bidirectional_attention`）のテキスト抽出／VLM 経路対応 (2026-12-17)
@@ -169,9 +170,10 @@ Archived tasks in this band: **174** (T3001–T3174).
 - [T3015](../tasks/T3015.md) 残存非 null アサーション（`SURE_MOST`: 7→0）および不要キャスト（`CAST_MOST`: 21→11）の削減 (2026-12-15)
 - [T3010](../tasks/T3010.md) `tests/types.ts` の `SURE_MOST` 上限を 8→7 に引き締め非 null 表明（`!`）予算を最新実績へ同期 (2026-12-14)
 
-## Undated (31 tasks)
+## Undated (32 tasks)
 
 ### WebGPU & Shaders
+- [T3175](../tasks/T3175.md) `--cpu-ffn` 相当のハイブリッド FFN CPU/RAM オフロード実行（WebGPU Attention + Wasm64 FFN）
 - [T3160](../tasks/T3160.md) 次世代 WebGPU 最適化・大型 MoE 先読み・SSM 統一・自己投機評価
 
 ### Models & Conversion

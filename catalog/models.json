@@ -2089,7 +2089,9 @@
     "meta-models/Muse-Glimmer-1.5-30B-GGUF": "Apache License 2.0",
     "Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF": "Apache License 2.0",
     "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated": "Apache License 2.0",
-    "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF": "Apache License 2.0"
+    "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF": "Apache License 2.0",
+    "kuxxnai/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-8GB-GGUF": "Apache License 2.0",
+    "kuxxnai/Muse-Glimmer-1.5-30B-8GB-JA-GGUF": "Apache License 2.0"
   },
   "notices": {
     "AXCXEPT/EZO-Common-9B-gemma-2-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -86709,6 +86711,141 @@
       "params_b": 0.039,
       "context_length": 448,
       "task": "audio"
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-chips-abliterated-8gb-sbsbv2",
+      "name": "Meta Muse Glimmer 1.5 30B CHiPS-Abliterated 8GB (SBSB-v2)",
+      "note": "answers instructions · 日本語 / English · 2-bit mixed weights (SBSB-v2) · fetches 7.8 GB (GGUF), kept as it is: 8.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "meta-models/Muse-Glimmer-1.5-30B",
+      "hf": {
+        "repo": "kuxxnai/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-8GB-GGUF",
+        "revision": "c6676922d1057da1a3abd2d5e8c360ec56c6bf2a",
+        "weights": "candidateD-FULLGPU-JA-CHiPS-Muse-Glimmer-1.5-30B-8GB-SBSBv2-both.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 7848894304,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 8084361133,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-8gb-ja-fullgpu-sbsbv2",
+      "name": "Meta Muse Glimmer 1.5 30B 8GB-JA FullGPU (SBSB-v2)",
+      "note": "answers instructions · 日本語 / English · 2-bit mixed weights (SBSB-v2) · fetches 7.8 GB (GGUF), kept as it is: 8.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "meta-models/Muse-Glimmer-1.5-30B",
+      "hf": {
+        "repo": "kuxxnai/Muse-Glimmer-1.5-30B-8GB-JA-GGUF",
+        "revision": "1f4d9cc7b955568b3c1a18c04acc9ce8d2ce1e02",
+        "weights": "candidateD-FULLGPU-JA-Muse-Glimmer-1.5-30B-8GB-SBSBv2-both.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 7848894336,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 8084361166,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-8gb-ja-q4kja-sbsbv2",
+      "name": "Meta Muse Glimmer 1.5 30B 8GB-JA Q4KJA (SBSB-v2)",
+      "note": "answers instructions · 日本語 / English · 2.5-bit mixed weights (SBSB-v2) · fetches 8.8 GB (GGUF), kept as it is: 9.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "meta-models/Muse-Glimmer-1.5-30B",
+      "hf": {
+        "repo": "kuxxnai/Muse-Glimmer-1.5-30B-8GB-JA-GGUF",
+        "revision": "1f4d9cc7b955568b3c1a18c04acc9ce8d2ce1e02",
+        "weights": "candidateC-Q4KJA-Muse-Glimmer-1.5-30B-8GB-SBSBv2-both.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 8820776832,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 9085400136,
+      "rebuilt": true,
+      "needs": 16
     }
   ]
 }
