@@ -137,7 +137,7 @@ def validate_model_license_and_attribution(
         if "repo" in hf and hf["repo"] is not None:
             referenced_repos.append(("hf.repo", hf["repo"]))
             attribution_repos.append(("hf.repo", hf["repo"]))
-        for sub_key in ("vocabulary", "mmproj"):
+        for sub_key in ("vocabulary", "mmproj", "dflash"):
             sub = hf.get(sub_key)
             if _is_record(sub) and "repo" in sub and sub["repo"] is not None:
                 referenced_repos.append((f"hf.{sub_key}.repo", sub["repo"]))
@@ -288,6 +288,9 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
             mmproj = hf.get("mmproj")
             if _is_record(mmproj) and "bytes" in mmproj:
                 _check_positive_size(errors, mid, "hf.mmproj.bytes", mmproj.get("bytes"))
+            dflash = hf.get("dflash")
+            if _is_record(dflash) and "bytes" in dflash:
+                _check_positive_size(errors, mid, "hf.dflash.bytes", dflash.get("bytes"))
 
         if "shares" in entry and isinstance(entry["shares"], list):
             seen: set[str] = set()
@@ -371,7 +374,7 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
                     repo_revs.setdefault(repo, set()).add(rev)
                     wkey = (repo, rev, json.dumps(hf.get("weights"), sort_keys=True))
                     weight_groups.setdefault(wkey, []).append(mid)
-            for sub_key in ("vocabulary", "mmproj"):
+            for sub_key in ("vocabulary", "mmproj", "dflash"):
                 sub = hf.get(sub_key)
                 if _is_record(sub):
                     srepo = sub.get("repo")

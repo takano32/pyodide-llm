@@ -244,6 +244,9 @@
         },
         "mmproj": {
           "$ref": "#/$defs/Mmproj"
+        },
+        "dflash": {
+          "$ref": "#/$defs/Mmproj"
         }
       }
     },

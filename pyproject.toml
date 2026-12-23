@@ -193,6 +193,7 @@ strict = [
     "src/python/engine/context_window.py",
     "src/python/engine/cpu_ffn_plan.py",
     "src/python/engine/decide.py",
+    "src/python/engine/dflash.py",
     "src/python/engine/diagnostics.py",
     "src/python/engine/document.py",
     "src/python/engine/document_chunker.py",

@@ -31,11 +31,11 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | 層 | ファイル数 | 行数 |
 |---|---:|---:|
 | Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 1,446 |
-| Layer 1: ビルド時 Python 生成 | 52 | 14,097 |
+| Layer 1: ビルド時 Python 生成 | 52 | 14,098 |
 | Layer 2: Python テスト統一 | 387 | 70,050 |
 | Layer 2: Worker Pyodide | 111 | 33,352 |
-| Layer 3: TS/AS/WGSL 残留 | 202 | 40,921 |
-| **合計** | **774** | **159,866** |
+| Layer 3: TS/AS/WGSL 残留 | 202 | 40,922 |
+| **合計** | **774** | **159,868** |
 
 ## 全ファイル分類表
 
@@ -199,7 +199,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/openai-client.ts` | 617 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/opening.ts` | 134 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/opfs-repair.ts` | 576 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/parameters.ts` | 459 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/parameters.ts` | 460 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/persistence.ts` | 598 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/picker-state.ts` | 292 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/presets.ts` | 428 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
@@ -416,7 +416,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/worker/pool.ts` | 316 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/pyodide.ts` | 369 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/ranges.ts` | 343 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/request.ts` | 149 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/request.ts` | 150 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/reuse.ts` | 125 | Layer 2: Worker Pyodide | Worker 内トークナイザキャッシュ再利用制御 |
 | `src/runtime/worker/rpc-helpers.ts` | 168 | Layer 2: Worker Pyodide | Worker RPC ブリッジ・Pyodide 呼び出し接着 |
 | `src/runtime/worker/runtime.ts` | 267 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |

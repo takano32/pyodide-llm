@@ -41,7 +41,7 @@ export function parseCpuFfnLayersParam(raw: string | null | undefined): "auto" |
 }
 
 /** T3178.2: Supported draft-free n-gram speculative decoding modes (?specType=). */
-export type SpecTypeMode = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod";
+export type SpecTypeMode = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod" | "dflash";
 
 /** T3178.2: Parse ?specType= URL parameter ("ngram" alias -> "ngram-map-k,ngram-mod"). */
 export function parseSpecTypeParam(raw: string | null | undefined): SpecTypeMode | undefined {
@@ -50,6 +50,7 @@ export function parseSpecTypeParam(raw: string | null | undefined): SpecTypeMode
   if (trimmed === "ngram" || trimmed === "ngram-map-k,ngram-mod") return "ngram-map-k,ngram-mod";
   if (trimmed === "ngram-map-k") return "ngram-map-k";
   if (trimmed === "ngram-mod") return "ngram-mod";
+  if (trimmed === "dflash") return "dflash";
   return undefined;
 }
 

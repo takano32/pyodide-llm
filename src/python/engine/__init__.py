@@ -33,6 +33,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "context_window",
         "cpu_ffn_plan",
         "decide",
+        "dflash",
         "diagnostics",
         "document",
         "document_chunker",

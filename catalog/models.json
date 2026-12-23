@@ -17367,6 +17367,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 7848894304,
@@ -17412,6 +17418,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 7848894336,
@@ -18688,6 +18700,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 8820776832,
@@ -23582,6 +23600,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 13343622368,
@@ -24392,6 +24416,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 14115152608,
@@ -24996,6 +25026,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 15218454080,
@@ -25041,6 +25077,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 15686273440,
@@ -25446,6 +25488,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 16935316032,
@@ -25612,6 +25660,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 22867240160,
@@ -25657,6 +25711,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 21777060576,
@@ -73203,6 +73263,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 10740580128,
@@ -75674,6 +75740,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 12439331104,
@@ -77553,6 +77625,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 13354025248,
@@ -80091,6 +80169,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 14115152160,
@@ -82597,6 +82681,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 15686273440,
@@ -82642,6 +82732,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 15686273120,
@@ -85293,6 +85389,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 19194299168,
@@ -85744,6 +85846,12 @@
           "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
           "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
           "bytes": 1664293760
+        },
+        "dflash": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "bytes": 1883980192
         }
       },
       "download": 26245435936,

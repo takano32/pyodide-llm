@@ -12,6 +12,7 @@ test("T3178.2: parseSpecTypeParam handles ngram alias and explicit modes", () =>
   assert.equal(parseSpecTypeParam("ngram-map-k,ngram-mod"), "ngram-map-k,ngram-mod");
   assert.equal(parseSpecTypeParam("ngram-map-k"), "ngram-map-k");
   assert.equal(parseSpecTypeParam("ngram-mod"), "ngram-mod");
+  assert.equal(parseSpecTypeParam("dflash"), "dflash");
   assert.equal(parseSpecTypeParam(""), undefined);
   assert.equal(parseSpecTypeParam("invalid"), undefined);
 });
@@ -19,6 +20,7 @@ test("T3178.2: parseSpecTypeParam handles ngram alias and explicit modes", () =>
 test("T3178.2: worker parseSpecType and parseSpecNgramInt validate bounds", () => {
   assert.equal(parseSpecType("ngram"), "ngram-map-k,ngram-mod");
   assert.equal(parseSpecType("ngram-mod"), "ngram-mod");
+  assert.equal(parseSpecType("dflash"), "dflash");
   assert.equal(parseSpecType("unknown"), undefined);
 
   assert.equal(parseSpecNgramInt("4", 1, 32), 4);

@@ -4,9 +4,9 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **177** (T3001–T3178).
+Archived tasks in this band: **178** (T3001–T3178).
 
-## 2026-12 (145 tasks)
+## 2026-12 (146 tasks)
 
 ### WebGPU & Shaders
 - [T3139](../tasks/T3139.md) WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化 (2026-12-18)
@@ -31,6 +31,7 @@ Archived tasks in this band: **177** (T3001–T3178).
 
 ### Python & Engine
 - [T3178](../tasks/T3178.md) ドラフトモデル不要の n-gram 投機デコード（`ngram-map-k` / `ngram-mod`）対応 (2026-12-24)
+- [T3176](../tasks/T3176.md) DFlash-2 ブロック拡散ドラフト（`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`）対応 (2026-12-24)
 - [T3150](../tasks/T3150.md) T3149 後続: 高密度 800MB 全資産・全環境・全モデル深層検証マトリクス (2026-12-18)
 - [T3149](../tasks/T3149.md) T3148 後続: 契約/CI/全 2,443 テスト・全 34 量子化型/全 178 ファミリー/全 2,121 モデル・14 環境×16 サブシステム継続保証（旧 `T3150`・`T3151` 統合） (2026-12-18)
 - [T3148](../tasks/T3148.md) 基盤契約・全 34 量子化型/全 178 ファミリー/全 2,121 モデル・SDK/UI/文書 総合品質保証と最終認定（旧 `T3149`・`T3150` 統合） (2026-12-18)

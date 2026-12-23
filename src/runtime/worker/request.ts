@@ -36,7 +36,7 @@ export let gpuRequest: GpuAsked | undefined;
 /** T3175.3: Hybrid CPU FFN offload setting from ?cpuFfnLayers= ("auto" or explicit layer count). */
 export let pageCpuFfnLayers: "auto" | number | undefined;
 /** T3178.2: Draft-free n-gram speculative decoding config from ?specType= & ?specNgram*= */
-export type WorkerSpecType = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod";
+export type WorkerSpecType = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod" | "dflash";
 export let pageSpecType: WorkerSpecType | undefined;
 export let pageSpecNgramMatch: number | undefined;
 export let pageSpecNgramMin: number | undefined;
@@ -48,6 +48,7 @@ export function parseSpecType(raw: string | null | undefined): WorkerSpecType | 
   if (t === "ngram" || t === "ngram-map-k,ngram-mod") return "ngram-map-k,ngram-mod";
   if (t === "ngram-map-k") return "ngram-map-k";
   if (t === "ngram-mod") return "ngram-mod";
+  if (t === "dflash") return "dflash";
   return undefined;
 }
 
