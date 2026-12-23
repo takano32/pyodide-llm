@@ -8,7 +8,7 @@ run inside 8 GiB / 12 GiB VRAM budgets without dropping to 2-bit quantization.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 FFN_MATRICES: tuple[str, ...] = ("w1", "w2", "w3", "w1_double", "w2_double", "w3_double")
 WASM32_SAFE_RAM_BYTES: int = int(3.5 * (2**30))
@@ -123,46 +123,63 @@ def plan_cpu_ffn_offload(
     }
 
 
+def _as_int(value: object, default: int = 0) -> int:
+    if isinstance(value, bool):
+        return default
+    if isinstance(value, int):
+        return value
+    return default
+
+
 def ffn_bytes_per_layer_from_plan(plan: Mapping[str, Any]) -> list[int]:
     """Extract exact per-layer FFN weight byte counts from an engine `plan` dict."""
-    layers_info = plan.get("layers")
-    n_layers = len(layers_info) if isinstance(layers_info, Sequence) else int(plan.get("n_layers", 0))
+    layers_info: object = plan.get("layers")
+    n_layers = (
+        len(cast(Sequence[object], layers_info))
+        if isinstance(layers_info, (list, tuple))
+        else _as_int(plan.get("n_layers"), 0)
+    )
     if n_layers <= 0:
         return []
     per_layer = [0] * n_layers
-    tensors = plan.get("tensors")
-    if not isinstance(tensors, Mapping):
+    tensors_obj: object = plan.get("tensors")
+    if not isinstance(tensors_obj, Mapping):
         return per_layer
+    tensors = cast(Mapping[str, object], tensors_obj)
 
     for name in FFN_MATRICES:
-        t = tensors.get(name)
-        if not isinstance(t, Mapping):
+        t_obj = tensors.get(name)
+        if not isinstance(t_obj, Mapping):
             continue
-        t_layers = t.get("layers")
-        if isinstance(t_layers, Sequence) and len(t_layers) > 0:
-            # Per-layer heterogeneous packing: estimate from consecutive offsets
-            for idx, part in enumerate(t_layers):
-                if idx >= n_layers or not isinstance(part, Mapping):
-                    continue
-                part_bytes = int(part.get("bytes", 0))
-                if part_bytes > 0:
-                    per_layer[idx] += part_bytes
-            continue
-        total_bytes = int(t.get("bytes", 0))
+        t = cast(Mapping[str, object], t_obj)
+        t_layers_obj = t.get("layers")
+        if isinstance(t_layers_obj, (list, tuple)):
+            t_layers = cast(Sequence[object], t_layers_obj)
+            if len(t_layers) > 0:
+                for idx, part in enumerate(t_layers):
+                    if idx >= n_layers or not isinstance(part, Mapping):
+                        continue
+                    part_map = cast(Mapping[str, object], part)
+                    part_bytes = _as_int(part_map.get("bytes"), 0)
+                    if part_bytes > 0:
+                        per_layer[idx] += part_bytes
+                continue
+        total_bytes = _as_int(t.get("bytes"), 0)
+        shape_obj = t.get("shape")
+        shape: list[int] = (
+            [_as_int(d, 0) for d in cast(Sequence[object], shape_obj)]
+            if isinstance(shape_obj, (list, tuple))
+            else []
+        )
         if total_bytes <= 0:
-            shape = t.get("shape")
-            if isinstance(shape, Sequence) and len(shape) >= 2:
-                # Fallback: uniform split across layers in the stack
-                stack_layers = int(shape[0]) if len(shape) == 3 else n_layers
+            if len(shape) >= 2:
+                stack_layers = shape[0] if len(shape) == 3 else n_layers
                 if stack_layers > 0:
-                    elems_per_layer = 1
-                    for d in shape[-2:]:
-                        elems_per_layer *= int(d)
-                    # Conservative 1 byte/weight fallback if exact byte count absent
+                    elems_per_layer = shape[-2] * shape[-1]
                     for idx in range(min(stack_layers, n_layers)):
                         per_layer[idx] += elems_per_layer
             continue
-        stack_layers = int(t["shape"][0]) if isinstance(t.get("shape"), Sequence) and len(t["shape"]) == 3 else n_layers
+        stack_layers = shape[0] if len(shape) == 3 else n_layers
         if stack_layers > 0:
             each = total_bytes // stack_layers
             for idx in range(min(stack_layers, n_layers)):

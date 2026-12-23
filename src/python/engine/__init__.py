@@ -31,6 +31,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "classic_ops",
         "compare",
         "context_window",
+        "cpu_ffn_plan",
         "decide",
         "diagnostics",
         "document",

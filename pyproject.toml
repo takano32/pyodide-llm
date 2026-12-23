@@ -191,6 +191,7 @@ strict = [
     "src/python/engine/classic_ops.py",
     "src/python/engine/compare.py",
     "src/python/engine/context_window.py",
+    "src/python/engine/cpu_ffn_plan.py",
     "src/python/engine/decide.py",
     "src/python/engine/diagnostics.py",
     "src/python/engine/document.py",
