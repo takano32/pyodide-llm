@@ -99,6 +99,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "moe_offload",
         "multitab",
         "ngram_ple",
+        "ngram_speculative",
         "openai_compat",
         "ops",
         "packing",

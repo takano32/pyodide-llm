@@ -55,8 +55,8 @@
   - [ ] T3176.3 [中][カタログ][UI] カタログ `dflash` メタデータ紐付けと Worker/UI 統合 — 未着手
     - [ ] T3176.3.1 [中][カタログ] `catalog/models.json` スキーマへ任意 `hf.dflash` フィールドを追加し Muse Glimmer 1.5 系エントリへ紐付け・Worker/UI トグルと契約テストを通過 — 未着手
 - [ ] T3178 [高][推論][高速化] ドラフトモデル不要の n-gram 投機デコード（`ngram-map-k` / `ngram-mod`）対応 — 進行中
-  - [ ] T3178.1 [高][推論] Python エンジン向け `NgramSpeculativeDecoder`（`ngram-map-k` + `ngram-mod`）実装と単体テスト — 進行中
-    - [ ] T3178.1.1 [高][推論] `src/python/engine/ngram_speculative.py`（`ngram-map-k` ハッシュマップ + `ngram-mod` コンテキストサフィックス検索・`n_match`/`n_min`/`n_max` 制御・exact greedy/stochastic 検証＋KV キャッシュ巻き戻し）を実装し `src/python/engine/__init__.py`・`pyproject.toml` 厳格型検査と単体テストを追加 — 進行中
+  - [ ] T3178.1 [高][推論] Python エンジン向け `NgramSpeculativeDecoder`（`ngram-map-k` + `ngram-mod`）実装と単体テスト — 完了
+    - [ ] T3178.1.1 [高][推論] `src/python/engine/ngram_speculative.py`（`ngram-map-k` ハッシュマップ + `ngram-mod` コンテキストサフィックス検索・`n_match`/`n_min`/`n_max` 制御・exact greedy/stochastic 検証＋KV キャッシュ巻き戻し）を実装し `src/python/engine/__init__.py`・`pyproject.toml` 厳格型検査と単体テストを追加 — 完了
   - [ ] T3178.2 [中][UI][Worker] `?specType=ngram` パラメータ・Worker 配線・設定 UI トグル統合 — 未着手
     - [ ] T3178.2.1 [中][UI] `src/page/parameters.ts`・`src/runtime/worker/request.ts`・`index.html`・`src/page/settings.ts` へ n-gram 投機デコード設定（off / ngram）と `n_match`/`n_min`/`n_max` 反映を追加し契約テストを通過 — 未着手
 <!-- 目次ここまで -->
@@ -136,8 +136,8 @@
 ### T3178 [高][推論][高速化] ドラフトモデル不要の n-gram 投機デコード（`ngram-map-k` / `ngram-mod`）対応 — 状態: **進行中**
 - 背景: `llama.cpp` の `--spec-type ngram-map-k,ngram-mod --spec-ngram-mod-n-match 4 --spec-ngram-mod-n-min 4 --spec-ngram-mod-n-max 16` に相当する n-gram 一致ベースの投機デコードを追加し 要約・ツール呼び出し・コード編集などの反復テキスト生成をドラフトモデル 0 バイトで高速化する。
 
-#### T3178.1 [高][推論] Python エンジン向け `NgramSpeculativeDecoder`（`ngram-map-k` + `ngram-mod`）実装と単体テスト — 状態: **進行中**
-##### T3178.1.1 [高][推論] `src/python/engine/ngram_speculative.py`（`ngram-map-k` ハッシュマップ + `ngram-mod` コンテキストサフィックス検索・`n_match`/`n_min`/`n_max` 制御・exact greedy/stochastic 検証＋KV キャッシュ巻き戻し）を実装し `src/python/engine/__init__.py`・`pyproject.toml` 厳格型検査と単体テストを追加 — 状態: **進行中**
+#### T3178.1 [高][推論] Python エンジン向け `NgramSpeculativeDecoder`（`ngram-map-k` + `ngram-mod`）実装と単体テスト — 状態: **完了**
+##### T3178.1.1 [高][推論] `src/python/engine/ngram_speculative.py`（`ngram-map-k` ハッシュマップ + `ngram-mod` コンテキストサフィックス検索・`n_match`/`n_min`/`n_max` 制御・exact greedy/stochastic 検証＋KV キャッシュ巻き戻し）を実装し `src/python/engine/__init__.py`・`pyproject.toml` 厳格型検査と単体テストを追加 — 状態: **完了**
 
 #### T3178.2 [中][UI][Worker] `?specType=ngram` パラメータ・Worker 配線・設定 UI トグル統合 — 状態: **未着手**
 ##### T3178.2.1 [中][UI] `src/page/parameters.ts`・`src/runtime/worker/request.ts`・`index.html`・`src/page/settings.ts` へ n-gram 投機デコード設定（off / ngram）と `n_match`/`n_min`/`n_max` 反映を追加し契約テストを通過 — 状態: **未着手**

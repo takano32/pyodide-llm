@@ -259,6 +259,7 @@ strict = [
     "src/python/engine/moe_offload.py",
     "src/python/engine/multitab.py",
     "src/python/engine/ngram_ple.py",
+    "src/python/engine/ngram_speculative.py",
     "src/python/engine/openai_compat.py",
     "src/python/engine/ops.py",
     "src/python/engine/packing.py",
