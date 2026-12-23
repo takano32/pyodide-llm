@@ -221,6 +221,17 @@
           <label class="switch"><input type="radio" name="activations" value="7-out" /> 7-bit, 8-bit classifier</label>
           <label class="switch"><input type="radio" name="activations" value="7-down" /> 7-bit, 8-bit classifier &amp; output</label>
           <label class="switch"><input type="radio" name="activations" value="8" /> 8-bit activations</label>
+          <!-- T3175.3: hybrid WebGPU Attention + Wasm64 CPU FFN offload (?cpuFfnLayers=auto|<N>) -->
+          <p class="hint">Hybrid CPU FFN offload (<code>--cpu-ffn</code>): keeps Attention &amp; KV cache on WebGPU while offloading FFN layers to Wasm64 RAM so 30B Q4 models fit in 8–12 GB VRAM.</p>
+          <label>CPU FFN layers
+            <select id="cpu-ffn-mode" aria-label="CPU FFN offload mode">
+              <option value="">Off (all GPU)</option>
+              <option value="auto">Auto (fit VRAM budget)</option>
+              <option value="manual">Manual layer count</option>
+            </select>
+          </label>
+          <input id="cpu-ffn-layers" type="number" min="0" max="256" step="1" placeholder="e.g. 40" aria-label="Number of CPU FFN layers" hidden />
+          <p id="cpu-ffn-ram-warning" class="hint" role="status" hidden>32 GB+ system RAM recommended when offloading 30B-class FFN layers to Wasm64 CPU memory.</p>
         </details>
         <button id="settings-reset" type="button">Reset to defaults</button>
         <p class="hint settings-repo-link"><a href="https://github.com/takano32/pyodide-llm" target="_blank" rel="noopener">github.com/takano32/pyodide-llm</a></p>

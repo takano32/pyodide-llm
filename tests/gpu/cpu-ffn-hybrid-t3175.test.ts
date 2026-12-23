@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { NAMES, parseCpuFfnLayersParam } from "../../src/page/parameters.ts";
+import { parseCpuFfnLayers } from "../../src/runtime/worker/request.ts";
 import { gpuHoles } from "../../src/runtime/forward/alone.ts";
 import { gpuOnlyPlan, planCpuFfnOffload } from "../../src/runtime/forward/aloneplan.ts";
 import { executeHybridForward, isCpuFfnLayer, listCpuFfnLayers, splitHybridSegments } from "../../src/runtime/gpu/hybrid-ffn.ts";
@@ -234,4 +237,22 @@ test("T3175.2: hybrid WebGPU Attention <-> CPU FFN matches all-GPU and all-CPU l
     { kind: "gpu-attn-only", layer: 3 },
     { kind: "cpu-ffn", layer: 3 },
   ]);
+});
+
+test("T3175.3: CPU FFN URL parameter, worker parser, and index.html UI controls", () => {
+  assert.equal(NAMES.cpuFfnLayers, "engine");
+  assert.equal(parseCpuFfnLayersParam("auto"), "auto");
+  assert.equal(parseCpuFfnLayersParam("40"), 40);
+  assert.equal(parseCpuFfnLayersParam("0"), 0);
+  assert.equal(parseCpuFfnLayersParam("-1"), undefined);
+  assert.equal(parseCpuFfnLayersParam("999"), undefined);
+  assert.equal(parseCpuFfnLayers("AUTO"), "auto");
+  assert.equal(parseCpuFfnLayers("48"), 48);
+  assert.equal(parseCpuFfnLayers(""), undefined);
+
+  const html = readFileSync("index.html", "utf8");
+  assert.ok(html.includes('id="cpu-ffn-mode"'));
+  assert.ok(html.includes('id="cpu-ffn-layers"'));
+  assert.ok(html.includes('id="cpu-ffn-ram-warning"'));
+  assert.ok(html.includes("32 GB+ system RAM recommended"));
 });

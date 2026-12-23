@@ -21,12 +21,24 @@ import { unlisted, unnamed } from "./repository.ts";
 // generation settings are names too: the keys of Sampled, which fields.ts's LIMITS reads (one row each there).
 export const NAMES = {
   model: "model", hf: "model", revision: "model", file: "model", checkpoint: "model", tokenizer: "model", template: "model", prompt: "model",
-  without: "engine", kernel: "engine", bits: "engine", activations: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine",
+  without: "engine", kernel: "engine", bits: "engine", activations: "engine", cpuFfnLayers: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine",
   bench: "visit", coi: "visit", offline: "visit", gpuTest: "visit",
   target: "translation", form: "translation",
 } as const;
 /** a name the model page reads of its address */
 export type Name = keyof typeof NAMES | keyof Sampled;
+
+/** T3175.3: Parse ?cpuFfnLayers= URL parameter ("auto" or integer layer count 0..512). */
+export function parseCpuFfnLayersParam(raw: string | null | undefined): "auto" | number | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "auto") return "auto";
+  if (/^\d{1,3}$/.test(trimmed)) {
+    const n = Number(trimmed);
+    if (Number.isInteger(n) && n >= 0 && n <= 512) return n;
+  }
+  return undefined;
+}
 /** what the page reads of an address: URLSearchParams is one, held to the names of the table */
 export type Address = { get(name: Name): string | null };
 const isNameKey = (key: string): key is keyof typeof NAMES => Object.hasOwn(NAMES, key);

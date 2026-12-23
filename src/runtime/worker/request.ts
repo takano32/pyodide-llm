@@ -33,6 +33,19 @@ function switchesOf(search: string | undefined): string[] {
 export let threadsRequest: ThreadsAsked | undefined;
 // what the page kept of the GPU's shaders for the model asked for ({ remembered }), as threadsRequest
 export let gpuRequest: GpuAsked | undefined;
+/** T3175.3: Hybrid CPU FFN offload setting from ?cpuFfnLayers= ("auto" or explicit layer count). */
+export let pageCpuFfnLayers: "auto" | number | undefined;
+
+export function parseCpuFfnLayers(raw: string | null | undefined): "auto" | number | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "auto") return "auto";
+  if (/^\d{1,3}$/.test(trimmed)) {
+    const n = Number(trimmed);
+    if (Number.isInteger(n) && n >= 0 && n <= 512) return n;
+  }
+  return undefined;
+}
 // the URL of the site's root, which the page hands with a load (T367.3): models/ is under it
 export let root: string | undefined;
 // T242: the switches of each load the page says will follow on the model of its init, or undefined (pool.ts's pooledWeights())
@@ -50,9 +63,11 @@ export function loadAsked(data: Asked): void {
   if (pageSwitches === undefined) {
     const search = typeof data.search === "string" ? data.search : "";
     pageSwitches = switchesOf(search);
-    const act = new URLSearchParams(search).get("activations");
+    const params = new URLSearchParams(search);
+    const act = params.get("activations");
     const matchedAct = ACTIVATION_MODES.find((m) => m === act);
     if (matchedAct) pageActivations = matchedAct;
+    pageCpuFfnLayers = parseCpuFfnLayers(params.get("cpuFfnLayers"));
   }
   threadsRequest = data.threads;
   gpuRequest = data.gpu;

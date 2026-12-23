@@ -3,7 +3,7 @@ import { getDomElement } from "./dom-registry.ts";
 // what the page shows of a model as it is chosen.
 import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
-import { addressWith } from "./parameters.ts";
+import { addressWith, parseCpuFfnLayersParam } from "./parameters.ts";
 import "./opening.ts";
 import { type Model, longest, model } from "./model.ts";
 import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopStrings } from "./fields.ts";
@@ -247,6 +247,51 @@ function bindRadioParam(param: "bits" | "activations", allowed: readonly string[
 // T98 & T292: bits (?bits=) and activation rounding mode (?activations=)
 bindRadioParam("bits", ["6", "8"]);
 bindRadioParam("activations", ["7", "7-out", "7-down", "8"]);
+// T3175.3: hybrid CPU FFN offload (?cpuFfnLayers=auto|<N>) + 32 GB RAM recommendation
+const cpuFfnModeEl = getDomElement("cpu-ffn-mode");
+const cpuFfnLayersEl = getDomElement("cpu-ffn-layers");
+const cpuFfnWarnEl = getDomElement("cpu-ffn-ram-warning");
+if (cpuFfnModeEl instanceof HTMLSelectElement && cpuFfnLayersEl instanceof HTMLInputElement) {
+  const initialCpuFfn = parseCpuFfnLayersParam(parameters.get("cpuFfnLayers"));
+  const syncCpuFfnUi = (modeVal: string, countVal: string) => {
+    const isManual = modeVal === "manual";
+    cpuFfnLayersEl.hidden = !isManual;
+    if (cpuFfnWarnEl instanceof HTMLElement) {
+      const parsedCount = Number(countVal);
+      const active = modeVal === "auto" || (isManual && Number.isInteger(parsedCount) && parsedCount > 0);
+      cpuFfnWarnEl.hidden = !active;
+    }
+  };
+  if (initialCpuFfn === "auto") {
+    cpuFfnModeEl.value = "auto";
+    cpuFfnLayersEl.value = "";
+  } else if (typeof initialCpuFfn === "number" && initialCpuFfn > 0) {
+    cpuFfnModeEl.value = "manual";
+    cpuFfnLayersEl.value = String(initialCpuFfn);
+  } else {
+    cpuFfnModeEl.value = "";
+    cpuFfnLayersEl.value = "";
+  }
+  syncCpuFfnUi(cpuFfnModeEl.value, cpuFfnLayersEl.value);
+  cpuFfnModeEl.onchange = () => {
+    const modeVal = cpuFfnModeEl.value;
+    syncCpuFfnUi(modeVal, cpuFfnLayersEl.value);
+    if (modeVal === "manual") {
+      if (!cpuFfnLayersEl.value) cpuFfnLayersEl.value = "40";
+      syncCpuFfnUi(modeVal, cpuFfnLayersEl.value);
+      location.assign(addressWith(location.href, { cpuFfnLayers: cpuFfnLayersEl.value, bench: null, ...namedModel() }));
+    } else {
+      location.assign(addressWith(location.href, { cpuFfnLayers: modeVal || null, bench: null, ...namedModel() }));
+    }
+  };
+  cpuFfnLayersEl.onchange = () => {
+    const parsed = parseCpuFfnLayersParam(cpuFfnLayersEl.value);
+    syncCpuFfnUi(cpuFfnModeEl.value, cpuFfnLayersEl.value);
+    if (typeof parsed === "number") {
+      location.assign(addressWith(location.href, { cpuFfnLayers: parsed > 0 ? String(parsed) : null, bench: null, ...namedModel() }));
+    }
+  };
+}
 // T841.3.2: reasoning effort (?reasoning=off|low|high|xhigh)
 const reasoningEl = getDomElement("reasoning-effort");
 const reasoningSelect = reasoningEl instanceof HTMLSelectElement ? reasoningEl : null;

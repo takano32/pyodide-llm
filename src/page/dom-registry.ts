@@ -52,6 +52,9 @@ export interface DomElementMap {
   "mirostat-tau": HTMLInputElement;
   "stop-strings": HTMLInputElement;
   "reasoning-effort": HTMLSelectElement;
+  "cpu-ffn-mode": HTMLSelectElement;
+  "cpu-ffn-layers": HTMLInputElement;
+  "cpu-ffn-ram-warning": HTMLParagraphElement;
   "system": HTMLElement;
 
   // JSON Schema UI
@@ -266,6 +269,9 @@ const DOM_GUARDS: { readonly [K in DomId]: (el: HTMLElement | null) => DomElemen
   "mirostat-tau": asInput,
   "stop-strings": asInput,
   "reasoning-effort": asSelect,
+  "cpu-ffn-mode": (el) => (el instanceof HTMLSelectElement ? el : null),
+  "cpu-ffn-layers": (el) => (el instanceof HTMLInputElement ? el : null),
+  "cpu-ffn-ram-warning": (el) => (el instanceof HTMLParagraphElement ? el : null),
   "system": asHTMLElement,
 
   "json-schema-preset": asSelect,
