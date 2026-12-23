@@ -23426,6 +23426,51 @@
     },
     {
       "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-ja-en-abliterated-iq3m",
+      "name": "Muse Glimmer 1.5 30B JA-EN Abliterated (IQ3_M)",
+      "note": "answers instructions · 日本語 / English · 3-bit weights · fetches 13.3 GB (GGUF), kept as it is: 13.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
+      "hf": {
+        "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
+        "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-IQ3_M.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 13343622368,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 13740270892,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-mistral-nemo-japanese-instruct-2408",
       "name": "CyberAgent Mistral NeMo Japanese Instruct 2408",
       "note": "answers instructions · 日本語 / English · fetches 13.0 GB (GGUF) → int8 13.8 GB · desktop only · Chrome and Firefox",
@@ -24191,6 +24236,51 @@
     },
     {
       "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-ja-en-abliterated-q3k",
+      "name": "Muse Glimmer 1.5 30B JA-EN Abliterated (Dyn-Q3_K_XL)",
+      "note": "answers instructions · 日本語 / English · 3-bit weights · fetches 14.1 GB (GGUF), kept as it is: 14.9 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
+      "hf": {
+        "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
+        "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-Dyn-Q3_K_XL.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 14115152608,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 14858515500,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-llm-jp-1.8bx24-combined-iq4xs",
       "name": "aixsatoshi llm jp 1.8bx24 combined (IQ4_XS)",
       "note": "answers instructions · 日本語 / English · MoE 4-bit weights · fetches 14.0 GB (GGUF), kept as it is: 15.0 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
@@ -24757,7 +24847,7 @@
       "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
       "hf": {
         "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
-        "revision": "f38247024023b4fb15f1d7939bd296abaf582a2b",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
         "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-IQ4_XS.gguf",
         "vocabulary": {
           "repo": "meta-models/Muse-Glimmer-1.5-30B",
@@ -24790,6 +24880,51 @@
       "params_b": 30,
       "context_length": 1048576,
       "loaded": 16300000000,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-ja-en-abliterated-qat-q4k",
+      "name": "Muse Glimmer 1.5 30B JA-EN Abliterated (QAT-Q4_K)",
+      "note": "answers instructions · 日本語 / English · 4-bit weights · fetches 15.7 GB (GGUF), kept as it is: 16.4 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
+      "hf": {
+        "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
+        "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-QAT-Q4_K.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 15686273440,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 16429650988,
       "rebuilt": true,
       "needs": 16
     },
@@ -25162,7 +25297,7 @@
       "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
       "hf": {
         "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
-        "revision": "f38247024023b4fb15f1d7939bd296abaf582a2b",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
         "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-Q4_K_M.gguf",
         "vocabulary": {
           "repo": "meta-models/Muse-Glimmer-1.5-30B",
@@ -25316,6 +25451,96 @@
       "params_b": 32,
       "context_length": 131072,
       "loaded": 21200000000,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-ja-en-abliterated-q6k",
+      "name": "Muse Glimmer 1.5 30B JA-EN Abliterated (Q6_K)",
+      "note": "answers instructions · 日本語 / English · 6-bit weights · fetches 22.9 GB (GGUF), kept as it is: 23.3 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
+      "hf": {
+        "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
+        "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-Q6_K.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 22867240160,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 23263888684,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-muse-glimmer-1.5-30b-ja-en-abliterated-q5k",
+      "name": "Muse Glimmer 1.5 30B JA-EN Abliterated (Dyn-Q5_K_XL)",
+      "note": "answers instructions · 日本語 / English · 5-bit weights · fetches 21.8 GB (GGUF), kept as it is: 25.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated",
+      "hf": {
+        "repo": "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF",
+        "revision": "97df3693deb9d001fa0fe23d771e0701fd701665",
+        "weights": "Muse-Glimmer-1.5-30B-JA-EN-Abliterated-Dyn-Q5_K_XL.gguf",
+        "vocabulary": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B",
+          "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "file": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760
+        }
+      },
+      "download": 21777060576,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "muse-glimmer",
+      "architecture": "muse_glimmer",
+      "params_b": 30,
+      "context_length": 1048576,
+      "loaded": 25128723500,
       "rebuilt": true,
       "needs": 16
     },

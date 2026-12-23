@@ -47,6 +47,22 @@
   - [ ] T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 保留
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
+- [ ] T3175 [高][推論][WebGPU] `--cpu-ffn` 相当のハイブリッド FFN CPU/RAM オフロード実行（WebGPU Attention + Wasm64 FFN） — 進行中
+  - [ ] T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 未着手
+    - [ ] T3175.1.1 [高][メモリ] `src/python/engine/memory_policy.py`・`src/runtime/forward/aloneplan.ts`・`src/runtime/gpu/weights.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM 見積もりと配置判定）を追加 — 未着手
+    - [ ] T3175.1.2 [高][契約] `src/runtime/contracts/gpu/protocol.ts` と `tests/contracts/plan-keys-check.ts` に `cpuFfnLayers` フィールドを同期 — 未着手
+  - [ ] T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 未着手
+    - [ ] T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 未着手
+    - [ ] T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 未着手
+  - [ ] T3175.3 [中][UI][検証] 詳細設定 UI（`CPU FFN layers` / 自動 VRAM 予算適用）と契約テスト — 未着手
+    - [ ] T3175.3.1 [中][UI] 設定シート・Worker オプションに `cpuFfnLayers`（自動/手動層数）と RAM 32 GB 推奨警告を追加し UI 契約テストを通過 — 未着手
+- [ ] T3176 [中][推論][高速化] DFlash-2 ブロック拡散ドラフト（`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`）対応 — 未着手
+  - [ ] T3176.1 [中][変換] DFlash-2 GGUF ヘッダ・テンソル構造解析と Python 変換/レイアウト対応 — 未着手
+    - [ ] T3176.1.1 [中][変換] `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` の実ヘッダを解析し `src/python/convert/`・`src/python/engine/` に DFlash ドラフトのレイアウト定義と変換テストを追加 — 未着手
+  - [ ] T3176.2 [中][推論] ターゲット多層 hidden state 抽出と DFlash-2 並列ブロック生成・検証ループ — 未着手
+    - [ ] T3176.2.1 [中][推論] ターゲットモデル側の中間層特徴フック（`target_hidden_layers`）と DFlash ブロック拡散ドラフトの並列生成・ターゲット検証ループを `src/python/engine/` に実装し単体テストを追加 — 未着手
+  - [ ] T3176.3 [中][カタログ][UI] カタログ `dflash` メタデータ紐付けと Worker/UI 統合 — 未着手
+    - [ ] T3176.3.1 [中][カタログ] `catalog/models.json` スキーマへ任意 `hf.dflash` フィールドを追加し Muse Glimmer 1.5 系エントリへ紐付け・Worker/UI トグルと契約テストを通過 — 未着手
 <!-- 目次ここまで -->
 
 ## これからのタスク
@@ -109,3 +125,29 @@
 #### T104.3 [低][検証] 「### T104 [低][性能][CPU] WebAssembly の FP16…」 の実機ベンチマーク評価と採用可否判定 — 状態: **保留**
 ##### T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 状態: **保留**
 ##### T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 状態: **保留**
+
+### T3175 [高][推論][WebGPU] `--cpu-ffn` 相当のハイブリッド FFN CPU/RAM オフロード実行（WebGPU Attention + Wasm64 FFN） — 状態: **進行中**
+- 背景: 30B Q4 級モデル（例: `Muse-Glimmer-1.5-30B QAT-Q4_K`）を 2-bit へ落とさず VRAM 8GB/12GB 枠の GPU 環境で動かすため、Attention・KV キャッシュを WebGPU に残したまま指定層の FFN 重みと計算を CPU/RAM（Wasm64 `blockkernel`）へ逃がすハイブリッド実行パスを実装する。
+
+#### T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 状態: **未着手**
+##### T3175.1.1 [高][メモリ] `src/python/engine/memory_policy.py`・`src/runtime/forward/aloneplan.ts`・`src/runtime/gpu/weights.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM 見積もりと配置判定）を追加 — 状態: **未着手**
+##### T3175.1.2 [高][契約] `src/runtime/contracts/gpu/protocol.ts` と `tests/contracts/plan-keys-check.ts` に `cpuFfnLayers` フィールドを同期 — 状態: **未着手**
+
+#### T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 状態: **未着手**
+##### T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 状態: **未着手**
+##### T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 状態: **未着手**
+
+#### T3175.3 [中][UI][検証] 詳細設定 UI（`CPU FFN layers` / 自動 VRAM 予算適用）と契約テスト — 状態: **未着手**
+##### T3175.3.1 [中][UI] 設定シート・Worker オプションに `cpuFfnLayers`（自動/手動層数）と RAM 32 GB 推奨警告を追加し UI 契約テストを通過 — 状態: **未着手**
+
+### T3176 [中][推論][高速化] DFlash-2 ブロック拡散ドラフト（`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`）対応 — 状態: **未着手**
+- 背景: `uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF` に同梱された `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`（1.88 GB）等のブロック拡散ドラフトモデルを用いて、ターゲットモデルの中間層特徴を条件入力とした並列ブロック生成・検証による高速化に対応する。
+
+#### T3176.1 [中][変換] DFlash-2 GGUF ヘッダ・テンソル構造解析と Python 変換/レイアウト対応 — 状態: **未着手**
+##### T3176.1.1 [中][変換] `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` の実ヘッダを解析し `src/python/convert/`・`src/python/engine/` に DFlash ドラフトのレイアウト定義と変換テストを追加 — 状態: **未着手**
+
+#### T3176.2 [中][推論] ターゲット多層 hidden state 抽出と DFlash-2 並列ブロック生成・検証ループ — 状態: **未着手**
+##### T3176.2.1 [中][推論] ターゲットモデル側の中間層特徴フック（`target_hidden_layers`）と DFlash ブロック拡散ドラフトの並列生成・ターゲット検証ループを `src/python/engine/` に実装し単体テストを追加 — 状態: **未着手**
+
+#### T3176.3 [中][カタログ][UI] カタログ `dflash` メタデータ紐付けと Worker/UI 統合 — 状態: **未着手**
+##### T3176.3.1 [中][カタログ] `catalog/models.json` スキーマへ任意 `hf.dflash` フィールドを追加し Muse Glimmer 1.5 系エントリへ紐付け・Worker/UI トグルと契約テストを通過 — 状態: **未着手**
