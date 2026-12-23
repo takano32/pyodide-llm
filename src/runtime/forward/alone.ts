@@ -140,18 +140,64 @@ const GPU_ALONE: TensorName[] = [...LAYER_MATRICES, "token_embedding_table", "wc
  * of each, in file order: every one is its values and then its scales, llm's Tensor), from the tensors
  * llm.external_tensors() places */
 // (T547.3.7: a stack whose layers are each of a kind of their own from its first layer's values to its last's end)
-export function gpuHoles(tensors: Tensors) {
-  const holes = new Map(GPU_ALONE.flatMap((name): Array<[number, Hole]> => {
+/** T3175.1: FFN weight matrix names eligible for CPU/RAM offload (--cpu-ffn). */
+export const FFN_MATRICES: readonly TensorName[] = ["w1", "w2", "w3", "w1_double", "w2_double", "w3_double"];
+const FFN_MATRIX_SET = new Set<TensorName>(FFN_MATRICES);
+
+function mergeHoles(raw: Hole[]): Hole[] {
+  const sorted = raw.filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
+  const out: Hole[] = [];
+  for (const [s, e] of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && s <= prev[1]) prev[1] = Math.max(prev[1], e);
+    else out.push([s, e]);
+  }
+  return out;
+}
+
+export function gpuHoles(tensors: Tensors, excludeCpuFfnLayers?: readonly number[]): Hole[] {
+  const exclude = excludeCpuFfnLayers && excludeCpuFfnLayers.length > 0 ? new Set(excludeCpuFfnLayers) : null;
+  const seenOffsets = new Set<number>();
+  const collected: Hole[] = [];
+  for (const name of GPU_ALONE) {
     const t = tensors[name];
-    if (!t) return [];
+    if (!t || seenOffsets.has(t.offset)) continue;
+    seenOffsets.add(t.offset);
     const values = t.shape.reduce((a, b) => a * b, 1);
+    const isOffloadableFfn = Boolean(exclude && FFN_MATRIX_SET.has(name));
     if (t.layers) {
-      const last = t.layers[t.layers.length - 1];
-      return [[t.offset, [t.offset, last.scales + (values / t.layers.length / last.group) * (packingOf(last.kind)?.scale ?? 0)]]];
+      const perLayerVals = values / t.layers.length;
+      if (!isOffloadableFfn || !exclude) {
+        const last = t.layers[t.layers.length - 1];
+        collected.push([t.offset, last.scales + (perLayerVals / last.group) * (packingOf(last.kind)?.scale ?? 0)]);
+      } else {
+        for (let l = 0; l < t.layers.length; l++) {
+          if (exclude.has(l)) continue;
+          const part = t.layers[l];
+          const end = part.scales + (perLayerVals / part.group) * (packingOf(part.kind)?.scale ?? 0);
+          collected.push([part.offset, end]);
+        }
+      }
+      continue;
     }
-    return [[t.offset, [t.offset, t.scales + (values / t.group) * (packingOf(t.kind)?.scale ?? 0)]]];
-  }));
-  return [...holes.values()].sort((a, b) => a[0] - b[0]);
+    if (!isOffloadableFfn || !exclude || t.shape.length < 3) {
+      collected.push([t.offset, t.scales + (values / t.group) * (packingOf(t.kind)?.scale ?? 0)]);
+      continue;
+    }
+    const count = t.shape[0];
+    const perLayerVals = values / count;
+    const packing = packingOf(t.kind);
+    const layerValBytes = packing ? packing.rowBytes(perLayerVals) : Math.floor((t.scales - t.offset) / count);
+    const layerScaleBytes = (perLayerVals / t.group) * (packing?.scale ?? 0);
+    for (let l = 0; l < count; l++) {
+      if (exclude.has(l)) continue;
+      collected.push([t.offset + l * layerValBytes, t.offset + (l + 1) * layerValBytes]);
+      if (layerScaleBytes > 0) {
+        collected.push([t.scales + l * layerScaleBytes, t.scales + (l + 1) * layerScaleBytes]);
+      }
+    }
+  }
+  return mergeHoles(collected);
 }
 /** T156: where an offset of the checkpoint (outside the holes) is in the memory that holds the rest: less the holes
  * before it */

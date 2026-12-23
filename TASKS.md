@@ -48,9 +48,9 @@
     - [ ] T104.3.1 [低][ベンチマーク] ARM64 / x86_64 実機での f32 vs f16 活性スループット比較計測 — 保留
     - [ ] T104.3.2 [低][記録] 計測結果の `docs/notes/learned/cpu-kernels.md` 記録と本採用/継続保留判定 — 保留
 - [ ] T3175 [高][推論][WebGPU] `--cpu-ffn` 相当のハイブリッド FFN CPU/RAM オフロード実行（WebGPU Attention + Wasm64 FFN） — 進行中
-  - [ ] T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 未着手
-    - [ ] T3175.1.1 [高][メモリ] `src/python/engine/memory_policy.py`・`src/runtime/forward/aloneplan.ts`・`src/runtime/gpu/weights.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM 見積もりと配置判定）を追加 — 未着手
-    - [ ] T3175.1.2 [高][契約] `src/runtime/contracts/gpu/protocol.ts` と `tests/contracts/plan-keys-check.ts` に `cpuFfnLayers` フィールドを同期 — 未着手
+  - [ ] T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 完了
+    - [ ] T3175.1.1 [高][メモリ] `src/python/engine/cpu_ffn_plan.py`・`src/runtime/forward/alone.ts`・`src/runtime/forward/aloneplan.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM/RAM 見積もりと配置判定）を追加 — 完了
+    - [ ] T3175.1.2 [高][契約] `Matrix.at` の `-1` スキップ契約と `gpuHoles`/`gpuOnlyPlan` 除外ルーティング・`plan-keys-check.ts` 整合を検証 — 完了
   - [ ] T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 未着手
     - [ ] T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 未着手
     - [ ] T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 未着手
@@ -129,9 +129,9 @@
 ### T3175 [高][推論][WebGPU] `--cpu-ffn` 相当のハイブリッド FFN CPU/RAM オフロード実行（WebGPU Attention + Wasm64 FFN） — 状態: **進行中**
 - 背景: 30B Q4 級モデル（例: `Muse-Glimmer-1.5-30B QAT-Q4_K`）を 2-bit へ落とさず VRAM 8GB/12GB 枠の GPU 環境で動かすため、Attention・KV キャッシュを WebGPU に残したまま指定層の FFN 重みと計算を CPU/RAM（Wasm64 `blockkernel`）へ逃がすハイブリッド実行パスを実装する。
 
-#### T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 状態: **未着手**
-##### T3175.1.1 [高][メモリ] `src/python/engine/memory_policy.py`・`src/runtime/forward/aloneplan.ts`・`src/runtime/gpu/weights.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM 見積もりと配置判定）を追加 — 状態: **未着手**
-##### T3175.1.2 [高][契約] `src/runtime/contracts/gpu/protocol.ts` と `tests/contracts/plan-keys-check.ts` に `cpuFfnLayers` フィールドを同期 — 状態: **未着手**
+#### T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 状態: **完了**
+##### T3175.1.1 [高][メモリ] `src/python/engine/cpu_ffn_plan.py`・`src/runtime/forward/alone.ts`・`src/runtime/forward/aloneplan.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM/RAM 見積もりと配置判定）を追加 — 状態: **完了**
+##### T3175.1.2 [高][契約] `Matrix.at` の `-1` スキップ契約と `gpuHoles`/`gpuOnlyPlan` 除外ルーティング・`plan-keys-check.ts` 整合を検証 — 状態: **完了**
 
 #### T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 状態: **未着手**
 ##### T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 状態: **未着手**

@@ -3,7 +3,7 @@ import type { Force, Matrix, Opened, Remembered, Table, ToGpu } from "../contrac
 import type { LayerKind, Tensor, TensorName, Tensors } from "../contracts/plan.ts";
 import { packingOf } from "../jobs.ts";
 import type { GpuForm, Hole } from "./alone.ts";
-import { gpuHoles, gpuPacking, LAYER_MATRICES, placer } from "./alone.ts";
+import { FFN_MATRICES, gpuHoles, gpuPacking, LAYER_MATRICES, placer } from "./alone.ts";
 import { LAYER_KINDS } from "./kinds.ts";
 import type { Header } from "./memory.ts";
 import { REASONS } from "./reasons.ts";
@@ -65,6 +65,96 @@ export function measureGpuOnlyPeakRamSavings(input: {
   const reductionPercent = cpuFullPeakBytes > 0 ? Math.round((savedBytes / cpuFullPeakBytes) * 1000) / 10 : 0;
   return { cpuFullPeakBytes, gpuOnlyPeakBytes, stagingWindowBytes, savedBytes, reductionPercent };
 }
+/** T3175.1: Hybrid CPU/RAM FFN offload plan (mirrors `src/python/engine/cpu_ffn_plan.py`). */
+export interface CpuFfnPlan {
+  totalLayers: number;
+  cpuFfnCount: number;
+  cpuFfnLayers: number[];
+  totalGpuBytes: number;
+  ffnTotalBytes: number;
+  offloadedFfnBytes: number;
+  gpuVramBytes: number;
+  cpuRamBytes: number;
+  vramSavedBytes: number;
+  vramReductionPercent: number;
+  fitsVram: boolean;
+  needsWasm64: boolean;
+  recommendedRamGb: number;
+}
+
+const WASM32_SAFE_RAM_BYTES = Math.floor(3.5 * 2 ** 30);
+const GIB = 2 ** 30;
+const FFN_MATRIX_SET = new Set<TensorName>(FFN_MATRICES);
+
+/** T3175.1: Plan trailing FFN layers to offload to CPU/Wasm64 RAM so WebGPU VRAM fits `vramBudgetBytes`. */
+export function planCpuFfnOffload(input: {
+  totalLayers: number;
+  totalGpuBytes: number;
+  ffnBytesPerLayer: number | readonly number[];
+  vramBudgetBytes: number;
+  cpuFfnLayers?: number | "auto";
+  stagingBytes?: number;
+}): CpuFfnPlan {
+  const { totalLayers, totalGpuBytes, ffnBytesPerLayer, vramBudgetBytes } = input;
+  const stagingBytes = input.stagingBytes ?? FLOW_BYTES_DEFAULT;
+  const mode = input.cpuFfnLayers ?? "auto";
+  assertNonNegativeInt(totalLayers, "totalLayers");
+  if (!Number.isFinite(totalGpuBytes) || totalGpuBytes < 0) throw new Error(`totalGpuBytes must be >= 0, got ${totalGpuBytes}`);
+  if (!Number.isFinite(vramBudgetBytes) || vramBudgetBytes < 0) throw new Error(`vramBudgetBytes must be >= 0, got ${vramBudgetBytes}`);
+  if (!Number.isFinite(stagingBytes) || stagingBytes < 0) throw new Error(`stagingBytes must be >= 0, got ${stagingBytes}`);
+
+  let perLayer: number[];
+  if (typeof ffnBytesPerLayer === "number") {
+    if (!Number.isFinite(ffnBytesPerLayer) || ffnBytesPerLayer < 0) {
+      throw new Error(`ffnBytesPerLayer must be >= 0, got ${ffnBytesPerLayer}`);
+    }
+    perLayer = Array.from({ length: totalLayers }, () => ffnBytesPerLayer);
+  } else {
+    if (ffnBytesPerLayer.length !== totalLayers) {
+      throw new Error(`ffnBytesPerLayer length (${ffnBytesPerLayer.length}) must match totalLayers (${totalLayers})`);
+    }
+    perLayer = ffnBytesPerLayer.map((v) => {
+      if (!Number.isFinite(v) || v < 0) throw new Error(`ffnBytesPerLayer entry must be >= 0, got ${v}`);
+      return v;
+    });
+  }
+
+  const ffnTotalBytes = perLayer.reduce((a, b) => a + b, 0);
+  let count = 0;
+  let offloaded = 0;
+  if (mode === "auto") {
+    while (count < totalLayers && totalGpuBytes - offloaded > vramBudgetBytes) {
+      offloaded += perLayer[totalLayers - 1 - count];
+      count++;
+    }
+  } else {
+    count = Math.max(0, Math.min(totalLayers, Math.trunc(mode)));
+    for (let l = totalLayers - count; l < totalLayers; l++) offloaded += perLayer[l];
+  }
+
+  const cpuFfnLayers = count > 0 ? Array.from({ length: count }, (_, i) => totalLayers - count + i) : [];
+  const vramSavedBytes = Math.min(totalGpuBytes, offloaded);
+  const gpuVramBytes = Math.max(0, totalGpuBytes - vramSavedBytes);
+  const cpuRamBytes = count > 0 ? offloaded + stagingBytes : 0;
+  const vramReductionPercent = totalGpuBytes > 0 ? Math.round((vramSavedBytes / totalGpuBytes) * 1000) / 10 : 0;
+  const recommendedRamGb = cpuRamBytes > 10 * GIB ? 32 : cpuRamBytes > 4 * GIB ? 16 : 8;
+  return {
+    totalLayers,
+    cpuFfnCount: count,
+    cpuFfnLayers,
+    totalGpuBytes,
+    ffnTotalBytes,
+    offloadedFfnBytes: offloaded,
+    gpuVramBytes,
+    cpuRamBytes,
+    vramSavedBytes,
+    vramReductionPercent,
+    fitsVram: gpuVramBytes <= vramBudgetBytes,
+    needsWasm64: cpuRamBytes > WASM32_SAFE_RAM_BYTES,
+    recommendedRamGb,
+  };
+}
+
 export type GpuOnlyWeights = ReturnType<typeof gpuOnlyWeights>;
 
 /** T156: the weights of a model on the GPU alone. worker: the GPU's worker (gpu.ts, told to open with gpuOnlyPlan()),
@@ -85,6 +175,7 @@ export function gpuOnlyWeights({
   worker,
   apart = null,
   flowBytes = FLOW_BYTES_DEFAULT,
+  cpuFfnLayers,
 }: {
   memory: WebAssembly.Memory;
   base: number;
@@ -93,6 +184,7 @@ export function gpuOnlyWeights({
   worker: { postMessage(message: ToGpu, transfer: Transferable[]): void };
   apart?: Hole | null;
   flowBytes?: number;
+  cpuFfnLayers?: readonly number[];
 }) {
   assertNonNegativeInt(base, "base");
   assertNonNegativeInt(size, "size");
@@ -104,7 +196,7 @@ export function gpuOnlyWeights({
       throw new Error(`apart range is inverted: [${apart[0]}, ${apart[1]}]`);
     }
   }
-  const holes = gpuHoles(tensors),
+  const holes = gpuHoles(tensors, cpuFfnLayers),
     all = apart ? [...holes, apart].sort((a, b) => a[0] - b[0]) : holes,
     place = placer(all);
   const holeBytes = all.reduce((sum, [start, end]) => sum + (end - start), 0);
@@ -282,6 +374,7 @@ export function gpuOnlyPlan(
   force: Force = {},
   remembered?: Remembered,
   form: GpuForm = {},
+  cpuFfnLayers?: readonly number[],
 ): Opened {
   const isLayerKind = (k: string): k is LayerKind => k in LAYER_KINDS;
   const layers = header[2];
@@ -306,8 +399,33 @@ export function gpuOnlyPlan(
       const at = stacks[name],
         of = mixed ? kinds.find((kind) => LAYER_KINDS[kind].gpu?.names.includes(name)) : undefined;
       const count = at ? (t.shape.length === 3 ? t.shape[0] : 1) : of ? kinds.filter((kind) => kind === of).length : layers;
+      const excludeFfn = cpuFfnLayers && cpuFfnLayers.length > 0 && FFN_MATRIX_SET.has(name) ? new Set(cpuFfnLayers) : null;
       // (T547.3.7: a stack whose layers are each of a kind of their own, each layer where its own part is)
-      if (t.layers) {
+      const tLayers = t.layers;
+      if (tLayers) {
+        if (excludeFfn) {
+          const keptIdx = tLayers.map((_, l) => l).filter((l) => !excludeFfn.has(l));
+          if (keptIdx.length === 0) return [];
+          const mappedAt = Array.from({ length: layers }, (_, l) => {
+            const baseIdx = at ? at[l] : l;
+            if (baseIdx < 0 || excludeFfn.has(l)) return -1;
+            return keptIdx.indexOf(baseIdx);
+          });
+          return [
+            [
+              name,
+              {
+                rows,
+                n,
+                packing: "layers",
+                packings: keptIdx.map((i) => gpuPacking(tLayers[i].kind)),
+                layers: keptIdx.map((i): [number, number] => [tLayers[i].offset, tLayers[i].scales]),
+                ...(of ? { of } : {}),
+                at: mappedAt,
+              },
+            ],
+          ];
+        }
         return [
           [
             name,
@@ -315,8 +433,8 @@ export function gpuOnlyPlan(
               rows,
               n,
               packing: "layers",
-              packings: t.layers.map((part) => gpuPacking(part.kind)),
-              layers: t.layers.map((part): [number, number] => [part.offset, part.scales]),
+              packings: tLayers.map((part) => gpuPacking(part.kind)),
+              layers: tLayers.map((part): [number, number] => [part.offset, part.scales]),
               ...(of ? { of } : {}),
             },
           ],
@@ -328,6 +446,32 @@ export function gpuOnlyPlan(
         throw new Error(`matrix ${name} requires positive group size, got ${t.group}`);
       }
       const layerBytes = packing.rowBytes(perLayer);
+      const allOffsets = Array.from({ length: count }, (_, l): [number, number] => [
+        t.offset + l * layerBytes,
+        t.scales + ((l * perLayer) / t.group) * packing.scale,
+      ]);
+      if (excludeFfn) {
+        const keptIdx = Array.from({ length: count }, (_, l) => l).filter((l) => !excludeFfn.has(l));
+        if (keptIdx.length === 0) return [];
+        const mappedAt = Array.from({ length: layers }, (_, l) => {
+          const baseIdx = at ? at[l] : l;
+          if (baseIdx < 0 || excludeFfn.has(l)) return -1;
+          return keptIdx.indexOf(baseIdx);
+        });
+        return [
+          [
+            name,
+            {
+              rows,
+              n,
+              packing: gpuPacking(t.kind),
+              layers: keptIdx.map((i) => allOffsets[i]),
+              ...(of ? { of } : {}),
+              at: mappedAt,
+            },
+          ],
+        ];
+      }
       return [
         [
           name,
@@ -335,10 +479,7 @@ export function gpuOnlyPlan(
             rows,
             n,
             packing: gpuPacking(t.kind),
-            layers: Array.from({ length: count }, (_, l) => [
-              t.offset + l * layerBytes,
-              t.scales + ((l * perLayer) / t.group) * packing.scale,
-            ]),
+            layers: allOffsets,
             ...(of ? { of } : {}),
             ...(at ? { at } : {}),
           },
