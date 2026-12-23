@@ -21,7 +21,7 @@ import { unlisted, unnamed } from "./repository.ts";
 // generation settings are names too: the keys of Sampled, which fields.ts's LIMITS reads (one row each there).
 export const NAMES = {
   model: "model", hf: "model", revision: "model", file: "model", checkpoint: "model", tokenizer: "model", template: "model", prompt: "model",
-  without: "engine", kernel: "engine", bits: "engine", activations: "engine", cpuFfnLayers: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine",
+  without: "engine", kernel: "engine", bits: "engine", activations: "engine", cpuFfnLayers: "engine", specType: "engine", specNgramMatch: "engine", specNgramMin: "engine", specNgramMax: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine",
   bench: "visit", coi: "visit", offline: "visit", gpuTest: "visit",
   target: "translation", form: "translation",
 } as const;
@@ -38,6 +38,29 @@ export function parseCpuFfnLayersParam(raw: string | null | undefined): "auto" |
     if (Number.isInteger(n) && n >= 0 && n <= 512) return n;
   }
   return undefined;
+}
+
+/** T3178.2: Supported draft-free n-gram speculative decoding modes (?specType=). */
+export type SpecTypeMode = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod";
+
+/** T3178.2: Parse ?specType= URL parameter ("ngram" alias -> "ngram-map-k,ngram-mod"). */
+export function parseSpecTypeParam(raw: string | null | undefined): SpecTypeMode | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "ngram" || trimmed === "ngram-map-k,ngram-mod") return "ngram-map-k,ngram-mod";
+  if (trimmed === "ngram-map-k") return "ngram-map-k";
+  if (trimmed === "ngram-mod") return "ngram-mod";
+  return undefined;
+}
+
+/** T3178.2: Parse bounded integer n-gram speculative parameter (?specNgramMatch/Min/Max=). */
+export function parseSpecNgramIntParam(raw: string | null | undefined, minVal: number, maxVal: number): number | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!/^[0-9]+$/.test(trimmed)) return undefined;
+  const n = Number(trimmed);
+  if (!Number.isInteger(n) || n < minVal || n > maxVal) return undefined;
+  return n;
 }
 /** what the page reads of an address: URLSearchParams is one, held to the names of the table */
 export type Address = { get(name: Name): string | null };

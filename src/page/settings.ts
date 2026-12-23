@@ -3,7 +3,7 @@ import { getDomElement } from "./dom-registry.ts";
 // what the page shows of a model as it is chosen.
 import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
-import { addressWith, parseCpuFfnLayersParam } from "./parameters.ts";
+import { addressWith, parseCpuFfnLayersParam, parseSpecNgramIntParam, parseSpecTypeParam } from "./parameters.ts";
 import "./opening.ts";
 import { type Model, longest, model } from "./model.ts";
 import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopStrings } from "./fields.ts";
@@ -340,3 +340,42 @@ export function show(current: Model) {
   showVision(current);  // (T284: image attachment bar for models with an mmproj vision tower)
 }
 show(model);
+
+// T3178.2: draft-free n-gram speculative decoding (?specType=ngram-map-k,ngram-mod)
+const specTypeEl = getDomElement("spec-type");
+const specParamsEl = getDomElement("spec-ngram-params");
+const specMatchEl = getDomElement("spec-ngram-match");
+const specMinEl = getDomElement("spec-ngram-min");
+const specMaxEl = getDomElement("spec-ngram-max");
+if (specTypeEl instanceof HTMLSelectElement) {
+  const initialSpec = parseSpecTypeParam(parameters.get("specType"));
+  specTypeEl.value = initialSpec ?? "";
+  const initMatch = parseSpecNgramIntParam(parameters.get("specNgramMatch"), 1, 32);
+  const initMin = parseSpecNgramIntParam(parameters.get("specNgramMin"), 1, 64);
+  const initMax = parseSpecNgramIntParam(parameters.get("specNgramMax"), 1, 128);
+  if (specMatchEl instanceof HTMLInputElement && initMatch !== undefined) specMatchEl.value = String(initMatch);
+  if (specMinEl instanceof HTMLInputElement && initMin !== undefined) specMinEl.value = String(initMin);
+  if (specMaxEl instanceof HTMLInputElement && initMax !== undefined) specMaxEl.value = String(initMax);
+  if (specParamsEl instanceof HTMLElement) specParamsEl.hidden = !specTypeEl.value;
+  const applySpec = () => {
+    const mode = parseSpecTypeParam(specTypeEl.value);
+    if (specParamsEl instanceof HTMLElement) specParamsEl.hidden = !mode;
+    const matchV = specMatchEl instanceof HTMLInputElement ? parseSpecNgramIntParam(specMatchEl.value, 1, 32) : undefined;
+    const minV = specMinEl instanceof HTMLInputElement ? parseSpecNgramIntParam(specMinEl.value, 1, 64) : undefined;
+    const maxV = specMaxEl instanceof HTMLInputElement ? parseSpecNgramIntParam(specMaxEl.value, 1, 128) : undefined;
+    location.assign(
+      addressWith(location.href, {
+        specType: mode ?? null,
+        specNgramMatch: mode && matchV !== undefined && matchV !== 4 ? String(matchV) : null,
+        specNgramMin: mode && minV !== undefined && minV !== 4 ? String(minV) : null,
+        specNgramMax: mode && maxV !== undefined && maxV !== 16 ? String(maxV) : null,
+        bench: null,
+        ...namedModel(),
+      }),
+    );
+  };
+  specTypeEl.onchange = applySpec;
+  if (specMatchEl instanceof HTMLInputElement) specMatchEl.onchange = applySpec;
+  if (specMinEl instanceof HTMLInputElement) specMinEl.onchange = applySpec;
+  if (specMaxEl instanceof HTMLInputElement) specMaxEl.onchange = applySpec;
+}

@@ -54,7 +54,12 @@ export interface DomElementMap {
   "reasoning-effort": HTMLSelectElement;
   "cpu-ffn-mode": HTMLSelectElement;
   "cpu-ffn-layers": HTMLInputElement;
-  "cpu-ffn-ram-warning": HTMLParagraphElement;
+  "cpu-ffn-ram-warning": HTMLElement;
+  "spec-type": HTMLSelectElement;
+  "spec-ngram-params": HTMLElement;
+  "spec-ngram-match": HTMLInputElement;
+  "spec-ngram-min": HTMLInputElement;
+  "spec-ngram-max": HTMLInputElement;
   "system": HTMLElement;
 
   // JSON Schema UI
@@ -271,7 +276,12 @@ const DOM_GUARDS: { readonly [K in DomId]: (el: HTMLElement | null) => DomElemen
   "reasoning-effort": asSelect,
   "cpu-ffn-mode": (el) => (el instanceof HTMLSelectElement ? el : null),
   "cpu-ffn-layers": (el) => (el instanceof HTMLInputElement ? el : null),
-  "cpu-ffn-ram-warning": (el) => (el instanceof HTMLParagraphElement ? el : null),
+  "cpu-ffn-ram-warning": asHTMLElement,
+  "spec-type": asSelect,
+  "spec-ngram-params": asHTMLElement,
+  "spec-ngram-match": asInput,
+  "spec-ngram-min": asInput,
+  "spec-ngram-max": asInput,
   "system": asHTMLElement,
 
   "json-schema-preset": asSelect,

@@ -232,6 +232,21 @@
           </label>
           <input id="cpu-ffn-layers" type="number" min="0" max="256" step="1" placeholder="e.g. 40" aria-label="Number of CPU FFN layers" hidden />
           <p id="cpu-ffn-ram-warning" class="hint" role="status" hidden>32 GB+ system RAM recommended when offloading 30B-class FFN layers to Wasm64 CPU memory.</p>
+          <!-- T3178.2: draft-free n-gram speculative decoding (?specType=ngram-map-k,ngram-mod) -->
+          <p class="hint">Draft-free n-gram speculative decoding (<code>+0 B</code>): speeds up summarization and tool calls by reusing repeated n-grams.</p>
+          <label>N-gram speculative
+            <select id="spec-type" aria-label="N-gram speculative decoding mode">
+              <option value="">Off</option>
+              <option value="ngram-map-k,ngram-mod">ngram-map-k + ngram-mod (recommended)</option>
+              <option value="ngram-map-k">ngram-map-k (hash map)</option>
+              <option value="ngram-mod">ngram-mod (context scan)</option>
+            </select>
+          </label>
+          <div id="spec-ngram-params" hidden>
+            <label>match <input id="spec-ngram-match" type="number" min="1" max="32" step="1" value="4" aria-label="N-gram match length" /></label>
+            <label>min <input id="spec-ngram-min" type="number" min="1" max="64" step="1" value="4" aria-label="N-gram minimum draft length" /></label>
+            <label>max <input id="spec-ngram-max" type="number" min="1" max="128" step="1" value="16" aria-label="N-gram maximum draft length" /></label>
+          </div>
         </details>
         <button id="settings-reset" type="button">Reset to defaults</button>
         <p class="hint settings-repo-link"><a href="https://github.com/takano32/pyodide-llm" target="_blank" rel="noopener">github.com/takano32/pyodide-llm</a></p>

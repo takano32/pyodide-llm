@@ -31,11 +31,11 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | 層 | ファイル数 | 行数 |
 |---|---:|---:|
 | Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 1,446 |
-| Layer 1: ビルド時 Python 生成 | 52 | 14,074 |
+| Layer 1: ビルド時 Python 生成 | 52 | 14,097 |
 | Layer 2: Python テスト統一 | 387 | 70,050 |
 | Layer 2: Worker Pyodide | 111 | 33,352 |
-| Layer 3: TS/AS/WGSL 残留 | 202 | 40,845 |
-| **合計** | **774** | **159,767** |
+| Layer 3: TS/AS/WGSL 残留 | 202 | 40,921 |
+| **合計** | **774** | **159,866** |
 
 ## 全ファイル分類表
 
@@ -162,7 +162,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/decide-state.ts` | 290 | Layer 3: TS/AS/WGSL 残留 | decide ページ Preact 状態・バッチ評価接着 |
 | `src/page/diagnostics.ts` | 642 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/dom.ts` | 35 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/dom-registry.ts` | 413 | Layer 3: TS/AS/WGSL 残留 | 型付き DOM 要素レジストリ（`instanceof` ガード） |
+| `src/page/dom-registry.ts` | 423 | Layer 3: TS/AS/WGSL 残留 | 型付き DOM 要素レジストリ（`instanceof` ガード） |
 | `src/page/draw.ts` | 329 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/embed-bridge.ts` | 459 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/embed-element.ts` | 483 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
@@ -199,7 +199,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/openai-client.ts` | 617 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/opening.ts` | 134 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/opfs-repair.ts` | 576 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/parameters.ts` | 436 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
+| `src/page/parameters.ts` | 459 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/persistence.ts` | 598 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/picker-state.ts` | 292 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/presets.ts` | 428 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
@@ -211,7 +211,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/remaining.ts` | 142 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/remembered.ts` | 160 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/repository.ts` | 243 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
-| `src/page/settings.ts` | 342 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/settings.ts` | 381 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/shiki-langs.ts` | 30 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/shortcuts.ts` | 270 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/sources-list.ts` | 47 | Layer 2: Python テスト統一 | T975/T1415 契約・GPU・カーネル回帰テスト（TS テスト整理対象） |
@@ -416,7 +416,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/worker/pool.ts` | 316 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/pyodide.ts` | 369 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/ranges.ts` | 343 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/request.ts` | 122 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
+| `src/runtime/worker/request.ts` | 149 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/reuse.ts` | 125 | Layer 2: Worker Pyodide | Worker 内トークナイザキャッシュ再利用制御 |
 | `src/runtime/worker/rpc-helpers.ts` | 168 | Layer 2: Worker Pyodide | Worker RPC ブリッジ・Pyodide 呼び出し接着 |
 | `src/runtime/worker/runtime.ts` | 267 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |

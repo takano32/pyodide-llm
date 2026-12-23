@@ -35,6 +35,29 @@ export let threadsRequest: ThreadsAsked | undefined;
 export let gpuRequest: GpuAsked | undefined;
 /** T3175.3: Hybrid CPU FFN offload setting from ?cpuFfnLayers= ("auto" or explicit layer count). */
 export let pageCpuFfnLayers: "auto" | number | undefined;
+/** T3178.2: Draft-free n-gram speculative decoding config from ?specType= & ?specNgram*= */
+export type WorkerSpecType = "ngram-map-k,ngram-mod" | "ngram-map-k" | "ngram-mod";
+export let pageSpecType: WorkerSpecType | undefined;
+export let pageSpecNgramMatch: number | undefined;
+export let pageSpecNgramMin: number | undefined;
+export let pageSpecNgramMax: number | undefined;
+
+export function parseSpecType(raw: string | null | undefined): WorkerSpecType | undefined {
+  if (!raw) return undefined;
+  const t = raw.trim().toLowerCase();
+  if (t === "ngram" || t === "ngram-map-k,ngram-mod") return "ngram-map-k,ngram-mod";
+  if (t === "ngram-map-k") return "ngram-map-k";
+  if (t === "ngram-mod") return "ngram-mod";
+  return undefined;
+}
+
+export function parseSpecNgramInt(raw: string | null | undefined, minVal: number, maxVal: number): number | undefined {
+  if (!raw) return undefined;
+  const t = raw.trim();
+  if (!/^[0-9]+$/.test(t)) return undefined;
+  const n = Number(t);
+  return Number.isInteger(n) && n >= minVal && n <= maxVal ? n : undefined;
+}
 
 export function parseCpuFfnLayers(raw: string | null | undefined): "auto" | number | undefined {
   if (!raw) return undefined;
@@ -68,6 +91,10 @@ export function loadAsked(data: Asked): void {
     const matchedAct = ACTIVATION_MODES.find((m) => m === act);
     if (matchedAct) pageActivations = matchedAct;
     pageCpuFfnLayers = parseCpuFfnLayers(params.get("cpuFfnLayers"));
+    pageSpecType = parseSpecType(params.get("specType"));
+    pageSpecNgramMatch = parseSpecNgramInt(params.get("specNgramMatch"), 1, 32);
+    pageSpecNgramMin = parseSpecNgramInt(params.get("specNgramMin"), 1, 64);
+    pageSpecNgramMax = parseSpecNgramInt(params.get("specNgramMax"), 1, 128);
   }
   threadsRequest = data.threads;
   gpuRequest = data.gpu;
