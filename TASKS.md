@@ -51,9 +51,9 @@
   - [ ] T3175.1 [高][設計][メモリ] `cpuFfnLayers` 計画・VRAM/RAM 予算計算・GPU 重み除外ルーティング — 完了
     - [ ] T3175.1.1 [高][メモリ] `src/python/engine/cpu_ffn_plan.py`・`src/runtime/forward/alone.ts`・`src/runtime/forward/aloneplan.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM/RAM 見積もりと配置判定）を追加 — 完了
     - [ ] T3175.1.2 [高][契約] `Matrix.at` の `-1` スキップ契約と `gpuHoles`/`gpuOnlyPlan` 除外ルーティング・`plan-keys-check.ts` 整合を検証 — 完了
-  - [ ] T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 未着手
-    - [ ] T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 未着手
-    - [ ] T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 未着手
+  - [ ] T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 完了
+    - [ ] T3175.2.1 [高][WebGPU] `src/runtime/gpu/hybrid-ffn.ts`・`tokenrun.ts`・`block.ts`・`block-layers.ts`・`gpusidehelpers.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 完了
+    - [ ] T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 完了
   - [ ] T3175.3 [中][UI][検証] 詳細設定 UI（`CPU FFN layers` / 自動 VRAM 予算適用）と契約テスト — 未着手
     - [ ] T3175.3.1 [中][UI] 設定シート・Worker オプションに `cpuFfnLayers`（自動/手動層数）と RAM 32 GB 推奨警告を追加し UI 契約テストを通過 — 未着手
 - [ ] T3176 [中][推論][高速化] DFlash-2 ブロック拡散ドラフト（`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`）対応 — 未着手
@@ -133,9 +133,9 @@
 ##### T3175.1.1 [高][メモリ] `src/python/engine/cpu_ffn_plan.py`・`src/runtime/forward/alone.ts`・`src/runtime/forward/aloneplan.ts` に `cpuFfnLayers`（末尾 N 層または全層 FFN を GPU バッファから除外する VRAM/RAM 見積もりと配置判定）を追加 — 状態: **完了**
 ##### T3175.1.2 [高][契約] `Matrix.at` の `-1` スキップ契約と `gpuHoles`/`gpuOnlyPlan` 除外ルーティング・`plan-keys-check.ts` 整合を検証 — 状態: **完了**
 
-#### T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 状態: **未着手**
-##### T3175.2.1 [高][WebGPU] `src/runtime/gpu/tokenrun.ts`・`src/runtime/gpu/block.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 状態: **未着手**
-##### T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 状態: **未着手**
+#### T3175.2 [高][推論][WebGPU] WebGPU Attention ↔ Wasm64 FFN ハイブリッド推論ループと数値一致テスト — 状態: **完了**
+##### T3175.2.1 [高][WebGPU] `src/runtime/gpu/hybrid-ffn.ts`・`tokenrun.ts`・`block.ts`・`block-layers.ts`・`gpusidehelpers.ts` に FFN CPU オフロード層での GPU→CPU hidden state 読み出し・CPU FFN 実行・CPU→GPU 書き戻しパスを実装 — 状態: **完了**
+##### T3175.2.2 [高][テスト] 全層 GPU / 全層 CPU との合成モデル logits 数値一致テストおよび VRAM 削減量アサーションを追加 — 状態: **完了**
 
 #### T3175.3 [中][UI][検証] 詳細設定 UI（`CPU FFN layers` / 自動 VRAM 予算適用）と契約テスト — 状態: **未着手**
 ##### T3175.3.1 [中][UI] 設定シート・Worker オプションに `cpuFfnLayers`（自動/手動層数）と RAM 32 GB 推奨警告を追加し UI 契約テストを通過 — 状態: **未着手**

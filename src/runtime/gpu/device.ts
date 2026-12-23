@@ -219,10 +219,11 @@ export type Layer = {
   attentionNorm: GPUBindGroup;
   attentionPost: GPUBindGroup | null;
   ffnNorm: GPUBindGroup;
-  gate: Product;
+  cpuFfn: boolean;
+  gate: Product | null;
   gateBias: Added | undefined;
   up: Product | null;
-  down: Product;
+  down: Product | null;
   downBias: Added | undefined;
   ffnPost: GPUBindGroup | null;
   perLayer: PerLayerStep | null;

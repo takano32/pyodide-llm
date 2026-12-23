@@ -4,6 +4,7 @@
 import { bind, copyIn, normShape, uniform, widestHead } from "./device.ts";
 import { productGroups } from "./forms.ts";
 import { attendingOf } from "./kinds.ts";
+import { isCpuFfnLayer } from "./hybrid-ffn.ts";
 import type { Model } from "./device.ts";
 import type { Added, BlockStep, Product } from "./kinds.ts";
 import type { MoeGpuState } from "./moe.ts";
@@ -28,10 +29,11 @@ export type Layer = {
   attentionNorm: GPUBindGroup;
   attentionPost: GPUBindGroup | null;
   ffnNorm: GPUBindGroup;
-  gate: Product;
+  cpuFfn: boolean;
+  gate: Product | null;
   gateBias: Added | undefined;
   up: Product | null;
-  down: Product;
+  down: Product | null;
   downBias: Added | undefined;
   ffnPost: GPUBindGroup | null;
   // T334.1: what the layer makes of its input of a table of its own (a Gemma 4's: null where the model has none), and the
@@ -84,9 +86,12 @@ export function buildLayerBindings(m: Model): { layers: Layer[]; perLayerProject
       step: kind.layer({ l, place, product, out, added }),
       attentionNorm: normed("attention", "attentionBias", b.xb), attentionPost: post("attentionPost", b.gate),
       ffnNorm: normed("ffn", "ffnBias", b.ffnInput),
-      gate: product("w1", b.ffnInput, b.gate), gateBias: added(b.gate, "b1"),
-      up: m.weights.matrices.w3 && b.up ? product("w3", b.ffnInput, b.up) : null,
-      down: V.ffnPost ? product("w2", b.gate, b.xb) : product("w2", b.gate, b.x, true), downBias: added(b.x, "b2"), ffnPost: post("ffnPost", b.xb),
+      cpuFfn: isCpuFfnLayer(plan.matrices, l, plan.shapes[l]?.double ?? false),
+      gate: isCpuFfnLayer(plan.matrices, l, plan.shapes[l]?.double ?? false) ? null : product("w1", b.ffnInput, b.gate),
+      gateBias: added(b.gate, "b1"),
+      up: !isCpuFfnLayer(plan.matrices, l, plan.shapes[l]?.double ?? false) && m.weights.matrices.w3 && b.up ? product("w3", b.ffnInput, b.up) : null,
+      down: isCpuFfnLayer(plan.matrices, l, plan.shapes[l]?.double ?? false) ? null : (V.ffnPost ? product("w2", b.gate, b.xb) : product("w2", b.gate, b.x, true)),
+      downBias: added(b.x, "b2"), ffnPost: post("ffnPost", b.xb),
       // T334.1: a Gemma 4's input of the layer: gelu(gate · the stream) times its slice of the inputs, projected back into
       // xb and its norm added to the stream; and its number of the layer
       perLayer: b.perLayer && perLayerPlan && plePost ? {

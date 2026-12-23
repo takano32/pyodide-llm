@@ -379,7 +379,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         }
       }
       if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
-      if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
+      if (!layer.cpuFfn && !plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
       const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
       const mRouter = m.weights.matrices.moe_router?.pieces[0]?.layers[0]?.[0];
       const mw1 = m.weights.matrices.moe_w1?.pieces[0]?.layers[0]?.[0];
@@ -403,7 +403,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         })) {
           dispatch(pass, pipe, group, dx, dy);
         }
-      } else {
+      } else if (!layer.cpuFfn && layer.gate && layer.down) {
         quantized(quantizeFfn);
         multiplied(layer.gate);
         if (layer.up) multiplied(layer.up);
@@ -413,7 +413,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         multiplied(layer.down);
         biased(layer.downBias);
       }
-      if (layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
+      if (!layer.cpuFfn && layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
       // T334.1: a Gemma 4's input of the layer (after the FFN, as the CPU's perLayer.ts), then its number
       if (layer.perLayer && perLayer && perLayerPlan && normAdd) {
         quantized(perLayer.quantizeStream);

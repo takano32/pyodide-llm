@@ -68,7 +68,7 @@
 // forward/gpusidehelpers.ts (T739): types and formatting helpers split from forward/gpuside.ts.
 import type { CachePlace, Matrix, Tokens, Tried } from "../contracts/gpu/protocol.ts";
 import type { GpuChose } from "../contracts/messages.ts";
-import { gpuPacking } from "./alone.ts";
+import { FFN_MATRICES, gpuPacking } from "./alone.ts";
 import type { Placed, Shape, Taken } from "./gpufit.ts";
 import { kindOf } from "./gpufit.ts";
 import { REASONS } from "./reasons.ts";
@@ -266,41 +266,71 @@ export function buildGpuMatricesPlan(
   shape: Shape,
   gpuMatrices: Taken["matrices"],
   includeTokens: boolean,
+  cpuFfnLayers?: readonly number[],
 ): Record<string, Matrix> {
   const { layers, kinds, counts, stackPlaces } = shape;
   requireInt(layers, "shape.layers", 0);
-  return Object.fromEntries(
-    Object.entries(gpuMatrices(includeTokens)).map(([name, m]): [string, Matrix] => {
-      requireInt(m.rows, `${name}.rows`, 1);
-      requireInt(m.n, `${name}.n`, 1);
-      const of = kindOf(name, shape);
-      const count =
-        Object.entries(counts).find(([k]) => k === name)?.[1] ??
-        (of ? kinds.filter((kind) => kind === of).length : layers);
-      requireInt(count, `${name}.count`, 0);
-      const at = (l: number): [number, number] => {
-        const row = m.layers ? m.layers[l].layer(0) : m.layer(l);
-        return requireAddressPair(row, `${name}.layer(${l})`);
-      };
-      if (m.layers && m.layers.length !== count) {
-        throw new Error(
-          `The matrix ${name} has ${m.layers.length} layers of their own kinds, and the GPU's plan ${count}.`,
-        );
+  const cpuFfnSet = cpuFfnLayers && cpuFfnLayers.length > 0 ? new Set(cpuFfnLayers) : null;
+  const ffnNames = new Set<string>(FFN_MATRICES);
+  const entries: [string, Matrix][] = [];
+  for (const [name, m] of Object.entries(gpuMatrices(includeTokens))) {
+    requireInt(m.rows, `${name}.rows`, 1);
+    requireInt(m.n, `${name}.n`, 1);
+    const of = kindOf(name, shape);
+    const count =
+      Object.entries(counts).find(([k]) => k === name)?.[1] ??
+      (of ? kinds.filter((kind) => kind === of).length : layers);
+    requireInt(count, `${name}.count`, 0);
+    const at = (l: number): [number, number] => {
+      const row = m.layers ? m.layers[l].layer(0) : m.layer(l);
+      return requireAddressPair(row, `${name}.layer(${l})`);
+    };
+    if (m.layers && m.layers.length !== count) {
+      throw new Error(
+        `The matrix ${name} has ${m.layers.length} layers of their own kinds, and the GPU's plan ${count}.`,
+      );
+    }
+    const stackAt = Object.entries(stackPlaces).find(([k]) => k === name)?.[1];
+    const isOffloadedFfn = cpuFfnSet !== null && ffnNames.has(name);
+    if (isOffloadedFfn) {
+      const keptLayers: [number, number][] = [];
+      const keptPackings: ReturnType<typeof gpuPacking>[] = [];
+      const atMap = Array.from({ length: layers }, () => -1);
+      for (let l = 0; l < layers; l++) {
+        if (cpuFfnSet.has(l)) continue;
+        const srcIdx = stackAt ? stackAt[l] : l;
+        if (srcIdx === undefined || srcIdx < 0 || srcIdx >= count) continue;
+        atMap[l] = keptLayers.length;
+        keptLayers.push(at(srcIdx));
+        if (m.layers) keptPackings.push(gpuPacking(m.layers[srcIdx].kind));
       }
-      const stackAt = Object.entries(stackPlaces).find(([k]) => k === name)?.[1];
-      return [
+      if (keptLayers.length === 0) continue;
+      entries.push([
         name,
         {
           rows: m.rows,
           n: m.n,
-          ...(m.layers
-            ? { packing: "layers", packings: m.layers.map((layer) => gpuPacking(layer.kind)) }
-            : { packing: gpuPacking(m.kind) }),
-          layers: Array.from({ length: count }, (_, l) => at(l)),
+          ...(m.layers ? { packing: "layers", packings: keptPackings } : { packing: gpuPacking(m.kind) }),
+          layers: keptLayers,
           ...(of ? { of } : {}),
-          ...(stackAt ? { at: [...stackAt] } : {}),
+          at: atMap,
         },
-      ];
-    }),
-  );
+      ]);
+      continue;
+    }
+    entries.push([
+      name,
+      {
+        rows: m.rows,
+        n: m.n,
+        ...(m.layers
+          ? { packing: "layers", packings: m.layers.map((layer) => gpuPacking(layer.kind)) }
+          : { packing: gpuPacking(m.kind) }),
+        layers: Array.from({ length: count }, (_, l) => at(l)),
+        ...(of ? { of } : {}),
+        ...(stackAt ? { at: [...stackAt] } : {}),
+      },
+    ]);
+  }
+  return Object.fromEntries(entries);
 }

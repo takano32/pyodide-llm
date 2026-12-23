@@ -14,6 +14,7 @@ import type { TablePiece } from "./weights.ts";
 import { attendingOf } from "./kinds.ts";
 import type { TensorName } from "../contracts/plan.ts";
 import { bindAt, floatHead, idsBytesOf } from "./tokens.ts";
+import { isCpuFfnLayer } from "./hybrid-ffn.ts";
 import type { Entry, Feed, Held, Ran, Run, TokenForm, TokenRole } from "./tokens.ts";
 
 type WeightVectors = NonNullable<Model["weights"]["vectors"]>;
@@ -443,8 +444,8 @@ function buildHeadPasses(m: Model, form: TokenForm, tables: TokenTables, ops: To
 // The dispatches of one step in a form: EMBED, the layers (from, to: those of a check), the head (the final norm and
 // the classifier) and SAMPLE, [pipeline, bind group, x, y] each. positions: how many the attention reads at the most
 // (T224: flash_attn_vec's parts a head go by it)
-export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.layers, head = true, embed = true, positions = m.block.cache?.capacity ?? 0 }: { from?: number; to?: number; head?: boolean;
-  embed?: boolean; positions?: number } = {}) {
+export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.layers, head = true, embed = true, positions = m.block.cache?.capacity ?? 0, skipFfnAt }: { from?: number; to?: number; head?: boolean;
+  embed?: boolean; positions?: number; skipFfnAt?: number } = {}) {
   const { plan } = m, g = m.tokens, W = m.weights, b = m.block, V = W.vectors;
   if (!g || !V) throw new Error("GPU token state is not initialized");
   const tables = W.tables;
@@ -471,7 +472,9 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
     list.push(...kind.step({ l, place, matrix: ops.matrix, plain: ops.plain, joining, normed: attention, ffnNorm: ffn.norm, biased: ops.biased, positions,
       bindAt: (pipeline, entries) => bindAt(m, pipeline, entries) }));
     list.push(...buildAttnExtensionPasses(m, l, place, positions));
-    list.push(...buildLayerFfnPasses(m, V, ops, l, hidden, double, gated, ffn, activated, joining));
+    if (!isCpuFfnLayer(plan.matrices, l, double) && skipFfnAt !== l) {
+      list.push(...buildLayerFfnPasses(m, V, ops, l, hidden, double, gated, ffn, activated, joining));
+    }
     list.push(...buildPostFfnExtensionPasses(m, V, ops, l));
   }
   if (head) list.push(...buildHeadPasses(m, form, tables, ops));
