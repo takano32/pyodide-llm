@@ -67,6 +67,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "history",
         "image_gen",
         "image_tiling",
+        "inkling2_loop",
         "joint_head",
         "kernels",
         "kv_cache",

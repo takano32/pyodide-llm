@@ -227,6 +227,7 @@ strict = [
     "src/python/engine/history.py",
     "src/python/engine/image_gen.py",
     "src/python/engine/image_tiling.py",
+    "src/python/engine/inkling2_loop.py",
     "src/python/engine/joint_head.py",
     "src/python/engine/kernels.py",
     "src/python/engine/kv_cache.py",

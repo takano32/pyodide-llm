@@ -4,9 +4,9 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **178** (T3001–T3178).
+Archived tasks in this band: **179** (T3001–T3181).
 
-## 2026-12 (146 tasks)
+## 2026-12 (147 tasks)
 
 ### WebGPU & Shaders
 - [T3139](../tasks/T3139.md) WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化 (2026-12-18)
@@ -41,6 +41,7 @@ Archived tasks in this band: **178** (T3001–T3178).
 - [T3013](../tasks/T3013.md) `Dtype.ends_aligned()` の kept-block（`MXFP4` 17B / 2-mod-4 K/I-quant）4 バイト境界判定バグ修正 (2026-12-15)
 
 ### UI & UX
+- [T3181](../tasks/T3181.md) ローカル OpenAI 互換 API（`fermion serve neutrino-2` 等）へのオプション外部接続バックエンド追加 (2026-12-24)
 - [T3006](../tasks/T3006.md) チャット最下部スクロールボタンの最下部到達時トップジャンプ（`↑`）切替 (2026-12-14)
 
 ### Benchmarks & Performance
