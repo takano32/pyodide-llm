@@ -8,16 +8,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T3179 [高][推論][GGUF] `thinkingmachines/Inkling-2-Mini`（`inkling2_loop` ループ型 MoE アーキテクチャ）GGUF 対応とカタログ追加 — 進行中
-  - [ ] T3179.1 [高][調査] `Inkling-2-Mini` GGUF メタデータ・テンソル構造と `llama.cpp` 実装仕様の調査 — 完了
-    - [ ] T3179.1.1 [高][調査] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF` の GGUF ヘッダ（`general.architecture`・`loop_config`・`sconv`・`attn_res`・`d_rel`・softcap・テンソル命名）を解析 — 完了
-    - [ ] T3179.1.2 [高][設計] `inkling2_loop` の順伝播・KV キャッシュ配置（全24層中20層が SWA 1024・4層がグローバル、中間12層の3パス実行時のキャッシュ管理）の設計メモ（`docs/notes/inkling2-loop-design.md`）を作成 — 完了
-  - [ ] T3179.2 [高][Python] `src/python/convert/`・`src/python/engine/` への `inkling2_loop` 変換・推論器実装 — 完了
-    - [ ] T3179.2.1 [高][Python] `inkling2_loop` の GGUF メタデータ／テンソル名マッピングと構造定義（`src/python/engine/inkling2_loop.py`）を実装 — 完了
-    - [ ] T3179.2.2 [高][Python] Python リファレンス順伝播（3パスループ実行・48スロット KV/ShortConv キャッシュ・Attn Residuals・SiTU MoE・相対位置バイアス+Sink・softcap）とユニットテスト（`tests/unit/test_inkling2_loop_t3179.py` 6/6 通過・pyright 3.12-3.14 strict 0エラー）を追加 — 完了
-  - [ ] T3179.3 [高][GPU][カタログ] WebGPU / WASM ホットパス対応と `Inkling-2-Mini-GGUF` カタログ登録 — 未着手
-    - [ ] T3179.3.1 [高][GPU] WebGPU / WASM 推論パイプラインでのループ実行・SWA 1024＋グローバル4層 KV キャッシュ・MoE 実行と合成重み回帰テストを追加 — 未着手
-    - [ ] T3179.3.2 [高][カタログ] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2/IQ3/Q4_K 等）をカタログへ登録し契約テスト・ビルド通過を確認 — 未着手
 - [ ] T3180 [中][性能][KV] Fermion-KV（KV キャッシュ高圧縮アルゴリズム）のオープンソース公開追跡および WGSL/Python 移植 — 保留
   - [ ] T3180.1 [中][調査] Fermion-KV オープンソース公開状況追跡とアルゴリズム仕様解析 — 保留
     - [ ] T3180.1.1 [中][調査] Fermion-KV のリポジトリ公開・ライセンス（Apache-2.0 等）・圧縮形式（Compact / Balanced）および既存 `q8_0`/`q4_0` KV 量子化との差異を調査 — 保留
@@ -71,21 +61,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」→「終盤（Python 正本化・TS 縮退・最終整理）」の順で進める。
-
-### T3179 [高][推論][GGUF] `thinkingmachines/Inkling-2-Mini`（`inkling2_loop` ループ型 MoE アーキテクチャ）GGUF 対応とカタログ追加 — 状態: **進行中**
-- 背景: `FermionResearch/Neutrino-2` 本体（4.8 GB）は独自バイナリ形式（`.weights`）のため直接対応不可だが、元モデル `thinkingmachines/Inkling-2-Mini`（Apache-2.0・26.4B / 3.4B active・24層のうち中間12層を3パス実行）は `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2 等あり）として GGUF 公開済み。`src/python/convert/gguf_tokenizer.py` には `"inkling2": "gpt4o"` のトークナイザ定義のみ存在し推論器は未実装のため `inkling2_loop` 推論対応とカタログ追加を行う。
-
-#### T3179.1 [高][調査] `Inkling-2-Mini` GGUF メタデータ・テンソル構造と `llama.cpp` 実装仕様の調査 — 状態: **完了**
-##### T3179.1.1 [高][調査] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF` の GGUF ヘッダ（`general.architecture`・`loop_config`・`sconv`・`attn_res`・`d_rel`・softcap・テンソル命名）を解析 — 状態: **完了**
-##### T3179.1.2 [高][設計] `inkling2_loop` の順伝播・KV キャッシュ配置（全24層中20層が SWA 1024・4層がグローバル、中間12層の3パス実行時のキャッシュ管理）の設計メモ（`docs/notes/inkling2-loop-design.md`）を作成 — 状態: **完了**
-
-#### T3179.2 [高][Python] `src/python/convert/`・`src/python/engine/` への `inkling2_loop` 変換・推論器実装 — 状態: **完了**
-##### T3179.2.1 [高][Python] `inkling2_loop` の GGUF メタデータ／テンソル名マッピングと構造定義（`src/python/engine/inkling2_loop.py`）を実装 — 状態: **完了**
-##### T3179.2.2 [高][Python] Python リファレンス順伝播（3パスループ実行・48スロット KV/ShortConv キャッシュ・Attn Residuals・SiTU MoE・相対位置バイアス+Sink・softcap）とユニットテスト（`tests/unit/test_inkling2_loop_t3179.py` 6/6 通過・pyright 3.12-3.14 strict 0エラー）を追加 — 状態: **完了**
-
-#### T3179.3 [高][GPU][カタログ] WebGPU / WASM ホットパス対応と `Inkling-2-Mini-GGUF` カタログ登録 — 状態: **未着手**
-##### T3179.3.1 [高][GPU] WebGPU / WASM 推論パイプラインでのループ実行・SWA 1024＋グローバル4層 KV キャッシュ・MoE 実行と合成重み回帰テストを追加 — 状態: **未着手**
-##### T3179.3.2 [高][カタログ] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2/IQ3/Q4_K 等）をカタログへ登録し契約テスト・ビルド通過を確認 — 状態: **未着手**
 
 ### T3180 [中][性能][KV] Fermion-KV（KV キャッシュ高圧縮アルゴリズム）のオープンソース公開追跡および WGSL/Python 移植 — 状態: **保留（2026-12-24、ソース公開待ち）**
 - 背景: `FermionResearch/Neutrino-2` と同時発表された Fermion-KV は 131K コンテキストの KV キャッシュを 4.48 GB（FP16）から 0.85 GB（Compact）/ 1.01 GB（Balanced）へ約 5 分の 1 に圧縮するが、現時点ではコンパイル済みバイナリ配布のみでソースコードは後日オープンソース公開予定とされている。

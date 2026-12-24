@@ -58,6 +58,7 @@ BUILDERS_TS = ROOT / "src" / "models" / "builders.ts"
 CATALOG_ARCH_ALIASES: dict[str, str] = {
     "minicpm": "llama",
     "qwen4": "qwen4exp_text",
+    "inkling2_loop": "llama",  # T3179: dedicated looped MoE engine in engine/inkling2_loop.py
 }
 
 

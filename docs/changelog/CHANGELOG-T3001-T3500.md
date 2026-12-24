@@ -4,9 +4,9 @@
 
 [CHANGELOG.md](../../CHANGELOG.md) | Newer: [T30001–T30500](CHANGELOG-T30001-T30500.md) | Older: [T2501–T3000](CHANGELOG-T2501-T3000.md)
 
-Archived tasks in this band: **179** (T3001–T3181).
+Archived tasks in this band: **180** (T3001–T3181).
 
-## 2026-12 (147 tasks)
+## 2026-12 (148 tasks)
 
 ### WebGPU & Shaders
 - [T3139](../tasks/T3139.md) WebGPU 未配線シェーダ統合・`gpufit.ts` 制約解除および全 26 WGSL 最適化 (2026-12-18)
@@ -17,6 +17,7 @@ Archived tasks in this band: **179** (T3001–T3181).
 - [T3140](../tasks/T3140.md) CPU/TS フォワード・WASM SIMD 全 34 カーネル整備および JSPI 再評価 (2026-12-18)
 
 ### Models & Conversion
+- [T3179](../tasks/T3179.md) `thinkingmachines/Inkling-2-Mini`（`inkling2_loop` ループ型 MoE アーキテクチャ）GGUF 対応とカタログ追加 (2026-12-24)
 - [T3137](../tasks/T3137.md) モデル変換器・`FAMILIES`（152 族）・`LAYOUTS`（53 種）の網羅整合と量子化リーダ拡張 (2026-12-18)
 - [T3027](../tasks/T3027.md) 並列検証による52モデルのカタログ一括追加（日本語・Qwen・Gemma・Llama・Mistral/Mixtral・Phi・Granite・DeepSeek・LFM2・SmolLM） (2026-12-16)
 - [T3026](../tasks/T3026.md) 並列調査による29モデルのカタログ一括追加（日本語・Qwen・DeepSeek・Llama・Gemma・Granite・Yi） (2026-12-16)

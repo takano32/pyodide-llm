@@ -2091,7 +2091,10 @@
     "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated": "Apache License 2.0",
     "uep1up/Muse-Glimmer-1.5-30B-JA-EN-Abliterated-GGUF": "Apache License 2.0",
     "kuxxnai/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-8GB-GGUF": "Apache License 2.0",
-    "kuxxnai/Muse-Glimmer-1.5-30B-8GB-JA-GGUF": "Apache License 2.0"
+    "kuxxnai/Muse-Glimmer-1.5-30B-8GB-JA-GGUF": "Apache License 2.0",
+    "thinkingmachines/Inkling-2-Mini": "Apache License 2.0",
+    "AtomicChat/Inkling-2-Mini-GGUF": "Apache License 2.0",
+    "unsloth/Inkling-2-Mini-GGUF": "Apache License 2.0"
   },
   "notices": {
     "AXCXEPT/EZO-Common-9B-gemma-2-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -16632,6 +16635,45 @@
     },
     {
       "group": "hf",
+      "id": "hf-inkling-2-mini-ad-iq1-m",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B AD-IQ1_M (AtomicChat)",
+      "note": "answers instructions · multilingual / 日本語 · IQ1_M looped MoE (26.4B / 3.4B active) · fetches 7.3 GB (GGUF), kept as it is: 7.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "AtomicChat/Inkling-2-Mini-GGUF",
+        "revision": "412917a4dbf42232b5366e00e5913926e63f2973",
+        "weights": "Inkling-2-Mini-AD-IQ1_M.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 7263669856,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 7481579952,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-gemma-4-12b-qat-q4",
       "name": "Google Gemma 4 12B QAT (Q4_0)",
       "note": "answers instructions · 日本語 / English · 4-bit weights · fetches 7.0 GB (GGUF), kept as it is: 7.5 GB · desktop only · Chrome and Firefox",
@@ -18285,6 +18327,45 @@
     },
     {
       "group": "hf",
+      "id": "hf-inkling-2-mini-ud-iq2-xxs",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B UD-IQ2_XXS (Unsloth)",
+      "note": "answers instructions · multilingual / 日本語 · UD-IQ2_XXS looped MoE (26.4B / 3.4B active) · fetches 8.5 GB (GGUF), kept as it is: 8.7 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+        "weights": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 8486237632,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 8740824761,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-qwen1.5-7b-chat",
       "name": "Alibaba Qwen1.5 7B Chat",
       "note": "answers instructions · 日本語 / English · fetches 8.2 GB (GGUF) → int8 8.8 GB · desktop only · Chrome and Firefox",
@@ -18353,6 +18434,45 @@
       "params_b": 13.71,
       "context_length": 4096,
       "loaded": 8900000000,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-inkling-2-mini-ad-iq2-m",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B AD-IQ2_M (AtomicChat)",
+      "note": "answers instructions · multilingual / 日本語 · IQ2_M looped MoE (26.4B / 3.4B active) · fetches 8.7 GB (GGUF), kept as it is: 8.9 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "AtomicChat/Inkling-2-Mini-GGUF",
+        "revision": "412917a4dbf42232b5366e00e5913926e63f2973",
+        "weights": "Inkling-2-Mini-AD-IQ2_M.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 8665091680,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 8925044430,
       "rebuilt": true,
       "needs": 16
     },
@@ -21913,6 +22033,45 @@
     },
     {
       "group": "hf",
+      "id": "hf-inkling-2-mini-ud-iq3-xxs",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B UD-IQ3_XXS (Unsloth)",
+      "note": "answers instructions · multilingual / 日本語 · UD-IQ3_XXS looped MoE (26.4B / 3.4B active) · fetches 11.7 GB (GGUF), kept as it is: 12.0 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+        "weights": "Inkling-2-Mini-UD-IQ3_XXS.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11663310784,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 12013210108,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-qwen3-30b-a3b-q2",
       "name": "Alibaba Qwen3 30B-A3B MoE (Q2_K)",
       "note": "answers at once · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
@@ -25187,6 +25346,45 @@
     },
     {
       "group": "hf",
+      "id": "hf-inkling-2-mini-ad-q4-k",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B AD-Q4_K (AtomicChat)",
+      "note": "answers instructions · multilingual / 日本語 · Q4_K looped MoE (26.4B / 3.4B active) · fetches 16.5 GB (GGUF), kept as it is: 17.0 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "AtomicChat/Inkling-2-Mini-GGUF",
+        "revision": "412917a4dbf42232b5366e00e5913926e63f2973",
+        "weights": "Inkling-2-Mini-AD-Q4_K.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 16525559776,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 17021326569,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
       "id": "hf-deepseek-r1-distill-qwen2.5-bakeneko-32b-q3",
       "name": "rinna DeepSeek-R1 distill qwen2.5 bakeneko 32b (Q3_K_M)",
       "note": "thinks before it answers · 日本語 / English · 3-bit weights · fetches 15.9 GB (GGUF), kept as it is: 17.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
@@ -25464,6 +25662,45 @@
       "params_b": 32,
       "context_length": 32768,
       "loaded": 17100000000,
+      "rebuilt": true,
+      "needs": 16
+    },
+    {
+      "group": "hf",
+      "id": "hf-inkling-2-mini-ud-q4-k-m",
+      "name": "Thinking Machines Inkling-2-Mini 26.4B UD-Q4_K_M (Unsloth)",
+      "note": "answers instructions · multilingual / 日本語 · UD-Q4_K_M looped MoE (26.4B / 3.4B active) · fetches 16.6 GB (GGUF), kept as it is: 17.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "thinkingmachines/Inkling-2-Mini",
+      "hf": {
+        "repo": "unsloth/Inkling-2-Mini-GGUF",
+        "revision": "8078d149286eec7193795413b9e0643da6d11fa1",
+        "weights": "Inkling-2-Mini-UD-Q4_K_M.gguf",
+        "vocabulary": {
+          "repo": "thinkingmachines/Inkling-2-Mini",
+          "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 16610544608,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1.05
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "inkling2",
+      "architecture": "inkling2_loop",
+      "params_b": 26.4,
+      "context_length": 1048576,
+      "loaded": 17108860946,
       "rebuilt": true,
       "needs": 16
     },

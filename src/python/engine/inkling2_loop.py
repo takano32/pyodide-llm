@@ -821,6 +821,165 @@ def expected_inkling2_loop_tensor_names(cfg: Inkling2LoopConfig) -> list[str]:
     return names
 
 
+
+
+@dataclass(frozen=True)
+class Inkling2SlotStep:
+    """One logical execution step in the WebGPU / WASM hot-path schedule (T3179.3.1)."""
+
+    step_idx: int
+    slot: int
+    phys_layer: int
+    pass_idx: int
+    is_swa: bool
+    swa_window: int
+    uses_loop_ctrl: bool
+    is_block_boundary: bool
+
+
+def build_inkling2_loop_schedule(cfg: Inkling2LoopConfig) -> tuple[Inkling2SlotStep, ...]:
+    """Build deterministic logical-slot execution order for WebGPU / WASM dispatch.
+
+    For ``Inkling-2-Mini`` (24 physical layers, ``core_start=6, core_end=18, n_passes=3``),
+    this yields 48 steps: 6 prologue (pass 0), 36 core (3 passes x 12 physical layers sharing
+    weights with distinct cache slots), and 6 epilogue (pass 0).
+    """
+    steps: list[Inkling2SlotStep] = []
+
+    def _append(slot: int, ip: int, pass_idx: int, uses_loop_ctrl: bool) -> None:
+        is_swa = cfg.is_swa[ip]
+        steps.append(
+            Inkling2SlotStep(
+                step_idx=len(steps),
+                slot=slot,
+                phys_layer=ip,
+                pass_idx=pass_idx,
+                is_swa=is_swa,
+                swa_window=cfg.swa_window if is_swa else 0,
+                uses_loop_ctrl=uses_loop_ctrl,
+                is_block_boundary=((ip + 1) % cfg.attn_res_block_size == 0),
+            )
+        )
+
+    if cfg.n_passes <= 1:
+        for il in range(cfg.n_phys):
+            _append(slot=il, ip=il, pass_idx=0, uses_loop_ctrl=False)
+        return tuple(steps)
+
+    for il in range(cfg.core_start):
+        _append(slot=il, ip=il, pass_idx=0, uses_loop_ctrl=False)
+    for p in range(cfg.n_passes):
+        for ip in range(cfg.core_start, cfg.core_end):
+            _append(slot=cfg.cache_slot(ip, p), ip=ip, pass_idx=p, uses_loop_ctrl=(p >= 1))
+    for il in range(cfg.core_end, cfg.n_phys):
+        _append(slot=il, ip=il, pass_idx=0, uses_loop_ctrl=False)
+    return tuple(steps)
+
+
+def plan_inkling2_loop_memory(
+    cfg: Inkling2LoopConfig,
+    *,
+    max_seq_len: int,
+    kv_bytes_per_elem: int = 2,
+) -> dict[str, int]:
+    """Compute exact WebGPU / WASM KV-cache and short-conv state bytes across all logical slots.
+
+    Accounts for the hybrid SWA-1024 + global full-attention split across looped slots
+    (e.g., 8 full-attention slots + 40 SWA-1024 slots for ``Inkling-2-Mini``).
+    """
+    if isinstance(max_seq_len, bool) or max_seq_len <= 0:
+        raise ValueError(f"max_seq_len must be a positive int, got {max_seq_len!r}")
+    if isinstance(kv_bytes_per_elem, bool) or kv_bytes_per_elem not in (1, 2, 4):
+        raise ValueError(f"kv_bytes_per_elem must be 1, 2, or 4, got {kv_bytes_per_elem!r}")
+
+    schedule = build_inkling2_loop_schedule(cfg)
+    swa_slots = sum(1 for s in schedule if s.is_swa)
+    full_attn_slots = len(schedule) - swa_slots
+    kv_dim = cfg.n_kv_dim
+    eff_swa = min(max_seq_len, cfg.swa_window)
+
+    full_kv_bytes = full_attn_slots * 2 * max_seq_len * kv_dim * kv_bytes_per_elem
+    swa_kv_bytes = swa_slots * 2 * eff_swa * kv_dim * kv_bytes_per_elem
+    kv_total_bytes = full_kv_bytes + swa_kv_bytes
+    naive_full_kv_bytes = len(schedule) * 2 * max_seq_len * kv_dim * kv_bytes_per_elem
+
+    # Per-slot f32 causal short-conv state: (n_conv - 1) rows for K, V, attn_post, ffn_post.
+    conv_hist = cfg.n_shortconv_l_cache - 1
+    shortconv_state_bytes = len(schedule) * conv_hist * (2 * kv_dim + 2 * cfg.n_embd) * 4
+
+    # Activation scratch: residual bank + q/k/v + MoE active expert hidden + logits.
+    scratch_bytes = 4 * (
+        4 * cfg.n_embd
+        + 2 * cfg.n_head * cfg.head_dim
+        + 3 * cfg.n_ff_exp
+        + cfg.n_vocab_unpadded
+    )
+
+    return {
+        "n_phys": cfg.n_phys,
+        "n_slots": len(schedule),
+        "full_attn_slots": full_attn_slots,
+        "swa_slots": swa_slots,
+        "full_kv_bytes": full_kv_bytes,
+        "swa_kv_bytes": swa_kv_bytes,
+        "kv_total_bytes": kv_total_bytes,
+        "naive_full_kv_bytes": naive_full_kv_bytes,
+        "shortconv_state_bytes": shortconv_state_bytes,
+        "scratch_bytes": scratch_bytes,
+        "total_cache_bytes": kv_total_bytes + shortconv_state_bytes,
+        "total_runtime_bytes": kv_total_bytes + shortconv_state_bytes + scratch_bytes,
+    }
+
+
+def plan_inkling2_loop_runtime(
+    cfg: Inkling2LoopConfig,
+    *,
+    model_bytes: int,
+    max_seq_len: int,
+    max_buffer_size: int,
+    max_storage_binding: int,
+    vram_budget: int,
+    kv_bytes_per_elem: int = 2,
+) -> dict[str, Any]:
+    """Produce a combined load-time WebGPU / WASM execution plan for ``inkling2_loop``."""
+    from engine.forward_plan import plan_gpu_fit
+
+    schedule = build_inkling2_loop_schedule(cfg)
+    memory = plan_inkling2_loop_memory(
+        cfg,
+        max_seq_len=max_seq_len,
+        kv_bytes_per_elem=kv_bytes_per_elem,
+    )
+    gpu_fit = plan_gpu_fit(
+        model_bytes=model_bytes,
+        kv_bytes=memory["total_cache_bytes"],
+        max_buffer_size=max_buffer_size,
+        max_storage_binding=max_storage_binding,
+        vram_budget=vram_budget,
+    )
+    return {
+        "arch": "inkling2_loop" if cfg.n_passes > 1 else "inkling2",
+        "schedule_len": len(schedule),
+        "n_phys": cfg.n_phys,
+        "n_passes": cfg.n_passes,
+        "memory": memory,
+        "gpu_fit": gpu_fit,
+        "schedule": [
+            {
+                "step": s.step_idx,
+                "slot": s.slot,
+                "phys": s.phys_layer,
+                "pass": s.pass_idx,
+                "swa": s.is_swa,
+                "window": s.swa_window,
+                "loop_ctrl": s.uses_loop_ctrl,
+                "block_end": s.is_block_boundary,
+            }
+            for s in schedule
+        ],
+    }
+
+
 __all__ = [
     "LOOP_CTRL_COUNT",
     "LOOP_CTRL_FFN",
@@ -833,6 +992,10 @@ __all__ = [
     "Inkling2LoopControllerWeights",
     "Inkling2LoopWeights",
     "Inkling2SlotCache",
+    "Inkling2SlotStep",
+    "build_inkling2_loop_schedule",
+    "plan_inkling2_loop_memory",
+    "plan_inkling2_loop_runtime",
     "attn_res_mix",
     "causal_short_conv",
     "expected_inkling2_loop_tensor_names",

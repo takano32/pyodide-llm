@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from engine.inkling2_loop import (
@@ -11,11 +13,14 @@ from engine.inkling2_loop import (
     Inkling2LoopControllerWeights,
     Inkling2LoopWeights,
     attn_res_mix,
+    build_inkling2_loop_schedule,
     causal_short_conv,
     expected_inkling2_loop_tensor_names,
     inkling2_loop_forward,
     l2_clip,
     loop_control,
+    plan_inkling2_loop_memory,
+    plan_inkling2_loop_runtime,
     situ_activation,
 )
 from numpy.typing import NDArray
@@ -269,3 +274,100 @@ def test_cache_overflow_raises() -> None:
     cache = Inkling2LoopCache(cfg, max_seq_len=3)
     with pytest.raises(ValueError, match="exceeds cache max_seq_len"):
         inkling2_loop_forward([1, 2, 3, 4], weights, cache)
+
+
+def test_inkling2_loop_schedule_and_hybrid_kv_memory_plan() -> None:
+    """T3179.3.1: Verify 48-slot WebGPU/WASM execution schedule and 8-full + 40-SWA KV budget."""
+    meta = {
+        "general.architecture": "inkling2_loop",
+        "inkling2_loop.embedding_length": 2304,
+        "inkling2_loop.block_count": 24,
+        "inkling2_loop.attention.head_count": 24,
+        "inkling2_loop.attention.head_count_kv": 8,
+        "inkling2_loop.attention.key_length": 128,
+        "inkling2_loop.vocab_size": 201024,
+        "inkling2_loop.vocab_size_unpadded": 200058,
+        "inkling2_loop.expert_count": 128,
+        "inkling2_loop.expert_used_count": 8,
+        "inkling2_loop.expert_feed_forward_length": 1152,
+        "inkling2_loop.attention.sliding_window_pattern": [
+            i not in (5, 11, 17, 23) for i in range(24)
+        ],
+        "inkling2_loop.attention.sliding_window": 1024,
+        "inkling2_loop.attention.relative_length": 16,
+        "inkling2_loop.attention.relative_extent": 1024,
+        "inkling2_loop.attention.relative_clip": 8.0,
+        "inkling2_loop.attention.qk_clip": 22.627417,
+        "inkling2_loop.attention.log_scale_floor": 8192,
+        "inkling2_loop.attention.log_scale_alpha": 0.1,
+        "inkling2_loop.attention.layer_norm_rms_epsilon": 1e-6,
+        "inkling2_loop.shortconv.l_cache": 4,
+        "inkling2_loop.attn_res.block_size": 6,
+        "inkling2_loop.activation.situ_beta": 4.0,
+        "inkling2_loop.activation.situ_linear_beta": 25.0,
+        "inkling2_loop.expert_weights_scale": 8.0,
+        "inkling2_loop.final_logit_softcapping": 30.0,
+        "inkling2_loop.loop.count": 3,
+        "inkling2_loop.loop.start": 6,
+        "inkling2_loop.loop.end": 18,
+        "inkling2_loop.loop.gate_rank": 64,
+    }
+    cfg = Inkling2LoopConfig.from_gguf_metadata(meta)
+    schedule = build_inkling2_loop_schedule(cfg)
+
+    assert len(schedule) == 48
+    # All 48 logical slots are unique and cover 0..47
+    assert sorted(s.slot for s in schedule) == list(range(48))
+    # Prologue (0..5), 3 core passes (6..17 x 3), Epilogue (18..23)
+    assert [s.phys_layer for s in schedule[:6]] == list(range(6))
+    assert [s.phys_layer for s in schedule[6:18]] == list(range(6, 18))
+    assert [s.phys_layer for s in schedule[18:30]] == list(range(6, 18))
+    assert [s.phys_layer for s in schedule[30:42]] == list(range(6, 18))
+    assert [s.phys_layer for s in schedule[42:]] == list(range(18, 24))
+    # Loop controllers active only on pass >= 1 (steps 18..41)
+    assert all(not s.uses_loop_ctrl for s in schedule[:18])
+    assert all(s.uses_loop_ctrl for s in schedule[18:42])
+    assert all(not s.uses_loop_ctrl for s in schedule[42:])
+
+    # At 131,072 context with fp16 KV: 8 full slots + 40 SWA-1024 slots saves >5x vs 48 full slots
+    mem = plan_inkling2_loop_memory(cfg, max_seq_len=131072, kv_bytes_per_elem=2)
+    assert mem["n_slots"] == 48
+    assert mem["full_attn_slots"] == 8
+    assert mem["swa_slots"] == 40
+    assert mem["kv_total_bytes"] < mem["naive_full_kv_bytes"] // 5
+    assert mem["shortconv_state_bytes"] > 0
+
+    # Runtime plan classifies GPU fit cleanly
+    plan_alone = plan_inkling2_loop_runtime(
+        cfg,
+        model_bytes=8_665_091_680,
+        max_seq_len=4096,
+        max_buffer_size=12 * 1024**3,
+        max_storage_binding=1024**3,
+        vram_budget=12 * 1024**3,
+    )
+    assert plan_alone["arch"] == "inkling2_loop"
+    assert plan_alone["schedule_len"] == 48
+    assert plan_alone["gpu_fit"]["mode"] == "gpu-alone"
+
+    plan_hybrid = plan_inkling2_loop_runtime(
+        cfg,
+        model_bytes=12_576_098_272,
+        max_seq_len=4096,
+        max_buffer_size=8 * 1024**3,
+        max_storage_binding=512 * 1024**2,
+        vram_budget=4 * 1024**3,
+    )
+    assert plan_hybrid["gpu_fit"]["mode"] == "gpu-hybrid"
+
+
+def test_inkling2_non_looped_schedule_and_validation() -> None:
+    cfg = replace(_make_tiny_config(), n_passes=1, core_start=0, core_end=0, gate_rank=0)
+    schedule = build_inkling2_loop_schedule(cfg)
+    assert len(schedule) == cfg.n_phys
+    assert all(s.pass_idx == 0 and not s.uses_loop_ctrl for s in schedule)
+
+    with pytest.raises(ValueError, match="max_seq_len"):
+        plan_inkling2_loop_memory(cfg, max_seq_len=0)
+    with pytest.raises(ValueError, match="kv_bytes_per_elem"):
+        plan_inkling2_loop_memory(cfg, max_seq_len=16, kv_bytes_per_elem=3)

@@ -448,6 +448,7 @@ export const CONTRACT_MAKERS = [
   "TensorOpera",
   "Tesslate",
   "TheDrummer",
+  "Thinking Machines",
   "Thiraput01",
   "TinyLlama",
   "TokenRhythm",
