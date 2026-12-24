@@ -8,6 +8,32 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
+- [ ] T3179 [高][推論][GGUF] `thinkingmachines/Inkling-2-Mini`（`inkling2_loop` ループ型 MoE アーキテクチャ）GGUF 対応とカタログ追加 — 未着手
+  - [ ] T3179.1 [高][調査] `Inkling-2-Mini` GGUF メタデータ・テンソル構造と `llama.cpp` 実装仕様の調査 — 未着手
+    - [ ] T3179.1.1 [高][調査] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF` の GGUF ヘッダ（`general.architecture`・`loop_config`・`sconv`・`attn_res`・`d_rel`・softcap・テンソル命名）を解析 — 未着手
+    - [ ] T3179.1.2 [高][設計] `inkling2_loop` の順伝播・KV キャッシュ配置（全24層中20層が SWA 1024・4層がグローバル、中間12層の3パス実行時のキャッシュ管理）の設計メモを作成 — 未着手
+  - [ ] T3179.2 [高][Python] `src/python/convert/`・`src/python/engine/` への `inkling2_loop` 変換・推論器実装 — 未着手
+    - [ ] T3179.2.1 [高][Python] `inkling2_loop` の GGUF リーダ・レイアウト変換（Looped Core 6〜17層・`gate_rank: 64`・Sparse MoE 128E/top-8・Short Conv `k=4`・Attention Residuals・相対位置 `d_rel: 16`）を実装 — 未着手
+    - [ ] T3179.2.2 [高][Python] Python リファレンス順伝播（3パスループ実行・`mlp_gate_softcap: 4.0`・`mlp_up_softcap: 25.0`・`route_scale: 8.0`・QK/rel L2 clip・log scaling・`final_logit_softcapping: 30.0`）とユニットテストを追加 — 未着手
+  - [ ] T3179.3 [高][GPU][カタログ] WebGPU / WASM ホットパス対応と `Inkling-2-Mini-GGUF` カタログ登録 — 未着手
+    - [ ] T3179.3.1 [高][GPU] WebGPU / WASM 推論パイプラインでのループ実行・SWA 1024＋グローバル4層 KV キャッシュ・MoE 実行と合成重み回帰テストを追加 — 未着手
+    - [ ] T3179.3.2 [高][カタログ] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2/IQ3/Q4_K 等）をカタログへ登録し契約テスト・ビルド通過を確認 — 未着手
+- [ ] T3180 [中][性能][KV] Fermion-KV（KV キャッシュ高圧縮アルゴリズム）のオープンソース公開追跡および WGSL/Python 移植 — 保留
+  - [ ] T3180.1 [中][調査] Fermion-KV オープンソース公開状況追跡とアルゴリズム仕様解析 — 保留
+    - [ ] T3180.1.1 [中][調査] Fermion-KV のリポジトリ公開・ライセンス（Apache-2.0 等）・圧縮形式（Compact / Balanced）および既存 `q8_0`/`q4_0` KV 量子化との差異を調査 — 保留
+    - [ ] T3180.1.2 [中][設計] `pyodide-llm` の KV キャッシュ層（Python リファレンス＋WebGPU WGSL）への組み込み設計とメモリ/精度目標の策定 — 保留
+  - [ ] T3180.2 [中][Python][GPU] Fermion-KV 互換圧縮の Python・WGSL 実装と UI/URL 配線 — 保留
+    - [ ] T3180.2.1 [中][Python] Python リファレンス圧縮・伸長実装および圧縮前後の attention 出力誤差ユニットテストを追加 — 保留
+    - [ ] T3180.2.2 [中][GPU] WebGPU/WGSL KV 圧縮・アテンションカーネル実装と設定 UI / `?kvQuant=` オプション配線 — 保留
+  - [ ] T3180.3 [中][検証] 長文コンテキスト（32K〜131K）メモリ・精度・速度ベンチマーク — 保留
+    - [ ] T3180.3.1 [中][検証] 32K〜131K 相当の KV メモリ消費量・Needle-in-a-Haystack 精度・プリフィル/デコード速度の計測と回帰テスト化 — 保留
+- [ ] T3181 [中][UI][外部接続] ローカル OpenAI 互換 API（`fermion serve neutrino-2` 等）へのオプション外部接続バックエンド追加 — 未着手
+  - [ ] T3181.1 [中][設計][Python] ローカル OpenAI 互換 API クライアント（`/v1/models`・`/v1/chat/completions` SSE ストリーミング）実装 — 未着手
+    - [ ] T3181.1.1 [中][実装] OpenAI 互換エンドポイント向けの軽量クライアント・SSE ストリーミングパーサ・モデル一覧取得・CORS/接続エラーハンドリングを実装 — 未着手
+    - [ ] T3181.1.2 [中][テスト] モック SSE レスポンスによるストリーミング生成・中断（Abort）・エラー復帰のユニットテストを追加 — 未着手
+  - [ ] T3181.2 [中][UI][テスト] 設定 UI・URL パラメータ（`?apiBase=`）統合と回帰テスト — 未着手
+    - [ ] T3181.2.1 [中][UI] 設定パネルおよび `?apiBase=` URL パラメータからローカル OpenAI 互換サーバを選択・接続できる UI を追加（既定のブラウザ単体完結動作には影響させない） — 未着手
+    - [ ] T3181.2.2 [中][テスト] UI 契約テストおよび既存チャット機能（履歴・分岐・Markdown 描画）との整合確認 — 未着手
 - [ ] T978 [最優先][UI][モバイル] iPhone SE（375×667pt）等の狭小モバイル画面向けチャット UI 抜本刷新 — 進行中
   - [ ] T978.1 [最優先][UI] モバイルヘッダーの 1〜2 段圧縮と重複コントロール整理 — 完了
     - [ ] T978.1.1 [最優先][UI] 狭小幅（`<= 640px`）で `.github-corner` リボンと `.badge`（`experiment`）を非表示化し `header` 右端の 60px 余白を解消（GitHub 導線は intro・設定内に維持） — 完了
@@ -52,6 +78,47 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」→「終盤（Python 正本化・TS 縮退・最終整理）」の順で進める。
+
+### T3179 [高][推論][GGUF] `thinkingmachines/Inkling-2-Mini`（`inkling2_loop` ループ型 MoE アーキテクチャ）GGUF 対応とカタログ追加 — 状態: **未着手**
+- 背景: `FermionResearch/Neutrino-2` 本体（4.8 GB）は独自バイナリ形式（`.weights`）のため直接対応不可だが、元モデル `thinkingmachines/Inkling-2-Mini`（Apache-2.0・26.4B / 3.4B active・24層のうち中間12層を3パス実行）は `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2 等あり）として GGUF 公開済み。`src/python/convert/gguf_tokenizer.py` には `"inkling2": "gpt4o"` のトークナイザ定義のみ存在し推論器は未実装のため `inkling2_loop` 推論対応とカタログ追加を行う。
+
+#### T3179.1 [高][調査] `Inkling-2-Mini` GGUF メタデータ・テンソル構造と `llama.cpp` 実装仕様の調査 — 状態: **未着手**
+##### T3179.1.1 [高][調査] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF` の GGUF ヘッダ（`general.architecture`・`loop_config`・`sconv`・`attn_res`・`d_rel`・softcap・テンソル命名）を解析 — 状態: **未着手**
+##### T3179.1.2 [高][設計] `inkling2_loop` の順伝播・KV キャッシュ配置（全24層中20層が SWA 1024・4層がグローバル、中間12層の3パス実行時のキャッシュ管理）の設計メモを作成 — 状態: **未着手**
+
+#### T3179.2 [高][Python] `src/python/convert/`・`src/python/engine/` への `inkling2_loop` 変換・推論器実装 — 状態: **未着手**
+##### T3179.2.1 [高][Python] `inkling2_loop` の GGUF リーダ・レイアウト変換（Looped Core 6〜17層・`gate_rank: 64`・Sparse MoE 128E/top-8・Short Conv `k=4`・Attention Residuals・相対位置 `d_rel: 16`）を実装 — 状態: **未着手**
+##### T3179.2.2 [高][Python] Python リファレンス順伝播（3パスループ実行・`mlp_gate_softcap: 4.0`・`mlp_up_softcap: 25.0`・`route_scale: 8.0`・QK/rel L2 clip・log scaling・`final_logit_softcapping: 30.0`）とユニットテストを追加 — 状態: **未着手**
+
+#### T3179.3 [高][GPU][カタログ] WebGPU / WASM ホットパス対応と `Inkling-2-Mini-GGUF` カタログ登録 — 状態: **未着手**
+##### T3179.3.1 [高][GPU] WebGPU / WASM 推論パイプラインでのループ実行・SWA 1024＋グローバル4層 KV キャッシュ・MoE 実行と合成重み回帰テストを追加 — 状態: **未着手**
+##### T3179.3.2 [高][カタログ] `unsloth/Inkling-2-Mini-GGUF`・`AtomicChat/Inkling-2-Mini-GGUF`（IQ2/IQ3/Q4_K 等）をカタログへ登録し契約テスト・ビルド通過を確認 — 状態: **未着手**
+
+### T3180 [中][性能][KV] Fermion-KV（KV キャッシュ高圧縮アルゴリズム）のオープンソース公開追跡および WGSL/Python 移植 — 状態: **保留（2026-12-24、ソース公開待ち）**
+- 背景: `FermionResearch/Neutrino-2` と同時発表された Fermion-KV は 131K コンテキストの KV キャッシュを 4.48 GB（FP16）から 0.85 GB（Compact）/ 1.01 GB（Balanced）へ約 5 分の 1 に圧縮するが、現時点ではコンパイル済みバイナリ配布のみでソースコードは後日オープンソース公開予定とされている。
+- 再開の条件: `FermionResearch` から Fermion-KV のオープンソース実装またはアルゴリズム仕様が公開されたとき。
+
+#### T3180.1 [中][調査] Fermion-KV オープンソース公開状況追跡とアルゴリズム仕様解析 — 状態: **保留**
+##### T3180.1.1 [中][調査] Fermion-KV のリポジトリ公開・ライセンス（Apache-2.0 等）・圧縮形式（Compact / Balanced）および既存 `q8_0`/`q4_0` KV 量子化との差異を調査 — 状態: **保留**
+##### T3180.1.2 [中][設計] `pyodide-llm` の KV キャッシュ層（Python リファレンス＋WebGPU WGSL）への組み込み設計とメモリ/精度目標の策定 — 状態: **保留**
+
+#### T3180.2 [中][Python][GPU] Fermion-KV 互換圧縮の Python・WGSL 実装と UI/URL 配線 — 状態: **保留**
+##### T3180.2.1 [中][Python] Python リファレンス圧縮・伸長実装および圧縮前後の attention 出力誤差ユニットテストを追加 — 状態: **保留**
+##### T3180.2.2 [中][GPU] WebGPU/WGSL KV 圧縮・アテンションカーネル実装と設定 UI / `?kvQuant=` オプション配線 — 状態: **保留**
+
+#### T3180.3 [中][検証] 長文コンテキスト（32K〜131K）メモリ・精度・速度ベンチマーク — 状態: **保留**
+##### T3180.3.1 [中][検証] 32K〜131K 相当の KV メモリ消費量・Needle-in-a-Haystack 精度・プリフィル/デコード速度の計測と回帰テスト化 — 状態: **保留**
+
+### T3181 [中][UI][外部接続] ローカル OpenAI 互換 API（`fermion serve neutrino-2` 等）へのオプション外部接続バックエンド追加 — 状態: **未着手**
+- 背景: `fermion serve neutrino-2` 等のローカル OpenAI 互換 API サーバを手元で動かしている環境では、ブラウザ内推論だけでなく OpenAI 互換エンドポイントへそのまま接続できると Neutrino-2 等の独自バイナリ系モデルも同一チャット UI から利用できる。
+
+#### T3181.1 [中][設計][Python] ローカル OpenAI 互換 API クライアント（`/v1/models`・`/v1/chat/completions` SSE ストリーミング）実装 — 状態: **未着手**
+##### T3181.1.1 [中][実装] OpenAI 互換エンドポイント向けの軽量クライアント・SSE ストリーミングパーサ・モデル一覧取得・CORS/接続エラーハンドリングを実装 — 状態: **未着手**
+##### T3181.1.2 [中][テスト] モック SSE レスポンスによるストリーミング生成・中断（Abort）・エラー復帰のユニットテストを追加 — 状態: **未着手**
+
+#### T3181.2 [中][UI][テスト] 設定 UI・URL パラメータ（`?apiBase=`）統合と回帰テスト — 状態: **未着手**
+##### T3181.2.1 [中][UI] 設定パネルおよび `?apiBase=` URL パラメータからローカル OpenAI 互換サーバを選択・接続できる UI を追加（既定のブラウザ単体完結動作には影響させない） — 状態: **未着手**
+##### T3181.2.2 [中][テスト] UI 契約テストおよび既存チャット機能（履歴・分岐・Markdown 描画）との整合確認 — 状態: **未着手**
 
 ### T978 [最優先][UI][モバイル] iPhone SE（375×667pt）等の狭小モバイル画面向けチャット UI 抜本刷新 — 状態: **進行中**
 - 背景: iPhone SE（375×667pt・Safari 下部バー表示時）の実機確認では、通常時でも 3 段ヘッダー（重複フォルダボタン・単独行折り返し言語切替・GitHub リボン）と常時展開された多段フッター（3 行ステータス文・`#branch-bar`・`#rag-bar` 2 行・`#context-meter`・`#audio-attach-bar`・マイク配置がズレた `#composer`）が画面高の約 80% を占有し会話領域（`<main id="chat">`）が 2 行分しか見えない。さらにソフトウェアキーボード展開時（有効高 約 290〜310px）はフッター単体で画面全体を埋め尽くし、会話領域が完全に消滅（0px）した上で `#status` テキストが iOS ステータスバー（電波・時刻・電池）と重なって判読不能になる。通常時・キーボード展開時の双方で会話領域を確保するプログレッシブ・ディスクロージャー設計へ刷新する。
