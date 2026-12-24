@@ -60,6 +60,9 @@ export interface DomElementMap {
   "spec-ngram-match": HTMLInputElement;
   "spec-ngram-min": HTMLInputElement;
   "spec-ngram-max": HTMLInputElement;
+  "local-api-base": HTMLInputElement;
+  "local-api-model": HTMLInputElement;
+  "local-api-status": HTMLElement;
   "system": HTMLElement;
 
   // JSON Schema UI
@@ -282,6 +285,9 @@ const DOM_GUARDS: { readonly [K in DomId]: (el: HTMLElement | null) => DomElemen
   "spec-ngram-match": asInput,
   "spec-ngram-min": asInput,
   "spec-ngram-max": asInput,
+  "local-api-base": asInput,
+  "local-api-model": asInput,
+  "local-api-status": asHTMLElement,
   "system": asHTMLElement,
 
   "json-schema-preset": asSelect,

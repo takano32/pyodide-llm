@@ -4,6 +4,7 @@ import { getDomElement } from "./dom-registry.ts";
 import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { addressWith, parseCpuFfnLayersParam, parseSpecNgramIntParam, parseSpecTypeParam } from "./parameters.ts";
+import { normalizeApiBaseUrl } from "./local-openai-backend.ts";
 import "./opening.ts";
 import { type Model, longest, model } from "./model.ts";
 import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopStrings } from "./fields.ts";
@@ -378,4 +379,45 @@ if (specTypeEl instanceof HTMLSelectElement) {
   if (specMatchEl instanceof HTMLInputElement) specMatchEl.onchange = applySpec;
   if (specMinEl instanceof HTMLInputElement) specMinEl.onchange = applySpec;
   if (specMaxEl instanceof HTMLInputElement) specMaxEl.onchange = applySpec;
+}
+
+// T3181.2: optional local OpenAI-compatible API backend (?apiBase= & ?apiModel=)
+let currentApiBase: string | null = normalizeApiBaseUrl(parameters.get("apiBase"));
+let currentApiModel: string = (parameters.get("apiModel") ?? "").trim();
+const localApiBaseEl = getDomElement("local-api-base");
+const localApiModelEl = getDomElement("local-api-model");
+const localApiStatusEl = getDomElement("local-api-status");
+const syncLocalApiStatus = () => {
+  if (!(localApiStatusEl instanceof HTMLElement)) return;
+  if (currentApiBase) {
+    localApiStatusEl.hidden = false;
+    localApiStatusEl.textContent = `External API active: ${currentApiBase}${currentApiModel ? ` (${currentApiModel})` : ""}`;
+  } else {
+    localApiStatusEl.hidden = true;
+    localApiStatusEl.textContent = "";
+  }
+};
+if (localApiBaseEl instanceof HTMLInputElement) {
+  localApiBaseEl.value = currentApiBase ?? "";
+  localApiBaseEl.onchange = () => {
+    currentApiBase = normalizeApiBaseUrl(localApiBaseEl.value);
+    localApiBaseEl.value = currentApiBase ?? "";
+    history.replaceState(null, "", addressWith(location.href, { apiBase: currentApiBase }));
+    syncLocalApiStatus();
+  };
+}
+if (localApiModelEl instanceof HTMLInputElement) {
+  localApiModelEl.value = currentApiModel;
+  localApiModelEl.onchange = () => {
+    currentApiModel = localApiModelEl.value.trim();
+    history.replaceState(null, "", addressWith(location.href, { apiModel: currentApiModel || null }));
+    syncLocalApiStatus();
+  };
+}
+syncLocalApiStatus();
+export function localApiBase(): string | null {
+  return currentApiBase;
+}
+export function localApiModel(): string {
+  return currentApiModel;
 }

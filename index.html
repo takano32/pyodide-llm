@@ -248,6 +248,11 @@
             <label>min <input id="spec-ngram-min" type="number" min="1" max="64" step="1" value="4" aria-label="N-gram minimum draft length" /></label>
             <label>max <input id="spec-ngram-max" type="number" min="1" max="128" step="1" value="16" aria-label="N-gram maximum draft length" /></label>
           </div>
+          <!-- T3181.2: optional local OpenAI-compatible API backend (?apiBase= & ?apiModel=) -->
+          <p class="hint">Local OpenAI-compatible API (optional, e.g. <code>fermion serve neutrino-2</code> or <code>llama-server</code>): leave blank to run 100% in-browser.</p>
+          <label>Local API URL <input id="local-api-base" type="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:8000/v1" aria-label="Local OpenAI-compatible API base URL" /></label>
+          <label>Local API model <input id="local-api-model" type="text" autocomplete="off" spellcheck="false" placeholder="neutrino-2" aria-label="Local OpenAI-compatible model ID" /></label>
+          <p id="local-api-status" class="hint" role="status" aria-live="polite" hidden></p>
         </details>
         <button id="settings-reset" type="button">Reset to defaults</button>
         <p class="hint settings-repo-link"><a href="https://github.com/takano32/pyodide-llm" target="_blank" rel="noopener">github.com/takano32/pyodide-llm</a></p>

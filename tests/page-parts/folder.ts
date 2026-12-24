@@ -248,7 +248,7 @@ console.log(`page-parts-check: fields.ts by itself: the settings a link sets, an
   const { NAMES, MODEL_NAMES, addressWith, addressOf } = await fresh("page/parameters.ts");
   assert.deepEqual(NAMES, {
     model: "model", hf: "model", revision: "model", file: "model", checkpoint: "model", tokenizer: "model", template: "model", prompt: "model",
-    without: "engine", kernel: "engine", bits: "engine", activations: "engine", cpuFfnLayers: "engine", specType: "engine", specNgramMatch: "engine", specNgramMin: "engine", specNgramMax: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine", bench: "visit", coi: "visit", offline: "visit", gpuTest: "visit",
+    without: "engine", kernel: "engine", bits: "engine", activations: "engine", cpuFfnLayers: "engine", specType: "engine", specNgramMatch: "engine", specNgramMin: "engine", specNgramMax: "engine", reasoning: "engine", reasoning_effort: "engine", threads: "engine", context: "engine", apiBase: "engine", apiModel: "engine", bench: "visit", coi: "visit", offline: "visit", gpuTest: "visit",
     target: "translation", form: "translation",
   }, "the names of the model page's address, and what each is for");
   assert.deepEqual(MODEL_NAMES, ["model", "hf", "revision", "file", "checkpoint", "tokenizer", "template", "prompt"], "the names that name a model");

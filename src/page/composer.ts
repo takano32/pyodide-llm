@@ -2,9 +2,10 @@
 import { filled } from "../models/filled.ts";
 import { $, $el, files, fit, prompt, run, select } from "./dom.ts";
 import { fromTemplate, longest, model, takesPrompts } from "./model.ts";
-import { answer, answerBegan, generating, idle } from "./answer.ts";
-import { reasoningEffort, settings } from "./settings.ts";
-import { message, showRun } from "./draw.ts";
+import { answer, answerBegan, drew, generating, idle, wrote, written } from "./answer.ts";
+import { localApiBase, localApiModel, reasoningEffort, settings } from "./settings.ts";
+import { streamLocalOpenAiChat } from "./local-openai-backend.ts";
+import { drawAnswer, message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
 import { mediaAsked } from "./image.ts";
@@ -38,6 +39,7 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) {
 }
 
 let lastRunStartMs = 0;
+let activeLocalApiAbort: AbortController | null = null;
 
 run.onclick = (event) => {
   // While generating the button stops the run instead of submitting the form. A textarea never submits a form
@@ -46,6 +48,11 @@ run.onclick = (event) => {
     event.preventDefault();
     if (shouldIgnoreRapidStopTap(Date.now(), lastRunStartMs)) return;
     loadingAwake.release("generate");
+    if (activeLocalApiAbort) {
+      activeLocalApiAbort.abort();
+      activeLocalApiAbort = null;
+      return;
+    }
     worker.postMessage({ type: "stop" });
   }
 };
@@ -53,7 +60,11 @@ run.onclick = (event) => {
 $("composer").onsubmit = async (event) => {
   event.preventDefault();
   // Ctrl + Enter asks for this even while the button is disabled or a run is going on
-  if (run.disabled || generating || !takesPrompts()) {
+  const externalApiBase = localApiBase();
+  if (!externalApiBase && (run.disabled || generating || !takesPrompts())) {
+    return;
+  }
+  if (externalApiBase && generating) {
     return;
   }
   lastRunStartMs = Date.now();
@@ -96,6 +107,57 @@ $("composer").onsubmit = async (event) => {
   }
   if (!takesPrompts()) {
     abortSend();
+    return;
+  }
+  if (externalApiBase) {
+    const userPrompt = prompt.value;
+    const coarsePointer = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)").matches : false;
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const kbAction = postSubmitKeyboardAction({ coarsePointer, viewportHeight, submittedViaKeyboard });
+    submittedViaKeyboard = false;
+    resetPromptAfterSubmit(prompt, kbAction, fit);
+    const controller = new AbortController();
+    activeLocalApiAbort = controller;
+    loadingAwake.acquire("generate");
+    const bubbleEl = answer?.querySelector(".bubble") ?? null;
+    try {
+      const apiModelName = localApiModel() || model.id;
+      const result = await streamLocalOpenAiChat({
+        apiBase: externalApiBase,
+        model: apiModelName,
+        messages: [{ role: "user", content: userPrompt }],
+        temperature: how.temperature,
+        top_p: how.topp,
+        max_tokens: how.steps && how.steps > 0 ? how.steps : undefined,
+        stop: how.stop,
+        seed: how.seed,
+        signal: controller.signal,
+        onDelta: (delta) => {
+          const piece = delta.content || delta.reasoning;
+          if (!piece || !bubbleEl) return;
+          const now = performance.now();
+          if (wrote(piece, now)) {
+            drawAnswer(bubbleEl, written, { markdown: true, thinking: false });
+            drew(now);
+          }
+        },
+      });
+      if (bubbleEl) {
+        drawAnswer(bubbleEl, written || result.content, { markdown: true, thinking: false }, undefined, true);
+      }
+      void historyStore.appendMessage("assistant", written || result.content, apiModelName);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        message("model error", errorMessage(error));
+      }
+    } finally {
+      activeLocalApiAbort = null;
+      loadingAwake.release("generate");
+      idle();
+      showRun();
+      run.disabled = false;
+      select.disabled = files.disabled = false;
+    }
     return;
   }
   const audio = getAttachedAudio();
