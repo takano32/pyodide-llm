@@ -275,14 +275,16 @@ class DFlashDraftModel:
         qt = np.transpose(q, (1, 0, 2))
         kt = np.transpose(k, (1, 2, 0))
         vt = np.transpose(v, (1, 0, 2))
-        scores = np.matmul(qt, kt) * scale
+        scores: NDArray[np.float32] = np.asarray(np.matmul(qt, kt) * scale, dtype=np.float32)
         if self.config.causal:
-            mask = np.triu(np.full((seq_len, seq_len), -1e9, dtype=np.float32), k=1)
-            scores = scores + mask[None, :, :]
-        scores -= np.max(scores, axis=-1, keepdims=True)
-        probs = np.exp(scores)
-        probs /= np.sum(probs, axis=-1, keepdims=True)
-        attn_out = np.transpose(np.matmul(probs, vt), (1, 0, 2)).reshape(seq_len, -1)
+            mask: NDArray[np.float32] = np.triu(np.full((seq_len, seq_len), -1e9, dtype=np.float32), k=1)
+            scores = np.asarray(scores + mask[None, :, :], dtype=np.float32)
+        scores = np.asarray(scores - np.max(scores, axis=-1, keepdims=True), dtype=np.float32)
+        probs: NDArray[np.float32] = np.asarray(np.exp(scores), dtype=np.float32)
+        probs = np.asarray(probs / np.sum(probs, axis=-1, keepdims=True), dtype=np.float32)
+        attn_out: NDArray[np.float32] = np.asarray(
+            np.transpose(np.matmul(probs, vt), (1, 0, 2)), dtype=np.float32
+        ).reshape(seq_len, -1)
         x = np.asarray(x + attn_out @ blk.attn_output.T, dtype=np.float32)
 
         # SwiGLU FFN
