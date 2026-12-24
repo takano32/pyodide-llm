@@ -91,7 +91,7 @@ import { runMore } from "./worker-parts-more.ts";
     assert.ok(name in r, `request.js exports no ${name}`);
     assert.throws(() => { "use strict"; r[name] = 1; }, TypeError, `${name} of request.js was assigned from outside`);
   }
-  assert.deepEqual(Object.keys(r).sort(), ["activationsNow", "benching", "gpuRequest", "loadAsked", "loadsAhead", "root", "roundBegan", "roundsBegan", "roundsEnded", "switchesNow", "threadsFound", "threadsRequest"],
+  assert.deepEqual(Object.keys(r).sort(), ["activationsNow", "benching", "gpuRequest", "loadAsked", "loadsAhead", "pageCpuFfnLayers", "pageSpecNgramMatch", "pageSpecNgramMax", "pageSpecNgramMin", "pageSpecType", "parseCpuFfnLayers", "parseSpecNgramInt", "parseSpecType", "root", "roundBegan", "roundsBegan", "roundsEnded", "switchesNow", "threadsFound", "threadsRequest"],
     "what request.js exports: five things to read, five things that happened, one question");
 }
 console.log("ok: request.js by itself: a load's asking, the page's switches read once, the rounds' switches, the count the page path found; nothing assigned from outside");

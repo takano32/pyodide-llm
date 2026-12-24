@@ -149,7 +149,7 @@ function mergeHoles(raw: Hole[]): Hole[] {
   const out: Hole[] = [];
   for (const [s, e] of sorted) {
     const prev = out[out.length - 1];
-    if (prev && s <= prev[1]) prev[1] = Math.max(prev[1], e);
+    if (prev && s < prev[1]) prev[1] = Math.max(prev[1], e);
     else out.push([s, e]);
   }
   return out;
