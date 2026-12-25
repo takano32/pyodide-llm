@@ -127,7 +127,7 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
   // (T614: or whose model opens its thought itself after the format the converter reads: PLaMo 3's marks)
   const readThinking = ["hf-lumi-v2-llm-jp-4-8b", "hf-phi-4-mini-reasoning", "hf-plamo-3-610m-fin-instruct"];
   // (T592.2: or harmony's analysis channel, which llm-jp-4's thinking form opens)
-  const thinking = MODELS.filter((entry) => /\(thinking\)|Thinking|DeepSeek-R1/.test(entry.name) || /(<think>|<\|channel\|>analysis<\|message\|>)\s*$/.test(entry.template ?? "") || readThinking.includes(entry.id));
+  const thinking = MODELS.filter((entry) => /\(thinking\)|Thinking(?! Machines\b)|DeepSeek-R1/.test(entry.name) || /(<think>|<\|channel\|>analysis<\|message\|>)\s*$/.test(entry.template ?? "") || readThinking.includes(entry.id));
   assert.ok(thinking.length >= 27, `only ${thinking.length} entries that think were found`);
   for (const entry of MODELS) {
     assert.equal(entry.generation?.thinking, thinking.includes(entry) ? 4096 - 512 : undefined, `${entry.id}: the budget of a thought`);

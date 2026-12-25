@@ -13,15 +13,17 @@ export interface LocalOpenAiModelInfo {
   owned_by?: string;
 }
 
+export interface LocalOpenAiUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+}
+
 export interface LocalOpenAiStreamDelta {
   content: string;
   reasoning: string;
   finishReason: string | null;
-  usage?: {
-    prompt_tokens?: number;
-    completion_tokens?: number;
-    total_tokens?: number;
-  };
+  usage?: LocalOpenAiUsage;
 }
 
 export interface LocalOpenAiStreamOptions {
@@ -46,6 +48,19 @@ export interface LocalOpenAiStreamResult {
   completionTokens: number;
 }
 
+function isOpenAiRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseOpenAiUsage(value: unknown): LocalOpenAiUsage | undefined {
+  if (!isOpenAiRecord(value)) return undefined;
+  const usage: LocalOpenAiUsage = {};
+  if (typeof value.prompt_tokens === "number") usage.prompt_tokens = value.prompt_tokens;
+  if (typeof value.completion_tokens === "number") usage.completion_tokens = value.completion_tokens;
+  if (typeof value.total_tokens === "number") usage.total_tokens = value.total_tokens;
+  return Object.keys(usage).length > 0 ? usage : undefined;
+}
+
 /**
  * Normalize and validate a user-supplied OpenAI-compatible base URL.
  * Accepts `http://` and `https://` URLs (stripping trailing slashes) and rejects
@@ -58,7 +73,8 @@ export function normalizeApiBaseUrl(raw: string | null | undefined): string | nu
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
-  } catch {
+  } catch (error) {
+    console.warn(`local-openai-backend: invalid API base URL (${String(error)})`);
     return null;
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
@@ -104,18 +120,15 @@ export async function fetchLocalOpenAiModels(
     throw new Error(`Failed to fetch models from ${url} (HTTP ${res.status})`);
   }
   const body: unknown = await res.json();
-  if (!body || typeof body !== "object") return [];
-  const data = (body as { data?: unknown }).data;
+  if (!isOpenAiRecord(body)) return [];
+  const data = body.data;
   if (!Array.isArray(data)) return [];
   const models: LocalOpenAiModelInfo[] = [];
   for (const item of data) {
-    if (item && typeof item === "object" && typeof (item as { id?: unknown }).id === "string") {
-      const id = (item as { id: string }).id.trim();
+    if (isOpenAiRecord(item) && typeof item.id === "string") {
+      const id = item.id.trim();
       if (!id) continue;
-      const ownedBy =
-        typeof (item as { owned_by?: unknown }).owned_by === "string"
-          ? (item as { owned_by: string }).owned_by
-          : undefined;
+      const ownedBy = typeof item.owned_by === "string" ? item.owned_by : undefined;
       models.push(ownedBy ? { id, owned_by: ownedBy } : { id });
     }
   }
@@ -136,33 +149,29 @@ export function parseSseDataLine(line: string): LocalOpenAiStreamDelta | "DONE" 
   let parsed: unknown;
   try {
     parsed = JSON.parse(payload);
-  } catch {
+  } catch (error) {
+    console.warn(`local-openai-backend: ignoring non-JSON SSE payload (${String(error)})`);
     return null;
   }
-  if (!parsed || typeof parsed !== "object") return null;
-  const obj = parsed as {
-    choices?: Array<{
-      delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown };
-      finish_reason?: unknown;
-    }>;
-    usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-  };
-  const choice = Array.isArray(obj.choices) ? obj.choices[0] : undefined;
-  const delta = choice?.delta;
-  const content = typeof delta?.content === "string" ? delta.content : "";
+  if (!isOpenAiRecord(parsed)) return null;
+  const firstChoice = Array.isArray(parsed.choices) ? parsed.choices[0] : undefined;
+  const choice = isOpenAiRecord(firstChoice) ? firstChoice : undefined;
+  const delta = choice && isOpenAiRecord(choice.delta) ? choice.delta : undefined;
+  const content = delta && typeof delta.content === "string" ? delta.content : "";
   const reasoning =
-    typeof delta?.reasoning_content === "string"
+    delta && typeof delta.reasoning_content === "string"
       ? delta.reasoning_content
-      : typeof delta?.reasoning === "string"
+      : delta && typeof delta.reasoning === "string"
         ? delta.reasoning
         : "";
   const finishReason =
-    typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
+    choice && typeof choice.finish_reason === "string" ? choice.finish_reason : null;
+  const usage = parseOpenAiUsage(parsed.usage);
   return {
     content,
     reasoning,
     finishReason,
-    ...(obj.usage ? { usage: obj.usage } : {}),
+    ...(usage ? { usage } : {}),
   };
 }
 
@@ -217,7 +226,8 @@ export async function streamLocalOpenAiChat(
     let errBody = "";
     try {
       errBody = (await res.text()).slice(0, 300);
-    } catch {
+    } catch (error) {
+      console.warn(`local-openai-backend: could not read error response body (${String(error)})`);
       errBody = "";
     }
     throw new Error(

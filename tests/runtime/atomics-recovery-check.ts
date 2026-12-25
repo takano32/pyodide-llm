@@ -14,9 +14,8 @@ const WORKER_SCRIPT = `
 const { parentPort, workerData } = require("node:worker_threads");
 const { memory, share, mode, WAKE, GEN, QUIT, COUNTER, FINISHED, ACTIVE, TOTAL, CONTROL_BYTES } = workerData;
 const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
-parentPort.postMessage("ready");
-
 let gen = Atomics.load(ctl, WAKE + share);
+parentPort.postMessage("ready");
 for (;;) {
   Atomics.wait(ctl, WAKE + share, gen);
   gen = Atomics.load(ctl, WAKE + share);

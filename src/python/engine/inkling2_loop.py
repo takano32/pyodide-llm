@@ -460,23 +460,15 @@ def _compute_log_scale_tau(positions: IntArray, floor: int, alpha: float) -> Flo
     return np.asarray(np.float32(1.0) + np.float32(alpha) * np.log(ratio), dtype=np.float32)
 
 
-def _inkling2_layer_forward(
-    slot: int,
-    ip: int,
+def _inkling2_prepare_qkv_inputs(
     cur: FloatArray,
     blocks: list[FloatArray],
-    positions: IntArray,
-    tau: FloatArray,
+    is_swa: bool,
     cfg: Inkling2LoopConfig,
     layer: Inkling2LayerWeights,
-    cache_slot: Inkling2SlotCache,
     messages: FloatArray | None = None,
     loop_ctrl: Inkling2LoopControllerWeights | None = None,
-) -> FloatArray:
-    is_swa = cfg.is_swa[ip]
-    t_len = cur.shape[0]
-    inp_sa = cur
-
+) -> list[FloatArray]:
     # 1. Attention Residual mixing (layers ip > 0)
     if layer.attn_res_query is not None:
         mixed = attn_res_mix(blocks, cur, layer.attn_res_query, cfg.f_norm_rms_eps)
@@ -502,16 +494,26 @@ def _inkling2_layer_forward(
     # 3. Pre-attention RMSNorm
     if is_swa:
         if messages is not None:
-            inputs = [rms_norm(inp, layer.attn_norm, cfg.f_norm_rms_eps) for inp in inputs]
-        else:
-            norm0 = rms_norm(inputs[0], layer.attn_norm, cfg.f_norm_rms_eps)
-            inputs = [norm0, norm0, norm0]
-    else:
-        inputs = [
-            rms_norm(inputs[0], layer.attn_q_inp_norm, cfg.f_norm_rms_eps),
-            rms_norm(inputs[1], layer.attn_k_inp_norm, cfg.f_norm_rms_eps),
-            rms_norm(inputs[2], layer.attn_v_inp_norm, cfg.f_norm_rms_eps),
-        ]
+            return [rms_norm(inp, layer.attn_norm, cfg.f_norm_rms_eps) for inp in inputs]
+        norm0 = rms_norm(inputs[0], layer.attn_norm, cfg.f_norm_rms_eps)
+        return [norm0, norm0, norm0]
+    return [
+        rms_norm(inputs[0], layer.attn_q_inp_norm, cfg.f_norm_rms_eps),
+        rms_norm(inputs[1], layer.attn_k_inp_norm, cfg.f_norm_rms_eps),
+        rms_norm(inputs[2], layer.attn_v_inp_norm, cfg.f_norm_rms_eps),
+    ]
+
+
+def _inkling2_attention_sublayer(
+    inputs: list[FloatArray],
+    is_swa: bool,
+    positions: IntArray,
+    tau: FloatArray,
+    cfg: Inkling2LoopConfig,
+    layer: Inkling2LayerWeights,
+    cache_slot: Inkling2SlotCache,
+) -> FloatArray:
+    t_len = inputs[0].shape[0]
 
     # 4. Q, K, V, R projections + short convolutions
     q_proj = np.asarray(inputs[0] @ layer.wq.T, dtype=np.float32)
@@ -609,7 +611,31 @@ def _inkling2_layer_forward(
     )
     gated = attn_out.reshape(t_len, cfg.n_head * cfg.head_dim) * gate_act
     o_proj = np.asarray(gated @ layer.wo.T, dtype=np.float32)
-    attn_conv, cache_slot.conv_attn = causal_short_conv(o_proj, layer.attn_post_conv, cache_slot.conv_attn)
+    attn_conv, cache_slot.conv_attn = causal_short_conv(
+        o_proj, layer.attn_post_conv, cache_slot.conv_attn
+    )
+    return attn_conv
+
+
+def _inkling2_layer_forward(
+    slot: int,
+    ip: int,
+    cur: FloatArray,
+    blocks: list[FloatArray],
+    positions: IntArray,
+    tau: FloatArray,
+    cfg: Inkling2LoopConfig,
+    layer: Inkling2LayerWeights,
+    cache_slot: Inkling2SlotCache,
+    messages: FloatArray | None = None,
+    loop_ctrl: Inkling2LoopControllerWeights | None = None,
+) -> FloatArray:
+    del slot
+    is_swa = cfg.is_swa[ip]
+    inp_sa = cur
+
+    inputs = _inkling2_prepare_qkv_inputs(cur, blocks, is_swa, cfg, layer, messages, loop_ctrl)
+    attn_conv = _inkling2_attention_sublayer(inputs, is_swa, positions, tau, cfg, layer, cache_slot)
 
     # 7. Residual block boundary check (uses physical layer index ip)
     if ip % cfg.attn_res_block_size == 0:
@@ -631,7 +657,9 @@ def _inkling2_layer_forward(
         )
     ffn_normed = rms_norm(ffn_mixed, layer.ffn_norm, cfg.f_norm_rms_eps)
     moe_out = situ_moe_ffn(ffn_normed, layer, cfg)
-    ffn_conv, cache_slot.conv_ffn = causal_short_conv(moe_out, layer.ffn_post_conv, cache_slot.conv_ffn)
+    ffn_conv, cache_slot.conv_ffn = causal_short_conv(
+        moe_out, layer.ffn_post_conv, cache_slot.conv_ffn
+    )
     return np.asarray(ffn_inp + ffn_conv, dtype=np.float32)
 
 
@@ -716,7 +744,8 @@ def inkling2_loop_forward(
                     )
                 else:
                     loop_ctrl = weights.loop_layers[ip - cfg.core_start]
-                    assert bank_out is not None
+                    if bank_out is None:
+                        raise ValueError("loop pass > 0 requires previous pass bank_out")
                     messages = attn_res_mix(bank, bank_out, loop_ctrl.msg_query, cfg.f_norm_rms_eps)
                     cur = _inkling2_layer_forward(
                         slot=slot,

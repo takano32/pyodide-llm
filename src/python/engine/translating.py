@@ -102,7 +102,7 @@ def _require_bytes(
 def _require_buffer(value: object, name: str) -> Any:
     unwrapped = plain(value)
     if isinstance(unwrapped, (bytes, bytearray, memoryview)):
-        raw_view = cast(bytes | bytearray | memoryview[Any], unwrapped)
+        raw_view = cast("bytes | bytearray | memoryview[Any]", unwrapped)
         if len(raw_view) == 0:
             raise ValueError(f"{name} must not be empty")
         return raw_view

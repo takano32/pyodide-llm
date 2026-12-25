@@ -57,6 +57,7 @@ from scripts.build_catalog_split import RECIPES_PATH, reconstruct_catalog, split
 from scripts.verify_catalog import CATALOG_PATH, verify_catalog
 
 CATALOG_ARCH_ALIASES: dict[str, str] = {
+    "inkling2_loop": "llama",
     "minicpm": "llama",
     "qwen4": "qwen4exp_text",
 }

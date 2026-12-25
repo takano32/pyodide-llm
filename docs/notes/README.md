@@ -18,6 +18,7 @@
 - [ci-workflows-playbook.md](ci-workflows-playbook.md) — `.github/workflows/` 全 15 ワークフローの一覧・トリガー・障害対応プレイブック（T2696）
 - [ci-optimization-t918.md](ci-optimization-t918.md) — CI ワークフローのボトルネック監査・共通キャッシュ鍵・計測ベースライン（T918）
 - [python-ts-boundary.md](python-ts-boundary.md) — Python / TypeScript・WASM・WGSL 3層境界仕様とゼロ Pyodide 経路の撤去基準（T966.1 / T1415）
+- [inkling2-loop-design.md](inkling2-loop-design.md) — Inkling-2-Mini（`inkling2_loop`）ループ構造・スロットキャッシュ設計ノート（T3179）
 
 ## 技術チートシート（`learned/`）
 
